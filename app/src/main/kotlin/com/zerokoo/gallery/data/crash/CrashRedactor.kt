@@ -1,5 +1,7 @@
 package com.zerokoo.gallery.data.crash
 
+import javax.inject.Inject
+
 /**
  * Positive-whitelist crash report formatter.
  *
@@ -7,7 +9,7 @@ package com.zerokoo.gallery.data.crash
  * Filters out: content:// URIs, absolute file paths, common image-name patterns,
  * BUCKET_DISPLAY_NAME-shaped strings, EXIF field values.
  */
-class CrashRedactor {
+class CrashRedactor @Inject constructor() {
 
     fun redact(throwable: Throwable): String = buildString {
         var current: Throwable? = throwable

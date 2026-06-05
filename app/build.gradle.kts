@@ -17,6 +17,7 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+
 android {
     namespace = "com.zerokoo.gallery"
     compileSdk = 36
@@ -62,6 +63,7 @@ android {
     room {
         schemaDirectory("$projectDir/schemas")
     }
+
 
     testOptions {
         unitTests {
