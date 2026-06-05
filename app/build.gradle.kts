@@ -108,6 +108,7 @@ dependencies {
     kspAndroidTest(libs.hilt.compiler)
     androidTestImplementation(libs.work.testing)
     debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.leakcanary.android)
     testImplementation(libs.junit)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotest.assertions.core)
