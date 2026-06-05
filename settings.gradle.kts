@@ -21,5 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "zk-gallery"
-// :konsist module is added in Phase A.10 (module-boundary tests)
-include(":app", ":app:lint")
+include(":app", ":app:lint", ":konsist")
