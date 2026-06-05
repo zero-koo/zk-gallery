@@ -1,0 +1,32 @@
+# Android / Gradle
+.gradle/
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.fleet/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Brainstorming artifacts (visual companion)
+.superpowers/
+
+# Keystores
+*.jks
+*.keystore
+keystore.properties
+
+# Logs
+*.log
