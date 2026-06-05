@@ -21,4 +21,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "zk-gallery"
-include(":app", ":app:lint", ":konsist")
+// :app:lint module is added in Phase A.3 (custom lint detector)
+// :konsist module is added in Phase A.10 (module-boundary tests)
+include(":app")
