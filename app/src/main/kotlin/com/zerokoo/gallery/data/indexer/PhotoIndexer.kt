@@ -33,6 +33,38 @@ class PhotoIndexer(
         generationToken.set(source.currentGeneration())
     }
 
+    /**
+     * Diffs MediaStore against photo_index and applies the difference.
+     * MediaStore cursor walk runs OUTSIDE the Room transaction (holding the WAL
+     * writer mutex during a 50k-row cursor walk would block readers).
+     *
+     * Returns true if the index changed. (Generation fast-skip + invalidate-only-when-changed
+     * are added in Commit 5.)
+     */
+    suspend fun incrementalSync(): Boolean = mutex.withLock {
+        val mediaRows = source.queryRowsForSync()
+        val mediaById: Map<Long, MediaStoreSyncRow> = mediaRows.associateBy { it.mediaStoreId }
+        val mediaIds: Set<Long> = mediaById.keys
+
+        db.withTransaction {
+            val indexById = photoIndexDao.rowsForSync().associateBy { it.mediaStoreId }
+
+            val departed: List<Long> = (indexById.keys - mediaIds).toList()
+            val arrivedOrMutated: List<MediaStoreSyncRow> = mediaRows.filter { row ->
+                val existing = indexById[row.mediaStoreId]
+                existing == null || existing.dateModified != row.dateModifiedUtc
+            }
+
+            if (departed.isEmpty() && arrivedOrMutated.isEmpty()) return@withTransaction false
+
+            photoIndexDao.deleteByIds(departed)
+            photoIndexDao.upsertAll(arrivedOrMutated.map { it.toEntity() })
+            true
+        }.also {
+            generationToken.set(source.currentGeneration())
+        }
+    }
+
     private fun MediaStoreSyncRow.toEntity(): PhotoIndexEntity = PhotoIndexEntity(
         mediaStoreId = mediaStoreId,
         dateTakenUtc = dateTakenUtc ?: dateModifiedUtc.takeIf { it > 0L },

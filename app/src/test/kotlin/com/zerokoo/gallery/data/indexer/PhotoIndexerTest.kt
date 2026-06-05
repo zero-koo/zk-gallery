@@ -74,4 +74,24 @@ class PhotoIndexerTest {
         indexer.populateIndex()
         token.last() shouldBe source.currentGeneration()
     }
+
+    @Test fun `incrementalSync detects new arrivals`() = runTest {
+        source.setPhotos(listOf(photo(1L), photo(2L)))
+        indexer.populateIndex()
+
+        source.add(photo(3L, dateTakenUtc = 999L))
+        indexer.incrementalSync()
+
+        rule.db.photoIndexDao().allIdsForSync() shouldContainExactlyInAnyOrder listOf(1L, 2L, 3L)
+    }
+
+    @Test fun `incrementalSync detects departures`() = runTest {
+        source.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
+        indexer.populateIndex()
+
+        source.delete(2L)
+        indexer.incrementalSync()
+
+        rule.db.photoIndexDao().allIdsForSync() shouldContainExactlyInAnyOrder listOf(1L, 3L)
+    }
 }
