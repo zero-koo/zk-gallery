@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "6d48241a2b1944535af418e9022c8a08",
+    "identityHash": "b10a6c08233200807e58f550071d3ec3",
     "entities": [
       {
         "tableName": "favorites",
@@ -126,11 +126,74 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "photo_index",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`mediaStoreId` INTEGER NOT NULL, `dateTakenUtc` INTEGER, `dateModified` INTEGER NOT NULL, `bucketId` INTEGER, PRIMARY KEY(`mediaStoreId`))",
+        "fields": [
+          {
+            "fieldPath": "mediaStoreId",
+            "columnName": "mediaStoreId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dateTakenUtc",
+            "columnName": "dateTakenUtc",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "dateModified",
+            "columnName": "dateModified",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bucketId",
+            "columnName": "bucketId",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "mediaStoreId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_photo_index_dateTakenUtc",
+            "unique": false,
+            "columnNames": [
+              "dateTakenUtc"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_photo_index_dateTakenUtc` ON `${TABLE_NAME}` (`dateTakenUtc`)"
+          },
+          {
+            "name": "index_photo_index_bucketId",
+            "unique": false,
+            "columnNames": [
+              "bucketId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_photo_index_bucketId` ON `${TABLE_NAME}` (`bucketId`)"
+          },
+          {
+            "name": "index_photo_index_dateModified",
+            "unique": false,
+            "columnNames": [
+              "dateModified"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_photo_index_dateModified` ON `${TABLE_NAME}` (`dateModified`)"
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6d48241a2b1944535af418e9022c8a08')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b10a6c08233200807e58f550071d3ec3')"
     ]
   }
 }
