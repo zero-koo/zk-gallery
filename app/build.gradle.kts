@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -51,6 +52,12 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
         }
+        @Suppress("UnstableApiUsage")
+        unitTests.all {
+            it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware"
+            it.systemProperties["roborazzi.test.record"] =
+                (project.findProperty("roborazzi.test.record") ?: "false").toString()
+        }
         animationsDisabled = true
     }
 }
@@ -73,6 +80,11 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.runner)
     testImplementation(libs.androidx.test.rules)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.ext.junit)
