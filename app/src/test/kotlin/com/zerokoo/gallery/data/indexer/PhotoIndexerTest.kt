@@ -1,0 +1,77 @@
+package com.zerokoo.gallery.data.indexer
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class PhotoIndexerTest {
+
+    @get:Rule val rule = InMemoryRoomRule()
+
+    private val source = FakeMediaStorePhotoSource()
+    private val tokenFile = java.io.File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
+    private val token = GenerationToken(
+        PreferenceDataStoreFactory.create(
+            scope = TestScope(UnconfinedTestDispatcher()),
+        ) { tokenFile }
+    )
+    private val indexer by lazy {
+        PhotoIndexer(
+            source = source,
+            db = rule.db,
+            photoIndexDao = rule.db.photoIndexDao(),
+            favoriteDao = rule.db.favoriteDao(),
+            albumDao = rule.db.albumDao(),
+            generationToken = token,
+            batchSize = 10,
+        )
+    }
+
+    @Test fun `populateIndex inserts all photos into photo_index`() = runTest {
+        source.setPhotos(listOf(
+            photo(1L, dateTakenUtc = 100L, dateModifiedUtc = 1L, bucketId = 10L),
+            photo(2L, dateTakenUtc = 200L, dateModifiedUtc = 2L, bucketId = 10L),
+            photo(3L, dateTakenUtc = 300L, dateModifiedUtc = 3L, bucketId = 11L),
+        ))
+        indexer.populateIndex()
+        rule.db.photoIndexDao().allIdsForSync() shouldContainExactlyInAnyOrder listOf(1L, 2L, 3L)
+    }
+
+    @Test fun `populateIndex stores dateModified for mutation detection`() = runTest {
+        source.setPhotos(listOf(photo(1L, dateTakenUtc = 100L, dateModifiedUtc = 999L, bucketId = 10L)))
+        indexer.populateIndex()
+        val row = rule.db.photoIndexDao().rowsForSync().single()
+        row.dateModified shouldBe 999L
+    }
+
+    @Test fun `populateIndex handles batches larger than batchSize`() = runTest {
+        val many = (1L..25L).map { photo(it, dateTakenUtc = it * 100L, dateModifiedUtc = it) }
+        source.setPhotos(many)
+        indexer.populateIndex()
+        rule.db.photoIndexDao().count() shouldBe 25
+    }
+
+    @Test fun `populateIndex is idempotent — running twice does not duplicate`() = runTest {
+        source.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
+        indexer.populateIndex()
+        indexer.populateIndex()
+        rule.db.photoIndexDao().count() shouldBe 3
+    }
+
+    @Test fun `populateIndex writes the generation token`() = runTest {
+        source.setPhotos(listOf(photo(1L)))
+        indexer.populateIndex()
+        token.last() shouldBe source.currentGeneration()
+    }
+}
