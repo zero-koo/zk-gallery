@@ -1,3 +1,12 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -90,4 +99,45 @@ dependencies {
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotest.assertions.core)
+}
+
+// Manifest integrity check: fail build if INTERNET permission appears in any merged manifest.
+// This code is embedded directly in the build file (rather than in the gradle/scripts file)
+// because AGP's variant API classes are not available in the classpath when external scripts
+// are compiled. See gradle/scripts/check-no-internet-permission.gradle.kts for the original spec.
+
+abstract class CheckNoInternetPermissionTask : DefaultTask() {
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val xml = mergedManifest.get().asFile.readText()
+        // Look for the INTERNET permission declaration explicitly — must be a top-level
+        // <uses-permission> with the exact name. Substring match is intentional and
+        // sufficient here because the merger output is normalized.
+        val internetPattern = Regex(
+            """<uses-permission[^>]*android:name\s*=\s*"android\.permission\.INTERNET"[^>]*/?>""",
+        )
+        check(!internetPattern.containsMatchIn(xml)) {
+            "Merged manifest contains INTERNET permission. This violates zk-gallery's " +
+                "no-network privacy guarantee. File: ${mergedManifest.get().asFile.path}"
+        }
+        logger.lifecycle("✓ ${mergedManifest.get().asFile.parentFile.name}: no INTERNET permission")
+    }
+}
+
+// Wire one task per variant. AGP's variant API gives us the merged-manifest path per variant.
+@Suppress("UnstableApiUsage")
+extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
+    val taskName = "check${variant.name.replaceFirstChar { it.uppercaseChar() }}NoInternetPermission"
+    val task = tasks.register(taskName, CheckNoInternetPermissionTask::class.java) {
+        mergedManifest.set(
+            variant.artifacts.get(SingleArtifact.MERGED_MANIFEST),
+        )
+    }
+    // Run as part of `check` (the standard Gradle verification lifecycle task).
+    tasks.named("check").configure { dependsOn(task) }
 }
