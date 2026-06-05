@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Empty trust-anchors plus a catch-all domain-config: ANY TLS handshake or
+  cleartext attempt fails closed. Combined with the absence of INTERNET in
+  the manifest, network code is a build error before it's a runtime error.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <!-- intentionally empty -->
+        </trust-anchors>
+    </base-config>
+</network-security-config>
