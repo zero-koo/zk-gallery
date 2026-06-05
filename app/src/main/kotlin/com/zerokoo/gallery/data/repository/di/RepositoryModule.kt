@@ -1,0 +1,65 @@
+package com.zerokoo.gallery.data.repository.di
+
+import android.content.Context
+import com.zerokoo.gallery.core.common.TimeProvider
+import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
+import com.zerokoo.gallery.data.repository.AlbumRepository
+import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
+import com.zerokoo.gallery.data.repository.AndroidPhotoMutations
+import com.zerokoo.gallery.data.repository.CalendarRepository
+import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
+import com.zerokoo.gallery.data.repository.FavoritesRepository
+import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
+import com.zerokoo.gallery.data.repository.PhotoRepository
+import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.data.repository.TrashRepository
+import com.zerokoo.gallery.data.repository.TrashRepositoryImpl
+import com.zerokoo.gallery.data.room.dao.AlbumDao
+import com.zerokoo.gallery.data.room.dao.FavoriteDao
+import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object RepositoryModule {
+
+    @Provides @Singleton
+    fun provideAndroidPhotoMutations(@ApplicationContext ctx: Context): AndroidPhotoMutations =
+        AndroidPhotoMutations(ctx.contentResolver)
+
+    @Provides @Singleton
+    fun providePhotoRepository(
+        source: MediaStorePhotoSource,
+        favoriteDao: FavoriteDao,
+        mutations: AndroidPhotoMutations,
+    ): PhotoRepository = PhotoRepositoryImpl(source, favoriteDao, mutations)
+
+    @Provides @Singleton
+    fun provideFavoritesRepository(
+        favoriteDao: FavoriteDao,
+        time: TimeProvider,
+    ): FavoritesRepository = FavoritesRepositoryImpl(favoriteDao, time)
+
+    @Provides @Singleton
+    fun provideAlbumRepository(
+        source: MediaStorePhotoSource,
+        albumDao: AlbumDao,
+        time: TimeProvider,
+    ): AlbumRepository = AlbumRepositoryImpl(source, albumDao, time)
+
+    @Provides @Singleton
+    fun provideTrashRepository(
+        source: MediaStorePhotoSource,
+        mutations: AndroidPhotoMutations,
+    ): TrashRepository = TrashRepositoryImpl(source, mutations)
+
+    @Provides @Singleton
+    fun provideCalendarRepository(
+        photoIndexDao: PhotoIndexDao,
+    ): CalendarRepository = CalendarRepositoryImpl(photoIndexDao)
+}
