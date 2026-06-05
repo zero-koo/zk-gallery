@@ -1,0 +1,37 @@
+package com.zerokoo.gallery.data.indexer
+
+import android.os.Build
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])
+class GenerationTokenTest {
+
+    private val tmpFile = java.io.File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
+    private val testScope = TestScope(UnconfinedTestDispatcher())
+    private val dataStore = PreferenceDataStoreFactory.create(scope = testScope) { tmpFile }
+    private val token = GenerationToken(dataStore)
+
+    @Test fun `last is null before first set`() = runTest {
+        token.last() shouldBe null
+    }
+
+    @Test fun `set then last returns the persisted value`() = runTest {
+        token.set(42L)
+        token.last() shouldBe 42L
+    }
+
+    @Test fun `overwriting set replaces the value`() = runTest {
+        token.set(42L)
+        token.set(100L)
+        token.last() shouldBe 100L
+    }
+}
