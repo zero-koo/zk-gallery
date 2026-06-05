@@ -1,0 +1,78 @@
+package com.zerokoo.gallery.data.indexer
+
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.coroutineScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * Listens for MediaStore changes on EXTERNAL_CONTENT_URI and triggers a debounced
+ * incrementalSync on the indexer. Scoped to ProcessLifecycleOwner STARTED — registers
+ * on app foreground, unregisters on background. Eliminates background wakeups.
+ *
+ * Trailing-edge debounce: bursts (e.g., Google Photos batch import) collapse into one sync.
+ */
+class MediaStoreContentObserver(
+    private val context: Context,
+    private val indexer: PhotoIndexer,
+    private val debounceMillis: Long = 2_000L,
+) : DefaultLifecycleObserver {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var pendingJob: Job? = null
+    private val jobMutex = Mutex()
+    private var scope: CoroutineScope? = null
+
+    private val observer = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean) {
+            schedule()
+        }
+    }
+
+    override fun onStart(owner: LifecycleOwner) {
+        scope = owner.lifecycle.coroutineScope
+        context.contentResolver.registerContentObserver(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            /* notifyForDescendants = */ true,
+            observer,
+        )
+        // Run an on-resume reconcile to recover from broadcasts missed while backgrounded.
+        schedule()
+    }
+
+    override fun onStop(owner: LifecycleOwner) {
+        context.contentResolver.unregisterContentObserver(observer)
+        pendingJob?.cancel()
+        pendingJob = null
+        scope = null
+    }
+
+    private fun schedule() {
+        val s = scope ?: return
+        s.launch {
+            jobMutex.withLock {
+                pendingJob?.cancel()
+                pendingJob = s.launch {
+                    delay(debounceMillis)
+                    indexer.incrementalSync()
+                }
+            }
+        }
+    }
+
+    /** Call from Application.onCreate to wire up. */
+    fun register() {
+        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+    }
+}
