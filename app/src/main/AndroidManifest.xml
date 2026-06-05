@@ -13,12 +13,18 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
+    <!-- Explicitly remove permissions that libraries try to merge in but we don't need.
+         minSdk=30 uses scoped storage; WRITE_EXTERNAL_STORAGE is never required. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+
     <!--
        Deliberately NOT declared in v1:
          - INTERNET (enforced by Phase A.3 guardrails)
          - ACCESS_MEDIA_LOCATION (re-added in Phase 2 when Map ships)
-         - WRITE_EXTERNAL_STORAGE (scoped storage; not needed)
-         - POST_NOTIFICATIONS (no notifications in v1)
+         - WRITE_EXTERNAL_STORAGE (scoped storage; not needed; removed above)
+         - POST_NOTIFICATIONS (debug-only from LeakCanary; no app-level notifications in v1)
     -->
 
     <application
