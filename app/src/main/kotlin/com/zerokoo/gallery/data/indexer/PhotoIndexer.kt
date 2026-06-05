@@ -38,15 +38,20 @@ class PhotoIndexer(
      * MediaStore cursor walk runs OUTSIDE the Room transaction (holding the WAL
      * writer mutex during a 50k-row cursor walk would block readers).
      *
-     * Returns true if the index changed. (Generation fast-skip + invalidate-only-when-changed
-     * are added in Commit 5.)
+     * Returns true if the index changed.
      */
     suspend fun incrementalSync(): Boolean = mutex.withLock {
+        // Fast-skip: if generation token matches what we last synced at, nothing changed
+        val currentGen = source.currentGeneration()
+        if (generationToken.last() == currentGen) {
+            return@withLock false
+        }
+
         val mediaRows = source.queryRowsForSync()
         val mediaById: Map<Long, MediaStoreSyncRow> = mediaRows.associateBy { it.mediaStoreId }
         val mediaIds: Set<Long> = mediaById.keys
 
-        db.withTransaction {
+        val changed = db.withTransaction {
             val indexById = photoIndexDao.rowsForSync().associateBy { it.mediaStoreId }
 
             val departed: List<Long> = (indexById.keys - mediaIds).toList()
@@ -59,10 +64,19 @@ class PhotoIndexer(
 
             photoIndexDao.deleteByIds(departed)
             photoIndexDao.upsertAll(arrivedOrMutated.map { it.toEntity() })
+
+            // Reapers — only needed when something departed.
+            if (departed.isNotEmpty()) {
+                val survivingIds = mediaIds.toList()
+                favoriteDao.deleteOrphans(survivingIds)
+                albumDao.deleteOrphanMembers(survivingIds)
+                albumDao.nullOrphanCustomCovers(survivingIds)
+            }
             true
-        }.also {
-            generationToken.set(source.currentGeneration())
         }
+
+        generationToken.set(currentGen)
+        changed
     }
 
     private fun MediaStoreSyncRow.toEntity(): PhotoIndexEntity = PhotoIndexEntity(
