@@ -1,0 +1,33 @@
+package com.zerokoo.gallery.support
+
+import android.net.Uri
+import com.zerokoo.gallery.data.model.Photo
+
+object TestPhotoFactory {
+    fun photo(
+        id: Long,
+        dateTakenUtc: Long? = 1_700_000_000_000L,
+        dateModifiedUtc: Long = 1_700_000_000_000L,
+        bucketId: Long? = 1L,
+        bucketDisplayName: String? = "Camera",
+        displayName: String? = "IMG_$id.jpg",
+        isTrashed: Boolean = false,
+        isFavorite: Boolean = false,
+    ) = Photo(
+        mediaStoreId = id,
+        contentUri = Uri.parse("content://media/external/images/media/$id"),
+        displayName = displayName,
+        dateTakenUtc = dateTakenUtc,
+        dateModifiedUtc = dateModifiedUtc,
+        bucketId = bucketId,
+        bucketDisplayName = bucketDisplayName,
+        width = 1080,
+        height = 1920,
+        mimeType = "image/jpeg",
+        sizeBytes = 2_500_000L,
+        orientationDegrees = 0,
+        isTrashed = isTrashed,
+        expiresUtc = null,
+        isFavorite = isFavorite,
+    )
+}
