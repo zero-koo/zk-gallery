@@ -36,7 +36,7 @@ class AndroidMediaStorePhotoSource(
         "$generation ${MediaStore.getExternalVolumeNames(context).sorted()}"
     }
 
-    /** 권한을 막 허용한 때에는 app-op 이 늦게 따라온다. MediaStore 는 둘 다 보므로 여기서도 둘 다 본다. */
+    /** MediaStore 는 권한이 있어도 app-op 이 막혀 있으면 다른 앱의 사진을 감춘다. 그래서 둘 다 본다. */
     private fun hasFullAccess(): Boolean {
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_IMAGES

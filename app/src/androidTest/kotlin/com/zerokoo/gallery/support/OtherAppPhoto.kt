@@ -22,10 +22,11 @@ class OtherAppPhoto private constructor(private val path: String, val id: Long) 
     companion object {
         const val IMAGES = "content://media/external/images/media"
 
-        fun create(directory: String = "/sdcard/Pictures/zk-gallery-tests"): OtherAppPhoto {
+        fun create(directory: String = "/storage/emulated/0/Pictures/zk-gallery-tests"): OtherAppPhoto {
             val name = "zk_other_${System.nanoTime()}.png"
             shell("mkdir -p $directory")
             shell("screencap -p $directory/$name")
+            // API 30 은 스캔하기 전까지 쓰는 중인 사진으로 둔다. /sdcard 로 시작하는 경로는 스캔하지 않는다.
             shell("content call --uri content://media --method scan_file --arg $directory/$name")
             val rows = shell("content query --uri $IMAGES --projection _id:_display_name")
             val id = Regex("""_id=(\d+), _display_name=${Regex.escape(name)}""").find(rows)?.groupValues?.get(1)

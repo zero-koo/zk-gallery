@@ -41,10 +41,11 @@ class UserRecordsSurviveTest {
         GenerationToken(PreferenceDataStoreFactory.create(scope = scope) { tokenFile }),
     )
     private val photos = mutableListOf<OtherAppPhoto>()
+    private var card: RemovableCard? = null
 
     @After fun cleanup() {
         photos.forEach { it.delete() }
-        RemovableCard.destroy()
+        card?.pullOut()
         db.close()
         scope.cancel()
         tokenFile.delete()
@@ -74,7 +75,7 @@ class UserRecordsSurviveTest {
         photo.setPending(false)
         photo.assertAfterSync("다 씀", indexed = true, kept = true)
 
-        val card = RemovableCard.create()
+        val card = RemovableCard.create().also { card = it }
         val cardPhoto = keep(OtherAppPhoto.create(card.pictures))
         cardPhoto.assertAfterSync("카드의 사진", indexed = true, kept = true)
         card.unmount()

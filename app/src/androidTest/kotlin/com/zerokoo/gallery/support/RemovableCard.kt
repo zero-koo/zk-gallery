@@ -18,10 +18,16 @@ class RemovableCard private constructor(private val volumeId: String, private va
         waitUntil("카드가 붙는다") { hasRowsOnCard() }
     }
 
-    /** 실제 카드를 뽑은 것처럼 시스템의 저장소 목록에서도 없어진다. 카드의 내용이 지워져 다시 꽂을 수 없다. */
+    /**
+     * 실제 카드를 뽑은 것처럼 시스템의 저장소 목록에서도 없어진다. 카드의 내용이 지워져 다시 꽂을 수 없다.
+     * 가상 디스크를 바꾸면 기본 저장소도 떨어졌다 붙으므로, 다음 테스트가 쓸 수 있을 때까지 기다린다.
+     */
     fun pullOut() {
-        destroy()
-        waitUntil("카드가 뽑힌다") { mountedVolumes().isEmpty() && !hasRowsOnCard() }
+        if (shell("sm list-disks").isBlank()) return
+        shell("sm set-virtual-disk false")
+        waitUntil("카드가 뽑히고 기본 저장소가 다시 붙는다") {
+            shell("sm list-disks").isBlank() && "emulated;0 mounted" in shell("sm list-volumes emulated") && !hasRowsOnCard()
+        }
     }
 
     private fun hasRowsOnCard() =
@@ -38,10 +44,6 @@ class RemovableCard private constructor(private val volumeId: String, private va
             waitUntil("새 카드가 붙는다") { mountedVolumes().isNotEmpty() }
             val (id, name) = mountedVolumes().single()
             return RemovableCard(id, name)
-        }
-
-        fun destroy() {
-            shell("sm set-virtual-disk false")
         }
 
         /** `sm` 의 줄은 `public:7,337 mounted 6BED-0BFC` 꼴이다. */
