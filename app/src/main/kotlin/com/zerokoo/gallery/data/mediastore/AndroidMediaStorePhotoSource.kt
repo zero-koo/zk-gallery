@@ -8,13 +8,17 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.OperationCanceledException
 import android.provider.MediaStore
 import androidx.core.content.PermissionChecker
 import androidx.core.content.edit
 import androidx.paging.PagingSource
-import androidx.paging.PagingState
 import com.zerokoo.gallery.data.model.Photo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 class AndroidMediaStorePhotoSource(
@@ -25,15 +29,18 @@ class AndroidMediaStorePhotoSource(
     private val imagesUri: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 
     override suspend fun generationToken(): String? = withContext(Dispatchers.IO) {
-        if (!hasFullAccess()) return@withContext null
+        if (hasFullAccess()) mediaVersion() else null
+    }
+
+    private fun mediaVersion(): String? {
         val generation = try {
             MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL)
         } catch (e: Throwable) {
             // Robolectric or older OEM may not implement; without a number nothing can be skipped.
-            return@withContext null
+            return null
         }
         // 저장소를 빼거나 꽂아도 세대 번호는 오르지 않을 수 있다.
-        "$generation ${MediaStore.getExternalVolumeNames(context).sorted()}"
+        return "$generation ${MediaStore.getExternalVolumeNames(context).sorted()}"
     }
 
     /** MediaStore 는 권한이 있어도 app-op 이 막혀 있으면 다른 앱의 사진을 감춘다. 그래서 둘 다 본다. */
@@ -46,29 +53,27 @@ class AndroidMediaStorePhotoSource(
         return PermissionChecker.checkSelfPermission(context, permission) == PermissionChecker.PERMISSION_GRANTED
     }
 
-    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? = withContext(Dispatchers.IO) {
+    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? {
         val selection = "${MediaStore.Images.Media.IS_TRASHED} = 0"
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
-            putStringArray(
-                MediaStoreColumns.ARG_SORT_COLUMNS,
-                arrayOf(MediaStore.Images.Media.DATE_TAKEN, MediaStore.Images.Media.DATE_MODIFIED),
-            )
-            putInt(MediaStoreColumns.ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.NEWEST_FIRST)
         }
-        resolver.query(imagesUri, MediaStoreColumns.SYNC, args, /* signal = */ null).readAllOrNull { c ->
-            val idIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
-            val takenIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
-            val modIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
-            val bucketIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
-            MediaStoreSyncRow(
-                mediaStoreId = c.getLong(idIdx),
-                dateTakenUtc = if (c.isNull(takenIdx)) null else c.getLong(takenIdx),
-                // DATE_MODIFIED is in seconds in MediaStore; normalize to millis everywhere.
-                dateModifiedUtc = c.getLong(modIdx) * 1000L,
-                bucketId = if (c.isNull(bucketIdx)) null else c.getLong(bucketIdx),
-            )
+        return cancellableQuery { signal ->
+            resolver.query(imagesUri, MediaStoreColumns.SYNC, args, signal).readAllOrNull { c -> cursorToSyncRow(c) }
         }
+    }
+
+    private fun cursorToSyncRow(c: Cursor): MediaStoreSyncRow {
+        val takenIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
+        val bucketIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
+        return MediaStoreSyncRow(
+            mediaStoreId = c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)),
+            dateTakenUtc = if (c.isNull(takenIdx)) null else c.getLong(takenIdx),
+            // DATE_MODIFIED is in seconds in MediaStore; normalize to millis everywhere.
+            dateModifiedUtc = c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)) * 1000L,
+            bucketId = if (c.isNull(bucketIdx)) null else c.getLong(bucketIdx),
+        )
     }
 
     override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>? = withContext(Dispatchers.IO) {
@@ -130,29 +135,69 @@ class AndroidMediaStorePhotoSource(
         }
     }
 
-    override fun pagingSource(): PagingSource<Int, Photo> =
-        MediaStorePagingSource(
-            resolver, imagesUri,
-            baseSelection = "${MediaStore.Images.Media.IS_TRASHED} = 0",
-            selectionArgs = emptyArray(),
-        )
+    private val livePagingSources = LivePagingSources()
+
+    override fun invalidatePagingSources() = livePagingSources.invalidateAll()
+
+    override fun pagingSource(): PagingSource<Int, Photo> = newestFirst("${MediaStore.Images.Media.IS_TRASHED} = 0")
 
     override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> =
-        MediaStorePagingSource(
-            resolver, imagesUri,
-            baseSelection = "${MediaStore.Images.Media.IS_TRASHED} = 0 AND ${MediaStore.Images.Media.BUCKET_ID} = ?",
-            selectionArgs = arrayOf(bucketId.toString()),
-        )
+        newestFirst("${MediaStore.Images.Media.IS_TRASHED} = 0 AND ${MediaStore.Images.Media.BUCKET_ID} = $bucketId")
 
     override fun pagingSourceTrashed(): PagingSource<Int, Photo> =
-        MediaStorePagingSource(
-            resolver, imagesUri,
-            baseSelection = "${MediaStore.Images.Media.IS_TRASHED} = 1",
-            selectionArgs = emptyArray(),
-            matchTrashed = MediaStore.MATCH_ONLY,
-        )
+        newestFirst("${MediaStore.Images.Media.IS_TRASHED} = 1", matchTrashed = MediaStore.MATCH_ONLY)
+
+    private fun newestFirst(
+        selection: String,
+        matchTrashed: Int = MediaStore.MATCH_EXCLUDE,
+    ): PagingSource<Int, Photo> = livePagingSources.track(
+        OffsetPagingSource(version = { visibleVersion(selection, matchTrashed) }) { offset, limit ->
+            val args = Bundle().apply {
+                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
+                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.NEWEST_FIRST)
+                putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
+                putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
+            }
+            cancellableQuery { signal ->
+                resolver.query(imagesUri, MediaStoreColumns.FULL, args, signal).readAllOrNull { c -> cursorToPhoto(c) }
+            }
+        },
+    )
+
+    /** 이어 붙여도 되는지 가리는 판. 고른 사진을 바꿔도 세대 번호는 오르지 않으므로, 전체 허용이 아니면 보이는 id 까지 견준다. */
+    private suspend fun visibleVersion(selection: String, matchTrashed: Int): String? = withContext(Dispatchers.IO) {
+        if (hasFullAccess()) return@withContext mediaVersion()
+        val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
+        }
+        val visibleIds = cancellableQuery { signal ->
+            resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, signal)
+                .useToList { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
+        }
+        "${mediaVersion()} $visibleIds"
+    }
 
     // --- helpers ---
+
+    /** 부른 코루틴이 취소되면 MediaStore 에서 돌고 있는 질의도 멈춘다. */
+    private suspend fun <T> cancellableQuery(query: (CancellationSignal) -> T): T = coroutineScope {
+        val signal = CancellationSignal()
+        val result = async(Dispatchers.IO) {
+            try {
+                query(signal)
+            } catch (e: OperationCanceledException) {
+                throw CancellationException("MediaStore query canceled", e)
+            }
+        }
+        try {
+            result.await()
+        } catch (e: CancellationException) {
+            signal.cancel()
+            throw e
+        }
+    }
 
     private inline fun <T> Cursor?.useToList(parse: (Cursor) -> T): List<T> {
         if (this == null) return emptyList()
@@ -199,48 +244,6 @@ class AndroidMediaStorePhotoSource(
             isTrashed = c.getInt(trashIdx) != 0,
             expiresUtc = if (c.isNull(expIdx)) null else c.getLong(expIdx) * 1000L,
         )
-    }
-
-    private inner class MediaStorePagingSource(
-        private val resolver: ContentResolver,
-        private val uri: Uri,
-        private val baseSelection: String,
-        private val selectionArgs: Array<String>,
-        private val matchTrashed: Int = MediaStore.MATCH_EXCLUDE,
-    ) : PagingSource<Int, Photo>() {
-
-        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Photo> = withContext(Dispatchers.IO) {
-            val offset = params.key ?: 0
-            val limit = params.loadSize
-            val args = Bundle().apply {
-                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, baseSelection)
-                putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selectionArgs)
-                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
-                putStringArray(
-                    MediaStoreColumns.ARG_SORT_COLUMNS,
-                    arrayOf(
-                        MediaStore.Images.Media.DATE_TAKEN,
-                        MediaStore.Images.Media.DATE_MODIFIED,
-                        MediaStore.Images.Media._ID,
-                    ),
-                )
-                putInt(MediaStoreColumns.ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
-                putInt(MediaStoreColumns.ARG_LIMIT, limit)
-                putInt(MediaStoreColumns.ARG_OFFSET, offset)
-            }
-            val items = resolver.query(uri, MediaStoreColumns.FULL, args, null).useToList { c -> cursorToPhoto(c) }
-            LoadResult.Page(
-                data = items,
-                prevKey = if (offset == 0) null else (offset - limit).coerceAtLeast(0),
-                nextKey = if (items.size < limit) null else offset + limit,
-            )
-        }
-
-        override fun getRefreshKey(state: PagingState<Int, Photo>): Int? =
-            state.anchorPosition?.let { anchor ->
-                state.closestPageToPosition(anchor)?.prevKey?.plus(state.config.pageSize)
-                    ?: state.closestPageToPosition(anchor)?.nextKey?.minus(state.config.pageSize)
-            }
     }
 
     private companion object {
