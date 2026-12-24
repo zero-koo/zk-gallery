@@ -112,19 +112,19 @@ private fun GalleryNavHost(navController: NavHostController) {
         enterTransition = { fadeIn(tween(durationMillis = 210, delayMillis = 90)) },
         exitTransition = { fadeOut(tween(durationMillis = 90)) },
     ) {
-        composable<PhotosRoute> { EmptyScreen(R.string.photos) }
-        composable<CalendarRoute> { EmptyScreen(R.string.calendar) }
-        composable<AlbumsRoute> { EmptyScreen(R.string.albums) }
+        composable<PhotosRoute> { PlaceholderScreen(R.string.photos) }
+        composable<CalendarRoute> { PlaceholderScreen(R.string.calendar) }
+        composable<AlbumsRoute> { PlaceholderScreen(R.string.albums) }
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {
-            composable<FavoritesRoute> { EmptyScreen(R.string.favorites, onBack = navController::leaveMore) }
-            composable<TrashRoute> { EmptyScreen(R.string.trash, onBack = navController::leaveMore) }
-            composable<SettingsRoute> { EmptyScreen(R.string.settings, onBack = navController::leaveMore) }
-            composable<AboutRoute> { EmptyScreen(R.string.about, onBack = navController::leaveMore) }
+            composable<FavoritesRoute> { PlaceholderScreen(R.string.favorites, onBack = navController::leaveMore) }
+            composable<TrashRoute> { PlaceholderScreen(R.string.trash, onBack = navController::leaveMore) }
+            composable<SettingsRoute> { PlaceholderScreen(R.string.settings, onBack = navController::leaveMore) }
+            composable<AboutRoute> { PlaceholderScreen(R.string.about, onBack = navController::leaveMore) }
         }
     }
 }
 
-private fun NavDestination?.isWithin(route: Any): Boolean =
+private fun NavDestination?.isWithin(route: Route): Boolean =
     this?.hierarchy?.any { it.hasRoute(route::class) } == true
 
 /** 자리마다 보던 상태를 남긴다. 어느 자리에서든 뒤로 가면 사진이고, 거기서 한 번 더 가면 앱을 나간다. */

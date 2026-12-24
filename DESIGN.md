@@ -2,24 +2,29 @@
 name: zk-gallery
 description: 사진만 색을 갖는 안드로이드 갤러리
 colors:
-  ink: "#1A1A1A"
-  ink-muted: "#5C5C5C"
+  primary: "#1A1A1A"
   surface: "#FAFAFA"
-  surface-sheet: "#F4F4F4"
-  surface-placeholder: "#EFEFEF"
-  selected: "#E3E3E3"
-  divider: "#D0D0D0"
-  star: "#8A5A00"
-  danger: "#B3261E"
-  dark-ink: "#E8E8E8"
-  dark-ink-muted: "#B4B4B4"
+  surface-container-low: "#F4F4F4"
+  surface-container: "#EFEFEF"
+  surface-container-high: "#E9E9E9"
+  on-surface: "#1A1A1A"
+  on-surface-variant: "#5C5C5C"
+  secondary: "#1A1A1A"
+  secondary-container: "#E3E3E3"
+  tertiary: "#8A5A00"
+  tertiary-fixed-dim: "#FFC94D"
+  error: "#B3261E"
+  dark-primary: "#E8E8E8"
   dark-surface: "#101010"
-  dark-surface-sheet: "#181818"
-  dark-surface-placeholder: "#1D1D1D"
-  dark-selected: "#3A3A3A"
-  dark-divider: "#444444"
-  dark-star: "#FFC94D"
-  dark-danger: "#F2B8B5"
+  dark-surface-container-low: "#181818"
+  dark-surface-container: "#1D1D1D"
+  dark-surface-container-high: "#272727"
+  dark-on-surface: "#E8E8E8"
+  dark-on-surface-variant: "#B4B4B4"
+  dark-secondary: "#E8E8E8"
+  dark-secondary-container: "#3A3A3A"
+  dark-tertiary: "#FFC94D"
+  dark-error: "#F2B8B5"
 typography:
   title-large: { fontFamily: "system", fontSize: "20sp", fontWeight: 600, lineHeight: "28sp", letterSpacing: "0sp" }
   title-medium: { fontFamily: "system", fontSize: "16sp", fontWeight: 600, lineHeight: "24sp", letterSpacing: "0sp" }
@@ -40,15 +45,15 @@ spacing:
   md: "16dp"
   lg: "24dp"
 components:
-  menu-item-selected: { backgroundColor: "{colors.selected}", textColor: "{colors.ink}", typography: "{typography.label-medium}" }
-  menu-item: { textColor: "{colors.ink-muted}", typography: "{typography.label-medium}" }
-  top-bar: { backgroundColor: "{colors.surface}", textColor: "{colors.ink}", typography: "{typography.title-large}" }
-  more-sheet: { backgroundColor: "{colors.surface-sheet}", textColor: "{colors.ink}", typography: "{typography.body-large}", rounded: "{rounded.extra-large}" }
+  menu-item-selected: { backgroundColor: "{colors.secondary-container}", textColor: "{colors.secondary}", typography: "{typography.label-medium}" }
+  menu-item: { textColor: "{colors.on-surface-variant}", typography: "{typography.label-medium}" }
+  top-bar: { backgroundColor: "{colors.surface}", textColor: "{colors.on-surface}", typography: "{typography.title-large}" }
+  more-sheet: { backgroundColor: "{colors.surface-container-low}", textColor: "{colors.on-surface}", typography: "{typography.body-large}", rounded: "{rounded.extra-large}" }
 ---
 
 # zk-gallery 의 모양
 
-값의 원본은 `app/src/main/kotlin/com/zerokoo/gallery/core/theme/` 이다. 화면에서는 `MaterialTheme` 의 역할로만 쓰고 색 값을 직접 적지 않는다. 값을 바꾸면 이 문서도 함께 고친다.
+위의 값은 라이트이고 `dark-` 가 붙은 것은 다크다. 이름은 Material 의 역할이고, 원본은 `app/src/main/kotlin/com/zerokoo/gallery/core/theme/` 이다. 화면에서는 `MaterialTheme` 의 역할로만 쓰고 색 값을 직접 적지 않는다. 값을 바꾸면 이 문서도 함께 고친다.
 
 ## Overview
 
@@ -60,23 +65,23 @@ components:
 
 ## Colors
 
-| 쓰는 곳 | 역할 | 라이트 | 다크 |
-|---|---|---|---|
-| 화면, 위쪽 막대, 메뉴의 바탕 | `surface` | `#FAFAFA` | `#101010` |
-| 아래에서 올라오는 판 | `surfaceContainerLow` | `#F4F4F4` | `#181818` |
-| 아직 읽지 못한 사진의 자리, 넘기는 동안의 위쪽 막대 | `surfaceContainer` | `#EFEFEF` | `#1D1D1D` |
-| 대화 상자, 메뉴 | `surfaceContainerHigh`, `surfaceContainer` | `#E9E9E9`, `#EFEFEF` | `#272727`, `#1D1D1D` |
-| 글, 아이콘 | `onSurface` | `#1A1A1A` | `#E8E8E8` |
-| 덜 중요한 글, 고르지 않은 메뉴 | `onSurfaceVariant` | `#5C5C5C` | `#B4B4B4` |
-| 고른 메뉴의 바탕 | `secondaryContainer` | `#E3E3E3` | `#3A3A3A` |
-| 주된 단추, 고른 사진의 표시 | `primary` | `#1A1A1A` | `#E8E8E8` |
-| 즐겨찾기의 별 | `tertiary` | `#8A5A00` | `#FFC94D` |
-| 완전히 지우기, 오류 | `error` | `#B3261E` | `#F2B8B5` |
+| 쓰는 곳 | 역할 |
+|---|---|
+| 화면, 위쪽 막대, 메뉴의 바탕 | `surface` |
+| 아래에서 올라오는 판 | `surfaceContainerLow` |
+| 아직 읽지 못한 사진의 자리, 넘기는 동안의 위쪽 막대 | `surfaceContainer` |
+| 대화 상자, 펼침 목록 | `surfaceContainerHigh`, `surfaceContainer` |
+| 글, 아이콘 | `onSurface` |
+| 덜 중요한 글, 고르지 않은 메뉴 | `onSurfaceVariant` |
+| 고른 메뉴의 글과 바탕 | `secondary`, `secondaryContainer` |
+| 주된 단추, 고른 사진의 표시 | `primary` |
+| 즐겨찾기의 별 | `tertiary` |
+| 완전히 지우기, 오류 | `error` |
 
 - 되돌릴 수 있는 일(휴지통으로 보내기)에는 `error` 를 쓰지 않는다.
 - 상태를 색으로만 알리지 않는다. 고른 메뉴는 채운 아이콘과 바탕이, 별은 채운 모양이 함께 바뀐다.
-- 사진 위에 얹는 글과 아이콘은 사진의 밝기를 알 수 없다. 아래에 `scrim` 을 옅게 깔고 흰색으로 쓴다. 별은 `tertiaryFixedDim`(`#FFC94D`)이다.
-- 전체 화면은 기기의 테마와 상관없이 `GalleryTheme(darkTheme = true)` 로 두고, 사진의 바탕은 검정(`scrim`)이다.
+- 사진 위에 얹는 글과 아이콘은 사진의 밝기를 알 수 없다. 아래에 `scrim` 을 옅게 깔고 흰색으로 쓴다. 별은 `tertiaryFixedDim` 이다.
+- 전체 화면은 기기의 테마와 상관없이 `GalleryTheme(darkTheme = true)` 로 두고, 사진의 바탕은 검정(`scrim`)이다. `GalleryTheme` 은 시스템 막대의 아이콘 색을 바꾸지 않는다. 기기와 다른 테마를 쓰는 곳은 `enableEdgeToEdge` 에 그 테마를 함께 넘긴다.
 - 글과 바탕의 대비는 4.5:1 이상이다. `ColorTest` 가 대비와, 별과 오류 말고는 색이 없는지를 본다.
 
 ## Typography
@@ -85,12 +90,12 @@ components:
 
 | 쓰는 곳 | 역할 |
 |---|---|
-| 위쪽 막대의 제목 | `titleLarge` 20/28, 600 |
-| 달 머리글, 판과 묶음의 제목 | `titleMedium` 16/24, 600 |
-| 목록의 이름, 빈 화면의 안내 | `bodyLarge` 16/24 |
-| 설명, 앨범의 장수 | `bodyMedium` 14/20 |
-| 단추 | `labelLarge` 14/20, 500 |
-| 메뉴, 달력의 날짜 | `labelMedium` 12/16, 500 |
+| 위쪽 막대의 제목 | `titleLarge` |
+| 달 머리글, 판과 묶음의 제목 | `titleMedium` |
+| 목록의 이름, 빈 화면의 안내 | `bodyLarge` |
+| 설명, 앨범의 장수 | `bodyMedium` |
+| 단추 | `labelLarge` |
+| 메뉴, 달력의 날짜 | `labelMedium` |
 
 - Material 의 기본값에서 바꾼 것은 둘이다. 글자 사이를 모두 0 으로 두고(기본값은 한글이 벌어져 보인다), 제목을 작고 굵게 했다.
 - 글을 한 줄로 가정하지 않는다. 글자 크기 200% 에서도 읽혀야 한다.
@@ -114,14 +119,14 @@ components:
 | 쓰는 곳 | 모서리 |
 |---|---|
 | 격자, 달력, 전체 화면의 사진 | 0dp |
-| 앨범의 표지 | `medium` 8dp |
-| 카드, 묶음 | `large` 12dp |
-| 판의 위쪽, 대화 상자 | `extraLarge` 20dp |
+| 앨범의 표지 | `medium` |
+| 카드, 묶음 | `large` |
+| 판의 위쪽, 대화 상자 | `extraLarge` |
 | 단추, 고른 메뉴의 바탕 | Material 의 기본값(둥근 끝) |
 
 ## Components
 
-- **메뉴.** 사진, 달력, 앨범, 더보기. 고르면 아이콘이 채워지고 바탕이 생긴다. 더보기에서 연 화면에 있는 동안은 더보기가 고른 상태다.
+- **메뉴.** 사진, 달력, 앨범, 더보기. 고르면 아이콘이 채워지고 바탕이 생긴다. 더보기의 점 셋은 채운 모양이 따로 없어 바탕만 생긴다. 더보기에서 연 화면에 있는 동안은 더보기가 고른 상태다.
 - **뒤로 가기.** 달력과 앨범에서 뒤로 가면 사진, 사진에서 뒤로 가면 앱을 나간다. 더보기에서 연 화면은 더보기를 열었던 자리로 돌아간다. 자리를 바꿔도 보던 상태는 남는다.
 - **더보기 판.** `ModalBottomSheet` 와 `ListItem`. 넓은 화면에서는 너비가 640dp 에서 멈춘다.
 - **위쪽 막대.** 작은 `TopAppBar`. 메뉴의 자리에는 뒤로 가기가 없고, 그 밖의 화면에는 있다.

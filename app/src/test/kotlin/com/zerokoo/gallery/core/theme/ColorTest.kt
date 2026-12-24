@@ -29,9 +29,8 @@ class ColorTest {
                 surface, surfaceContainerLowest, surfaceContainerLow,
                 surfaceContainer, surfaceContainerHigh, surfaceContainerHighest,
             )
-            val pairs = surfaces.flatMap { listOf(onSurface to it, onSurfaceVariant to it) } + listOf(
-                tertiary to surface,
-                error to surface,
+            val textColors = listOf(onSurface, onSurfaceVariant, tertiary, error)
+            val pairs = surfaces.flatMap { surface -> textColors.map { it to surface } } + listOf(
                 onPrimary to primary,
                 onPrimaryContainer to primaryContainer,
                 onSecondary to secondary,

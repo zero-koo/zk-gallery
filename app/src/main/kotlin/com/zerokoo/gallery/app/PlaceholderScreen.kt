@@ -18,7 +18,7 @@ import com.zerokoo.gallery.R
 /** 아직 만들지 않은 화면의 자리. 화면마다 자기 티켓에서 바꾸고, 다 바꾸면 지운다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EmptyScreen(@StringRes title: Int, onBack: (() -> Unit)? = null) {
+fun PlaceholderScreen(@StringRes title: Int, onBack: (() -> Unit)? = null) {
     Scaffold(
         topBar = {
             TopAppBar(

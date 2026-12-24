@@ -25,7 +25,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private const val PHONE = "w411dp-h914dp-420dpi"
-private const val UNFOLDED = "w880dp-h960dp-420dpi"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-$PHONE")
@@ -123,13 +122,14 @@ class GalleryAppTest {
     }
 
     @Test
-    fun `the menu is at the bottom on a phone`() {
+    @Config(qualifiers = "en-w599dp-h960dp-420dpi")
+    fun `the menu is at the bottom below the medium width`() {
         menu("Photos").getBoundsInRoot().top shouldBeGreaterThan 800.dp
     }
 
     @Test
-    @Config(qualifiers = "en-$UNFOLDED")
-    fun `the menu is at the side on an unfolded fold`() {
+    @Config(qualifiers = "en-w600dp-h960dp-420dpi")
+    fun `the menu is at the side from the medium width`() {
         menu("Albums").getBoundsInRoot().right shouldBeLessThan 100.dp
     }
 
