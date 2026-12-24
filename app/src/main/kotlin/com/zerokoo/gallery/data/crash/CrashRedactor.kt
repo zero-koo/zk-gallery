@@ -1,47 +1,32 @@
 package com.zerokoo.gallery.data.crash
 
+import java.util.Collections
+import java.util.IdentityHashMap
 import javax.inject.Inject
 
 /**
- * Positive-whitelist crash report formatter.
- *
- * Allows through: exception class FQN, stack frames (normalized), short scrubbed message.
- * Filters out: content:// URIs, absolute file paths, common image-name patterns,
- * BUCKET_DISPLAY_NAME-shaped strings, EXIF field values.
+ * 오류에서 적어도 되는 것만 골라 적는다. 예외의 클래스, 앱과 안드로이드의 스택, 사진의 숫자 id 다.
+ * 메시지에는 사진과 앨범의 이름이 든다. 이름은 모양을 정할 수 없어 지우지 못하므로 메시지를 옮겨 적지 않는다.
  */
 class CrashRedactor @Inject constructor() {
 
     fun redact(throwable: Throwable): String = buildString {
+        val written = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
         var current: Throwable? = throwable
-        while (current != null) {
+        while (current != null && written.add(current)) {
             appendLine(current.javaClass.name)
-            current.message?.let { msg ->
-                appendLine("  msg: ${scrub(msg)}")
-            }
-            current.stackTrace.take(20).forEach { frame ->
-                val cls = frame.className
-                val keep = when {
-                    cls.startsWith("com.zerokoo.gallery.") -> cls
-                    cls.startsWith("android.") -> cls
-                    cls.startsWith("androidx.") -> cls
-                    cls.startsWith("kotlin.") || cls.startsWith("kotlinx.") -> cls
-                    else -> "<vendor>"
-                }
-                appendLine("    at $keep.${frame.methodName}(${frame.fileName ?: "?"}:${frame.lineNumber})")
-            }
+            PHOTO_ID.findAll(current.message.orEmpty()).forEach { appendLine("  photo: ${it.groupValues[1]}") }
+            current.stackTrace
+                .filter { frame -> ALLOWED_PACKAGES.any(frame.className::startsWith) }
+                .take(MAX_FRAMES)
+                .forEach { appendLine("    at ${it.className}.${it.methodName}(${it.fileName ?: "?"}:${it.lineNumber})") }
             current = current.cause
         }
     }
 
-    private fun scrub(message: String): String =
-        message
-            .replace(URI_PATTERN, "<redacted-uri>")
-            .replace(ABS_PATH_PATTERN, "<redacted-path>")
-            .replace(IMAGE_NAME_PATTERN, "<redacted-name>")
-
-    companion object {
-        private val URI_PATTERN = Regex("""content://[^\s]+""")
-        private val ABS_PATH_PATTERN = Regex("""/(storage|data|sdcard|mnt)/[^\s]+""")
-        private val IMAGE_NAME_PATTERN = Regex("""[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|heif|heic|webp)""", RegexOption.IGNORE_CASE)
+    private companion object {
+        const val MAX_FRAMES = 20
+        val PHOTO_ID = Regex("""content://media/[^/\s]+/images/media/(\d+)""")
+        val ALLOWED_PACKAGES = listOf("com.zerokoo.gallery.", "android.", "androidx.", "com.android.", "java.")
     }
 }
