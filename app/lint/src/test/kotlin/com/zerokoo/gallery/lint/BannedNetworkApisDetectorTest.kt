@@ -45,8 +45,8 @@ class BannedNetworkApisDetectorTest {
                     package com.zerokoo.gallery.test
                     import okhttp3.OkHttpClient
                     val client = OkHttpClient()
-                    """.trimIndent(),
-                ),
+                    """,
+                ).indented(),
             )
             .issues(BannedNetworkApisDetector.ISSUE)
             .testModes(TestMode.DEFAULT)
@@ -64,8 +64,8 @@ class BannedNetworkApisDetectorTest {
                     package com.zerokoo.gallery.test
                     import java.net.URL
                     val u = URL("https://example.com")
-                    """.trimIndent(),
-                ),
+                    """,
+                ).indented(),
             )
             .issues(BannedNetworkApisDetector.ISSUE)
             .testModes(TestMode.DEFAULT)
@@ -85,8 +85,8 @@ class BannedNetworkApisDetectorTest {
                     import kotlinx.coroutines.flow.Flow
                     import androidx.room.Entity
                     val x: Int = 42
-                    """.trimIndent(),
-                ),
+                    """,
+                ).indented(),
             )
             .issues(BannedNetworkApisDetector.ISSUE)
             .testModes(TestMode.DEFAULT)

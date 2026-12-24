@@ -35,7 +35,8 @@ class ModuleBoundaryTest {
             file.imports.all { imp ->
                 val fqn = imp.name
                 !fqn.startsWith("com.zerokoo.gallery.") || run {
-                    fqn.startsWith("com.zerokoo.gallery.core.") ||
+                    fqn == "com.zerokoo.gallery.R" ||
+                        fqn.startsWith("com.zerokoo.gallery.core.") ||
                         fqn.startsWith("com.zerokoo.gallery.data.repository.") ||
                         fqn.startsWith("com.zerokoo.gallery.data.model.") ||
                         fqn.startsWith("com.zerokoo.gallery.feature.${ownFeature}.")

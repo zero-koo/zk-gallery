@@ -52,6 +52,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     sourceSets {
@@ -109,6 +110,8 @@ dependencies {
     androidTestImplementation(libs.work.testing)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.leakcanary.android)
+    // Compose 테스트가 띄우는 액티비티의 선언이다. 앱의 매니페스트에 합쳐져야 해서 testImplementation 으로는 찾지 못한다.
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotest.assertions.core)
@@ -125,12 +128,27 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
     testImplementation(libs.compose.ui.test.junit4)
-    testImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotest.assertions.core)
     androidTestImplementation(libs.room.testing)
+}
+
+// 릴리스 단위 테스트는 디버그와 소스가 같고, Compose 테스트용 액티비티가 없어 화면 테스트가 돌지 않는다.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+}
+
+tasks.named("check").configure { dependsOn("verifyRoborazziDebug") }
+
+// 기기를 고르지 않으면 AGP 는 연결된 모든 기기에서 돌리고, 끝나면 그 기기의 앱과 앱 데이터를 지운다.
+val deviceSerial = providers.environmentVariable("ANDROID_SERIAL")
+tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {
+    val serial = deviceSerial
+    doFirst {
+        check(serial.isPresent) { "기기 테스트를 돌릴 기기를 ANDROID_SERIAL 로 고른다. 예: ANDROID_SERIAL=emulator-5554" }
+    }
 }
 
 // Manifest integrity check: fail build if INTERNET permission appears in any merged manifest.
