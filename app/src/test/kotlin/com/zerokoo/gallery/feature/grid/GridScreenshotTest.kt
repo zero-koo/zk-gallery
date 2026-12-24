@@ -2,14 +2,15 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -76,8 +77,8 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
         }
         if (case.day) {
             val calendar = if (qualifiers.startsWith("en")) "Calendar" else "달력"
-            compose.onNode(hasText(calendar) and isSelectable()).performClick()
-            compose.onNodeWithText("open 2026-01-14").performClick()
+            compose.onNode(hasText(calendar) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithText("open 2026-01-14").performSemanticsAction(SemanticsActions.OnClick)
         }
         if (case.scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(case.scrollTo)
         compose.waitForIdle()
