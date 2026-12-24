@@ -44,6 +44,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import com.zerokoo.gallery.core.ui.PhotoTransition
 import com.zerokoo.gallery.feature.grid.DayRoute
+import com.zerokoo.gallery.feature.viewer.OpenedFrom
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
 import java.time.LocalDate
 
@@ -61,6 +62,7 @@ fun GalleryApp(
     photos: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit) -> Unit,
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
+    favorites: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
 ) {
     val navController = rememberNavController()
@@ -85,7 +87,8 @@ fun GalleryApp(
                     MenuScreens(
                         photos = { photos(viewedId) { open(ViewerRoute(it)) } },
                         calendar = calendar,
-                        day = { route, onBack -> day(viewedId, { open(ViewerRoute(it, ofDay = true, day = route.day)) }, onBack) },
+                        day = { route, onBack -> day(viewedId, { open(ViewerRoute(it, OpenedFrom.Day, route.day)) }, onBack) },
+                        favorites = { onBack -> favorites(viewedId, { open(ViewerRoute(it, OpenedFrom.Favorites)) }, onBack) },
                     )
                 }
             }
@@ -103,6 +106,7 @@ private fun MenuScreens(
     photos: @Composable () -> Unit,
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
+    favorites: @Composable (onBack: () -> Unit) -> Unit,
 ) {
     val navController = rememberNavController()
     val current = navController.currentBackStackEntryAsState().value?.destination
@@ -141,7 +145,7 @@ private fun MenuScreens(
         ),
         navigationItemVerticalArrangement = Arrangement.Center,
     ) {
-        GalleryNavHost(navController, photos, calendar, day)
+        GalleryNavHost(navController, photos, calendar, day, favorites)
     }
 
     if (moreOpen) {
@@ -183,6 +187,7 @@ private fun GalleryNavHost(
     photos: @Composable () -> Unit,
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
+    favorites: @Composable (onBack: () -> Unit) -> Unit,
 ) {
     NavHost(
         navController = navController,
@@ -200,7 +205,7 @@ private fun GalleryNavHost(
         }
         composable<AlbumsRoute> { PlaceholderScreen(R.string.albums) }
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {
-            composable<FavoritesRoute> { PlaceholderScreen(R.string.favorites, onBack = navController::leaveMore) }
+            composable<FavoritesRoute> { favorites(navController::leaveMore) }
             composable<TrashRoute> { PlaceholderScreen(R.string.trash, onBack = navController::leaveMore) }
             composable<SettingsRoute> { PlaceholderScreen(R.string.settings, onBack = navController::leaveMore) }
             composable<AboutRoute> { PlaceholderScreen(R.string.about, onBack = navController::leaveMore) }

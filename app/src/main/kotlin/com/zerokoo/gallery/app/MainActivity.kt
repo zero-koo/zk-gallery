@@ -8,6 +8,7 @@ import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
 import com.zerokoo.gallery.feature.calendar.CalendarScreen
 import com.zerokoo.gallery.feature.grid.DayScreen
+import com.zerokoo.gallery.feature.grid.FavoritesScreen
 import com.zerokoo.gallery.feature.grid.GridScreen
 import com.zerokoo.gallery.feature.viewer.ViewerScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
                         photos = { viewedId, onOpen -> GridScreen(partialAccess, onPickPhotos = onRequest, viewedId, onOpen) },
                         calendar = { onOpenDay -> CalendarScreen(onOpenDay) },
                         day = { viewedId, onOpen, onBack -> DayScreen(viewedId, onOpen, onBack) },
+                        favorites = { viewedId, onOpen, onBack -> FavoritesScreen(viewedId, onOpen, onBack) },
                         viewer = { onShow, onBack -> ViewerScreen(onShow, onBack) },
                     )
                 }

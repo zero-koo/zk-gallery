@@ -25,6 +25,17 @@ fun Guide(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
     detail: String? = null,
+) = Guide(message, modifier, detail) {
+    Button(onClick = onAction, modifier = Modifier.padding(top = 16.dp)) { Text(action) }
+}
+
+/** 할 일이 없으면 안내만 둔다. */
+@Composable
+fun Guide(
+    message: String,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    button: @Composable () -> Unit = {},
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
@@ -44,7 +55,7 @@ fun Guide(
                     textAlign = TextAlign.Center,
                 )
             }
-            Button(onClick = onAction, modifier = Modifier.padding(top = 16.dp)) { Text(action) }
+            button()
         }
     }
 }
