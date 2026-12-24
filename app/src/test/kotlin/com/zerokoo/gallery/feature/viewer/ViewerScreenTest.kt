@@ -114,15 +114,15 @@ class ViewerScreenTest {
     /** 휴지통으로 보낼지 시스템이 물은 사진과, 그 창에서 누르는 답. 답이 null 이면 [reply] 할 때까지 창이 떠 있다. */
     private val asked = mutableListOf<Long>()
     private var answer: Int? = Activity.RESULT_OK
-    private var reply: (Int) -> Unit = {}
+    private var reply: ((Int) -> Unit)? = null
     private val system = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
             override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-                reply = { answer ->
+                val send: (Int) -> Unit = { answer ->
                     if (answer == Activity.RESULT_OK) source.delete(asked.last())
                     dispatchResult(requestCode, answer, null)
                 }
-                answer?.let(reply)
+                answer?.let(send) ?: run { reply = send }
             }
         }
     }
@@ -352,10 +352,12 @@ class ViewerScreenTest {
         open(day = 20)
         trash.performClick()
         trash.performClick()
+        compose.waitUntil(5_000L) { reply != null }
         compose.waitForIdle()
         asked shouldBe listOf(20L)
-        compose.runOnIdle { reply(Activity.RESULT_OK) }
+        compose.runOnIdle { reply!!(Activity.RESULT_OK) }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
+        compose.waitForIdle()
 
         trash.performClick()
         compose.waitUntil(5_000L) { asked == listOf(20L, 19L) }
@@ -364,14 +366,14 @@ class ViewerScreenTest {
     @Test
     fun `the change of the trashed photo coming before the answer does not say it is gone`() {
         askThenDelete(day = 20)
-        compose.runOnIdle { reply(Activity.RESULT_OK) }
+        compose.runOnIdle { reply!!(Activity.RESULT_OK) }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
     }
 
     @Test
     fun `a photo deleted by another app while asking is told after refusing`() {
         askThenDelete(day = 20)
-        compose.runOnIdle { reply(Activity.RESULT_CANCELED) }
+        compose.runOnIdle { reply!!(Activity.RESULT_CANCELED) }
         compose.waitUntil(5_000L) { compose.onNodeWithText("더 이상 없는 사진이에요").isDisplayed() }
     }
 
@@ -396,7 +398,7 @@ class ViewerScreenTest {
         answer = null
         open(day)
         trash.performClick()
-        compose.waitUntil(5_000L) { asked.isNotEmpty() }
+        compose.waitUntil(5_000L) { reply != null }
         val before = source.reads
         deleteElsewhere(day)
         compose.waitUntil(5_000L) { source.reads > before }
