@@ -48,7 +48,7 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 
 ## 함정
 
-- 디버그 앱은 `StrictMode.detectAll().penaltyDeath()` 로 돈다. 네트워크뿐 아니라 닫지 않은 자원이나 새는 액티비티에도 앱이 죽는다. 이유는 logcat 의 `StrictMode` 에 있다.
+- 디버그 앱은 `StrictMode.detectAll().penaltyDeath()` 로 돈다. 네트워크뿐 아니라 닫지 않은 자원이나 새는 액티비티에도 앱이 죽는다. 이유는 logcat 의 `StrictMode` 에 있다. 안드로이드 11 에서는 시스템이 스스로 새는 것이 있어 닫지 않은 자원을 보지 않는다.
 - 단위 테스트는 `GalleryApplication` 대신 빈 `Application` 으로 돈다(`robolectric.properties`). Robolectric 의 시스템 컨텍스트가 위의 StrictMode 를 어겨 테스트 프로세스가 죽기 때문이다. Hilt 가 필요한 테스트는 `@Config(application = HiltTestApplication::class)` 를 단다.
 - 단위 테스트는 디버그에서만 돈다. 릴리스에는 Compose 테스트용 액티비티가 없다.
 - 판이나 대화 상자는 `captureScreenRoboImage` 로 찍지 않는다. 맥에서 두 창을 겹칠 때 빈 픽셀이 생겨 CI 와 어긋난다. `onNode(isDialog()).captureRoboImage(...)` 로 그 창만 찍는다.
