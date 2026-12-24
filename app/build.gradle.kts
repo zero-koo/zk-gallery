@@ -154,7 +154,7 @@ tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTes
 // Manifest integrity check: fail build if INTERNET permission appears in any merged manifest.
 // This code is embedded directly in the build file (rather than in the gradle/scripts file)
 // because AGP's variant API classes are not available in the classpath when external scripts
-// are compiled. See gradle/scripts/check-no-internet-permission.gradle.kts for the original spec.
+// are compiled.
 
 abstract class CheckNoInternetPermissionTask : DefaultTask() {
 

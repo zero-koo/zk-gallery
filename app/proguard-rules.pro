@@ -1,1 +1,1 @@
-# zk-gallery R8 rules. Plan D adds release-only keep rules for Room entities.
+# zk-gallery R8 rules. Libraries bring their own keep rules.

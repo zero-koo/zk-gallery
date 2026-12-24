@@ -19,7 +19,7 @@ internal object MediaStoreColumns {
         MediaStore.Images.Media.IS_TRASHED,
         MediaStore.Images.Media.DATE_EXPIRES,
         MediaStore.Images.Media.ORIENTATION,
-        // LATITUDE / LONGITUDE deliberately omitted in v1 — see spec §5.1.
+        // LATITUDE / LONGITUDE deliberately omitted in v1 — see docs/adr/0005.
     )
 
     /** Slim projection used by the indexer's queryRowsForSync(). */

@@ -20,9 +20,6 @@ local.properties
 .DS_Store
 Thumbs.db
 
-# Brainstorming artifacts (visual companion)
-.superpowers/
-
 # Keystores
 *.jks
 *.keystore

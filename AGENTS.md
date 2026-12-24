@@ -12,6 +12,16 @@
 - 커밋과 PR 제목은 `feat: `, `fix: `, `docs: `, `chore: ` 뒤에 한국어로 쓴다. 본문은 `- ` 불릿이다.
 - 할 일은 zk-note 앱의 zk-gallery 프로젝트에 있다(`zk-gallery#번호`).
 
+## 문서
+
+일하기 전에 읽는 법은 `docs/agents/domain.md` 에 있다.
+
+- `CONTEXT.md`: 용어. 코드의 이름과 화면의 글도 이 말을 따른다.
+- `docs/adr/`: 정한 것과 이유.
+- `docs/specs/v1.md`: 앞으로 만들 화면의 기준과, 지금 데이터 계층의 빈틈. 화면 티켓을 맡으면 그 절과 빈틈 표를 먼저 읽는다.
+- `docs/specs/release.md`: 출시 전에 볼 것.
+- `docs/agents/issue-tracker.md`: 할 일을 읽고 알리는 법.
+
 ## 명령
 
 JDK 17 이상이 있어야 하고, 전체 단위 테스트에는 21 이 있어야 한다. 시스템 Java 가 낮으면 Android Studio 의 것을 쓴다.
