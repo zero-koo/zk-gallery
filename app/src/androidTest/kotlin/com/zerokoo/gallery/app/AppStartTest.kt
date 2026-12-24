@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.await
 import com.zerokoo.gallery.data.indexer.PhotoIndexWorker
 import com.zerokoo.gallery.data.room.AppDatabase
 import com.zerokoo.gallery.support.MediaStoreTestHelper
@@ -34,10 +35,13 @@ class AppStartTest {
     }
 
     @Test fun first_index_finishes_after_launch() = runBlocking<Unit> {
+        val workManager = WorkManager.getInstance(context)
+        // 앞서 켰을 때 끝난 작업을 이번 것으로 보지 않게 지운다.
+        workManager.pruneWork().await()
+
         ActivityScenario.launch(MainActivity::class.java).use {
             withTimeout(30_000L) {
-                WorkManager.getInstance(context)
-                    .getWorkInfosForUniqueWorkFlow(PhotoIndexWorker.UNIQUE_NAME)
+                workManager.getWorkInfosForUniqueWorkFlow(PhotoIndexWorker.UNIQUE_NAME)
                     .first { works -> works.any { it.state == WorkInfo.State.SUCCEEDED } }
             }
             db.photoIndexDao().allIdsForSync() shouldContain ContentUris.parseId(photo)
