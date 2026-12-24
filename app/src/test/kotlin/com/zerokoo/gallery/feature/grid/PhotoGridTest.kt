@@ -8,22 +8,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeUp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.PhotoMonth
 import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.photosByMonth
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -42,6 +50,7 @@ class PhotoGridTest {
 
     private lateinit var state: LazyGridState
     private var photos by mutableStateOf(photosByMonth(YearMonth.of(2026, 6) to 90, YearMonth.of(2026, 5) to 90, YearMonth.of(2026, 4) to 90))
+    private var density by mutableStateOf(Density.Three)
     private var shown by mutableStateOf(true)
 
     private fun show() {
@@ -51,7 +60,7 @@ class PhotoGridTest {
             GalleryTheme {
                 if (shown) holder.SaveableStateProvider("photos") {
                     state = rememberLazyGridState()
-                    PhotoGrid(GridItems(photos), state, Color.White, PaddingValues())
+                    PhotoGrid(GridItems(photos), density, { density = it }, state, Color.White, PaddingValues())
                 }
             }
         }
@@ -192,6 +201,143 @@ class PhotoGridTest {
         show()
         compose.onNodeWithText("January 2026").assertExists()
         compose.onNodeWithContentDescription("Photo, January 28, 2026").assertExists()
+    }
+
+    /** 화면 가운데서 [scale] 배로 벌리거나 오므린다. 두 손가락은 위아래로 놓는다. */
+    private fun pinch(scale: Float, at: Float = 1000f) {
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            val (from, to) = if (scale > 1f) 200f to 200f * scale else 600f to 600f * scale
+            val x = centerX - 50f
+            pinch(Offset(x, at - from), Offset(x, at - to), Offset(x, at + from), Offset(x, at + to))
+        }
+        compose.waitForIdle()
+    }
+
+    /** 그 높이에 있는 사진의 id. */
+    private fun photoAt(y: Int): Any = compose.runOnIdle {
+        val x = state.layoutInfo.viewportSize.width / 2 - 50
+        state.layoutInfo.visibleItemsInfo.first {
+            it.key is Long && y in it.offset.y..it.offset.y + it.size.height && x in it.offset.x..it.offset.x + it.size.width
+        }.key
+    }
+
+    private fun isAcross(id: Any): Boolean = compose.runOnIdle {
+        state.layoutInfo.visibleItemsInfo.any { it.key == id && 1000 in it.offset.y..it.offset.y + it.size.height }
+    }
+
+    @Test fun `벌리고 오므리면 열 수가 바뀌고 두 손가락 사이의 사진이 그 자리에 남는다`() {
+        show()
+        scrollTo(id = 130, offset = 37)
+        for ((scale, columns) in listOf(0.75f to Density.Four, 0.6f to Density.Six, 1.5f to Density.Four, 1.4f to Density.Three, 1.5f to Density.Two)) {
+            val held = photoAt(1000)
+            pinch(scale)
+            density shouldBe columns
+            withClue("$columns") { isAcross(held) shouldBe true }
+        }
+    }
+
+    @Test fun `조금 벌린 것은 열 수도 자리도 바꾸지 않는다`() {
+        show()
+        scrollTo(id = 130, offset = 37)
+        val seen = top()
+        pinch(1.1f)
+        pinch(0.9f)
+        density shouldBe Density.Three
+        top() shouldBe seen
+    }
+
+    @Test fun `두 손가락으로 벌리는 동안에는 격자가 넘어가지 않는다`() {
+        show()
+        scrollTo(id = 130, offset = 37)
+        val seen = top()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(0, Offset(300f, 900f))
+            down(1, Offset(300f, 1300f))
+            repeat(10) {
+                moveBy(0, Offset(0f, -40f), delayMillis = 0)
+                moveBy(1, Offset(0f, -40f))
+            }
+            up(1)
+            repeat(5) { moveBy(0, Offset(0f, -40f)) }
+            up(0)
+        }
+        compose.waitForIdle()
+        top() shouldBe seen
+    }
+
+    @Test fun `머리글을 사이에 두고 벌려도 그 아래 사진이 제자리에 남는다`() {
+        show()
+        scrollTo(id = 100)
+        val header = compose.runOnIdle { state.layoutInfo.visibleItemsInfo.last { it.contentType == ItemType.Header } }
+        val y = { compose.runOnIdle { state.layoutInfo.visibleItemsInfo.first { it.key == 90L }.offset.y } }
+        val before = y()
+
+        pinch(1.5f, at = header.offset.y + header.size.height * 0.8f)
+
+        density shouldBe Density.Two
+        y() shouldBe before
+    }
+
+    @Test fun `시스템이 손짓을 거두어 가면 열 수를 바꾸지 않는다`() {
+        show()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(0, Offset(300f, 900f))
+            down(1, Offset(300f, 1100f))
+            moveBy(1, Offset(0f, 300f))
+            cancel()
+        }
+        compose.waitForIdle()
+        density shouldBe Density.Three
+    }
+
+    @Test fun `손잡이가 보이는 동안 격자가 한 화면 안으로 줄어도 된다`() {
+        show()
+        dragHandle(300f) { change(photosByMonth(YearMonth.of(2026, 6) to 4)) }
+        compose.onNodeWithTag("fast-scroller").assertDoesNotExist()
+
+        change(photosByMonth(YearMonth.of(2026, 6) to 300))
+        compose.mainClock.advanceTimeBy(3_000L)
+        compose.onNodeWithTag("fast-scroller").assertDoesNotExist()
+    }
+
+    /** 넘겨서 손잡이를 부른 뒤 [dy] 만큼 끈 채로 [check] 한다. */
+    private fun dragHandle(dy: Float, check: () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
+        compose.mainClock.advanceTimeBy(500L)
+        val handle = compose.onNodeWithTag("fast-scroller")
+        handle.performTouchInput { down(center); moveBy(Offset(0f, dy)) }
+        compose.mainClock.advanceTimeBy(100L)
+        check()
+        handle.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    @Test fun `손잡이를 끝까지 끌면 마지막 사진까지 간다`() {
+        show()
+        dragHandle(5_000f) { state.canScrollForward shouldBe false }
+        dragHandle(-5_000f) { state.canScrollBackward shouldBe false }
+    }
+
+    @Test fun `손잡이 옆의 달은 위에 붙은 머리글의 달과 같다`() {
+        change(photosByMonth(*(12 downTo 1).map { YearMonth.of(2025, it) to it * 13 }.toTypedArray()))
+        show()
+        for (dy in listOf(300f, 200f, 200f, 300f, -600f)) dragHandle(dy) {
+            val label = compose.onNodeWithTag("fast-scroller-month").fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+            val pinned = compose.onAllNodes(hasText("2025년", substring = true) and !hasTestTag("fast-scroller-month")).fetchSemanticsNodes()
+                .minBy { kotlin.math.abs(it.positionInRoot.y) }
+            label shouldBe pinned.config[SemanticsProperties.Text].single().text
+        }
+    }
+
+    @Test fun `화면 몇 개뿐인 격자에는 손잡이가 없다`() {
+        change(photosByMonth(YearMonth.of(2026, 6) to 40))
+        show()
+        compose.mainClock.autoAdvance = false
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
+        compose.mainClock.advanceTimeBy(500L)
+        compose.onNodeWithTag("fast-scroller").assertDoesNotExist()
     }
 
     private fun SemanticsNode.descendants(): List<SemanticsNode> = children.flatMap { listOf(it) + it.descendants() }

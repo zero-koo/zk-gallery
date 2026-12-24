@@ -1,6 +1,8 @@
 package com.zerokoo.gallery.data.repository.di
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.work.WorkManager
 import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.indexer.PhotoIndexer
@@ -12,6 +14,8 @@ import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
+import com.zerokoo.gallery.data.repository.GridSettingsRepository
+import com.zerokoo.gallery.data.repository.GridSettingsRepositoryImpl
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.IndexRepositoryImpl
 import com.zerokoo.gallery.data.repository.PhotoRepository
@@ -49,6 +53,9 @@ object RepositoryModule {
         time: TimeProvider,
         mutations: AndroidPhotoMutations,
     ): PhotoRepository = PhotoRepositoryImpl(source, favoriteDao, time, deviceZoneFlow(ctx), mutations)
+
+    @Provides @Singleton
+    fun provideGridSettingsRepository(dataStore: DataStore<Preferences>): GridSettingsRepository = GridSettingsRepositoryImpl(dataStore)
 
     @Provides @Singleton
     fun provideFavoritesRepository(

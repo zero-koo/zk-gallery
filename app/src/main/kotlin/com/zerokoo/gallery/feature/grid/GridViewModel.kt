@@ -3,6 +3,8 @@ package com.zerokoo.gallery.feature.grid
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zerokoo.gallery.core.image.ThumbnailCache
+import com.zerokoo.gallery.data.model.Density
+import com.zerokoo.gallery.data.repository.GridSettingsRepository
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,12 +25,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** [indexPercent] 는 첫 색인을 만드는 동안에만 있다. */
-data class GridUiState(val items: GridItems, val indexPercent: Int? = null)
+data class GridUiState(val items: GridItems, val density: Density = Density.Three, val indexPercent: Int? = null)
 
 @HiltViewModel
 class GridViewModel @Inject constructor(
     photos: PhotoRepository,
     index: IndexRepository,
+    private val settings: GridSettingsRepository,
     thumbnails: ThumbnailCache,
 ) : ViewModel() {
 
@@ -37,7 +40,12 @@ class GridViewModel @Inject constructor(
      * 화면은 남겨 둔 자리를 그 목록에서 찾은 뒤 새 목록으로 옮길 수 있다.
      */
     val state: StateFlow<GridUiState?> =
-        combine(photos.photosByMonthFlow().map(::GridItems), longEnoughToTell(index.firstIndexPercent), ::GridUiState)
+        combine(
+            photos.photosByMonthFlow().map(::GridItems),
+            settings.density,
+            longEnoughToTell(index.firstIndexPercent),
+            ::GridUiState,
+        )
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
@@ -45,6 +53,10 @@ class GridViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { index.startFirstIndex() }
+    }
+
+    fun choose(density: Density) {
+        viewModelScope.launch { settings.setDensity(density) }
     }
 }
 
