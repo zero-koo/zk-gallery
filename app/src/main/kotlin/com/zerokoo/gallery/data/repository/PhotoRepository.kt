@@ -11,6 +11,4 @@ interface PhotoRepository {
     suspend fun getById(id: Long): Photo?
 
     suspend fun buildTrashRequest(ids: List<Long>): IntentSender
-    suspend fun buildRestoreRequest(ids: List<Long>): IntentSender
-    suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender
 }

@@ -1,34 +1,47 @@
 package com.zerokoo.gallery.data.repository
 
 import android.content.IntentSender
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.PagingData
+import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
-import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.TrashedPhotos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
 import java.io.IOException
+import java.time.ZoneId
 
 class TrashRepositoryImpl(
     private val source: MediaStorePhotoSource,
+    private val time: TimeProvider,
+    private val zones: Flow<ZoneId>,
     private val mutations: AndroidPhotoMutations?,
-    private val pagingConfig: PagingConfig = PagingConfig(pageSize = 60),
 ) : TrashRepository {
 
-    override fun trashedPagingFlow(): Flow<PagingData<Photo>> =
-        Pager(pagingConfig) { source.pagingSourceTrashed() }.flow
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun photosFlow(): Flow<TrashedPhotos> =
+        combine(source.revision.mapLatest { untilAnswered(source::queryTrashed) }, zones) { trashed, zone ->
+            TrashedPhotos(
+                photos = trashed.map { it.photo }.byMonth(zone, time.nowUtcMillis()),
+                expiresUtc = buildMap { trashed.forEach { (photo, expires) -> if (expires != null) put(photo.mediaStoreId, expires) } },
+            )
+        }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
-    override suspend fun buildRestoreRequest(ids: List<Long>): IntentSender =
-        requireMutations().buildRestoreRequest(ids)
-
-    override suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender =
-        requireMutations().buildDeletePermanentlyRequest(ids)
-
-    override suspend fun buildNextEmptyTrashRequest(): IntentSender? {
-        val trashed = source.queryTrashedIds() ?: throw IOException("MediaStore did not return every trashed photo")
-        if (trashed.isEmpty()) return null
-        return requireMutations().buildDeletePermanentlyRequest(trashed.take(AndroidPhotoMutations.MAX_URIS_PER_REQUEST))
+    override suspend fun stillTrashed(ids: Collection<Long>): Set<Long> {
+        val trashed = source.queryTrashed() ?: throw IOException("MediaStore did not return every trashed photo")
+        return trashed.mapTo(HashSet()) { it.photo.mediaStoreId }.apply { retainAll(ids.toSet()) }
     }
+
+    override suspend fun deletedAmong(ids: Collection<Long>): Set<Long> = source.queryDeletedIds(ids).orEmpty()
+
+    override suspend fun buildRestoreRequest(ids: List<Long>): IntentSender = requireMutations().buildRestoreRequest(ids)
+
+    override suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender = requireMutations().buildDeletePermanentlyRequest(ids)
 
     private fun requireMutations(): AndroidPhotoMutations = mutations
         ?: throw UnsupportedOperationException("Unit tests use mutations=null; instrumented tests provide it")

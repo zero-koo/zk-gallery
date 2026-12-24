@@ -30,6 +30,8 @@ data class GridItems(val photos: PhotosByMonth, val hasHeaders: Boolean = true) 
 
     val photoCount: Int get() = itemOfPhoto.size
 
+    val photoIds: Set<Long> get() = itemOfPhoto.keys
+
     fun startOf(month: Int): Int = starts[month]
 
     fun itemOf(photoId: Long): Int? = itemOfPhoto[photoId]

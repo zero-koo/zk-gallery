@@ -19,6 +19,7 @@ fun PlaceholderApp(
         TextButton({ onOpenDay(LocalDate.of(2026, 1, 14)) }) { Text("open 2026-01-14") }
     },
     favorites: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.favorites, onBack) },
+    trash: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.trash, onBack) },
     albums: @Composable (onOpenAlbum: (AlbumKey, String?) -> Unit) -> Unit = { onOpenAlbum ->
         PlaceholderScreen(R.string.albums)
         TextButton({ onOpenAlbum(AlbumKey(AlbumKind.Manual, 7L), "여행") }) { Text("open the trip") }
@@ -37,6 +38,7 @@ fun PlaceholderApp(
     calendar = calendar,
     day = { _, _, onBack -> day(onBack) },
     favorites = { _, _, onBack -> favorites(onBack) },
+    trash = trash,
     albums = albums,
     album = { _, _, links -> album(links) },
     cover = cover,

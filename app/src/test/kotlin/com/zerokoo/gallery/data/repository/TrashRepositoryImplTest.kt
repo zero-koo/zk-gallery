@@ -1,62 +1,53 @@
 package com.zerokoo.gallery.data.repository
 
-import android.content.IntentSender
-import androidx.paging.PagingConfig
-import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.zerokoo.gallery.core.common.FixedTimeProvider
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
-import io.mockk.every
-import io.mockk.mockk
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
+import java.time.Clock
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class TrashRepositoryImplTest {
 
     private val source = FakeMediaStorePhotoSource()
-    private val repo: TrashRepository = TrashRepositoryImpl(source, mutations = null, pagingConfig = PagingConfig(10))
+    private val now = FixedTimeProvider(Clock.fixed(Instant.parse("2026-06-28T12:00:00Z"), ZoneOffset.UTC))
+    private val repo = TrashRepositoryImpl(source, now, flowOf(ZoneOffset.UTC), mutations = null)
 
-    @Test fun `trashedPagingFlow returns only trashed photos`() = runTest {
+    private fun at(time: String) = Instant.parse(time).toEpochMilli()
+
+    @Test fun `휴지통의 사진만 최근 것부터 달로 나누고, 지워질 때를 아는 것만 함께 준다`() = runTest {
         source.setPhotos(listOf(
-            photo(1L, isTrashed = false),
-            photo(2L, isTrashed = true),
-            photo(3L, isTrashed = true),
-            photo(4L, isTrashed = false),
+            photo(1L, at("2026-05-01T00:00:00Z"), isTrashed = true, expiresUtc = 100L),
+            photo(2L, at("2026-06-01T00:00:00Z"), isTrashed = true),
+            photo(3L, at("2026-06-02T00:00:00Z")),
+            photo(4L, at("2026-06-03T00:00:00Z"), isTrashed = true, expiresUtc = 400L),
         ))
-        val snapshot = repo.trashedPagingFlow().asSnapshot { }
-        snapshot.map { it.mediaStoreId } shouldContainExactlyInAnyOrder listOf(2L, 3L)
+        val (photos, expiresUtc) = repo.photosFlow().first()
+        photos.months.map { m -> m.month to m.photos.map { it.mediaStoreId } } shouldBe
+            listOf(YearMonth.of(2026, 6) to listOf(4L, 2L), YearMonth.of(2026, 5) to listOf(1L))
+        expiresUtc shouldBe mapOf(1L to 100L, 4L to 400L)
     }
 
-    @Test fun `비우기는 한 요청에 담을 수 없는 수여도 허락할 때마다 이어서 모두 지운다`() = runTest {
-        val requested = mutableListOf<List<Long>>()
-        val mutations = mockk<AndroidPhotoMutations> {
-            every { buildDeletePermanentlyRequest(capture(requested)) } returns mockk<IntentSender>()
-        }
-        val emptying = TrashRepositoryImpl(source, mutations)
-        source.setPhotos((1L..4_001L).map { photo(it, isTrashed = true) } + photo(5_000L))
-
-        while (emptying.buildNextEmptyTrashRequest() != null) {
-            requested.last().forEach(source::delete)
-        }
-
-        requested.map { it.size } shouldBe listOf(2_000, 2_000, 1)
-        requested.flatten() shouldContainExactlyInAnyOrder (1L..4_001L).toList()
-    }
-
-    @Test fun `휴지통이 비어 있으면 비우기 요청도 없다`() = runTest {
-        source.setPhotos(listOf(photo(1L)))
-        repo.buildNextEmptyTrashRequest() shouldBe null
-    }
-
-    @Test fun `휴지통을 읽지 못하면 비었다고 하지 않는다`() = runTest {
+    @Test fun `읽지 못하면 비었다고 하지 않는다`() = runTest {
         source.setPhotos(listOf(photo(1L, isTrashed = true)))
         source.failsToAnswer = true
-        shouldThrow<IOException> { repo.buildNextEmptyTrashRequest() }
+        shouldThrow<IOException> { repo.stillTrashed(listOf(1L)) }
+    }
+
+    @Test fun `물은 것 가운데 지금 휴지통에 있는 것만 답한다`() = runTest {
+        source.setPhotos(listOf(photo(1L, isTrashed = true), photo(2L), photo(3L, isTrashed = true)))
+        repo.stillTrashed(listOf(1L, 2L, 9L)) shouldBe setOf(1L)
+        repo.deletedAmong(listOf(1L, 2L, 9L)) shouldBe setOf(9L)
     }
 }

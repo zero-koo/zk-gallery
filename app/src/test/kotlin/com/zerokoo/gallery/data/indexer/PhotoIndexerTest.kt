@@ -133,10 +133,10 @@ class PhotoIndexerTest {
         indexer.incrementalSync()
         source.revision.value shouldNotBe grid
 
-        val trash = source.pagingSourceTrashed()
+        val trash = source.revision.value
         source.delete(2L)
         indexer.incrementalSync()
-        trash.invalid shouldBe true
+        source.revision.value shouldNotBe trash
     }
 
     @Test fun `바뀐 것이 없으면 격자를 새로 읽지 않는다`() = runTest {

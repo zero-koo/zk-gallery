@@ -38,10 +38,6 @@ class PhotoRepositoryImpl(
 
     override suspend fun buildTrashRequest(ids: List<Long>): IntentSender =
         requireMutations().buildTrashRequest(ids)
-    override suspend fun buildRestoreRequest(ids: List<Long>): IntentSender =
-        requireMutations().buildRestoreRequest(ids)
-    override suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender =
-        requireMutations().buildDeletePermanentlyRequest(ids)
 
     private fun requireMutations(): AndroidPhotoMutations = mutations
         ?: throw UnsupportedOperationException(

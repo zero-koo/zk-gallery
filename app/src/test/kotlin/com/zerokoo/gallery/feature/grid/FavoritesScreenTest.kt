@@ -21,6 +21,7 @@ import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.shouldBe
 import java.time.Instant
@@ -53,7 +54,7 @@ class FavoritesScreenTest {
     fun show() {
         runBlocking { favorites.addAll(listOf(1L, 2L, 4L)) }
         val photos = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
-        val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, HiddenPhotos(source))
+        val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, HiddenPhotos(source))
         val viewModel = FavoritesViewModel(photos, favorites, settings)
         compose.setContent { GalleryTheme { FavoritesScreen(viewedId = null, onOpen = {}, onBack = {}, NoAlbumPicker, viewModel, selecting) } }
         waitForDays(4, 2, 1)

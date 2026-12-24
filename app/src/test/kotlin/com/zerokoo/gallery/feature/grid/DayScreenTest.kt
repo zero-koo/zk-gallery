@@ -27,6 +27,7 @@ import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.NoTrash
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import java.time.Instant
@@ -59,7 +60,7 @@ class DayScreenTest {
     private fun show(day: String?) {
         val calendar = CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
         val photos = PhotoRepositoryImpl(FakeMediaStorePhotoSource(), room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
-        val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, hidden)
+        val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, hidden)
         val viewModel = DayViewModel(SavedStateHandle(mapOf("day" to day)), calendar, favorites, settings)
         compose.setContent { GalleryTheme { DayScreen(viewedId = null, onOpen = {}, onBack = { backs++ }, NoAlbumPicker, viewModel, selecting) } }
     }

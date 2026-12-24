@@ -1,7 +1,7 @@
 package com.zerokoo.gallery.data.mediastore
 
-import androidx.paging.PagingSource
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.TrashedPhoto
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -35,15 +35,12 @@ interface MediaStorePhotoSource {
     /** [markChanged] 를 부를 때마다 달라진다. 값에는 뜻이 없다. */
     val revision: StateFlow<Int>
 
-    /** 보이는 사진이 바뀌었다고 알린다. [revision] 이 오르고, 지금까지 준 PagingSource 는 모두 새로 읽는다. */
+    /** 보이는 사진이 바뀌었다고 알린다. [revision] 이 오른다. */
     fun markChanged()
-
-    /** Trashed-only paging source for the Trash screen. */
-    fun pagingSourceTrashed(): PagingSource<Int, Photo>
 
     /** Single-row fetch for the viewer. */
     suspend fun getById(id: Long): Photo?
 
-    /** 휴지통에 있는 모든 사진의 id. 끝까지 읽지 못했으면 null 이다. */
-    suspend fun queryTrashedIds(): List<Long>?
+    /** 휴지통에 있는 모든 사진. 격자의 순서([MediaStoreColumns.newestFirst])대로다. 끝까지 읽지 못했으면 null 이다. */
+    suspend fun queryTrashed(): List<TrashedPhoto>?
 }

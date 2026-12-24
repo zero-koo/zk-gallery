@@ -1,11 +1,10 @@
 package com.zerokoo.gallery.support
 
-import androidx.paging.PagingSource
-import com.zerokoo.gallery.data.mediastore.LivePagingSources
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.mediastore.MediaStoreSyncRow
-import com.zerokoo.gallery.data.mediastore.OffsetPagingSource
+import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.TrashedPhoto
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -70,12 +69,10 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     override suspend fun getById(id: Long): Photo? =
         visible().firstOrNull { it.mediaStoreId == id }
 
-    override suspend fun queryTrashedIds(): List<Long>? =
-        if (failsToAnswer) null else visible().filter { it.isTrashed }.map { it.mediaStoreId }
-
-    override fun pagingSourceTrashed(): PagingSource<Int, Photo> = paged {
-        visible().filter { it.isTrashed }.sortedWith(newestFirst())
-    }
+    override suspend fun queryTrashed(): List<TrashedPhoto>? = if (failsToAnswer) null else visible()
+        .filter { it.isTrashed }
+        .sortedWith(newestFirst())
+        .map { TrashedPhoto(GridPhoto(it.mediaStoreId, it.dateTakenUtc, it.dateModifiedUtc), it.expiresUtc) }
 
     /** MediaStoreColumns.newestFirst 와 같은 순서. */
     private fun newestFirst(now: Long = System.currentTimeMillis()): Comparator<Photo> =
@@ -83,15 +80,9 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
             .thenBy { it.mediaStoreId }
             .reversed()
 
-    private val livePagingSources = LivePagingSources()
-
     override val revision = MutableStateFlow(0)
 
     override fun markChanged() {
         revision.value++
-        livePagingSources.invalidateAll()
     }
-
-    private fun paged(list: () -> List<Photo>): PagingSource<Int, Photo> =
-        livePagingSources.track(OffsetPagingSource({ generation.value.toString() }) { offset, limit -> list().drop(offset).take(limit) })
 }

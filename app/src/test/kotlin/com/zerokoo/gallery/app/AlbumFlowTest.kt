@@ -50,6 +50,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
@@ -116,10 +117,11 @@ class AlbumFlowTest {
                         AlbumScreen(
                             viewedId, onOpen, links, pickAlbum,
                             viewModel { AlbumViewModel(createSavedStateHandle(), albums, favorites, settings) },
-                            viewModel { SelectionViewModel(createSavedStateHandle(), photos, favorites, hidden) },
+                            viewModel { SelectionViewModel(createSavedStateHandle(), photos, favorites, NoTrash, hidden) },
                         )
                     },
                     cover = { onBack -> CoverScreen(onBack, viewModel { CoverViewModel(createSavedStateHandle(), albums, settings) }) },
+                    trash = {},
                     viewer = { onShow, onBack ->
                         ViewerScreen(onShow, onBack, pickAlbum, viewModel { ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder) })
                     },

@@ -68,6 +68,7 @@ fun GalleryApp(
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     favorites: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
+    trash: @Composable (onBack: () -> Unit) -> Unit,
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
     album: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, AlbumLinks) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
@@ -97,6 +98,7 @@ fun GalleryApp(
                         calendar = calendar,
                         day = { route, onBack -> day(viewedId, { open(ViewerRoute(it, OpenedFrom.Day, route.day)) }, onBack) },
                         favorites = { onBack -> favorites(viewedId, { open(ViewerRoute(it, OpenedFrom.Favorites)) }, onBack) },
+                        trash = trash,
                         albums = albums,
                         album = { route, links -> album(viewedId, { open(ViewerRoute.ofAlbum(it, route.kind, route.id)) }, links) },
                         cover = cover,
@@ -118,6 +120,7 @@ private fun MenuScreens(
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
+    trash: @Composable (onBack: () -> Unit) -> Unit,
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
     album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
@@ -159,7 +162,7 @@ private fun MenuScreens(
         ),
         navigationItemVerticalArrangement = Arrangement.Center,
     ) {
-        GalleryNavHost(navController, photos, calendar, day, favorites, albums, album, cover)
+        GalleryNavHost(navController, photos, calendar, day, favorites, trash, albums, album, cover)
     }
 
     if (moreOpen) {
@@ -202,6 +205,7 @@ private fun GalleryNavHost(
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
+    trash: @Composable (onBack: () -> Unit) -> Unit,
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
     album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
@@ -242,7 +246,7 @@ private fun GalleryNavHost(
         }
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {
             composable<FavoritesRoute> { favorites(navController::leaveMore) }
-            composable<TrashRoute> { PlaceholderScreen(R.string.trash, onBack = navController::leaveMore) }
+            composable<TrashRoute> { trash(navController::leaveMore) }
             composable<SettingsRoute> { PlaceholderScreen(R.string.settings, onBack = navController::leaveMore) }
             composable<AboutRoute> { PlaceholderScreen(R.string.about, onBack = navController::leaveMore) }
         }

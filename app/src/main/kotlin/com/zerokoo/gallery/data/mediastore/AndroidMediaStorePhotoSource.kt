@@ -13,8 +13,9 @@ import android.os.OperationCanceledException
 import android.provider.MediaStore
 import androidx.core.content.PermissionChecker
 import androidx.core.content.edit
-import androidx.paging.PagingSource
+import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.TrashedPhoto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -129,58 +130,28 @@ class AndroidMediaStorePhotoSource(
         resolver.query(imagesUri, MediaStoreColumns.FULL, args, null).useToList { c -> cursorToPhoto(c) }.firstOrNull()
     }
 
-    override suspend fun queryTrashedIds(): List<Long>? = withContext(Dispatchers.IO) {
+    override suspend fun queryTrashed(): List<TrashedPhoto>? {
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.Images.Media.IS_TRASHED} = 1")
             putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.newestFirst(System.currentTimeMillis()))
         }
-        resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, null).readAllOrNull { c ->
-            c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
+        val trashed = cancellableQuery { signal ->
+            resolver.query(imagesUri, MediaStoreColumns.TRASHED, args, signal).readAllOrNull { c ->
+                TrashedPhoto(
+                    GridPhoto(c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)), takenOrModified(c), modifiedMillis(c)),
+                    expiresMillis(c),
+                )
+            }
         }
+        return trashed?.distinctBy { it.photo.mediaStoreId }
     }
-
-    private val livePagingSources = LivePagingSources()
 
     private val _revision = MutableStateFlow(0)
     override val revision: StateFlow<Int> = _revision.asStateFlow()
 
     override fun markChanged() {
         _revision.update { it + 1 }
-        livePagingSources.invalidateAll()
-    }
-
-    override fun pagingSourceTrashed(): PagingSource<Int, Photo> {
-        val selection = "${MediaStore.Images.Media.IS_TRASHED} = 1"
-        val matchTrashed = MediaStore.MATCH_ONLY
-        // 쪽마다 지금이 달라지면 앞날의 사진이 쪽 사이에서 자리를 옮긴다.
-        val order = MediaStoreColumns.newestFirst(System.currentTimeMillis())
-        val pages = OffsetPagingSource(version = { visibleVersion(selection, matchTrashed) }) { offset, limit ->
-            val args = Bundle().apply {
-                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
-                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
-                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, order)
-                putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-                putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
-            }
-            cancellableQuery { signal ->
-                resolver.query(imagesUri, MediaStoreColumns.FULL, args, signal).readAllOrNull { c -> cursorToPhoto(c) }
-            }
-        }
-        return livePagingSources.track(pages)
-    }
-
-    /** 이어 붙여도 되는지 가리는 판. 고른 사진을 바꿔도 세대 번호는 오르지 않으므로, 전체 허용이 아니면 보이는 id 까지 견준다. */
-    private suspend fun visibleVersion(selection: String, matchTrashed: Int): String? = withContext(Dispatchers.IO) {
-        if (hasFullAccess()) return@withContext mediaVersion()
-        val args = Bundle().apply {
-            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
-            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
-        }
-        val visibleIds = cancellableQuery { signal ->
-            resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, signal)
-                .useToList { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
-        }
-        "${mediaVersion()} $visibleIds"
     }
 
     // --- helpers ---
@@ -227,6 +198,12 @@ class AndroidMediaStorePhotoSource(
         c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)).takeIf { it != 0L }
             ?: modifiedMillis(c).takeIf { it != 0L }
 
+    /** DATE_EXPIRES 도 초다. */
+    private fun expiresMillis(c: Cursor): Long? {
+        val index = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_EXPIRES)
+        return if (c.isNull(index)) null else c.getLong(index) * 1000L
+    }
+
     private fun cursorToPhoto(c: Cursor): Photo {
         val id = c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
         val bucketIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
@@ -238,7 +215,6 @@ class AndroidMediaStorePhotoSource(
         val sizeIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
         val orientIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.ORIENTATION)
         val trashIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.IS_TRASHED)
-        val expIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_EXPIRES)
         return Photo(
             mediaStoreId = id,
             contentUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id),
@@ -253,7 +229,7 @@ class AndroidMediaStorePhotoSource(
             sizeBytes = if (c.isNull(sizeIdx)) null else c.getLong(sizeIdx),
             orientationDegrees = if (c.isNull(orientIdx)) 0 else c.getInt(orientIdx),
             isTrashed = c.getInt(trashIdx) != 0,
-            expiresUtc = if (c.isNull(expIdx)) null else c.getLong(expIdx) * 1000L,
+            expiresUtc = expiresMillis(c),
         )
     }
 

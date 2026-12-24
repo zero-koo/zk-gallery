@@ -17,6 +17,7 @@ import com.zerokoo.gallery.data.model.Density
 
 /**
  * 격자가 있는 화면의 틀. [state] 가 null 이면 아직 읽는 중이다.
+ * [onOpen] 이 null 이면 누를 때 열지 않고 고른다. [actions] 는 사진이 있을 때 위쪽 막대에 놓는다.
  * [notice] 는 사진이 있을 때 격자 위에, [whenEmpty] 는 사진이 없을 때 격자 대신 놓인다.
  */
 @Composable
@@ -25,7 +26,7 @@ fun GridScaffold(
     state: GridUiState?,
     onChooseDensity: (Density) -> Unit,
     viewedId: Long?,
-    onOpen: (photoId: Long) -> Unit,
+    onOpen: ((photoId: Long) -> Unit)?,
     whenEmpty: @Composable () -> Unit,
     selection: GridSelection,
     onBack: (() -> Unit)? = null,
@@ -55,6 +56,7 @@ fun GridScaffold(
                     barColor = barColor,
                     contentPadding = listPadding,
                     favoriteIds = shown.favoriteIds,
+                    expiresUtc = shown.expiresUtc,
                     viewedId = viewedId,
                     onOpen = onOpen,
                     selectedIds = selection.ids,

@@ -84,6 +84,7 @@ import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
@@ -186,16 +187,17 @@ class ViewerScreenTest {
                         DayScreen(
                             viewedId, onOpen, onBack, NoAlbumPicker,
                             viewModel { DayViewModel(createSavedStateHandle(), calendar, favorites, settings) },
-                            viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, hidden) },
+                            viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, NoTrash, hidden) },
                         )
                     },
                     favorites = { viewedId, onOpen, onBack ->
                         FavoritesScreen(
                             viewedId, onOpen, onBack, NoAlbumPicker,
                             viewModel { FavoritesViewModel(repository, favorites, settings) },
-                            viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, hidden) },
+                            viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, NoTrash, hidden) },
                         )
                     },
+                    trash = {},
                     albums = {},
                     album = { _, _, _ -> },
                     cover = {},

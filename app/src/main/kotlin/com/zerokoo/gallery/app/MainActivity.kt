@@ -15,6 +15,7 @@ import com.zerokoo.gallery.feature.grid.CoverScreen
 import com.zerokoo.gallery.feature.grid.DayScreen
 import com.zerokoo.gallery.feature.grid.FavoritesScreen
 import com.zerokoo.gallery.feature.grid.GridScreen
+import com.zerokoo.gallery.feature.grid.TrashScreen
 import com.zerokoo.gallery.feature.viewer.ViewerScreen
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
                         calendar = { onOpenDay -> CalendarScreen(onOpenDay) },
                         day = { viewedId, onOpen, onBack -> DayScreen(viewedId, onOpen, onBack, pickAlbum) },
                         favorites = { viewedId, onOpen, onBack -> FavoritesScreen(viewedId, onOpen, onBack, pickAlbum) },
+                        trash = { onBack -> TrashScreen(onBack) },
                         albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum) },
                         album = { viewedId, onOpen, links -> AlbumScreen(viewedId, onOpen, links, pickAlbum) },
                         cover = { onBack -> CoverScreen(onBack) },

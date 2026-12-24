@@ -110,5 +110,34 @@
     <string name="remove">Remove</string>
     <string name="more_actions">More options</string>
 
+    <string name="no_trashed_photos">No deleted photos</string>
+    <string name="photo_expires">%1$s, deleted permanently on %2$s</string>
+    <plurals name="expiring_soon">
+        <item quantity="one">%,d photo will be permanently deleted within 24 hours</item>
+        <item quantity="other">%,d photos will be permanently deleted within 24 hours</item>
+    </plurals>
+    <string name="restore">Restore</string>
+    <string name="not_restored">Not restored</string>
+    <string name="partly_restored">%1$,d restored, %2$,d not restored</string>
+    <plurals name="not_in_trash">
+        <item quantity="one">%,d photo was already deleted or is no longer in the trash</item>
+        <item quantity="other">%,d photos were already deleted or are no longer in the trash</item>
+    </plurals>
+    <string name="delete_permanently">Delete permanently</string>
+    <plurals name="delete_question">
+        <item quantity="one">Permanently delete %,d photo?</item>
+        <item quantity="other">Permanently delete %,d photos?</item>
+    </plurals>
+    <plurals name="delete_warning">
+        <item quantity="one">The selected photo will be deleted from this device. This can’t be undone.</item>
+        <item quantity="other">The %,d selected photos will be deleted from this device. This can’t be undone.</item>
+    </plurals>
+    <string name="empty_trash">Empty</string>
+    <string name="empty_trash_question">Empty the trash?</string>
+    <plurals name="empty_trash_warning">
+        <item quantity="one">The %,d photo in the trash will be deleted from this device. This can’t be undone.</item>
+        <item quantity="other">All %,d photos in the trash will be deleted from this device. This can’t be undone.</item>
+    </plurals>
+
     <string name="back">Back</string>
 </resources>

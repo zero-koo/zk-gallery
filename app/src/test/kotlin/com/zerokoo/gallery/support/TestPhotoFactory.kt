@@ -13,6 +13,7 @@ object TestPhotoFactory {
         displayName: String? = "IMG_$id.jpg",
         isTrashed: Boolean = false,
         isFavorite: Boolean = false,
+        expiresUtc: Long? = null,
     ) = Photo(
         mediaStoreId = id,
         contentUri = Uri.parse("content://media/external/images/media/$id"),
@@ -27,7 +28,7 @@ object TestPhotoFactory {
         sizeBytes = 2_500_000L,
         orientationDegrees = 0,
         isTrashed = isTrashed,
-        expiresUtc = null,
+        expiresUtc = expiresUtc,
         isFavorite = isFavorite,
     )
 }

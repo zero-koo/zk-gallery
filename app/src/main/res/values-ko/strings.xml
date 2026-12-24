@@ -101,5 +101,29 @@
     <string name="remove">빼기</string>
     <string name="more_actions">더 보기</string>
 
+    <string name="no_trashed_photos">지운 사진이 없어요</string>
+    <string name="photo_expires">%1$s, %2$s에 완전히 지워짐</string>
+    <plurals name="expiring_soon">
+        <item quantity="other">%,d장이 24시간 안에 완전히 지워져요</item>
+    </plurals>
+    <string name="restore">되돌리기</string>
+    <string name="not_restored">되돌리지 않았어요</string>
+    <string name="partly_restored">%1$,d장은 되돌렸고 %2$,d장은 되돌리지 않았어요</string>
+    <plurals name="not_in_trash">
+        <item quantity="other">%,d장은 이미 지워졌거나 휴지통에서 빠졌어요</item>
+    </plurals>
+    <string name="delete_permanently">완전히 지우기</string>
+    <plurals name="delete_question">
+        <item quantity="other">사진 %,d장을 완전히 지울까요?</item>
+    </plurals>
+    <plurals name="delete_warning">
+        <item quantity="other">고른 사진 %,d장이 이 기기에서 지워져요. 되돌릴 수 없어요.</item>
+    </plurals>
+    <string name="empty_trash">비우기</string>
+    <string name="empty_trash_question">휴지통을 비울까요?</string>
+    <plurals name="empty_trash_warning">
+        <item quantity="other">휴지통의 사진 %,d장이 모두 이 기기에서 지워져요. 되돌릴 수 없어요.</item>
+    </plurals>
+
     <string name="back">뒤로</string>
 </resources>
