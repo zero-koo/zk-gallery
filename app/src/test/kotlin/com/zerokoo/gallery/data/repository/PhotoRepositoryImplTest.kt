@@ -3,8 +3,10 @@ package com.zerokoo.gallery.data.repository
 import androidx.paging.PagingConfig
 import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
 import com.zerokoo.gallery.core.common.FixedTimeProvider
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
@@ -28,7 +30,9 @@ class PhotoRepositoryImplTest {
     private val time = FixedTimeProvider(Clock.fixed(Instant.parse("2026-06-04T00:00:00Z"), ZoneOffset.UTC))
     private val favorites by lazy { FavoritesRepositoryImpl(rule.db.favoriteDao(), time) }
     private val repo: PhotoRepository by lazy {
-        PhotoRepositoryImpl(fakeSource, rule.db.favoriteDao(), mutations = null, pagingConfig = PagingConfig(pageSize = 10))
+        PhotoRepositoryImpl(
+            fakeSource, rule.db.favoriteDao(), rule.db.photoIndexDao(), mutations = null, pagingConfig = PagingConfig(pageSize = 10),
+        )
     }
 
     @Test fun `pagingFlow emits photos in descending date order`() = runTest {
@@ -58,6 +62,19 @@ class PhotoRepositoryImplTest {
         ))
         val snapshot = repo.pagingFlow().asSnapshot { }
         snapshot.map { it.mediaStoreId } shouldContainExactlyInAnyOrder listOf(1L, 3L)
+    }
+
+    @Test fun `visible count follows MediaStore, not the index, and is counted again when the index changes`() = runTest {
+        rule.db.photoIndexDao().upsertAll((1L..5L).map { PhotoIndexEntity(it, 1L, 1L, 1L) })
+        fakeSource.setPhotos(listOf(photo(1L), photo(2L), photo(3L, isTrashed = true)))
+
+        repo.visibleCountFlow().test {
+            awaitItem() shouldBe 2
+
+            fakeSource.delete(2L)
+            rule.db.photoIndexDao().deleteByIds(listOf(2L))
+            awaitItem() shouldBe 1
+        }
     }
 
     @Test fun `getById returns null when missing`() = runTest {

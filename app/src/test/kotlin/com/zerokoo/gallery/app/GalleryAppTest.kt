@@ -35,7 +35,7 @@ class GalleryAppTest {
 
     @Before
     fun showApp() {
-        compose.setContent { GalleryTheme { GalleryApp() } }
+        compose.setContent { GalleryTheme { GalleryApp(partialAccess = false, onPickPhotos = {}) } }
     }
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)

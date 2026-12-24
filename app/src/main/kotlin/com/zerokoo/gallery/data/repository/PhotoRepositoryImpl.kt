@@ -8,13 +8,16 @@ import androidx.paging.map
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
+import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 
 class PhotoRepositoryImpl(
     private val source: MediaStorePhotoSource,
     private val favoriteDao: FavoriteDao,
+    private val photoIndexDao: PhotoIndexDao,
     private val mutations: AndroidPhotoMutations? = null,
     private val pagingConfig: PagingConfig = PagingConfig(pageSize = 60, prefetchDistance = 30),
 ) : PhotoRepository {
@@ -36,6 +39,10 @@ class PhotoRepositoryImpl(
             val favSet = favIds.toSet()
             paging.map { it.copy(isFavorite = it.mediaStoreId in favSet) }
         }
+
+    // 색인의 수를 그대로 쓰면, 전체에서 일부로 줄었을 때 맞추기가 끝날 때까지 옛 수가 보인다.
+    override fun visibleCountFlow(): Flow<Int> =
+        photoIndexDao.countFlow().mapNotNull { source.queryRowsForSync()?.size }
 
     override suspend fun getById(id: Long): Photo? {
         val photo = source.getById(id) ?: return null

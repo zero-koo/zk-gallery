@@ -11,5 +11,19 @@
     <string name="settings">Settings</string>
     <string name="about">About</string>
 
+    <string name="permission_message">Allow access to your photos to see them here</string>
+    <string name="permission_promise">Your photos never leave this device.\nThis app can\'t connect to the internet.</string>
+    <string name="permission_allow">Allow</string>
+    <string name="permission_settings_hint">Open Settings, then allow photos or media under Permissions.</string>
+    <string name="open_settings">Open settings</string>
+
+    <plurals name="picked_photos">
+        <item quantity="one">%,d selected photo ·</item>
+        <item quantity="other">%,d selected photos ·</item>
+    </plurals>
+    <string name="change_picked_photos">Change</string>
+    <string name="no_picked_photos">No photos selected yet</string>
+    <string name="pick_photos">Select photos</string>
+
     <string name="back">Back</string>
 </resources>

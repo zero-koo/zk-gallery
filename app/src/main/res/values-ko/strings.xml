@@ -9,5 +9,18 @@
     <string name="settings">설정</string>
     <string name="about">앱 정보</string>
 
+    <string name="permission_message">사진을 보려면 사진 권한을 허용해 주세요</string>
+    <string name="permission_promise">사진은 이 기기를 떠나지 않아요.\n이 앱은 인터넷에 연결할 수 없어요.</string>
+    <string name="permission_allow">허용</string>
+    <string name="permission_settings_hint">설정의 권한에서 사진이나 미디어를 허용해 주세요.</string>
+    <string name="open_settings">설정 열기</string>
+
+    <plurals name="picked_photos">
+        <item quantity="other">고른 사진 %,d장 ·</item>
+    </plurals>
+    <string name="change_picked_photos">바꾸기</string>
+    <string name="no_picked_photos">아직 고른 사진이 없어요</string>
+    <string name="pick_photos">사진 고르기</string>
+
     <string name="back">뒤로</string>
 </resources>

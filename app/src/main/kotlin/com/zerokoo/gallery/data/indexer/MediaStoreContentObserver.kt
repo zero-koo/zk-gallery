@@ -49,7 +49,10 @@ class MediaStoreContentObserver(
         )
     }
 
-    /** 뒤에 있는 동안 놓친 변화를 맞춘다. 권한 창은 앱을 멈추기만 하므로 onStart 로는 허용한 것을 알 수 없다. */
+    /**
+     * 뒤에 있는 동안 놓친 변화를 맞춘다. 권한 창은 앱을 멈추기만 하므로 onStart 로는 허용한 것을 알 수 없다.
+     * ProcessLifecycleOwner 는 0.7초 안에 돌아오면 onResume 을 부르지 않아, 권한의 답을 받은 쪽도 [schedule] 을 부른다.
+     */
     override fun onResume(owner: LifecycleOwner) = schedule()
 
     override fun onStop(owner: LifecycleOwner) {
@@ -59,7 +62,7 @@ class MediaStoreContentObserver(
         scope = null
     }
 
-    private fun schedule() {
+    fun schedule() {
         val s = scope ?: return
         s.launch {
             jobMutex.withLock {

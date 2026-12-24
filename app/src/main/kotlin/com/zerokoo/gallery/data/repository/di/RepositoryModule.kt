@@ -37,8 +37,9 @@ object RepositoryModule {
     fun providePhotoRepository(
         source: MediaStorePhotoSource,
         favoriteDao: FavoriteDao,
+        photoIndexDao: PhotoIndexDao,
         mutations: AndroidPhotoMutations,
-    ): PhotoRepository = PhotoRepositoryImpl(source, favoriteDao, mutations)
+    ): PhotoRepository = PhotoRepositoryImpl(source, favoriteDao, photoIndexDao, mutations)
 
     @Provides @Singleton
     fun provideFavoritesRepository(
