@@ -40,14 +40,14 @@ class GalleryAppScreenshotTest(private val name: String, private val qualifiers:
 
     @Test
     fun menu() {
-        compose.setContent { GalleryTheme { GalleryApp(photos = { PlaceholderScreen(R.string.photos) }) } }
+        compose.setContent { GalleryTheme { GalleryApp(photos = { _, _ -> PlaceholderScreen(R.string.photos) }, viewer = { _, _ -> }) } }
         compose.waitForIdle()
         captureScreenRoboImage("src/test/snapshots/menu-$name.png")
     }
 
     @Test
     fun more() {
-        compose.setContent { GalleryTheme { GalleryApp(photos = { PlaceholderScreen(R.string.photos) }) } }
+        compose.setContent { GalleryTheme { GalleryApp(photos = { _, _ -> PlaceholderScreen(R.string.photos) }, viewer = { _, _ -> }) } }
         compose.onNode(hasText("더보기") and isSelectable()).performClick()
         compose.waitForIdle()
         // 화면 전체를 찍으면 맥에서 두 창을 겹칠 때 빈 픽셀이 생겨 CI 와 어긋난다. 판의 창만 찍는다.

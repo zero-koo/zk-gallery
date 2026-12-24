@@ -1,0 +1,309 @@
+package com.zerokoo.gallery.feature.viewer
+
+import android.graphics.Canvas
+import android.view.WindowInsets
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zerokoo.gallery.app.GalleryApp
+import com.zerokoo.gallery.core.common.DefaultTimeProvider
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.feature.grid.GridContent
+import com.zerokoo.gallery.feature.grid.GridItems
+import com.zerokoo.gallery.feature.grid.GridUiState
+import com.zerokoo.gallery.support.DrawnDecoder
+import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.photosByMonth
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.floats.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeInRange
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.YearMonth
+import java.time.ZoneOffset
+
+/** 격자에서 열고 돌아오는 것까지 앱의 경로로 본다. 2026년 6월에 하루 한 장씩 있고, 번호가 날짜다. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
+class ViewerScreenTest {
+
+    @get:Rule(order = 0) val drawn = DrawnPhotos()
+    @get:Rule(order = 0) val room = InMemoryRoomRule()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val grid = photosByMonth(YearMonth.of(2026, 6) to 28)
+    private val source = FakeMediaStorePhotoSource().apply {
+        setPhotos(grid.months.single().photos.map { photo(it.mediaStoreId, dateTakenUtc = it.dateTakenUtc) })
+    }
+    private val repository by lazy { PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)) }
+    private var decoder = DrawnDecoder()
+
+    private fun open(day: Int) {
+        compose.setContent {
+            GalleryTheme {
+                GalleryApp(
+                    photos = { viewedId, onOpen ->
+                        GridContent(GridUiState(GridItems(grid)), false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}, viewedId, onOpen)
+                    },
+                    viewer = { onShow, onBack ->
+                        ViewerScreen(onShow, onBack, viewModel { ViewerViewModel(createSavedStateHandle(), repository, decoder) })
+                    },
+                )
+            }
+        }
+        photoOf(day).performClick()
+        waitForViewer()
+        compose.waitUntil(5_000L) { source.reads > 0 }
+        compose.waitForIdle()
+    }
+
+    private fun photoOf(day: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진")
+    private val menu get() = compose.onNode(hasText("달력") and isSelectable())
+    private val back get() = compose.onNodeWithContentDescription("뒤로")
+    private val isSecure get() = compose.activity.window.attributes.flags and FLAG_SECURE != 0
+
+    private val isStatusBarShown
+        get() = compose.activity.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.statusBars())
+
+    private fun waitForViewer() = compose.waitUntil(5_000L) { menu.runCatching { assertDoesNotExist() }.isSuccess }
+    private fun waitForGrid() = compose.waitUntil(5_000L) { !isSecure && menu.isDisplayed() }
+
+    /** 다른 앱이 지운 뒤 맞추기가 끝난 것과 같다. */
+    private fun deleteElsewhere(day: Int) {
+        source.delete(day.toLong())
+        source.markChanged()
+    }
+
+    @Test
+    fun `a photo opens over the menu and the screen can not be captured until it closes`() {
+        open(day = 20)
+        photoOf(20).assertIsDisplayed()
+        isSecure shouldBe true
+
+        back.performClick()
+        waitForGrid()
+        photoOf(20).assertIsDisplayed()
+        isSecure shouldBe false
+    }
+
+    @Test
+    fun `swiping goes through the photos in the order of the grid`() {
+        open(day = 20)
+        photoOf(20).performTouchInput { swipeLeft() }
+        photoOf(19).assertIsDisplayed()
+        photoOf(19).performTouchInput { swipeRight() }
+        photoOf(20).performTouchInput { swipeRight() }
+        photoOf(21).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the photo is read as big as the screen and the ones beside it smaller`() {
+        open(day = 20)
+        val screen = compose.activity.window.decorView.run { IntSize(width, height) }
+        decoder.read shouldContain (20L to screen)
+        decoder.read.filter { it.first != 20L }.toSet() shouldBe
+            setOf(19L to IntSize(1024, 1024), 21L to IntSize(1024, 1024))
+    }
+
+    @Test
+    fun `one tap hides the buttons and another brings them back`() {
+        open(day = 20)
+        isStatusBarShown shouldBe true
+        photoOf(20).performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(1_000L)
+        back.assertDoesNotExist()
+        isStatusBarShown shouldBe false
+
+        photoOf(20).performTouchInput { click() }
+        compose.mainClock.advanceTimeBy(1_000L)
+        back.assertIsDisplayed()
+        isStatusBarShown shouldBe true
+    }
+
+    @Test
+    fun `pulling down closes the photo`() {
+        open(day = 20)
+        photoOf(20).performTouchInput { swipeDown(startY = centerY) }
+        waitForGrid()
+        photoOf(20).assertIsDisplayed()
+    }
+
+    @Test
+    fun `pulling down a little or pushing up does not close it`() {
+        open(day = 20)
+        photoOf(20).performTouchInput { swipeDown(startY = centerY, endY = centerY + 150f, durationMillis = 1_000L) }
+        photoOf(20).performTouchInput { swipeUp() }
+        compose.mainClock.advanceTimeBy(1_000L)
+        compose.waitForIdle()
+        isSecure shouldBe true
+        back.assertIsDisplayed()
+    }
+
+    @Test
+    fun `pulling down closes the photo even when it finishes loading meanwhile`() {
+        val ready = Job()
+        decoder.ready = ready
+        open(day = 20)
+        photoOf(20).performTouchInput { down(center); moveBy(Offset(0f, 200f)); moveBy(Offset(0f, 200f)) }
+        ready.complete()
+        compose.waitForIdle()
+        photoOf(20).performTouchInput { moveBy(Offset(0f, 400f)); up() }
+        waitForGrid()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `touching a photo on its way back does not leave it halfway`() {
+        open(day = 20)
+        compose.mainClock.autoAdvance = false
+        photoOf(20).performTouchInput { swipeDown(startY = centerY, endY = centerY + 250f, durationMillis = 1_000L) }
+        compose.mainClock.advanceTimeBy(50L)
+        photoOf(20).performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(600L)
+        photoOf(20).performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        // 사진은 화면 한가운데에 놓이므로 위아래의 검은 곳이 같다. 위쪽 막대는 가운데 줄에 아무것도 없다.
+        val pixels = compose.runOnIdle {
+            compose.activity.window.decorView.run { createBitmap(width, height).also { draw(Canvas(it)) } }
+        }
+        val lit = (0 until pixels.height).filter { Color(pixels[pixels.width / 2, it]).luminance() > 0.05f }
+        (lit.first() + lit.last() - pixels.height) shouldBeInRange -6..6
+    }
+
+    @Test
+    fun `the buttons come back when the photo is deleted while being pulled`() {
+        open(day = 20)
+        photoOf(20).performTouchInput { down(center); moveBy(Offset(0f, 100f)); moveBy(Offset(0f, 100f)) }
+        deleteElsewhere(day = 20)
+        compose.waitUntil(5_000L) { compose.onNodeWithText("더 이상 없는 사진이에요").isDisplayed() }
+        compose.waitForIdle()
+        back.assertIsDisplayed()
+    }
+
+    @Test
+    fun `a zoomed photo is dragged instead of closed, and its original is read`() {
+        open(day = 20)
+        photoOf(20).performTouchInput { doubleClick() }
+        compose.waitForIdle()
+        val before = decoder.parts.last().area
+
+        photoOf(20).performTouchInput { swipeDown(startY = centerY) }
+        photoOf(20).performTouchInput { swipeLeft(startX = centerX + 100f, endX = centerX - 100f) }
+        compose.waitForIdle()
+        isSecure shouldBe true
+        photoOf(20).assertIsDisplayed()
+        decoder.parts.last().area.left shouldBeGreaterThan before.left
+    }
+
+    @Test
+    fun `the original is not read before zooming`() {
+        open(day = 20)
+        decoder.parts.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a photo deleted by another app is told and lets the user go back`() {
+        open(day = 20)
+        deleteElsewhere(day = 20)
+        compose.waitUntil(5_000L) { compose.onNodeWithText("더 이상 없는 사진이에요").isDisplayed() }
+        compose.onNodeWithText("뒤로").performClick()
+        waitForGrid()
+    }
+
+    @Test
+    fun `the last seen photo opens again after the app was killed`() {
+        val saved = SavedStateHandle(mapOf("photoId" to 20L))
+        ViewerViewModel(saved, repository, decoder).onShow(19L)
+        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, remember { ViewerViewModel(saved, repository, decoder) }) }
+        compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
+    }
+
+    @Test
+    fun `a photo deleted while the app was dead is told instead of showing another`() {
+        fun pages(ids: List<Long>, current: Long) =
+            ViewerPages.of(ZoneOffset.UTC, ids.map { GridPhoto(it, dateTakenUtc = 0L, dateModifiedUtc = 0L) }, current, old = null)
+        var pages = pages(listOf(5, 4, 3, 2, 1), current = 3)
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            GalleryTheme { ViewerContent(pages, decoder, barsShown = true, onToggleBars = {}, onShow = {}, onBack = {}) }
+        }
+        compose.waitForIdle()
+
+        pages = pages(listOf(5, 4, 2, 1), current = 3)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("더 이상 없는 사진이에요").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a photo deleted beside the seen one just leaves`() {
+        open(day = 20)
+        deleteElsewhere(day = 19)
+        compose.waitUntil(5_000L) { source.reads > 1 }
+        compose.waitForIdle()
+        photoOf(20).assertIsDisplayed()
+        photoOf(20).performTouchInput { swipeLeft() }
+        photoOf(18).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a photo that can not be read is tried once`() {
+        decoder = DrawnDecoder(broken = setOf(19L))
+        open(day = 20)
+        photoOf(20).performTouchInput { swipeLeft() }
+        photoOf(19).assertIsDisplayed()
+        photoOf(19).performTouchInput { swipeLeft() }
+        photoOf(18).performTouchInput { swipeRight() }
+        photoOf(19).assertIsDisplayed()
+        decoder.read.count { it.first == 19L } shouldBe 1
+    }
+
+    @Test
+    fun `going back shows the last seen photo in the grid`() {
+        open(day = 28)
+        for (day in 28 downTo 2) photoOf(day).performTouchInput { swipeLeft() }
+        photoOf(1).assertIsDisplayed()
+        back.performClick()
+        waitForGrid()
+        photoOf(1).assertIsDisplayed()
+    }
+}

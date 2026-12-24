@@ -24,7 +24,7 @@ class LargeTextScreenshotTest {
 
     @Test
     fun `menu labels stay on one line`() {
-        compose.setContent { GalleryTheme { GalleryApp(photos = { PlaceholderScreen(R.string.photos) }) } }
+        compose.setContent { GalleryTheme { GalleryApp(photos = { _, _ -> PlaceholderScreen(R.string.photos) }, viewer = { _, _ -> }) } }
         compose.waitForIdle()
         captureScreenRoboImage("src/test/snapshots/menu-large-text.png")
     }

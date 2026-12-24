@@ -13,14 +13,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeUp
@@ -32,6 +35,7 @@ import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.photosByMonth
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -52,6 +56,7 @@ class PhotoGridTest {
     private var photos by mutableStateOf(photosByMonth(YearMonth.of(2026, 6) to 90, YearMonth.of(2026, 5) to 90, YearMonth.of(2026, 4) to 90))
     private var density by mutableStateOf(Density.Three)
     private var shown by mutableStateOf(true)
+    private var viewedId by mutableStateOf<Long?>(null)
 
     private fun show() {
         compose.setContent {
@@ -60,7 +65,7 @@ class PhotoGridTest {
             GalleryTheme {
                 if (shown) holder.SaveableStateProvider("photos") {
                     state = rememberLazyGridState()
-                    PhotoGrid(GridItems(photos), density, { density = it }, state, Color.White, PaddingValues())
+                    PhotoGrid(GridItems(photos), density, { density = it }, state, Color.White, PaddingValues(), viewedId, { viewedId = it })
                 }
             }
         }
@@ -138,6 +143,25 @@ class PhotoGridTest {
         top() shouldBe seen
 
         change(photos.plusNewer(300))
+        top() shouldBe seen
+    }
+
+    @Test fun `전체 화면에서 멀리 넘기고 돌아오면 그 사진이 보이고, 그 뒤에 다른 자리에 갔다 오면 보던 사진이 남는다`() {
+        show()
+        compose.onAllNodes(hasClickAction()).onFirst().performClick()
+        shown = false
+        compose.waitForIdle()
+        viewedId = 90
+        shown = true
+        compose.waitForIdle()
+        state.layoutInfo.visibleItemsInfo.map { it.key } shouldContain 90L
+
+        scrollTo(id = 200)
+        val seen = top()
+        shown = false
+        compose.waitForIdle()
+        shown = true
+        compose.waitForIdle()
         top() shouldBe seen
     }
 

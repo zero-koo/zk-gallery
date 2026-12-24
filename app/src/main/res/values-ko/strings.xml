@@ -31,5 +31,9 @@
     <string name="indexing">색인 만드는 중 %d%%</string>
     <string name="thumbnails_not_saved">저장 공간이 모자라 미리보기를 저장하지 못했어요. 사진이 늦게 나올 수 있어요.</string>
 
+    <string name="hide_buttons">단추 숨기기</string>
+    <string name="show_buttons">단추 보이기</string>
+    <string name="photo_gone">더 이상 없는 사진이에요</string>
+
     <string name="back">뒤로</string>
 </resources>

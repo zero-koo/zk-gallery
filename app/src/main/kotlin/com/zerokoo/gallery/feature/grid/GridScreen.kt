@@ -45,9 +45,15 @@ import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.data.model.Density
 import kotlinx.coroutines.launch
 
-/** 사진의 첫 화면. */
+/** 사진의 첫 화면. [viewedId] 는 마지막에 전체 화면으로 본 사진이다. */
 @Composable
-fun GridScreen(partialAccess: Boolean, onPickPhotos: () -> Unit, viewModel: GridViewModel = hiltViewModel()) {
+fun GridScreen(
+    partialAccess: Boolean,
+    onPickPhotos: () -> Unit,
+    viewedId: Long?,
+    onOpen: (photoId: Long) -> Unit,
+    viewModel: GridViewModel = hiltViewModel(),
+) {
     // 고른 사진이 바뀌는 것은 앱이 멈춘 동안이라, 앞으로 올 때마다 다시 읽는다.
     val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
     val snackbar = remember { SnackbarHostState() }
@@ -71,6 +77,8 @@ fun GridScreen(partialAccess: Boolean, onPickPhotos: () -> Unit, viewModel: Grid
                 scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_camera)) }
             }
         },
+        viewedId = viewedId,
+        onOpen = onOpen,
         snackbar = snackbar,
     )
 }
@@ -84,6 +92,8 @@ fun GridContent(
     onPickPhotos: () -> Unit,
     onOpenCamera: () -> Unit,
     onChooseDensity: (Density) -> Unit,
+    viewedId: Long? = null,
+    onOpen: (photoId: Long) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val grid = rememberLazyGridState()
@@ -121,6 +131,8 @@ fun GridContent(
                         state = grid,
                         barColor = barColor,
                         contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
+                        viewedId = viewedId,
+                        onOpen = onOpen,
                     )
                 }
                 partialAccess -> Guide(

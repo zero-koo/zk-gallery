@@ -6,6 +6,8 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.key.Keyer
 import coil3.memory.MemoryCache
+import com.zerokoo.gallery.core.image.AndroidPhotoDecoder
+import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailCache
 import com.zerokoo.gallery.core.image.ThumbnailFetcher
@@ -20,6 +22,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object ImageModule {
+
+    @Provides
+    fun providePhotoDecoder(@ApplicationContext ctx: Context): PhotoDecoder = AndroidPhotoDecoder(ctx.contentResolver)
 
     @Provides @Singleton
     fun provideDiskCache(@ApplicationContext ctx: Context): DiskCache =

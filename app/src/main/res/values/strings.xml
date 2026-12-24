@@ -34,5 +34,9 @@
     <string name="indexing">Building index %d%%</string>
     <string name="thumbnails_not_saved">Not enough storage to save previews. Photos may load slowly.</string>
 
+    <string name="hide_buttons">Hide buttons</string>
+    <string name="show_buttons">Show buttons</string>
+    <string name="photo_gone">This photo is no longer here</string>
+
     <string name="back">Back</string>
 </resources>
