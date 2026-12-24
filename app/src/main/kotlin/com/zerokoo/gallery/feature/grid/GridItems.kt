@@ -42,6 +42,12 @@ data class GridItems(val photos: PhotosByMonth, val hasHeaders: Boolean = true) 
         return photos.months[month].photos.getOrNull(item - starts[month] - headersPerMonth)
     }
 
+    fun without(ids: Set<Long>): GridItems {
+        if (ids.none { it in itemOfPhoto }) return this
+        val left = photos.months.map { month -> month.copy(photos = month.photos.filter { it.mediaStoreId !in ids }) }
+        return copy(photos = photos.copy(months = left.filter { it.photos.isNotEmpty() }))
+    }
+
     /** [old] 의 [item] 에 있던 사진의 지금 자리. 없어졌으면 그 뒤에서, 뒤에도 없으면 앞에서 가장 가까운 사진이다. */
     fun placeOf(old: GridItems, item: Int): Int? =
         ((item until old.size).asSequence() + (item - 1 downTo 0).asSequence())

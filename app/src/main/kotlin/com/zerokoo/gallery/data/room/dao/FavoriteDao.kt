@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.zerokoo.gallery.data.room.entity.FavoriteEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -12,6 +13,13 @@ interface FavoriteDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: FavoriteEntity)
+
+    /** 이미 별이 있는 사진은 별을 준 때를 그대로 둔다. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(entities: List<FavoriteEntity>)
+
+    @Transaction
+    suspend fun removeAll(ids: List<Long>) = ids.chunked(MAX_IDS_PER_QUERY).forEach { deleteByIds(it) }
 
     @Query("DELETE FROM favorites WHERE mediaStoreId = :id")
     suspend fun deleteById(id: Long)

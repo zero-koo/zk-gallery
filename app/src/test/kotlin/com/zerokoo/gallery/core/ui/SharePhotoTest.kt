@@ -26,4 +26,18 @@ class SharePhotoTest {
         sent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) shouldBe photo
         sent.type shouldBe "image/heic"
     }
+
+    @Test
+    fun `many photos are sent together with the same permission`() {
+        val photos = (1..3).map { Uri.parse("content://media/external/images/media/$it") }
+        val chooser = shareIntent(photos)
+        val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+
+        for (intent in listOf(chooser, sent)) {
+            intent.flags and permissions shouldBe Intent.FLAG_GRANT_READ_URI_PERMISSION
+            intent.clipData!!.run { (0 until itemCount).map { getItemAt(it).uri } } shouldBe photos
+        }
+        sent.action shouldBe Intent.ACTION_SEND_MULTIPLE
+        sent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java) shouldBe photos
+    }
 }

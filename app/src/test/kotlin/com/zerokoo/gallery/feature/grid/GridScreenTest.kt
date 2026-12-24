@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import coil3.disk.DiskCache
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
@@ -85,12 +86,10 @@ class GridScreenTest {
     }
 
     private val source = FakeMediaStorePhotoSource().apply { setPhotos((1L..3L).map { photo(it) }) }
-    private val viewModel by lazy {
-        GridViewModel(
-            PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)), index,
-            FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider), settings, thumbnails,
-        )
-    }
+    private val photos by lazy { PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)) }
+    private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
+    private val viewModel by lazy { GridViewModel(photos, index, favorites, settings, thumbnails) }
+    private val selecting by lazy { SelectionViewModel(SavedStateHandle(), photos, favorites) }
 
     private fun show(count: Int, partialAccess: Boolean) = compose.setContent {
         GalleryTheme {
@@ -107,7 +106,7 @@ class GridScreenTest {
     @Test
     fun `picked photos are read again every time the screen comes back to the front`() {
         source.allowOnly(1L, 2L)
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = true, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel) } }
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = true, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) } }
         waitForText("고른 사진 2장 ·")
 
         // 시스템의 권한 창은 앱을 멈추기만 한다.
@@ -125,7 +124,7 @@ class GridScreenTest {
         compose.setContent {
             val screens = rememberSaveableStateHolder()
             GalleryTheme {
-                if (open) screens.SaveableStateProvider("photos") { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel) }
+                if (open) screens.SaveableStateProvider("photos") { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) }
             }
         }
         val grid = compose.onNode(hasScrollToIndexAction())
@@ -152,7 +151,7 @@ class GridScreenTest {
 
     @Test
     fun `the notice shows how far the first index is and leaves when it is done`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel) } }
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) } }
         compose.waitForIdle()
         index.started shouldBe 1
 
@@ -165,7 +164,7 @@ class GridScreenTest {
 
     @Test
     fun `pinching the grid sets the density`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel) } }
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) } }
         compose.waitUntil(5_000L) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
@@ -177,7 +176,7 @@ class GridScreenTest {
 
     @Test
     fun `a full disk is told once`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel) } }
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) } }
         val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
         val message = "저장 공간이 모자라"
 

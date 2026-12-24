@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.feature.grid
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,28 +26,37 @@ fun GridScaffold(
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
     whenEmpty: @Composable () -> Unit,
+    selection: GridSelection,
     onBack: (() -> Unit)? = null,
     snackbar: SnackbarHostState? = null,
     notice: @Composable (GridUiState) -> Unit = {},
 ) {
+    val shown = remember(state, selection.gone) { state?.copy(items = state.items.without(selection.gone)) }
     val grid = rememberLazyGridState()
     val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
-    TitledScreen(title, scrolled, onBack, snackbar) { barColor, listPadding ->
+    val selecting = selection.ids.isNotEmpty()
+    BackHandler(enabled = selecting, onBack = selection.onEnd)
+    TitledScreen(
+        title, scrolled, onBack, snackbar,
+        bar = if (selecting) { barColor -> SelectionBar(selection, barColor) } else null,
+    ) { barColor, listPadding ->
         when {
-            state == null -> Unit
-            state.items.photoCount == 0 -> whenEmpty()
+            shown == null -> Unit
+            shown.items.photoCount == 0 -> whenEmpty()
             else -> {
-                Column(Modifier.fillMaxWidth().background(barColor)) { notice(state) }
+                Column(Modifier.fillMaxWidth().background(barColor)) { notice(shown) }
                 PhotoGrid(
-                    items = state.items,
-                    density = state.density,
+                    items = shown.items,
+                    density = shown.density,
                     onChooseDensity = onChooseDensity,
                     state = grid,
                     barColor = barColor,
                     contentPadding = listPadding,
-                    favoriteIds = state.favoriteIds,
+                    favoriteIds = shown.favoriteIds,
                     viewedId = viewedId,
                     onOpen = onOpen,
+                    selectedIds = selection.ids,
+                    onSelect = selection.onSelect,
                 )
             }
         }

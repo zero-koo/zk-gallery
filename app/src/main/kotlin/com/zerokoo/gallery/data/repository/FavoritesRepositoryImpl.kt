@@ -24,11 +24,16 @@ class FavoritesRepositoryImpl(
         if (isFav) dao.deleteById(id) else dao.insert(FavoriteEntity(id, time.nowUtcMillis()))
     }
 
-    override suspend fun add(id: Long) {
-        dao.insert(FavoriteEntity(id, time.nowUtcMillis()))
-    }
+    override suspend fun add(id: Long) = addAll(listOf(id))
 
     override suspend fun remove(id: Long) {
         dao.deleteById(id)
     }
+
+    override suspend fun addAll(ids: Collection<Long>) {
+        val now = time.nowUtcMillis()
+        dao.insertMissing(ids.map { FavoriteEntity(it, now) })
+    }
+
+    override suspend fun removeAll(ids: Collection<Long>) = dao.removeAll(ids.toList())
 }

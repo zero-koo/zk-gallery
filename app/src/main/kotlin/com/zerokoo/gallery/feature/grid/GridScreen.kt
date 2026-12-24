@@ -41,6 +41,7 @@ fun GridScreen(
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
     viewModel: GridViewModel = hiltViewModel(),
+    selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
     // 고른 사진이 바뀌는 것은 앱이 멈춘 동안이라, 앞으로 올 때마다 다시 읽는다.
     val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
@@ -68,6 +69,7 @@ fun GridScreen(
         viewedId = viewedId,
         onOpen = onOpen,
         snackbar = snackbar,
+        selection = rememberPhotoSelection(selectionViewModel, state, snackbar),
     )
 }
 
@@ -82,6 +84,7 @@ fun GridContent(
     viewedId: Long? = null,
     onOpen: (photoId: Long) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    selection: GridSelection = GridSelection.None,
 ) {
     GridScaffold(
         title = stringResource(R.string.photos),
@@ -90,6 +93,7 @@ fun GridContent(
         viewedId = viewedId,
         onOpen = onOpen,
         snackbar = snackbar,
+        selection = selection,
         notice = { shown ->
             shown.indexPercent?.let { IndexingNotice(it) }
             if (partialAccess) PickedPhotos(shown.items.photoCount, onPickPhotos)

@@ -52,5 +52,18 @@
     <string name="not_trashed">휴지통으로 보내지 않았어요</string>
     <string name="photo_gone">더 이상 없는 사진이에요</string>
 
+    <plurals name="selected_count">
+        <item quantity="other">%,d장 고름</item>
+    </plurals>
+    <string name="select">고르기</string>
+    <string name="deselect">고르지 않기</string>
+    <string name="end_selection">고르기 끝내기</string>
+    <string name="partly_trashed">%1$,d장은 휴지통으로 보냈고 %2$,d장은 보내지 않았어요</string>
+    <string name="not_deleted">지우지 않았어요</string>
+    <string name="partly_deleted">%1$,d장은 완전히 지웠고 %2$,d장은 지우지 않았어요</string>
+    <plurals name="too_many_to_share">
+        <item quantity="other">한 번에 %,d장까지 공유할 수 있어요</item>
+    </plurals>
+
     <string name="back">뒤로</string>
 </resources>

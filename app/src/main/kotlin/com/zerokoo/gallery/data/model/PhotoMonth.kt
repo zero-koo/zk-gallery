@@ -14,8 +14,9 @@ data class GridPhoto(
     val dateModifiedUtc: Long,
 )
 
-val GridPhoto.contentUri: Uri
-    get() = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
+fun photoUri(mediaStoreId: Long): Uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
+
+val GridPhoto.contentUri: Uri get() = photoUri(mediaStoreId)
 
 /** 한 달의 사진. 최근 것부터 놓인다. [month] 가 null 이면 「날짜 모름」이다. */
 data class PhotoMonth(val month: YearMonth?, val photos: List<GridPhoto>)

@@ -57,5 +57,20 @@
     <string name="not_trashed">Not moved to trash</string>
     <string name="photo_gone">This photo is no longer here</string>
 
+    <plurals name="selected_count">
+        <item quantity="one">%,d selected</item>
+        <item quantity="other">%,d selected</item>
+    </plurals>
+    <string name="select">Select</string>
+    <string name="deselect">Deselect</string>
+    <string name="end_selection">Stop selecting</string>
+    <string name="partly_trashed">%1$,d moved to trash, %2$,d not moved</string>
+    <string name="not_deleted">Not deleted</string>
+    <string name="partly_deleted">%1$,d permanently deleted, %2$,d not deleted</string>
+    <plurals name="too_many_to_share">
+        <item quantity="one">You can share %,d photo at a time</item>
+        <item quantity="other">You can share up to %,d photos at a time</item>
+    </plurals>
+
     <string name="back">Back</string>
 </resources>
