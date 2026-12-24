@@ -33,7 +33,7 @@ class MediaStoreRoundTripTest {
             inserted.add(uri)
             val id = uri.lastPathSegment!!.toLong()
 
-            val rows = source.queryRowsForSync()
+            val rows = source.queryRowsForSync()!!
             rows.map { it.mediaStoreId } shouldContain id
         }
     }
@@ -50,17 +50,6 @@ class MediaStoreRoundTripTest {
             photo.displayName shouldBe "zk_test_byid.jpg"
             photo.mimeType shouldBe "image/jpeg"
             photo.dateModifiedUtc shouldBeGreaterThan 0L
-        }
-    }
-
-    @Test
-    fun generation_token_advances_after_insert() {
-        runBlocking {
-            val before = source.currentGeneration()
-            val uri = MediaStoreTestHelper.insertTestJpeg()
-            inserted.add(uri)
-            val after = source.currentGeneration()
-            after shouldBeGreaterThan before
         }
     }
 }

@@ -10,6 +10,7 @@ import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 
 class PhotoIndexer(
     private val source: MediaStorePhotoSource,
@@ -22,15 +23,17 @@ class PhotoIndexer(
 ) {
     private val mutex = Mutex()
 
-    /** Wipes and re-populates the index from MediaStore. Idempotent. */
+    /** Re-populates the index from MediaStore in batches so partial progress is visible. Idempotent. */
     suspend fun populateIndex(): Unit = mutex.withLock {
-        val rows = source.queryRowsForSync()
+        val token = source.generationToken()
+        val rows = source.queryRowsForSync() ?: throw IOException("MediaStore did not return every row")
         rows.chunked(batchSize).forEach { chunk ->
             db.withTransaction {
                 photoIndexDao.upsertAll(chunk.map { it.toEntity() })
             }
         }
-        generationToken.set(source.currentGeneration())
+        applyDifference(rows)
+        finishSync(token)
     }
 
     /**
@@ -41,17 +44,20 @@ class PhotoIndexer(
      * Returns true if the index changed.
      */
     suspend fun incrementalSync(): Boolean = mutex.withLock {
-        // Fast-skip: if generation token matches what we last synced at, nothing changed
-        val currentGen = source.currentGeneration()
-        if (generationToken.last() == currentGen) {
+        val token = source.generationToken()
+        if (token != null && token == generationToken.last()) {
             return@withLock false
         }
 
-        val mediaRows = source.queryRowsForSync()
-        val mediaById: Map<Long, MediaStoreSyncRow> = mediaRows.associateBy { it.mediaStoreId }
-        val mediaIds: Set<Long> = mediaById.keys
+        val rows = source.queryRowsForSync() ?: return@withLock false
+        val changed = applyDifference(rows)
+        finishSync(token)
+        changed
+    }
 
-        val changed = db.withTransaction {
+    private suspend fun applyDifference(mediaRows: List<MediaStoreSyncRow>): Boolean {
+        val mediaIds = mediaRows.mapTo(HashSet()) { it.mediaStoreId }
+        return db.withTransaction {
             val indexById = photoIndexDao.rowsForSync().associateBy { it.mediaStoreId }
 
             val departed: List<Long> = (indexById.keys - mediaIds).toList()
@@ -64,19 +70,32 @@ class PhotoIndexer(
 
             photoIndexDao.deleteByIds(departed)
             photoIndexDao.upsertAll(arrivedOrMutated.map { it.toEntity() })
-
-            // Reapers — only needed when something departed.
-            if (departed.isNotEmpty()) {
-                val survivingIds = mediaIds.toList()
-                favoriteDao.deleteOrphans(survivingIds)
-                albumDao.deleteOrphanMembers(survivingIds)
-                albumDao.nullOrphanCustomCovers(survivingIds)
-            }
             true
         }
+    }
 
-        generationToken.set(currentGen)
-        changed
+    /** [readToken] 은 사진을 읽기 전의 판이다. 읽는 사이에 권한이나 저장소가 바뀌었으면 다음에 다시 맞춘다. */
+    private suspend fun finishSync(readToken: String?) {
+        val orphansRemoved = removeOrphans()
+        generationToken.set(readToken.takeIf { orphansRemoved && it == source.generationToken() })
+    }
+
+    /**
+     * 없는 사진을 즐겨찾기와 내 앨범에서 뺀다. 되돌릴 수 없으므로 색인에서 빠졌다는 것만으로는 빼지 않는다.
+     * 휴지통에 있던 사진은 이미 색인에 없으니 색인이 그대로여도 확인한다. See docs/adr/0011.
+     * 지워졌는지 가릴 수 없었으면 거짓이다.
+     */
+    private suspend fun removeOrphans(): Boolean {
+        val referenced = (favoriteDao.allIds() + albumDao.referencedIds()).toSet()
+        val orphans = source.queryDeletedIds(referenced) ?: return false
+        db.withTransaction {
+            orphans.chunked(batchSize).forEach { ids ->
+                favoriteDao.deleteByIds(ids)
+                albumDao.removeFromAllAlbums(ids)
+                albumDao.clearCustomCovers(ids)
+            }
+        }
+        return true
     }
 
     private fun MediaStoreSyncRow.toEntity(): PhotoIndexEntity = PhotoIndexEntity(

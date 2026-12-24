@@ -35,13 +35,16 @@ interface AlbumDao {
     @Query("SELECT mediaStoreId FROM album_members WHERE albumId = :albumId ORDER BY addedAt DESC")
     fun memberIdsFlow(albumId: Long): Flow<List<Long>>
 
-    @Query("DELETE FROM album_members WHERE mediaStoreId NOT IN (:existingMediaStoreIds)")
-    suspend fun deleteOrphanMembers(existingMediaStoreIds: List<Long>)
-
     @Query("""
-        UPDATE albums SET customCoverMediaStoreId = NULL
-        WHERE customCoverMediaStoreId IS NOT NULL
-          AND customCoverMediaStoreId NOT IN (:existingMediaStoreIds)
+        SELECT mediaStoreId FROM album_members
+        UNION
+        SELECT customCoverMediaStoreId FROM albums WHERE customCoverMediaStoreId IS NOT NULL
     """)
-    suspend fun nullOrphanCustomCovers(existingMediaStoreIds: List<Long>)
+    suspend fun referencedIds(): List<Long>
+
+    @Query("DELETE FROM album_members WHERE mediaStoreId IN (:ids)")
+    suspend fun removeFromAllAlbums(ids: List<Long>)
+
+    @Query("UPDATE albums SET customCoverMediaStoreId = NULL WHERE customCoverMediaStoreId IN (:ids)")
+    suspend fun clearCustomCovers(ids: List<Long>)
 }

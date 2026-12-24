@@ -1,5 +1,7 @@
 package com.zerokoo.gallery.data.mediastore
 
+import android.Manifest
+import android.app.Application
 import android.content.ContentValues
 import android.os.Build
 import android.provider.MediaStore
@@ -11,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -25,7 +28,7 @@ class AndroidMediaStorePhotoSourceTest {
     fun `queryRowsForSync returns slim projection for every image`() = runTest {
         insertImage(id = 1L, dateTaken = 1_700_000_000_000L, dateModifiedSec = 1_700_000_001L, bucketId = 10L)
         insertImage(id = 2L, dateTaken = 1_700_000_002_000L, dateModifiedSec = 1_700_000_003L, bucketId = 11L)
-        val rows = source.queryRowsForSync()
+        val rows = source.queryRowsForSync().shouldNotBeNull()
         rows.map { it.mediaStoreId } shouldContainExactlyInAnyOrder listOf(1L, 2L)
         val r1 = rows.first { it.mediaStoreId == 1L }
         r1.dateTakenUtc shouldBe 1_700_000_000_000L
@@ -55,6 +58,18 @@ class AndroidMediaStorePhotoSourceTest {
         insertImage(id = 3L, dateTaken = null, dateModifiedSec = 0L, isTrashed = true)
         source.queryTrashedIds() shouldContainExactlyInAnyOrder listOf(2L, 3L)
     }
+
+    @Test
+    fun `일부만 허용하면 안 보이는 사진을 지워졌다고 하지 않는다`() = runTest {
+        grant(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        source.queryDeletedIds(listOf(1L)) shouldBe null
+
+        grant(Manifest.permission.READ_MEDIA_IMAGES)
+        source.queryDeletedIds(listOf(1L)) shouldBe setOf(1L)
+    }
+
+    private fun grant(permission: String) =
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(permission)
 
     private fun insertImage(
         id: Long,

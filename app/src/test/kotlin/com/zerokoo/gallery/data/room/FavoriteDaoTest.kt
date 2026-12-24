@@ -36,11 +36,11 @@ class FavoriteDaoTest {
         dao.isFavorite(1L).first() shouldBe false
     }
 
-    @Test fun `delete orphans removes favorites whose photos are gone`() = runTest {
+    @Test fun `deleteByIds removes only the given favorites`() = runTest {
         dao.insert(FavoriteEntity(1L, 100L))
         dao.insert(FavoriteEntity(2L, 100L))
         dao.insert(FavoriteEntity(3L, 100L))
-        dao.deleteOrphans(existingMediaStoreIds = listOf(1L, 3L))
+        dao.deleteByIds(listOf(2L))
         val ids = dao.favoriteIdsFlow().first()
         ids shouldContainExactlyInAnyOrder listOf(1L, 3L)
     }

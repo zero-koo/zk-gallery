@@ -33,7 +33,7 @@ class ExternalProcessDeleteTest {
             // Give MediaStore a moment to settle.
             Thread.sleep(500L)
 
-            val rows = source.queryRowsForSync()
+            val rows = source.queryRowsForSync()!!
             rows.map { it.mediaStoreId } shouldNotContain id
         }
     }
