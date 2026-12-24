@@ -133,6 +133,10 @@ class AlbumFlowTest {
     private fun waitForText(text: String) =
         compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
+    /** 돌아온 목록은 떠날 때의 것을 먼저 그리고 새로 읽는다. */
+    private fun waitForNoText(text: String) =
+        compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+
     private fun waitForPhoto(day: Int) =
         compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("2026년 6월 ${day}일 사진").fetchSemanticsNodes().isNotEmpty() }
 
@@ -300,7 +304,7 @@ class AlbumFlowTest {
         manage("앨범 지우기")
         inDialog("앨범 지우기").performClick()
         waitForText("Camera")
-        compose.waitUntil(5_000L) { compose.onAllNodesWithText("여행").fetchSemanticsNodes().isEmpty() }
+        waitForNoText("여행")
         compose.onNode(hasText("Camera") and hasText("3장")).assertIsDisplayed()
     }
 
@@ -316,6 +320,6 @@ class AlbumFlowTest {
         compose.onNodeWithText("Download").assertIsDisplayed()
         compose.onNodeWithText("뒤로").performClick()
         waitForText("Camera")
-        compose.onNodeWithText("Download").assertDoesNotExist()
+        waitForNoText("Download")
     }
 }
