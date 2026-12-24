@@ -14,6 +14,7 @@ import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.data.repository.TrashRepository
 import com.zerokoo.gallery.data.repository.TrashRepositoryImpl
+import com.zerokoo.gallery.data.repository.deviceZoneFlow
 import com.zerokoo.gallery.data.room.dao.AlbumDao
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
 import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
@@ -61,6 +62,7 @@ object RepositoryModule {
 
     @Provides @Singleton
     fun provideCalendarRepository(
+        @ApplicationContext ctx: Context,
         photoIndexDao: PhotoIndexDao,
-    ): CalendarRepository = CalendarRepositoryImpl(photoIndexDao)
+    ): CalendarRepository = CalendarRepositoryImpl(photoIndexDao, deviceZoneFlow(ctx))
 }

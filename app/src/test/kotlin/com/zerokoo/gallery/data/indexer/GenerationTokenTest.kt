@@ -2,6 +2,8 @@ package com.zerokoo.gallery.data.indexer
 
 import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -38,6 +40,11 @@ class GenerationTokenTest {
     @Test fun `setting null clears the value`() = runTest {
         token.set("42")
         token.set(null)
+        token.last() shouldBe null
+    }
+
+    @Test fun `예전 규칙으로 담은 색인의 판은 쓰지 않는다`() = runTest {
+        dataStore.edit { it[stringPreferencesKey("last_synced_token")] = "42" }
         token.last() shouldBe null
     }
 }

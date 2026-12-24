@@ -2,18 +2,23 @@ package com.zerokoo.gallery.data.indexer
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.YearMonth
+import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class PhotoIndexerTest {
@@ -96,6 +101,17 @@ class PhotoIndexerTest {
         rule.db.photoIndexDao().allIdsForSync() shouldContainExactlyInAnyOrder listOf(1L, 3L)
     }
 
+    @Test fun `예전에 1970년으로 담은 색인은 고친 때가 같아도 다시 쓴다`() = runTest {
+        rule.db.photoIndexDao().upsertAll(listOf(PhotoIndexEntity(1L, dateTakenUtc = 0L, dateModified = NOV_2023, bucketId = 1L)))
+        source.setPhotos(listOf(photo(1L, dateTakenUtc = NOV_2023, dateModifiedUtc = NOV_2023)))
+
+        indexer.incrementalSync() shouldBe true
+
+        val days = CalendarRepositoryImpl(rule.db.photoIndexDao(), flowOf(ZoneOffset.UTC))
+        days.dailyBucketsForMonth(YearMonth.of(1970, 1)).first() shouldBe emptyList()
+        days.dailyBucketsForMonth(YearMonth.of(2023, 11)).first().map { it.count } shouldBe listOf(1)
+    }
+
     @Test fun `5만 장이 한꺼번에 사라져도 맞추기가 끝난다`() = runTest {
         rule.db.photoIndexDao().upsertAll((1L..50_000L).map { PhotoIndexEntity(it, 1L, 1L, 1L) })
         source.setPhotos(listOf(photo(50_001L)))
@@ -129,5 +145,9 @@ class PhotoIndexerTest {
         indexer.populateIndex()
 
         grid.invalid shouldBe false
+    }
+
+    private companion object {
+        const val NOV_2023 = 1_700_000_000_000L
     }
 }

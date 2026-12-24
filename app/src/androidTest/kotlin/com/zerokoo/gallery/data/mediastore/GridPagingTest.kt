@@ -36,6 +36,25 @@ class GridPagingTest {
         loadGrid(pageSize = 1) shouldBe listOf(undatedNow, of2025, of2023, of2020)
     }
 
+    @Test
+    fun future_photos_count_as_now_and_keep_their_own_date() = runBlocking<Unit> {
+        val of2099 = insert(OffsetDateTime.parse("2099-01-01T12:00:00+09:00"))
+        val of2090 = insert(OffsetDateTime.parse("2090-01-01T12:00:00+09:00"))
+        val of2025 = insert(OffsetDateTime.parse("2025-05-01T12:00:00+09:00"))
+
+        // 둘 다 지금으로 보므로 나중에 들어온 것이 먼저다.
+        loadGrid(pageSize = 60) shouldBe listOf(of2090, of2099, of2025)
+        source.getById(of2099)?.dateTakenUtc shouldBe OffsetDateTime.parse("2099-01-01T12:00:00+09:00").toInstant().toEpochMilli()
+    }
+
+    @Test
+    fun a_photo_taken_at_zero_sits_at_its_modified_time() = runBlocking<Unit> {
+        val zero = insert(OffsetDateTime.parse("1970-01-01T00:00:00+00:00"))
+        val of2025 = insert(OffsetDateTime.parse("2025-05-01T12:00:00+09:00"))
+
+        loadGrid(pageSize = 60) shouldBe listOf(zero, of2025)
+    }
+
     private fun insert(takenAt: OffsetDateTime?): Long {
         val uri = MediaStoreTestHelper.insertTestJpeg(takenAt = takenAt)
         inserted += uri
