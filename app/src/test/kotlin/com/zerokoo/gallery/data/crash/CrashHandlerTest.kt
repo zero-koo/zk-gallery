@@ -32,6 +32,33 @@ class CrashHandlerTest {
         passedOn shouldBe listOf(crash)
     }
 
+    @Test fun `켜면 허락한 것만 적고, 앱을 다시 켜도 켜져 있다`() {
+        appStarts().enabled = true
+        appStarts()
+        val crash = crash()
+
+        log.readText().lines().first() shouldBe
+            "app=${BuildConfig.VERSION_NAME} model=${Build.MODEL} api=${Build.VERSION.SDK_INT}"
+        log.readText() shouldContain "java.lang.IllegalStateException"
+        log.readText() shouldNotContain "비밀"
+        passedOn.last() shouldBe crash
+    }
+
+    @Test fun `끄면 남아 있던 기록도 지운다`() {
+        val handler = appStarts()
+        handler.enabled = true
+        crash()
+        handler.enabled = false
+        log.exists() shouldBe false
+    }
+
+    @Test fun `묻지 않고 남긴 예전 판의 기록은 앱을 켤 때 지운다`() {
+        log.parentFile!!.mkdirs()
+        log.writeText("msg: 비밀 앨범")
+        appStarts()
+        log.exists() shouldBe false
+    }
+
     private fun appStarts() = CrashHandler(context, CrashRedactor()).also { it.install() }
 
     private fun crash() = IllegalStateException("비밀 앨범").also {

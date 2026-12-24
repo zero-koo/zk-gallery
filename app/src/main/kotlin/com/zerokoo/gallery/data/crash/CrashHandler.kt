@@ -1,11 +1,11 @@
 package com.zerokoo.gallery.data.crash
 
 import android.content.Context
+import android.os.Build
+import androidx.core.content.edit
+import com.zerokoo.gallery.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,18 +15,27 @@ class CrashHandler @Inject constructor(
     private val redactor: CrashRedactor,
 ) {
 
-    private val logFile: File by lazy {
-        File(context.noBackupFilesDir, "crash.log").apply { parentFile?.mkdirs() }
-    }
+    private val logFile get() = File(context.noBackupFilesDir, "crash.log")
+
+    /** 앱이 죽는 중에 바로 읽어야 해서 DataStore 가 아니라 SharedPreferences 에 둔다. */
+    private val prefs by lazy { context.getSharedPreferences("crash_log", Context.MODE_PRIVATE) }
+
+    /** 사용자가 켠 때만 기록한다. 끄면 남아 있던 기록도 지운다. */
+    var enabled: Boolean
+        get() = prefs.getBoolean(KEY_ENABLED, false)
+        set(value) {
+            prefs.edit { putBoolean(KEY_ENABLED, value) }
+            if (!value) logFile.delete()
+        }
 
     /** Installs this handler as the Thread default. Called from Application.onCreate. */
     fun install() {
+        // 예전 판은 묻지 않고 사진의 이름까지 적었다.
+        if (!enabled) logFile.delete()
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {
-                logFile.appendText(formatHeader(thread))
-                logFile.appendText(redactor.redact(throwable))
-                logFile.appendText("\n---\n")
+                if (enabled) logFile.appendText("$HEADER\n${redactor.redact(throwable)}---\n")
             } catch (ignored: Throwable) {
                 // Crash log is best-effort; never throw from a crash handler.
             }
@@ -34,8 +43,8 @@ class CrashHandler @Inject constructor(
         }
     }
 
-    private fun formatHeader(thread: Thread): String {
-        val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        return "[$ts] thread=${thread.name} api=${android.os.Build.VERSION.SDK_INT} model=${android.os.Build.MODEL}\n"
+    private companion object {
+        const val KEY_ENABLED = "enabled"
+        val HEADER = "app=${BuildConfig.VERSION_NAME} model=${Build.MODEL} api=${Build.VERSION.SDK_INT}"
     }
 }
