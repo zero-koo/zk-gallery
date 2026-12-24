@@ -18,7 +18,7 @@
 
 - `CONTEXT.md`: 용어. 코드의 이름과 화면의 글도 이 말을 따른다.
 - `docs/adr/`: 정한 것과 이유.
-- `docs/specs/v1.md`: 앞으로 만들 화면의 기준과, 지금 데이터 계층의 빈틈. 화면 티켓을 맡으면 그 절과 빈틈 표를 먼저 읽는다.
+- `docs/specs/v1.md`: 앞으로 만들 화면의 기준과, 지금 데이터 계층의 빈틈.
 - `docs/specs/release.md`: 출시 전에 볼 것.
 - `docs/agents/issue-tracker.md`: 할 일을 읽고 알리는 법.
 
