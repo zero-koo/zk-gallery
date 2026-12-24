@@ -47,6 +47,23 @@ class AndroidMediaStorePhotoSourceTest {
     }
 
     @Test
+    fun `찍은 때가 없거나 0 이면 고친 때를 쓰고 둘 다 없으면 모른다`() = runTest {
+        insertImage(id = 1L, dateTaken = 0L, dateModifiedSec = 1_700_000_000L)
+        insertImage(id = 2L, dateTaken = null, dateModifiedSec = 1_700_000_000L)
+        insertImage(id = 3L, dateTaken = 0L, dateModifiedSec = 0L)
+        val expected = mapOf(1L to 1_700_000_000_000L, 2L to 1_700_000_000_000L, 3L to null)
+
+        source.queryRowsForSync().shouldNotBeNull().associate { it.mediaStoreId to it.dateTakenUtc } shouldBe expected
+        expected.keys.associateWith { source.getById(it)?.dateTakenUtc } shouldBe expected
+    }
+
+    @Test
+    fun `1970년보다 앞선 찍은 때는 그대로 둔다`() = runTest {
+        insertImage(id = 1L, dateTaken = -86_400_000L, dateModifiedSec = 1_700_000_000L)
+        source.getById(1L)?.dateTakenUtc shouldBe -86_400_000L
+    }
+
+    @Test
     fun `getById returns null when id is missing`() = runTest {
         source.getById(999L) shouldBe null
     }
