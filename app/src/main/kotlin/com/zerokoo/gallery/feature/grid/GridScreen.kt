@@ -25,12 +25,15 @@ import com.zerokoo.gallery.core.ui.Guide
 
 /** 사진의 첫 화면. 사진을 늘어놓는 일은 #5 가 채운다. */
 @Composable
-fun GridScreen(partialAccess: Boolean, onPickPhotos: () -> Unit) {
+fun GridScreen(
+    partialAccess: Boolean,
+    onPickPhotos: () -> Unit,
+    viewModel: @Composable () -> GridViewModel = { hiltViewModel() },
+) {
     if (partialAccess) {
-        val viewModel = hiltViewModel<GridViewModel>()
         // 고른 사진이 바뀌는 것은 앱이 멈춘 동안이라, 앞으로 올 때마다 다시 센다.
-        val count by viewModel.visibleCount
-            .collectAsStateWithLifecycle(initialValue = null, minActiveState = Lifecycle.State.RESUMED)
+        val count by viewModel().visibleCount
+            .collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
         GridContent(pickedCount = count, onPickPhotos)
     } else {
         GridContent(pickedCount = null, onPickPhotos)

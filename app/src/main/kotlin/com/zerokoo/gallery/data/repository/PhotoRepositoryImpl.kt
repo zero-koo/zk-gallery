@@ -42,7 +42,7 @@ class PhotoRepositoryImpl(
 
     // 색인의 수를 그대로 쓰면, 전체에서 일부로 줄었을 때 맞추기가 끝날 때까지 옛 수가 보인다.
     override fun visibleCountFlow(): Flow<Int> =
-        photoIndexDao.changes().map { source.queryRowsForSync().size }
+        photoIndexDao.countFlow().map { source.queryRowsForSync().size }
 
     override suspend fun getById(id: Long): Photo? {
         val photo = source.getById(id) ?: return null

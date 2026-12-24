@@ -1,9 +1,11 @@
 package com.zerokoo.gallery.app
 
+import android.Manifest.permission.READ_EXTERNAL_STORAGE
 import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
 import android.app.Application
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -76,12 +78,12 @@ class PhotoAccessGateTest {
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
                 GalleryTheme {
-                    PhotoAccessGate { access, onRequest ->
+                    PhotoAccessGate { partialAccess, onRequest ->
                         val photos = viewModel<PhotosInMemory>()
                         if (photos !in seen) seen += photos
                         var taps by rememberSaveable { mutableIntStateOf(0) }
                         Column {
-                            Text("$access $taps", Modifier.clickable { taps++ })
+                            Text("${if (partialAccess) "Partial" else "Full"} $taps", Modifier.clickable { taps++ })
                             Text("Change", Modifier.clickable(onClick = onRequest))
                         }
                     }
@@ -217,9 +219,47 @@ class PhotoAccessGateTest {
         show()
         system = { mapOf(READ_MEDIA_IMAGES to false, READ_MEDIA_VISUAL_USER_SELECTED to true) }
 
+        press("Partial 0")
+
         press("Change")
 
         requests shouldContainExactly listOf(listOf(READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED))
-        assertShown("Partial 0")
+        assertShown("Partial 1")
+    }
+
+    @Test
+    fun `access lost after an old refusal can be asked for again`() {
+        show()
+        answerWithDenial(canAskAgain = false)
+        press("Allow")
+        leaveAndReturn { grant(READ_MEDIA_IMAGES) }
+
+        leaveAndReturn { revoke(READ_MEDIA_IMAGES) }
+
+        assertShown("Allow")
+    }
+
+    @Test
+    @Config(sdk = [30, 33])
+    fun `versions without partial access ask for their one permission`() {
+        val permission = if (Build.VERSION.SDK_INT < 33) READ_EXTERNAL_STORAGE else READ_MEDIA_IMAGES
+        show()
+        system = {
+            shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(permission, true)
+            mapOf(permission to false)
+        }
+        press("Allow")
+        assertShown("Allow")
+
+        system = {
+            shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(permission, false)
+            mapOf(permission to false)
+        }
+        press("Allow")
+        assertShown("Open settings")
+
+        leaveAndReturn { grant(permission) }
+        assertShown("Full 0")
+        requests shouldContainExactly listOf(listOf(permission), listOf(permission))
     }
 }

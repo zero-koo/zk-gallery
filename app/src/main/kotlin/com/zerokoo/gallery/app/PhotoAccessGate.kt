@@ -10,8 +10,10 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestMultiple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerokoo.gallery.core.permission.PhotoAccess
@@ -21,8 +23,9 @@ import com.zerokoo.gallery.feature.permission.PermissionScreen
 
 /** 볼 수 있는 사진이 있을 때만 [content] 를 둔다. 권한이 모두 꺼지면 [content] 의 ViewModel 까지 버린다. */
 @Composable
-fun PhotoAccessGate(content: @Composable (access: PhotoAccess, onRequest: () -> Unit) -> Unit) {
+fun PhotoAccessGate(content: @Composable (partialAccess: Boolean, onRequest: () -> Unit) -> Unit) {
     val viewModel = viewModel<PhotoAccessViewModel>()
+    val access by viewModel.access.collectAsStateWithLifecycle()
     val activity = checkNotNull(LocalActivity.current)
 
     LifecycleResumeEffect(viewModel) {
@@ -43,9 +46,9 @@ fun PhotoAccessGate(content: @Composable (access: PhotoAccess, onRequest: () -> 
     }
     val request = { launcher.launch(photoPermissions(Build.VERSION.SDK_INT).toTypedArray()) }
 
-    when (val access = viewModel.access) {
+    when (access) {
         PhotoAccess.Full, PhotoAccess.Partial ->
-            CompositionLocalProvider(LocalViewModelStoreOwner provides viewModel) { content(access, request) }
+            CompositionLocalProvider(LocalViewModelStoreOwner provides viewModel) { content(access == PhotoAccess.Partial, request) }
 
         PhotoAccess.Denied, PhotoAccess.Refused -> {
             LaunchedEffect(viewModel) { viewModel.forgetPhotos() }

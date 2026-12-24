@@ -44,7 +44,7 @@ class PhotoIndexerCoalescingTest {
         override suspend fun rowsForSync(): List<IndexSyncRow> = real.rowsForSync()
         override suspend fun allIdsForSync(): List<Long> = real.allIdsForSync()
         override suspend fun count(): Int = real.count()
-        override fun changes(): Flow<Int> = real.changes()
+        override fun countFlow(): Flow<Int> = real.countFlow()
         override fun dateUnknownCount(): Flow<Int> = real.dateUnknownCount()
         override fun dailyBucketsForMonth(
             monthStartUtcMillis: Long,
