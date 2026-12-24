@@ -157,6 +157,18 @@ class PhotoIndexerUserRecordsTest {
         indexedIds() shouldBe setOf(1L, 2L, 3L)
     }
 
+    @Test fun `지워졌는지 물을 때만 실패해도 다음 맞추기에서 뺀다`() = runTest {
+        val albumId = keepPhotoTwo()
+        source.delete(2L)
+        source.afterNextRead = { source.failsToAnswer = true }
+        indexer.incrementalSync()
+        assertPhotoTwoIsKept(albumId)
+
+        source.failsToAnswer = false
+        indexer.incrementalSync()
+        assertPhotoTwoIsGone(albumId)
+    }
+
     /** 사진 1, 2 를 색인하고 2 를 즐겨찾기, 앨범, 앨범의 표지에 넣는다. */
     private suspend fun keepPhotoTwo(): Long {
         source.setPhotos(listOf(photo(1L), photo(2L)))

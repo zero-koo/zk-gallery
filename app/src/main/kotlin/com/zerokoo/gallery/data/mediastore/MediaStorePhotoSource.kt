@@ -26,10 +26,10 @@ interface MediaStorePhotoSource {
     suspend fun queryRowsForSync(): List<MediaStoreSyncRow>?
 
     /**
-     * [ids] 가운데 기기에서 완전히 지워진 것이 확실한 id. 휴지통에 있거나 쓰는 중인 사진은 넣지 않고,
-     * 안 보이는 것과 지워진 것을 가릴 수 없으면 비어 있다.
+     * [ids] 가운데 기기에서 완전히 지워진 것이 확실한 id. 휴지통에 있거나 쓰는 중이거나
+     * 빠진 저장소에 있는 사진은 넣지 않는다. 안 보이는 것과 지워진 것을 가릴 수 없으면 null 이다.
      */
-    suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>
+    suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>?
 
     /** PagingSource over the default grid: non-trashed, sorted by DATE_TAKEN/DATE_MODIFIED/_ID DESC. */
     fun pagingSource(): PagingSource<Int, Photo>

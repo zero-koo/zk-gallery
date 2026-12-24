@@ -41,8 +41,8 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     /** 사진을 읽은 바로 뒤에 한 번 부른다. */
     var afterNextRead: () -> Unit = {}
 
-    override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long> =
-        if (failsToAnswer || allowedIds != null) emptySet() else ids.toSet() - photos.value.map { it.mediaStoreId }.toSet()
+    override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>? =
+        if (failsToAnswer || allowedIds != null) null else ids.toSet() - photos.value.map { it.mediaStoreId }.toSet()
 
     override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? {
         if (failsToAnswer) return null

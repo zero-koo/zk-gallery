@@ -71,9 +71,11 @@ class AndroidMediaStorePhotoSource(
         }
     }
 
-    override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long> = withContext(Dispatchers.IO) {
-        if (!canTellDeletedFromUnseen()) return@withContext emptySet()
-        val existing = ids.chunked(IDS_PER_QUERY).flatMap { chunk ->
+    override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>? = withContext(Dispatchers.IO) {
+        if (!hasFullAccess()) return@withContext null
+        val uris = urisOfEveryVolume()
+        val deleted = ids.toMutableSet()
+        for (chunk in ids.chunked(IDS_PER_QUERY)) {
             val args = Bundle().apply {
                 putString(
                     ContentResolver.QUERY_ARG_SQL_SELECTION,
@@ -85,23 +87,29 @@ class AndroidMediaStorePhotoSource(
                     putBoolean(MediaStore.QUERY_ARG_INCLUDE_RECENTLY_UNMOUNTED_VOLUMES, true)
                 }
             }
-            resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, null)
-                .readAllOrNull { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
-                ?: return@withContext emptySet()
+            for (uri in uris) {
+                val existing = try {
+                    resolver.query(uri, arrayOf(MediaStore.Images.Media._ID), args, null)
+                        .readAllOrNull { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
+                } catch (e: IllegalArgumentException) {
+                    null // 빠진 저장소의 이름으로 물었다.
+                }
+                deleted -= existing?.toSet() ?: return@withContext null
+            }
         }
-        // 읽는 사이에 저장소가 빠졌으면 그 저장소의 사진이 지워진 것처럼 보인다.
-        if (canTellDeletedFromUnseen()) ids.toSet() - existing.toSet() else emptySet()
+        deleted
     }
 
-    /** API 30 은 빠진 저장소의 사진을 물을 수 없어, 한 번이라도 본 저장소가 모두 붙어 있을 때만 믿는다. */
-    private fun canTellDeletedFromUnseen(): Boolean {
-        if (!hasFullAccess()) return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return true
+    /**
+     * API 30 은 빠진 저장소까지 한 번에 묻는 인자가 없다. 한 번이라도 본 저장소에 하나씩 묻고,
+     * 하나라도 빠져 있으면 MediaStore 가 예외로 알린다.
+     */
+    private fun urisOfEveryVolume(): List<Uri> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return listOf(imagesUri)
         val prefs = context.getSharedPreferences("media_volumes", Context.MODE_PRIVATE)
-        val seen = prefs.getStringSet("seen", null).orEmpty()
-        val mounted = MediaStore.getExternalVolumeNames(context)
-        prefs.edit { putStringSet("seen", seen + mounted) }
-        return mounted.containsAll(seen)
+        val seen = prefs.getStringSet("seen", null).orEmpty() + MediaStore.getExternalVolumeNames(context)
+        prefs.edit { putStringSet("seen", seen) }
+        return seen.map { MediaStore.Images.Media.getContentUri(it) }
     }
 
     override suspend fun getById(id: Long): Photo? = withContext(Dispatchers.IO) {

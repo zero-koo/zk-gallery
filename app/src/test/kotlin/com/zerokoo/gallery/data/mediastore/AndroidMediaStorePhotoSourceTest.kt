@@ -62,7 +62,7 @@ class AndroidMediaStorePhotoSourceTest {
     @Test
     fun `일부만 허용하면 안 보이는 사진을 지워졌다고 하지 않는다`() = runTest {
         grant(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-        source.queryDeletedIds(listOf(1L)) shouldBe emptySet()
+        source.queryDeletedIds(listOf(1L)) shouldBe null
 
         grant(Manifest.permission.READ_MEDIA_IMAGES)
         source.queryDeletedIds(listOf(1L)) shouldBe setOf(1L)
