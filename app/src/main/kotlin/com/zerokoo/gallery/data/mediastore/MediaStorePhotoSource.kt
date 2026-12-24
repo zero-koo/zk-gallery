@@ -31,7 +31,10 @@ interface MediaStorePhotoSource {
      */
     suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>?
 
-    /** PagingSource over the default grid: non-trashed, sorted by DATE_TAKEN/DATE_MODIFIED/_ID DESC. */
+    /** 지금까지 준 PagingSource 를 모두 새로 읽게 한다. */
+    fun invalidatePagingSources()
+
+    /** PagingSource over the default grid: non-trashed, newest first. 찍은 때가 없는 사진은 고친 때로 줄을 세운다. */
     fun pagingSource(): PagingSource<Int, Photo>
 
     /** Album detail filtered by bucket. */

@@ -30,8 +30,10 @@ internal object MediaStoreColumns {
         MediaStore.Images.Media.BUCKET_ID,
     )
 
-    const val ARG_LIMIT = android.content.ContentResolver.QUERY_ARG_LIMIT
-    const val ARG_OFFSET = android.content.ContentResolver.QUERY_ARG_OFFSET
-    const val ARG_SORT_COLUMNS = android.content.ContentResolver.QUERY_ARG_SORT_COLUMNS
-    const val ARG_SORT_DIRECTION = android.content.ContentResolver.QUERY_ARG_SORT_DIRECTION
+    /**
+     * DATE_TAKEN 은 밀리초, DATE_MODIFIED 는 초다. QUERY_ARG_SORT_DIRECTION 은 마지막 열에만 걸리므로 SQL 로 적는다.
+     */
+    const val NEWEST_FIRST: String =
+        "COALESCE(${MediaStore.Images.Media.DATE_TAKEN}, ${MediaStore.Images.Media.DATE_MODIFIED} * 1000) DESC, " +
+            "${MediaStore.Images.Media._ID} DESC"
 }

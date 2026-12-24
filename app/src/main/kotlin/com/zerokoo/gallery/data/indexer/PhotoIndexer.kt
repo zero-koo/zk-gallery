@@ -68,7 +68,7 @@ class PhotoIndexer(
 
             if (departed.isEmpty() && arrivedOrMutated.isEmpty()) return@withTransaction false
 
-            photoIndexDao.deleteByIds(departed)
+            departed.chunked(batchSize).forEach { photoIndexDao.deleteByIds(it) }
             photoIndexDao.upsertAll(arrivedOrMutated.map { it.toEntity() })
             true
         }
@@ -77,6 +77,7 @@ class PhotoIndexer(
     /** [readToken] 은 사진을 읽기 전의 판이다. 읽는 사이에 권한이나 저장소가 바뀌었으면 다음에 다시 맞춘다. */
     private suspend fun finishSync(readToken: String?) {
         val orphansRemoved = removeOrphans()
+        if (readToken == null || readToken != generationToken.last()) source.invalidatePagingSources()
         generationToken.set(readToken.takeIf { orphansRemoved && it == source.generationToken() })
     }
 
