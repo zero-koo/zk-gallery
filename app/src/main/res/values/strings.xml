@@ -94,5 +94,21 @@
         <item quantity="other">You can share up to %,d photos at a time</item>
     </plurals>
 
+    <string name="add_to_album">Add to album</string>
+    <string name="create_and_add">Create and add</string>
+    <plurals name="added_to_album">
+        <item quantity="one">Added %1$,d photo to “%2$s”</item>
+        <item quantity="other">Added %1$,d photos to “%2$s”</item>
+    </plurals>
+    <string name="already_in_album">Already in “%s”</string>
+    <string name="remove_from_album">Remove from album</string>
+    <plurals name="remove_from_album_question">
+        <item quantity="one">Remove %,d photo from the album?</item>
+        <item quantity="other">Remove %,d photos from the album?</item>
+    </plurals>
+    <string name="remove_keeps_photos">Only the album changes. Nothing is deleted from your device.</string>
+    <string name="remove">Remove</string>
+    <string name="more_actions">More options</string>
+
     <string name="back">Back</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.data.model.Density
 
@@ -17,12 +18,13 @@ fun FavoritesScreen(
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
     onBack: () -> Unit,
+    pickAlbum: AlbumPicker,
     viewModel: FavoritesViewModel = hiltViewModel(),
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    FavoritesContent(state, viewModel::choose, onBack, viewedId, onOpen, snackbar, rememberPhotoSelection(selectionViewModel, state, snackbar))
+    FavoritesContent(state, viewModel::choose, onBack, viewedId, onOpen, snackbar, rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum))
 }
 
 /** [state] 가 null 이면 아직 읽는 중이다. */

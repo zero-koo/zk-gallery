@@ -29,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.data.model.Density
 import kotlinx.coroutines.launch
@@ -40,6 +41,7 @@ fun GridScreen(
     onPickPhotos: () -> Unit,
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
+    pickAlbum: AlbumPicker,
     viewModel: GridViewModel = hiltViewModel(),
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
@@ -69,7 +71,7 @@ fun GridScreen(
         viewedId = viewedId,
         onOpen = onOpen,
         snackbar = snackbar,
-        selection = rememberPhotoSelection(selectionViewModel, state, snackbar),
+        selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
     )
 }
 

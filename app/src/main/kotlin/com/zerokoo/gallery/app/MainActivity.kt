@@ -5,7 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
+import com.zerokoo.gallery.feature.albums.AddToAlbumSheet
 import com.zerokoo.gallery.feature.albums.AlbumsScreen
 import com.zerokoo.gallery.feature.calendar.CalendarScreen
 import com.zerokoo.gallery.feature.grid.AlbumScreen
@@ -29,15 +31,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             GalleryTheme {
                 PhotoAccessGate(onAnswer = mediaStoreObserver::schedule) { partialAccess, onRequest ->
+                    val pickAlbum: AlbumPicker = { photoIds, onClose -> AddToAlbumSheet(photoIds, onClose) }
                     GalleryApp(
-                        photos = { viewedId, onOpen -> GridScreen(partialAccess, onPickPhotos = onRequest, viewedId, onOpen) },
+                        photos = { viewedId, onOpen -> GridScreen(partialAccess, onPickPhotos = onRequest, viewedId, onOpen, pickAlbum) },
                         calendar = { onOpenDay -> CalendarScreen(onOpenDay) },
-                        day = { viewedId, onOpen, onBack -> DayScreen(viewedId, onOpen, onBack) },
-                        favorites = { viewedId, onOpen, onBack -> FavoritesScreen(viewedId, onOpen, onBack) },
+                        day = { viewedId, onOpen, onBack -> DayScreen(viewedId, onOpen, onBack, pickAlbum) },
+                        favorites = { viewedId, onOpen, onBack -> FavoritesScreen(viewedId, onOpen, onBack, pickAlbum) },
                         albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum) },
-                        album = { viewedId, onOpen, links -> AlbumScreen(viewedId, onOpen, links) },
+                        album = { viewedId, onOpen, links -> AlbumScreen(viewedId, onOpen, links, pickAlbum) },
                         cover = { onBack -> CoverScreen(onBack) },
-                        viewer = { onShow, onBack -> ViewerScreen(onShow, onBack) },
+                        viewer = { onShow, onBack -> ViewerScreen(onShow, onBack, pickAlbum) },
                     )
                 }
             }

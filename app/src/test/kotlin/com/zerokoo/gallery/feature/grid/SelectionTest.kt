@@ -52,6 +52,7 @@ import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.photosByMonth
 import io.kotest.matchers.shouldBe
@@ -129,7 +130,7 @@ class SelectionTest {
                     GalleryTheme {
                         GridContent(
                             state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {},
-                            onOpen = { opened = it }, snackbar = snackbar, selection = rememberPhotoSelection(viewModel, state, snackbar),
+                            onOpen = { opened = it }, snackbar = snackbar, selection = rememberPhotoSelection(viewModel, state, snackbar, NoAlbumPicker),
                         )
                     }
                 }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -64,7 +66,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
+import com.zerokoo.gallery.core.ui.MoreMenu
+import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.photoDescription
 import com.zerokoo.gallery.core.ui.shareIntent
 import com.zerokoo.gallery.data.model.GridPhoto
@@ -76,7 +81,7 @@ import java.time.format.FormatStyle
 
 /** [onShow] 는 보는 사진이 바뀔 때마다 부른다. 돌아갈 격자가 그 사진의 자리로 간다. */
 @Composable
-fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, viewModel: ViewerViewModel = hiltViewModel()) {
+fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, pickAlbum: AlbumPicker, viewModel: ViewerViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var barsShown by rememberSaveable { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
@@ -105,7 +110,9 @@ fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, viewModel:
                     scope.launch { viewModel.askToTrash(id)?.let { askToTrash.launch(IntentSenderRequest.Builder(it).build()) } }
                 },
                 details = viewModel::details,
+                onRemoveFromAlbum = viewModel.onRemoveFromAlbum,
             ),
+            pickAlbum = pickAlbum,
             snackbar = snackbar,
         )
     }
@@ -120,6 +127,8 @@ class ViewerActions(
     val onSetFavorite: (photoId: Long, isFavorite: Boolean) -> Unit,
     val onTrash: (photoId: Long) -> Unit,
     val details: suspend (photoId: Long) -> Photo?,
+    /** 내 앨범에서 열었을 때만 있다. */
+    val onRemoveFromAlbum: ((photoId: Long) -> Unit)? = null,
 )
 
 /** 이 화면에 있는 동안만 화면 캡처를 막고, 시스템 막대를 어두운 바탕에 맞춘다. */
@@ -150,12 +159,16 @@ fun ViewerContent(
     decoder: PhotoDecoder,
     barsShown: Boolean,
     actions: ViewerActions,
+    pickAlbum: AlbumPicker,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var closing by remember { mutableStateOf(false) }
     // 보고 있는 사진. 없어진 사진이면 null 이고, 그때는 뒤로 가기만 있다.
     var seen by remember { mutableStateOf<GridPhoto?>(null) }
     var infoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var addingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var removingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val scope = rememberCoroutineScope()
     val showBars = barsShown && !closing
 
     Surface(color = MaterialTheme.colorScheme.scrim, contentColor = MaterialTheme.colorScheme.onSurface) {
@@ -169,6 +182,7 @@ fun ViewerContent(
                     onBack = actions.onBack,
                     onShare = actions.onShare,
                     onInfo = { infoId = it },
+                    onRemoveFromAlbum = actions.onRemoveFromAlbum?.let { { id -> removingId = id } },
                 )
             }
             Column(Modifier.align(Alignment.BottomCenter)) {
@@ -179,6 +193,7 @@ fun ViewerContent(
                         ViewerBottomBar(
                             isFavorite = state != null && id in state.favoriteIds,
                             onSetFavorite = { actions.onSetFavorite(id, it) },
+                            onAddToAlbum = { addingId = id },
                             onTrash = { actions.onTrash(id) },
                         )
                     }
@@ -187,6 +202,16 @@ fun ViewerContent(
         }
     }
     if (state != null && state.pages.pages.isEmpty()) LaunchedEffect(Unit) { actions.onBack() }
+    addingId?.let { id ->
+        pickAlbum(setOf(id)) { added ->
+            addingId = null
+            if (added != null) scope.launch { snackbar.showSnackbar(added) }
+        }
+    }
+    val removing = removingId
+    if (removing != null && actions.onRemoveFromAlbum != null) {
+        RemoveFromAlbumDialog(count = 1, onConfirm = { actions.onRemoveFromAlbum(removing) }, onDismiss = { removingId = null })
+    }
     val id = infoId
     if (state != null && id != null) {
         val info by produceState<Photo?>(null, id) {
@@ -271,7 +296,13 @@ private val barColor @Composable get() = MaterialTheme.colorScheme.scrim.copy(al
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ViewerTopBar(photo: GridPhoto?, onBack: () -> Unit, onShare: (Long) -> Unit, onInfo: (Long) -> Unit) {
+private fun ViewerTopBar(
+    photo: GridPhoto?,
+    onBack: () -> Unit,
+    onShare: (Long) -> Unit,
+    onInfo: (Long) -> Unit,
+    onRemoveFromAlbum: ((Long) -> Unit)?,
+) {
     TopAppBar(
         title = {},
         navigationIcon = { BarButton(R.drawable.ic_back, R.string.back, onBack) },
@@ -279,6 +310,11 @@ private fun ViewerTopBar(photo: GridPhoto?, onBack: () -> Unit, onShare: (Long) 
             if (photo != null) {
                 BarButton(R.drawable.ic_share, R.string.share) { onShare(photo.mediaStoreId) }
                 BarButton(R.drawable.ic_about, R.string.info) { onInfo(photo.mediaStoreId) }
+                if (onRemoveFromAlbum != null) {
+                    MoreMenu(R.string.more_actions) { close ->
+                        DropdownMenuItem({ Text(stringResource(R.string.remove_from_album)) }, onClick = { close(); onRemoveFromAlbum(photo.mediaStoreId) })
+                    }
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -290,7 +326,7 @@ private fun ViewerTopBar(photo: GridPhoto?, onBack: () -> Unit, onShare: (Long) 
 }
 
 @Composable
-private fun ViewerBottomBar(isFavorite: Boolean, onSetFavorite: (Boolean) -> Unit, onTrash: () -> Unit) {
+private fun ViewerBottomBar(isFavorite: Boolean, onSetFavorite: (Boolean) -> Unit, onAddToAlbum: () -> Unit, onTrash: () -> Unit) {
     BottomAppBar(containerColor = barColor, contentColor = Color.White, tonalElevation = 0.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             IconToggleButton(
@@ -306,6 +342,7 @@ private fun ViewerBottomBar(isFavorite: Boolean, onSetFavorite: (Boolean) -> Uni
                     stringResource(R.string.favorites),
                 )
             }
+            BarButton(R.drawable.ic_add_to_album, R.string.add_to_album, onAddToAlbum)
             BarButton(R.drawable.ic_trash, R.string.move_to_trash, onTrash)
         }
     }

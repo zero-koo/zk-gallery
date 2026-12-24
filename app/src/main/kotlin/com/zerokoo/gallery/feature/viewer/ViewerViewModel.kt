@@ -20,7 +20,9 @@ import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -62,7 +65,7 @@ class ViewerViewModel @Inject constructor(
     private val photos: PhotoRepository,
     private val favorites: FavoritesRepository,
     calendar: CalendarRepository,
-    albums: AlbumRepository,
+    private val albums: AlbumRepository,
     private val hidden: HiddenPhotos,
     val decoder: PhotoDecoder,
 ) : ViewModel() {
@@ -73,8 +76,17 @@ class ViewerViewModel @Inject constructor(
     /** 여기서 별을 푼 사진. 잘못 풀었으면 다시 줄 수 있게, 즐겨찾기에서 열었어도 전체 화면을 닫을 때까지는 넘겨 볼 수 있다. */
     private val unstarred = saved.getMutableStateFlow("unstarred", LongArray(0))
 
+    /** 여기서 앨범에서 뺀 사진. 저장이 끝나기를 기다리지 않고 다음 사진으로 넘어간다. */
+    private val removed = MutableStateFlow(emptySet<Long>())
+
+    private val route = saved.toRoute<ViewerRoute>()
+
+    /** 보는 사진을 연 앨범에서 뺀다. 내 앨범에서 열었을 때만 있다. */
+    val onRemoveFromAlbum: ((photoId: Long) -> Unit)? =
+        if (route.from == OpenedFrom.ManualAlbum) route.key!!.toLong().let { albumId -> { removeFromAlbum(albumId, it) } } else null
+
     /** 들어온 격자의 사진. */
-    private val inGrid: Flow<PhotosByMonth> = saved.toRoute<ViewerRoute>().run {
+    private val inGrid: Flow<PhotosByMonth> = route.run {
         fun album(kind: AlbumKind) = albums.photosFlow(AlbumKey(kind, key!!.toLong())).map { it.photos }
         when (from) {
             OpenedFrom.Photos -> photos.photosByMonthFlow()
@@ -105,23 +117,31 @@ class ViewerViewModel @Inject constructor(
         if (last == null) {
             read(currentId.value)?.let { emit(ViewerPages.of(ZoneId.systemDefault(), listOf(it), it.mediaStoreId, old = null)) }
         }
-        combine(inGrid, askingId, hidden.ids) { byMonth, asking, _ -> byMonth to asking }.collect { (byMonth, asking) ->
+        combine(inGrid, askingId, hidden.ids, removed) { byMonth, asking, _, _ -> byMonth to asking }.collect { (byMonth, asking) ->
             // 묻는 동안 사진이 없어지면 여기서 보낸 것인지 다른 앱이 지운 것인지 답을 받아야 안다.
             if (asking != null) return@collect
             val seen = currentId.value
             // 함께 온 값은 askingId 보다 늦을 수 있다.
-            val gone = hidden.ids.value
-            val left = byMonth.months.flatMap { month -> month.photos.filter { it.mediaStoreId !in gone } }
+            val gone = hidden.ids.value + removed.value
+            val all = byMonth.months.flatMap { it.photos }
+            val left = all.filter { it.mediaStoreId !in gone }
             // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
             val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
             val pages = when {
                 moved != null -> ViewerPages.of(byMonth.zone, listOf(moved), seen, last)
                 left.isEmpty() && seen in gone -> ViewerPages(byMonth.zone, emptyList(), current = 0)
-                else -> ViewerPages.of(byMonth.zone, left, if (seen in gone) left.first().mediaStoreId else seen, last)
+                else -> ViewerPages.of(byMonth.zone, left, if (seen in gone) all.nextTo(seen, gone) else seen, last)
             }
             last = pages
             emit(pages)
         }
+    }
+
+    /** 순서를 읽기 전에 보내거나 뺐으면 [idAfter] 가 다음 사진을 모른다. 읽은 목록에 아직 있으면 거기서 찾는다. */
+    private fun List<GridPhoto>.nextTo(id: Long, gone: Set<Long>): Long {
+        val place = indexOfFirst { it.mediaStoreId == id }
+        val next = drop(place + 1).firstOrNull { it.mediaStoreId !in gone } ?: last { it.mediaStoreId !in gone }
+        return next.mediaStoreId
     }
 
     private suspend fun read(photoId: Long): GridPhoto? =
@@ -142,10 +162,7 @@ class ViewerViewModel @Inject constructor(
     /** 시스템이 사용자에게 물을 요청. 답은 [onTrashAnswer] 로 받는다. 이미 묻고 있으면 null. 새 요청은 앞의 요청을 취소한다. */
     suspend fun askToTrash(photoId: Long): IntentSender? {
         if (!askingId.compareAndSet(null, photoId)) return null
-        nextId.value = last?.pages?.let { pages ->
-            val place = pages.indexOfFirst { it.id == photoId }
-            pages.getOrNull(place + 1) ?: pages.getOrNull(place - 1)
-        }?.id
+        nextId.value = idAfter(photoId)
         return try {
             withContext(Dispatchers.IO) { photos.buildTrashRequest(listOf(photoId)) }
         } catch (e: Exception) {
@@ -153,6 +170,19 @@ class ViewerViewModel @Inject constructor(
             askingId.value = null
             throw e
         }
+    }
+
+    private fun idAfter(photoId: Long): Long? = last?.pages?.let { pages ->
+        val place = pages.indexOfFirst { it.id == photoId }
+        pages.getOrNull(place + 1) ?: pages.getOrNull(place - 1)
+    }?.id
+
+    /** 마지막 사진이면 화면이 닫히므로 저장은 취소되지 않게 한다. */
+    private fun removeFromAlbum(albumId: Long, photoId: Long) {
+        // [removed] 을 바꾸기 전에 바꾼다.
+        idAfter(photoId)?.let { currentId.value = it }
+        removed.update { it + photoId }
+        viewModelScope.launch { withContext(NonCancellable) { albums.removeFromAlbum(albumId, listOf(photoId)) } }
     }
 
     fun onTrashAnswer(allowed: Boolean) {
