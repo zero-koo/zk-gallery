@@ -52,6 +52,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     sourceSets {
@@ -109,6 +110,8 @@ dependencies {
     androidTestImplementation(libs.work.testing)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.leakcanary.android)
+    // Compose 테스트가 띄우는 액티비티의 선언이다. 앱의 매니페스트에 합쳐져야 해서 testImplementation 으로는 찾지 못한다.
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotest.assertions.core)
@@ -125,12 +128,16 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
     testImplementation(libs.compose.ui.test.junit4)
-    testImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotest.assertions.core)
     androidTestImplementation(libs.room.testing)
+}
+
+// 릴리스 단위 테스트는 디버그와 소스가 같고, Compose 테스트용 액티비티가 없어 화면 테스트가 돌지 않는다.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
 }
 
 // Manifest integrity check: fail build if INTERNET permission appears in any merged manifest.

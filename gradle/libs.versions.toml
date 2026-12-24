@@ -1,5 +1,6 @@
 [versions]
-agp = "8.7.0"
+agp = "8.13.2"
+android-lint = "31.13.2" # AGP major + 23, 나머지는 같다
 kotlin = "2.1.21"
 ksp = "2.1.21-2.0.2"
 hilt = "2.56.2"
@@ -9,12 +10,12 @@ coil = "3.0.4"
 workmanager = "2.9.1"
 coroutines = "1.9.0"
 datastore = "1.1.1"
-lifecycle = "2.8.7"
+lifecycle = "2.10.0"
 
 # Compose
-compose-bom = "2024.11.00"
+compose-bom = "2025.12.01"
 compose-compiler = "1.5.15"
-activity-compose = "1.9.3"
+activity-compose = "1.12.4"
 
 # Test
 junit = "4.13.2"
@@ -112,9 +113,9 @@ konsist                        = { module = "com.lemonappdev:konsist", version.r
 leakcanary-android             = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 
 # Lint
-android-lint-api               = { module = "com.android.tools.lint:lint-api", version = "31.7.0" }
-android-lint-checks            = { module = "com.android.tools.lint:lint-checks", version = "31.7.0" }
-android-lint-tests             = { module = "com.android.tools.lint:lint-tests", version = "31.7.0" }
+android-lint-api               = { module = "com.android.tools.lint:lint-api", version.ref = "android-lint" }
+android-lint-checks            = { module = "com.android.tools.lint:lint-checks", version.ref = "android-lint" }
+android-lint-tests             = { module = "com.android.tools.lint:lint-tests", version.ref = "android-lint" }
 
 [plugins]
 android-application            = { id = "com.android.application", version.ref = "agp" }
