@@ -33,7 +33,7 @@ class MediaStoreRoundTripTest {
             inserted.add(uri)
             val id = uri.lastPathSegment!!.toLong()
 
-            val rows = source.queryRowsForSync()
+            val rows = source.queryRowsForSync()!!
             rows.map { it.mediaStoreId } shouldContain id
         }
     }

@@ -22,6 +22,9 @@ interface FavoriteDao {
     @Query("SELECT mediaStoreId FROM favorites ORDER BY addedAt DESC")
     fun favoriteIdsFlow(): Flow<List<Long>>
 
-    @Query("DELETE FROM favorites WHERE mediaStoreId NOT IN (:existingMediaStoreIds)")
-    suspend fun deleteOrphans(existingMediaStoreIds: List<Long>)
+    @Query("SELECT mediaStoreId FROM favorites")
+    suspend fun allIds(): List<Long>
+
+    @Query("DELETE FROM favorites WHERE mediaStoreId IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 }

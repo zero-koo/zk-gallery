@@ -7,6 +7,7 @@ import com.zerokoo.gallery.data.room.entity.FavoriteEntity
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
@@ -16,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /** 보이지 않게 된 사진과 완전히 지워진 사진을 가려, 즐겨찾기와 내 앨범에서 지워진 것만 뺀다. */
 @RunWith(AndroidJUnit4::class)
@@ -127,6 +129,21 @@ class PhotoIndexerUserRecordsTest {
         indexer.incrementalSync()
 
         assertPhotoTwoIsGone(albumId)
+    }
+
+    @Test fun `MediaStore 가 답하지 않으면 아무것도 바꾸지 않고 다음에 다시 맞춘다`() = runTest {
+        val albumId = keepPhotoTwo()
+        source.add(photo(3L))
+
+        source.failsToAnswer = true
+        indexer.incrementalSync() shouldBe false
+        shouldThrow<IOException> { indexer.populateIndex() }
+        indexedIds() shouldBe setOf(1L, 2L)
+        assertPhotoTwoIsKept(albumId)
+
+        source.failsToAnswer = false
+        indexer.incrementalSync()
+        indexedIds() shouldBe setOf(1L, 2L, 3L)
     }
 
     /** 사진 1, 2 를 색인하고 2 를 즐겨찾기, 앨범, 앨범의 표지에 넣는다. */

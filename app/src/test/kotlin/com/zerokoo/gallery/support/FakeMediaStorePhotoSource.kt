@@ -36,7 +36,15 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
 
     override suspend fun currentGeneration(): Long = generation.value
 
-    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow> =
+    override suspend fun seesEveryPhoto(): Boolean = allowedIds == null
+
+    /** 켜면 MediaStore 가 답하지 않는 것처럼 군다. */
+    var failsToAnswer = false
+
+    override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long> =
+        if (failsToAnswer || !seesEveryPhoto()) emptySet() else ids.toSet() - photos.value.map { it.mediaStoreId }.toSet()
+
+    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? = if (failsToAnswer) null else
         visible()
             .filter { !it.isTrashed }
             .map {

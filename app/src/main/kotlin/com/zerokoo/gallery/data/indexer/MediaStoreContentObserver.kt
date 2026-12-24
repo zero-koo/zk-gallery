@@ -47,9 +47,10 @@ class MediaStoreContentObserver(
             /* notifyForDescendants = */ true,
             observer,
         )
-        // Run an on-resume reconcile to recover from broadcasts missed while backgrounded.
-        schedule()
     }
+
+    /** 뒤에 있는 동안 놓친 변화를 맞춘다. 권한 창은 앱을 멈추기만 하므로 onStart 로는 허용한 것을 알 수 없다. */
+    override fun onResume(owner: LifecycleOwner) = schedule()
 
     override fun onStop(owner: LifecycleOwner) {
         context.contentResolver.unregisterContentObserver(observer)

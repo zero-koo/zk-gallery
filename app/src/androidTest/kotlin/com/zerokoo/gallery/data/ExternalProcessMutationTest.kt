@@ -30,7 +30,7 @@ class ExternalProcessMutationTest {
             inserted.add(uri)
             val id = uri.lastPathSegment!!.toLong()
 
-            val before = source.queryRowsForSync().single { it.mediaStoreId == id }.dateModifiedUtc
+            val before = source.queryRowsForSync()!!.single { it.mediaStoreId == id }.dateModifiedUtc
 
             // Re-write content bytes. MediaStore updates DATE_MODIFIED whenever the file data changes.
             // Open the output stream to flip IS_PENDING back to 1, overwrite content, then flip to 0.
@@ -49,7 +49,7 @@ class ExternalProcessMutationTest {
             context.contentResolver.update(uri, flipReady, null, null)
             Thread.sleep(200L)
 
-            val after = source.queryRowsForSync().single { it.mediaStoreId == id }.dateModifiedUtc
+            val after = source.queryRowsForSync()!!.single { it.mediaStoreId == id }.dateModifiedUtc
             after shouldBeGreaterThan before
         }
     }

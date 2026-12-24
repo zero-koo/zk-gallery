@@ -1,0 +1,64 @@
+package com.zerokoo.gallery.data.indexer
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import android.os.Looper
+
+@RunWith(AndroidJUnit4::class)
+class MediaStoreContentObserverTest {
+
+    @get:Rule val rule = InMemoryRoomRule()
+
+    private val source = FakeMediaStorePhotoSource()
+    private val tokenFile = java.io.File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
+    private val token = GenerationToken(
+        PreferenceDataStoreFactory.create(scope = TestScope(UnconfinedTestDispatcher())) { tokenFile },
+    )
+    private val indexer by lazy {
+        PhotoIndexer(source, rule.db, rule.db.photoIndexDao(), rule.db.favoriteDao(), rule.db.albumDao(), token)
+    }
+    private val process = object : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry(this)
+    }
+
+    @Test fun `권한 창이 닫혀 앱이 다시 앞으로 오면 새로 허용한 사진을 맞춘다`() {
+        source.setPhotos(listOf(photo(1L), photo(2L)))
+        source.allowOnly(1L)
+        process.lifecycle.addObserver(
+            MediaStoreContentObserver(ApplicationProvider.getApplicationContext(), indexer, debounceMillis = 0L),
+        )
+        process.lifecycle.currentState = Lifecycle.State.RESUMED
+        awaitIndex(setOf(1L))
+
+        process.lifecycle.currentState = Lifecycle.State.STARTED
+        source.allowAll()
+        process.lifecycle.currentState = Lifecycle.State.RESUMED
+        awaitIndex(setOf(1L, 2L))
+    }
+
+    private fun awaitIndex(expected: Set<Long>) {
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (indexedIds() != expected && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10L)
+        }
+        indexedIds() shouldBe expected
+    }
+
+    private fun indexedIds() = runBlocking { rule.db.photoIndexDao().allIdsForSync().toSet() }
+}

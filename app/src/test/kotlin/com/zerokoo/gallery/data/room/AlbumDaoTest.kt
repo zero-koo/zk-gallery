@@ -47,21 +47,29 @@ class AlbumDaoTest {
         dao.memberIdsFlow(id).first() shouldBe emptyList()
     }
 
-    @Test fun `deleteOrphanMembers removes members referencing dead photos`() = runTest {
+    @Test fun `removeFromAllAlbums removes only the given photos`() = runTest {
         val id = dao.createAlbum("Album", 1L)
         dao.addMembers(listOf(
             AlbumMemberEntity(id, 1L, 1L),
             AlbumMemberEntity(id, 2L, 1L),
             AlbumMemberEntity(id, 3L, 1L),
         ))
-        dao.deleteOrphanMembers(existingMediaStoreIds = listOf(1L, 3L))
+        dao.removeFromAllAlbums(listOf(2L))
         dao.memberIdsFlow(id).first() shouldContainExactlyInAnyOrder listOf(1L, 3L)
     }
 
-    @Test fun `nullOrphanCustomCovers clears stale custom cover references`() = runTest {
+    @Test fun `referencedIds covers members and custom covers`() = runTest {
+        val id = dao.createAlbum("Album", 1L)
+        dao.createAlbum("Empty", 1L)
+        dao.addMembers(listOf(AlbumMemberEntity(id, 1L, 1L), AlbumMemberEntity(id, 2L, 1L)))
+        dao.setCustomCover(id, 99L)
+        dao.referencedIds() shouldContainExactlyInAnyOrder listOf(1L, 2L, 99L)
+    }
+
+    @Test fun `clearCustomCovers clears covers that point to the given photos`() = runTest {
         val id = dao.createAlbum("Album", 1L)
         dao.setCustomCover(id, 99L)
-        dao.nullOrphanCustomCovers(existingMediaStoreIds = listOf(1L, 2L))
+        dao.clearCustomCovers(listOf(99L))
         val albums = dao.allAlbumsFlow().first()
         albums.single().customCoverMediaStoreId shouldBe null
     }
