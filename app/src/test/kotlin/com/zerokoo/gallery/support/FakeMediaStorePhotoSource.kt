@@ -1,10 +1,7 @@
 package com.zerokoo.gallery.support
 
-import androidx.paging.PagingSource
-import com.zerokoo.gallery.data.mediastore.LivePagingSources
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.mediastore.MediaStoreSyncRow
-import com.zerokoo.gallery.data.mediastore.OffsetPagingSource
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.TrashedPhoto
@@ -77,25 +74,15 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
         .sortedWith(newestFirst())
         .map { TrashedPhoto(GridPhoto(it.mediaStoreId, it.dateTakenUtc, it.dateModifiedUtc), it.expiresUtc) }
 
-    override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> = paged {
-        visible().filter { !it.isTrashed && it.bucketId == bucketId }.sortedWith(newestFirst())
-    }
-
     /** MediaStoreColumns.newestFirst 와 같은 순서. */
     private fun newestFirst(now: Long = System.currentTimeMillis()): Comparator<Photo> =
         compareBy<Photo, Long?>(nullsLast(naturalOrder())) { it.dateTakenUtc?.coerceAtMost(now) }
             .thenBy { it.mediaStoreId }
             .reversed()
 
-    private val livePagingSources = LivePagingSources()
-
     override val revision = MutableStateFlow(0)
 
     override fun markChanged() {
         revision.value++
-        livePagingSources.invalidateAll()
     }
-
-    private fun paged(list: () -> List<Photo>): PagingSource<Int, Photo> =
-        livePagingSources.track(OffsetPagingSource({ generation.value.toString() }) { offset, limit -> list().drop(offset).take(limit) })
 }

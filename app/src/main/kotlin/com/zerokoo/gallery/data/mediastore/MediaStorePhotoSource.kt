@@ -1,6 +1,5 @@
 package com.zerokoo.gallery.data.mediastore
 
-import androidx.paging.PagingSource
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.TrashedPhoto
 import kotlinx.coroutines.flow.StateFlow
@@ -36,11 +35,8 @@ interface MediaStorePhotoSource {
     /** [markChanged] 를 부를 때마다 달라진다. 값에는 뜻이 없다. */
     val revision: StateFlow<Int>
 
-    /** 보이는 사진이 바뀌었다고 알린다. [revision] 이 오르고, 지금까지 준 PagingSource 는 모두 새로 읽는다. */
+    /** 보이는 사진이 바뀌었다고 알린다. [revision] 이 오른다. */
     fun markChanged()
-
-    /** Album detail filtered by bucket. */
-    fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo>
 
     /** Single-row fetch for the viewer. */
     suspend fun getById(id: Long): Photo?

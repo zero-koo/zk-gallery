@@ -13,7 +13,6 @@ import android.os.OperationCanceledException
 import android.provider.MediaStore
 import androidx.core.content.PermissionChecker
 import androidx.core.content.edit
-import androidx.paging.PagingSource
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.TrashedPhoto
@@ -148,47 +147,11 @@ class AndroidMediaStorePhotoSource(
         return trashed?.distinctBy { it.photo.mediaStoreId }
     }
 
-    private val livePagingSources = LivePagingSources()
-
     private val _revision = MutableStateFlow(0)
     override val revision: StateFlow<Int> = _revision.asStateFlow()
 
     override fun markChanged() {
         _revision.update { it + 1 }
-        livePagingSources.invalidateAll()
-    }
-
-    override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> =
-        newestFirst("${MediaStore.Images.Media.IS_TRASHED} = 0 AND ${MediaStore.Images.Media.BUCKET_ID} = $bucketId")
-
-    private fun newestFirst(selection: String): PagingSource<Int, Photo> {
-        // 쪽마다 지금이 달라지면 앞날의 사진이 쪽 사이에서 자리를 옮긴다.
-        val order = MediaStoreColumns.newestFirst(System.currentTimeMillis())
-        val pages = OffsetPagingSource(version = { visibleVersion(selection) }) { offset, limit ->
-            val args = Bundle().apply {
-                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
-                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, order)
-                putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
-                putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
-            }
-            cancellableQuery { signal ->
-                resolver.query(imagesUri, MediaStoreColumns.FULL, args, signal).readAllOrNull { c -> cursorToPhoto(c) }
-            }
-        }
-        return livePagingSources.track(pages)
-    }
-
-    /** 이어 붙여도 되는지 가리는 판. 고른 사진을 바꿔도 세대 번호는 오르지 않으므로, 전체 허용이 아니면 보이는 id 까지 견준다. */
-    private suspend fun visibleVersion(selection: String): String? = withContext(Dispatchers.IO) {
-        if (hasFullAccess()) return@withContext mediaVersion()
-        val args = Bundle().apply {
-            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
-        }
-        val visibleIds = cancellableQuery { signal ->
-            resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, signal)
-                .useToList { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
-        }
-        "${mediaVersion()} $visibleIds"
     }
 
     // --- helpers ---

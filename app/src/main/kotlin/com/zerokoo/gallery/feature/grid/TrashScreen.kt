@@ -90,7 +90,7 @@ fun TrashContent(
         snackbar = snackbar,
         selection = selection,
         actions = {
-            TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+            if (state != null && state.items.photoIds.any { it !in selection.gone }) TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text(stringResource(R.string.empty_trash))
             }
         },

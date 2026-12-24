@@ -4,7 +4,7 @@ import android.provider.MediaStore
 
 internal object MediaStoreColumns {
 
-    /** Full projection used by the paging sources and getById(). */
+    /** Full projection used by getById(). */
     val FULL: Array<String> = arrayOf(
         MediaStore.Images.Media._ID,
         MediaStore.Images.Media.DATE_TAKEN,

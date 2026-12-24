@@ -40,8 +40,7 @@ fun GridScaffold(
     val selecting = selection.ids.isNotEmpty()
     BackHandler(enabled = selecting, onBack = selection.onEnd)
     TitledScreen(
-        title, scrolled, onBack, snackbar,
-        actions = { if (shown != null && shown.items.photoCount > 0) actions() },
+        title, scrolled, onBack, snackbar, actions,
         bar = if (selecting) { barColor -> SelectionBar(selection, barColor) } else null,
     ) { barColor, listPadding ->
         when {

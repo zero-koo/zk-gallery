@@ -43,6 +43,10 @@ import androidx.navigation.toRoute
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import com.zerokoo.gallery.core.ui.PhotoTransition
+import com.zerokoo.gallery.data.model.AlbumKey
+import com.zerokoo.gallery.feature.grid.AlbumLinks
+import com.zerokoo.gallery.feature.grid.AlbumRoute
+import com.zerokoo.gallery.feature.grid.CoverRoute
 import com.zerokoo.gallery.feature.grid.DayRoute
 import com.zerokoo.gallery.feature.viewer.OpenedFrom
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
@@ -54,6 +58,7 @@ private val RailMinWidth = 600.dp
 /**
  * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. 사진이 있는 화면은 밖에서 받는다.
  * [calendar] 는 누른 날을 알린다. null 이면 「날짜 모름」이다. [day] 는 그날의 격자다.
+ * [albums] 는 연 앨범을, [album] 은 그 앨범의 격자, [cover] 는 그 앨범의 표지를 고르는 격자다.
  * 마지막에 본 사진을 기억했다가 격자에 주어, 돌아올 때 그 칸으로 작아지게 한다.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -64,6 +69,9 @@ fun GalleryApp(
     day: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     favorites: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
+    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
+    album: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, AlbumLinks) -> Unit,
+    cover: @Composable (onBack: () -> Unit) -> Unit,
     viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
 ) {
     val navController = rememberNavController()
@@ -91,6 +99,9 @@ fun GalleryApp(
                         day = { route, onBack -> day(viewedId, { open(ViewerRoute(it, OpenedFrom.Day, route.day)) }, onBack) },
                         favorites = { onBack -> favorites(viewedId, { open(ViewerRoute(it, OpenedFrom.Favorites)) }, onBack) },
                         trash = trash,
+                        albums = albums,
+                        album = { route, links -> album(viewedId, { open(ViewerRoute.ofAlbum(it, route.kind, route.id)) }, links) },
+                        cover = cover,
                     )
                 }
             }
@@ -110,6 +121,9 @@ private fun MenuScreens(
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
+    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
+    album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
+    cover: @Composable (onBack: () -> Unit) -> Unit,
 ) {
     val navController = rememberNavController()
     val current = navController.currentBackStackEntryAsState().value?.destination
@@ -148,7 +162,7 @@ private fun MenuScreens(
         ),
         navigationItemVerticalArrangement = Arrangement.Center,
     ) {
-        GalleryNavHost(navController, photos, calendar, day, favorites, trash)
+        GalleryNavHost(navController, photos, calendar, day, favorites, trash, albums, album, cover)
     }
 
     if (moreOpen) {
@@ -192,6 +206,9 @@ private fun GalleryNavHost(
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
+    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
+    album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
+    cover: @Composable (onBack: () -> Unit) -> Unit,
 ) {
     NavHost(
         navController = navController,
@@ -207,7 +224,26 @@ private fun GalleryNavHost(
             }
             composable<DayRoute> { day(it.toRoute()) { navController.popBackStack<DayRoute>(inclusive = true) } }
         }
-        composable<AlbumsRoute> { PlaceholderScreen(R.string.albums) }
+        navigation<AlbumRoutes>(startDestination = AlbumsRoute) {
+            composable<AlbumsRoute> { entry ->
+                albums { (kind, id), name ->
+                    // 새 앨범을 저장하는 사이에 다른 곳을 열었으면 그 위에 열지 않는다.
+                    if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(AlbumRoute(kind, id, name))
+                }
+            }
+            composable<AlbumRoute> { entry ->
+                val route = entry.toRoute<AlbumRoute>()
+                album(
+                    route,
+                    AlbumLinks(
+                        onBack = { navController.popBackStack<AlbumRoute>(inclusive = true) },
+                        onShowPhotos = { navController.switchTo(Tab.Photos) },
+                        onPickCover = { navController.navigate(CoverRoute(route.id)) { launchSingleTop = true } },
+                    ),
+                )
+            }
+            composable<CoverRoute> { cover { navController.popBackStack<CoverRoute>(inclusive = true) } }
+        }
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {
             composable<FavoritesRoute> { favorites(navController::leaveMore) }
             composable<TrashRoute> { trash(navController::leaveMore) }

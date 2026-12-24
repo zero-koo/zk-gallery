@@ -5,7 +5,6 @@ kotlin = "2.1.21"
 ksp = "2.1.21-2.0.2"
 hilt = "2.56.2"
 room = "2.7.2"
-paging = "3.3.2"
 coil = "3.0.4"
 workmanager = "2.9.1"
 coroutines = "1.9.0"
@@ -77,14 +76,8 @@ hilt-work-compiler             = { module = "androidx.hilt:hilt-compiler", versi
 # Room
 room-runtime                   = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx                       = { module = "androidx.room:room-ktx", version.ref = "room" }
-room-paging                    = { module = "androidx.room:room-paging", version.ref = "room" }
 room-compiler                  = { module = "androidx.room:room-compiler", version.ref = "room" }
 room-testing                   = { module = "androidx.room:room-testing", version.ref = "room" }
-
-# Paging
-paging-runtime                 = { module = "androidx.paging:paging-runtime-ktx", version.ref = "paging" }
-paging-common                  = { module = "androidx.paging:paging-common-ktx", version.ref = "paging" }
-paging-testing                 = { module = "androidx.paging:paging-testing", version.ref = "paging" }
 
 # Coil
 coil                           = { module = "io.coil-kt.coil3:coil", version.ref = "coil" }

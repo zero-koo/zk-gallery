@@ -46,16 +46,17 @@ import kotlinx.coroutines.launch
 /**
  * 격자가 보여 줄 고르기. [ids] 가 비어 있으면 고르는 중이 아니다. [gone] 은 목록에 아직 있어도 보이지 않을 사진이다.
  * [actions] 는 고르는 동안 위쪽 막대에 놓을 단추다. 화면마다 할 수 있는 일이 다르다.
+ * [onSelect] 가 null 이면 고를 수 없는 격자다.
  */
 class GridSelection(
     val ids: Set<Long>,
-    val onSelect: (Set<Long>) -> Unit,
+    val onSelect: ((Set<Long>) -> Unit)?,
     val onEnd: () -> Unit,
     val gone: Set<Long> = emptySet(),
     val actions: @Composable RowScope.() -> Unit,
 ) {
     companion object {
-        val None = GridSelection(emptySet(), onSelect = {}, onEnd = {}, actions = {})
+        val None = GridSelection(emptySet(), onSelect = null, onEnd = {}, actions = {})
     }
 }
 

@@ -1,0 +1,327 @@
+package com.zerokoo.gallery.app
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.common.DefaultTimeProvider
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.repository.AlbumRepository
+import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
+import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
+import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
+import com.zerokoo.gallery.data.repository.HiddenPhotos
+import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.feature.albums.AlbumsScreen
+import com.zerokoo.gallery.feature.albums.AlbumsViewModel
+import com.zerokoo.gallery.feature.grid.AlbumScreen
+import com.zerokoo.gallery.feature.grid.AlbumViewModel
+import com.zerokoo.gallery.feature.grid.CoverScreen
+import com.zerokoo.gallery.feature.grid.CoverViewModel
+import com.zerokoo.gallery.feature.grid.SelectionViewModel
+import com.zerokoo.gallery.feature.viewer.ViewerScreen
+import com.zerokoo.gallery.feature.viewer.ViewerViewModel
+import com.zerokoo.gallery.support.DrawnDecoder
+import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FakeGridSettings
+import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.NoTrash
+import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.ZoneOffset
+
+/** 앨범의 화면들을 앱의 경로로 잇는다. 1일부터 5일까지 하루 한 장씩 있고 번호가 날짜다. 1~3 은 카메라, 4~5 는 받은 사진이다. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
+class AlbumFlowTest {
+
+    @get:Rule(order = 0) val drawn = DrawnPhotos()
+    @get:Rule(order = 0) val room = InMemoryRoomRule()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val source = FakeMediaStorePhotoSource().apply {
+        setPhotos((1L..5L).map {
+            photo(
+                it,
+                dateTakenUtc = Instant.parse("2026-06-0${it}T12:00:00Z").toEpochMilli(),
+                bucketId = if (it <= 3) 1L else 2L,
+                bucketDisplayName = if (it <= 3) "Camera" else "Download",
+            )
+        })
+    }
+    private val zones = flowOf(ZoneOffset.UTC)
+    private val albums by lazy {
+        val real = AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, zones)
+        object : AlbumRepository by real {
+            override suspend fun createAlbum(name: String): Long {
+                saving?.await()
+                return real.createAlbum(name)
+            }
+        }
+    }
+
+    /** 있으면 끝날 때까지 앨범이 저장되지 않는다. */
+    private var saving: CompletableDeferred<Unit>? = null
+    private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
+    private val photos by lazy { PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, zones) }
+    private val calendar by lazy { CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones) }
+    private val decoder = DrawnDecoder()
+    private val settings = FakeGridSettings()
+    private val hidden by lazy { HiddenPhotos(source) }
+
+    private fun openAlbums(until: String = "Camera") {
+        compose.setContent {
+            GalleryTheme {
+                GalleryApp(
+                    photos = { _, _ -> PlaceholderScreen(R.string.photos) },
+                    calendar = {},
+                    day = { _, _, _ -> },
+                    favorites = { _, _, _ -> },
+                    albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum, viewModel { AlbumsViewModel(albums) }) },
+                    album = { viewedId, onOpen, links ->
+                        AlbumScreen(
+                            viewedId, onOpen, links,
+                            viewModel { AlbumViewModel(createSavedStateHandle(), albums, favorites, settings) },
+                            viewModel { SelectionViewModel(createSavedStateHandle(), photos, favorites, NoTrash, hidden) },
+                        )
+                    },
+                    cover = { onBack -> CoverScreen(onBack, viewModel { CoverViewModel(createSavedStateHandle(), albums, settings) }) },
+                    trash = {},
+                    viewer = { onShow, onBack ->
+                        ViewerScreen(onShow, onBack, viewModel { ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder) })
+                    },
+                )
+            }
+        }
+        compose.onNode(hasText("앨범") and isSelectable()).performClick()
+        waitForText(until)
+    }
+
+    private fun trip(vararg ids: Long): Long = runBlocking { albums.createAlbum("여행").also { albums.addToAlbum(it, ids.toList()) } }
+    private fun tripNow() = runBlocking { albums.albumsFlow().first() }.first()
+
+    private fun waitForText(text: String) =
+        compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    /** 돌아온 목록은 떠날 때의 것을 먼저 그리고 새로 읽는다. */
+    private fun waitForNoText(text: String) =
+        compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+
+    private fun waitForPhoto(day: Int) =
+        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("2026년 6월 ${day}일 사진").fetchSemanticsNodes().isNotEmpty() }
+
+    private fun photoOf(day: Int) = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진")
+    private fun inDialog(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+    private val nameField get() = compose.onNode(hasSetTextAction())
+
+    private fun manage(item: String) {
+        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("앨범 관리").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("앨범 관리").performClick()
+        compose.onNodeWithText(item).performClick()
+    }
+
+    @Test
+    fun `an album reads its name and count, and the kinds can be seen apart`() {
+        trip(1L, 4L)
+        openAlbums()
+        compose.onNode(hasText("여행") and hasText("2장")).assertIsDisplayed()
+        compose.onNode(hasText("Camera") and hasText("3장")).assertIsDisplayed()
+        compose.onNode(hasText("Download") and hasText("2장")).assertIsDisplayed()
+
+        compose.onNode(hasText("기기 앨범") and isSelectable()).performClick()
+        compose.onNodeWithText("여행").assertDoesNotExist()
+        compose.onNodeWithText("새 앨범").assertDoesNotExist()
+        compose.onNodeWithText("Camera").assertIsDisplayed()
+
+        compose.onNode(hasText("내 앨범") and isSelectable()).performClick()
+        compose.onNodeWithText("여행").assertIsDisplayed()
+        compose.onNodeWithText("Camera").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a new album needs a name, opens empty and leads to the photos`() {
+        openAlbums()
+        compose.onNodeWithText("새 앨범").performClick()
+        inDialog("만들기").assertIsNotEnabled()
+        nameField.performTextInput("   ")
+        inDialog("만들기").assertIsNotEnabled()
+        nameField.performTextReplacement(" 제주\n여행 ")
+        inDialog("만들기").performClick()
+
+        waitForText("앨범이 비어 있어요")
+        compose.onNodeWithText("제주 여행").assertIsDisplayed()
+        compose.onNodeWithText("사진 보러 가기").performClick()
+        compose.onNode(hasText("사진") and !isSelectable()).assertIsDisplayed()
+    }
+
+    @Test
+    fun `photos opened from an album move only within that album`() {
+        trip(1L, 3L, 5L)
+        openAlbums()
+        compose.onNodeWithText("여행").performClick()
+        waitForPhoto(5)
+        photoOf(4).assertDoesNotExist()
+        photoOf(3).performClick()
+        compose.waitUntil(5_000L) { decoder.read.map { it.first }.toSet() == setOf(1L, 3L, 5L) }
+
+        repeat(3) { compose.onRoot().performTouchInput { swipeLeft() }; compose.waitForIdle() }
+        photoOf(1).assertIsDisplayed()
+        repeat(3) { compose.onRoot().performTouchInput { swipeRight() }; compose.waitForIdle() }
+        photoOf(5).assertIsDisplayed()
+        decoder.read.map { it.first }.toSet() shouldBe setOf(1L, 3L, 5L)
+    }
+
+    @Test
+    fun `photos opened from a device album move only within that folder, which can not be managed`() {
+        openAlbums()
+        compose.onNodeWithText("Download").performClick()
+        waitForPhoto(4)
+        compose.onNodeWithContentDescription("앨범 관리").assertDoesNotExist()
+        photoOf(4).performClick()
+        compose.waitUntil(5_000L) { decoder.read.map { it.first }.toSet() == setOf(4L, 5L) }
+        repeat(2) { compose.onRoot().performTouchInput { swipeLeft() }; compose.waitForIdle() }
+        photoOf(4).assertIsDisplayed()
+        decoder.read.map { it.first }.toSet() shouldBe setOf(4L, 5L)
+    }
+
+    @Test
+    fun `photos can be selected in an album`() {
+        trip(1L, 4L)
+        openAlbums()
+        compose.onNodeWithText("여행").performClick()
+        waitForPhoto(4)
+        photoOf(4).performTouchInput { longClick() }
+        compose.onNodeWithText("1장 고름").assertIsDisplayed()
+        compose.onNodeWithContentDescription("앨범 관리").assertDoesNotExist()
+        compose.onNodeWithContentDescription("즐겨찾기").performClick()
+        compose.waitUntil(5_000L) { runBlocking { favorites.favoriteIdsFlow().first() } == setOf(4L) }
+    }
+
+    @Test
+    fun `an album made after another was opened does not take its place`() {
+        trip(1L, 2L)
+        openAlbums()
+        compose.onNodeWithText("새 앨범").performClick()
+        nameField.performTextReplacement("제주")
+        saving = CompletableDeferred()
+        inDialog("만들기").performClick()
+        compose.onNodeWithText("여행").performClick()
+        waitForPhoto(1)
+        saving!!.complete(Unit)
+        compose.waitUntil(5_000L) { runBlocking { albums.albumsFlow().first() }.any { it.name == "제주" } }
+        compose.waitForIdle()
+        photoOf(2).performClick()
+        waitForPhoto(2)
+        compose.onRoot().performTouchInput { swipeLeft() }
+        waitForPhoto(1)
+    }
+
+    @Test
+    fun `the device albums say so when there are none`() {
+        (1L..5L).forEach(source::delete)
+        openAlbums(until = "새 앨범")
+        compose.onNode(hasText("기기 앨범") and isSelectable()).performClick()
+        compose.onNodeWithText("아직 사진이 없어요").assertIsDisplayed()
+    }
+
+    @Test
+    fun `renaming starts from the name and changes the title`() {
+        trip(1L)
+        openAlbums()
+        compose.onNodeWithText("여행").performClick()
+        manage("이름 바꾸기")
+        nameField.assert(hasText("여행"))
+        nameField.performTextReplacement("제주")
+        inDialog("저장").performClick()
+        waitForText("제주")
+        tripNow().name shouldBe "제주"
+
+        compose.onNodeWithContentDescription("뒤로").performClick()
+        waitForText("Camera")
+        waitForText("제주")
+    }
+
+    @Test
+    fun `the photo tapped while choosing a cover becomes the cover, and it can go back to automatic`() {
+        trip(1L, 3L, 5L)
+        openAlbums()
+        compose.onNodeWithText("여행").performClick()
+        manage("표지 고르기")
+        waitForText("표지 고르기")
+        waitForPhoto(1)
+        // 여러 장을 고르지 않는 격자라 길게 눌러도 누른 것이다.
+        photoOf(1).performTouchInput { longClick() }
+        waitForText("여행")
+        tripNow().cover?.mediaStoreId shouldBe 1L
+
+        manage("표지 고르기")
+        waitForText("자동으로 되돌리기")
+        compose.onNodeWithText("자동으로 되돌리기").performClick()
+        waitForText("여행")
+        tripNow().cover?.mediaStoreId shouldBe 5L
+    }
+
+    @Test
+    fun `deleting an album says the photos stay, and returns to the albums`() {
+        trip(1L, 2L)
+        openAlbums()
+        compose.onNodeWithText("여행").performClick()
+        manage("앨범 지우기")
+        compose.onNodeWithText("앨범만 지워요. 사진은 지워지지 않고 기기에 남아요.").assertIsDisplayed()
+        inDialog("취소").performClick()
+        waitForPhoto(1)
+
+        manage("앨범 지우기")
+        inDialog("앨범 지우기").performClick()
+        waitForText("Camera")
+        waitForNoText("여행")
+        compose.onNode(hasText("Camera") and hasText("3장")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `when the last photo of a device album is gone it says so and goes back`() {
+        openAlbums()
+        compose.onNodeWithText("Download").performClick()
+        waitForPhoto(4)
+        source.delete(4L)
+        source.delete(5L)
+        source.markChanged()
+        waitForText("이제 사진이 없어요")
+        compose.onNodeWithText("Download").assertIsDisplayed()
+        compose.onNodeWithText("뒤로").performClick()
+        waitForText("Camera")
+        waitForNoText("Download")
+    }
+}

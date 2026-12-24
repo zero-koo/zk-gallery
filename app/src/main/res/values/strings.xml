@@ -45,6 +45,27 @@
     <string name="indexing">Building index %d%%</string>
     <string name="thumbnails_not_saved">Not enough storage to save previews. Photos may load slowly.</string>
 
+    <string name="albums_all">All</string>
+    <string name="albums_system">Device albums</string>
+    <string name="albums_manual">My albums</string>
+    <string name="album_without_name">Unnamed album</string>
+    <string name="new_album">New album</string>
+    <string name="album_name">Album name</string>
+    <string name="create">Create</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="album_empty">This album is empty</string>
+    <string name="show_photos">Go to photos</string>
+    <string name="manage_album">Manage album</string>
+    <string name="rename">Rename</string>
+    <string name="pick_cover">Choose cover</string>
+    <string name="cover_automatic">Tap a photo to use it as the cover. Until you do, the photo added last is the cover.</string>
+    <string name="cover_chosen">You chose this cover ·</string>
+    <string name="cover_back_to_automatic">Use automatic cover</string>
+    <string name="delete_album">Delete album</string>
+    <string name="delete_album_question">Delete “%s”?</string>
+    <string name="delete_album_keeps_photos">Only the album is deleted. Its photos are not deleted and stay on your device.</string>
+
     <string name="hide_buttons">Hide buttons</string>
     <string name="show_buttons">Show buttons</string>
     <string name="share">Share</string>
@@ -101,7 +122,6 @@
         <item quantity="one">The %,d photo in the trash will be deleted from this device. This can’t be undone.</item>
         <item quantity="other">All %,d photos in the trash will be deleted from this device. This can’t be undone.</item>
     </plurals>
-    <string name="cancel">Cancel</string>
 
     <string name="back">Back</string>
 </resources>

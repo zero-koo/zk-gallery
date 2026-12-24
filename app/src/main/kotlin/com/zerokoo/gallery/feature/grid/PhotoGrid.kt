@@ -84,6 +84,7 @@ internal enum class ItemType { Header, Photo }
  * [viewedId] 는 마지막에 전체 화면으로 본 사진이다. 전체 화면에서 돌아왔을 때 보이지 않으면 그 자리로 간다.
  * [expiresUtc] 에 있는 사진에는 완전히 지워질 날을 적는다. [onOpen] 이 null 이면 누를 때 열지 않고 고른다.
  * 길게 누르거나 누른 채 끌면 [onSelect] 로 고른 것 모두를 알린다. [selectedIds] 가 있는 동안은 누르면 열지 않고 고른다.
+ * [onSelect] 가 null 이면 고를 수 없는 격자다.
  */
 @Composable
 fun PhotoGrid(
@@ -98,7 +99,7 @@ fun PhotoGrid(
     onOpen: ((photoId: Long) -> Unit)?,
     selectedIds: Set<Long> = emptySet(),
     expiresUtc: Map<Long, Long> = emptyMap(),
-    onSelect: (Set<Long>) -> Unit = {},
+    onSelect: ((Set<Long>) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val pinch = remember { PinchState(scope) }
@@ -109,9 +110,9 @@ fun PhotoGrid(
     val drag = remember(state) { DragSelect(state, scope) { latestItems } }
     val selecting = selectedIds.isNotEmpty()
     val tap by rememberUpdatedState { id: Long ->
-        if (selecting || onOpen == null) onSelect(if (id in selectedIds) selectedIds - id else selectedIds + id) else openPhoto(id)
+        if (selecting || onOpen == null) onSelect?.invoke(if (id in selectedIds) selectedIds - id else selectedIds + id) else openPhoto(id)
     }
-    val longPress by rememberUpdatedState { id: Long -> drag.start(id, selectedIds, onSelect) }
+    val longPress by rememberUpdatedState(onSelect?.let { { id: Long -> drag.start(id, selectedIds, it) } })
 
     val dates = rememberDateNames()
     val shortDates = rememberShortDateNames()
@@ -152,7 +153,7 @@ fun PhotoGrid(
                         shortDates = shortDates,
                         tapSelects = onOpen == null,
                         onClick = { tap(id) },
-                        onLongClick = { longPress(id) },
+                        onLongClick = longPress?.let { { it(id) } },
                     )
                 }
             }
@@ -280,7 +281,7 @@ private fun PhotoCell(
     shortDates: DateTimeFormatter,
     tapSelects: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
 ) {
     val resources = LocalResources.current
     Box(
@@ -289,7 +290,7 @@ private fun PhotoCell(
             .then(if (isViewed) Modifier.sharedPhoto(photo.mediaStoreId) else Modifier)
             .combinedClickable(
                 onClickLabel = if (isSelected != null || tapSelects) stringResource(if (isSelected == true) R.string.deselect else R.string.select) else null,
-                onLongClickLabel = stringResource(R.string.select),
+                onLongClickLabel = onLongClick?.let { stringResource(R.string.select) },
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
