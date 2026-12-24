@@ -89,5 +89,5 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     override fun invalidatePagingSources() = livePagingSources.invalidateAll()
 
     private fun paged(list: () -> List<Photo>): PagingSource<Int, Photo> =
-        livePagingSources.track(OffsetPagingSource { offset, limit -> list().drop(offset).take(limit) })
+        livePagingSources.track(OffsetPagingSource({ generation.value.toString() }) { offset, limit -> list().drop(offset).take(limit) })
 }

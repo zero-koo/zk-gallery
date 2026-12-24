@@ -3,6 +3,7 @@ package com.zerokoo.gallery.data.mediastore
 import android.content.ContentProvider
 import android.content.ContentResolver
 import android.content.ContentValues
+import android.content.Intent
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
@@ -78,9 +79,35 @@ class GridPagingSourceTest {
         media.canceled shouldBe true
     }
 
+    @Test fun `새로 읽기 전에 사진이 늘거나 줄면 이어 붙이지 않는다`() = runTest {
+        media.total = 500
+        for (after in listOf(501, 499)) {
+            val pager = TestPager(config, source.pagingSource())
+            pager.refresh()
+            media.total = after
+            media.generation++
+
+            pager.append().shouldBeInstanceOf<LoadResult.Invalid<Int, Photo>>()
+        }
+    }
+
+    @Test fun `첫 쪽을 읽는 사이에 바뀌어도 첫 쪽은 보여 준다`() = runTest {
+        media.total = 10
+        media.changesWhileReading = true
+        TestPager(config, source.pagingSource()).refresh().shouldBeInstanceOf<LoadResult.Page<Int, Photo>>()
+    }
+
+    @Test fun `새로 읽으라고 하면 격자와 기기 앨범과 휴지통이 모두 새로 읽는다`() {
+        val sources = listOf(source.pagingSource(), source.pagingSourceForBucket(1L), source.pagingSourceTrashed())
+        source.invalidatePagingSources()
+        sources.map { it.invalid } shouldBe listOf(true, true, true)
+    }
+
     /** id 가 0 부터 차례인 사진을 주는 MediaStore. 순서는 기기 테스트가 본다. */
     class NumberedPhotos : ContentProvider() {
         @Volatile var total = 0
+        @Volatile var generation = 1L
+        @Volatile var changesWhileReading = false
         @Volatile var blocks = false
         @Volatile var canceled = false
         val started = CountDownLatch(1)
@@ -93,6 +120,7 @@ class GridPagingSourceTest {
                     Thread.sleep(10L)
                 }
             }
+            if (changesWhileReading) generation++
             val offset = args!!.getInt(ContentResolver.QUERY_ARG_OFFSET)
             val limit = args.getInt(ContentResolver.QUERY_ARG_LIMIT)
             return MatrixCursor(projection!!).apply {
@@ -102,6 +130,10 @@ class GridPagingSourceTest {
                 }
             }
         }
+
+        /** MediaStore.getGeneration 이 묻는다. */
+        override fun call(authority: String, method: String, arg: String?, extras: Bundle?) =
+            Bundle().apply { putLong(Intent.EXTRA_INDEX, generation) }
 
         override fun onCreate() = true
         override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?) = error("쓰지 않는다")

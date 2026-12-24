@@ -29,15 +29,18 @@ class AndroidMediaStorePhotoSource(
     private val imagesUri: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 
     override suspend fun generationToken(): String? = withContext(Dispatchers.IO) {
-        if (!hasFullAccess()) return@withContext null
+        if (hasFullAccess()) mediaVersion() else null
+    }
+
+    private fun mediaVersion(): String? {
         val generation = try {
             MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL)
         } catch (e: Throwable) {
             // Robolectric or older OEM may not implement; without a number nothing can be skipped.
-            return@withContext null
+            return null
         }
         // 저장소를 빼거나 꽂아도 세대 번호는 오르지 않을 수 있다.
-        "$generation ${MediaStore.getExternalVolumeNames(context).sorted()}"
+        return "$generation ${MediaStore.getExternalVolumeNames(context).sorted()}"
     }
 
     /** MediaStore 는 권한이 있어도 app-op 이 막혀 있으면 다른 앱의 사진을 감춘다. 그래서 둘 다 본다. */
@@ -50,13 +53,13 @@ class AndroidMediaStorePhotoSource(
         return PermissionChecker.checkSelfPermission(context, permission) == PermissionChecker.PERMISSION_GRANTED
     }
 
-    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? = withContext(Dispatchers.IO) {
+    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? {
         val selection = "${MediaStore.Images.Media.IS_TRASHED} = 0"
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
             putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.NEWEST_FIRST)
         }
-        cancellableQuery { signal ->
+        return cancellableQuery { signal ->
             resolver.query(imagesUri, MediaStoreColumns.SYNC, args, signal).readAllOrNull { c -> cursorToSyncRow(c) }
         }
     }
@@ -148,7 +151,7 @@ class AndroidMediaStorePhotoSource(
         selection: String,
         matchTrashed: Int = MediaStore.MATCH_EXCLUDE,
     ): PagingSource<Int, Photo> = livePagingSources.track(
-        OffsetPagingSource { offset, limit ->
+        OffsetPagingSource(version = { withContext(Dispatchers.IO) { mediaVersion() } }) { offset, limit ->
             val args = Bundle().apply {
                 putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
                 putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)

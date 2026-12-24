@@ -6,6 +6,7 @@ import com.zerokoo.gallery.data.mediastore.MediaStoreSyncRow
 import com.zerokoo.gallery.data.room.AppDatabase
 import com.zerokoo.gallery.data.room.dao.AlbumDao
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
+import com.zerokoo.gallery.data.room.dao.MAX_IDS_PER_QUERY
 import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import kotlinx.coroutines.sync.Mutex
@@ -68,7 +69,7 @@ class PhotoIndexer(
 
             if (departed.isEmpty() && arrivedOrMutated.isEmpty()) return@withTransaction false
 
-            departed.chunked(batchSize).forEach { photoIndexDao.deleteByIds(it) }
+            departed.chunked(MAX_IDS_PER_QUERY).forEach { photoIndexDao.deleteByIds(it) }
             photoIndexDao.upsertAll(arrivedOrMutated.map { it.toEntity() })
             true
         }
@@ -90,7 +91,7 @@ class PhotoIndexer(
         val referenced = (favoriteDao.allIds() + albumDao.referencedIds()).toSet()
         val orphans = source.queryDeletedIds(referenced) ?: return false
         db.withTransaction {
-            orphans.chunked(batchSize).forEach { ids ->
+            orphans.chunked(MAX_IDS_PER_QUERY).forEach { ids ->
                 favoriteDao.deleteByIds(ids)
                 albumDao.removeFromAllAlbums(ids)
                 albumDao.clearCustomCovers(ids)

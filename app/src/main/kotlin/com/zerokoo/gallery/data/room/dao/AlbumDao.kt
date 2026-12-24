@@ -9,6 +9,9 @@ import com.zerokoo.gallery.data.room.entity.AlbumEntity
 import com.zerokoo.gallery.data.room.entity.AlbumMemberEntity
 import kotlinx.coroutines.flow.Flow
 
+/** API 30 의 SQLite 는 한 질의에 변수를 999개까지만 받는다. */
+const val MAX_IDS_PER_QUERY = 500
+
 @Dao
 interface AlbumDao {
 
@@ -30,10 +33,9 @@ interface AlbumDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addMembers(members: List<AlbumMemberEntity>)
 
-    /** API 30 의 SQLite 는 한 질의에 변수를 999개까지만 받는다. */
     @Transaction
     suspend fun removeMembers(albumId: Long, ids: List<Long>) =
-        ids.chunked(500).forEach { removeMembersInOneQuery(albumId, it) }
+        ids.chunked(MAX_IDS_PER_QUERY).forEach { removeMembersInOneQuery(albumId, it) }
 
     @Query("DELETE FROM album_members WHERE albumId = :albumId AND mediaStoreId IN (:ids)")
     suspend fun removeMembersInOneQuery(albumId: Long, ids: List<Long>)
