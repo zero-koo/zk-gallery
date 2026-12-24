@@ -18,13 +18,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import kotlin.math.roundToInt
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** 사진의 번호로 하늘과 산을 그려 준다. 짝수는 가로, 홀수는 세로 사진이다. [broken] 에 든 번호는 읽지 못한다. */
 class DrawnDecoder(private val broken: Set<Long> = emptySet()) : PhotoDecoder {
 
     /** 통째로 읽은 사진의 번호와 크기. */
-    val read = mutableListOf<Pair<Long, IntSize>>()
-    val parts = mutableListOf<VisiblePart>()
+    val read = CopyOnWriteArrayList<Pair<Long, IntSize>>()
+    val parts = CopyOnWriteArrayList<VisiblePart>()
 
     /** 이것이 끝날 때까지 통째로 읽기를 미룬다. */
     var ready: Job = Job().apply { complete() }

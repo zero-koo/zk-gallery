@@ -108,6 +108,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.CopyOnWriteArrayList
 
 /** 격자에서 열고 돌아오는 것까지 앱의 경로로 본다. 2026년 6월에 하루 한 장씩 있고, 번호가 날짜다. */
 @RunWith(RobolectricTestRunner::class)
@@ -136,7 +137,7 @@ class ViewerScreenTest {
     }
 
     /** 휴지통으로 보낼지 시스템이 물은 사진과, 그 창에서 누르는 답. 답이 null 이면 [reply] 할 때까지 창이 떠 있다. */
-    private val asked = mutableListOf<Long>()
+    private val asked = CopyOnWriteArrayList<Long>()
     private var answer: Int? = Activity.RESULT_OK
     private var reply: ((Int) -> Unit)? = null
     private val system = object : ActivityResultRegistryOwner {
