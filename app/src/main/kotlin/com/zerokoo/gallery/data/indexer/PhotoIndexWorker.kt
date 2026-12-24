@@ -5,10 +5,10 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -22,6 +22,8 @@ class PhotoIndexWorker @AssistedInject constructor(
         return try {
             indexer.populateFirstIndex()
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (t: Throwable) {
             if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
         }
@@ -32,7 +34,6 @@ class PhotoIndexWorker @AssistedInject constructor(
         const val MAX_ATTEMPTS = 3
 
         fun request() = OneTimeWorkRequestBuilder<PhotoIndexWorker>()
-            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30L, TimeUnit.SECONDS)
             .build()
     }

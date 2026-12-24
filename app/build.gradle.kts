@@ -126,6 +126,7 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.room.testing)
+    testImplementation(libs.work.testing)
     testImplementation(libs.paging.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.runner)
