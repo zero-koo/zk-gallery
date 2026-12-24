@@ -72,7 +72,7 @@ class PhotoIndexerTest {
     @Test fun `populateIndex writes the generation token`() = runTest {
         source.setPhotos(listOf(photo(1L)))
         indexer.populateIndex()
-        token.last() shouldBe source.currentGeneration()
+        token.last() shouldBe source.generationToken()
     }
 
     @Test fun `incrementalSync detects new arrivals`() = runTest {

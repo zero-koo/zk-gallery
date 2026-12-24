@@ -17,7 +17,7 @@ class AlbumRepositoryImpl(
 ) : AlbumRepository {
 
     override fun systemAlbumsFlow(): Flow<List<Album>> = flow {
-        val rows = source.queryRowsForSync()
+        val rows = source.queryRowsForSync().orEmpty()
         val byBucket = rows.groupBy { it.bucketId }
         val albums = byBucket.entries.mapNotNull { (bucketId, bucketRows) ->
             if (bucketId == null) return@mapNotNull null

@@ -1,12 +1,16 @@
 package com.zerokoo.gallery.data.mediastore
 
+import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import androidx.core.content.PermissionChecker
+import androidx.core.content.edit
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.zerokoo.gallery.data.model.Photo
@@ -20,17 +24,29 @@ class AndroidMediaStorePhotoSource(
     private val resolver: ContentResolver get() = context.contentResolver
     private val imagesUri: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 
-    override suspend fun currentGeneration(): Long = withContext(Dispatchers.IO) {
-        try {
+    override suspend fun generationToken(): String? = withContext(Dispatchers.IO) {
+        if (!hasFullAccess()) return@withContext null
+        val generation = try {
             MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL)
         } catch (e: Throwable) {
-            // Robolectric or older OEM may not implement; treat as monotonically increasing
-            // (fallback: SystemClock-based) — return 0 so the indexer's fast-skip simply never matches.
-            0L
+            // Robolectric or older OEM may not implement; without a number nothing can be skipped.
+            return@withContext null
         }
+        // 저장소를 빼거나 꽂아도 세대 번호는 오르지 않을 수 있다.
+        "$generation ${MediaStore.getExternalVolumeNames(context).sorted()}"
     }
 
-    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow> = withContext(Dispatchers.IO) {
+    /** MediaStore 는 권한이 있어도 app-op 이 막혀 있으면 다른 앱의 사진을 감춘다. 그래서 둘 다 본다. */
+    private fun hasFullAccess(): Boolean {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        return PermissionChecker.checkSelfPermission(context, permission) == PermissionChecker.PERMISSION_GRANTED
+    }
+
+    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? = withContext(Dispatchers.IO) {
         val selection = "${MediaStore.Images.Media.IS_TRASHED} = 0"
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
@@ -40,7 +56,7 @@ class AndroidMediaStorePhotoSource(
             )
             putInt(MediaStoreColumns.ARG_SORT_DIRECTION, ContentResolver.QUERY_SORT_DIRECTION_DESCENDING)
         }
-        resolver.query(imagesUri, MediaStoreColumns.SYNC, args, /* signal = */ null).useToList { c ->
+        resolver.query(imagesUri, MediaStoreColumns.SYNC, args, /* signal = */ null).readAllOrNull { c ->
             val idIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             val takenIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
             val modIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
@@ -55,6 +71,47 @@ class AndroidMediaStorePhotoSource(
         }
     }
 
+    override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>? = withContext(Dispatchers.IO) {
+        if (!hasFullAccess()) return@withContext null
+        val uris = urisOfEveryVolume()
+        val deleted = ids.toMutableSet()
+        for (chunk in ids.chunked(IDS_PER_QUERY)) {
+            val args = Bundle().apply {
+                putString(
+                    ContentResolver.QUERY_ARG_SQL_SELECTION,
+                    "${MediaStore.Images.Media._ID} IN (${chunk.joinToString(",")})",
+                )
+                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+                putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    putBoolean(MediaStore.QUERY_ARG_INCLUDE_RECENTLY_UNMOUNTED_VOLUMES, true)
+                }
+            }
+            for (uri in uris) {
+                val existing = try {
+                    resolver.query(uri, arrayOf(MediaStore.Images.Media._ID), args, null)
+                        .readAllOrNull { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
+                } catch (e: IllegalArgumentException) {
+                    null // 빠진 저장소의 이름으로 물었다.
+                }
+                deleted -= existing?.toSet() ?: return@withContext null
+            }
+        }
+        deleted
+    }
+
+    /**
+     * API 30 은 빠진 저장소까지 한 번에 묻는 인자가 없다. 한 번이라도 본 저장소에 하나씩 묻고,
+     * 하나라도 빠져 있으면 MediaStore 가 예외로 알린다.
+     */
+    private fun urisOfEveryVolume(): List<Uri> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return listOf(imagesUri)
+        val prefs = context.getSharedPreferences("media_volumes", Context.MODE_PRIVATE)
+        val seen = prefs.getStringSet("seen", null).orEmpty() + MediaStore.getExternalVolumeNames(context)
+        prefs.edit { putStringSet("seen", seen) }
+        return seen.map { MediaStore.Images.Media.getContentUri(it) }
+    }
+
     override suspend fun getById(id: Long): Photo? = withContext(Dispatchers.IO) {
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.Images.Media._ID} = ?")
@@ -63,11 +120,12 @@ class AndroidMediaStorePhotoSource(
         resolver.query(imagesUri, MediaStoreColumns.FULL, args, null).useToList { c -> cursorToPhoto(c) }.firstOrNull()
     }
 
-    override suspend fun queryTrashedIds(): List<Long> = withContext(Dispatchers.IO) {
+    override suspend fun queryTrashedIds(): List<Long>? = withContext(Dispatchers.IO) {
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.Images.Media.IS_TRASHED} = 1")
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
         }
-        resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, null).useToList { c ->
+        resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, null).readAllOrNull { c ->
             c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
         }
     }
@@ -91,6 +149,7 @@ class AndroidMediaStorePhotoSource(
             resolver, imagesUri,
             baseSelection = "${MediaStore.Images.Media.IS_TRASHED} = 1",
             selectionArgs = emptyArray(),
+            matchTrashed = MediaStore.MATCH_ONLY,
         )
 
     // --- helpers ---
@@ -102,6 +161,12 @@ class AndroidMediaStorePhotoSource(
                 while (c.moveToNext()) add(parse(c))
             }
         }
+    }
+
+    /** 커서가 없거나, MediaStore 의 프로세스가 도중에 죽어 줄이 모자라면 null. */
+    private inline fun <T> Cursor?.readAllOrNull(parse: (Cursor) -> T): List<T>? {
+        val expected = this?.count ?: return null
+        return useToList(parse).takeIf { it.size == expected }
     }
 
     private fun cursorToPhoto(c: Cursor): Photo {
@@ -141,6 +206,7 @@ class AndroidMediaStorePhotoSource(
         private val uri: Uri,
         private val baseSelection: String,
         private val selectionArgs: Array<String>,
+        private val matchTrashed: Int = MediaStore.MATCH_EXCLUDE,
     ) : PagingSource<Int, Photo>() {
 
         override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Photo> = withContext(Dispatchers.IO) {
@@ -149,6 +215,7 @@ class AndroidMediaStorePhotoSource(
             val args = Bundle().apply {
                 putString(ContentResolver.QUERY_ARG_SQL_SELECTION, baseSelection)
                 putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selectionArgs)
+                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
                 putStringArray(
                     MediaStoreColumns.ARG_SORT_COLUMNS,
                     arrayOf(
@@ -174,5 +241,9 @@ class AndroidMediaStorePhotoSource(
                 state.closestPageToPosition(anchor)?.prevKey?.plus(state.config.pageSize)
                     ?: state.closestPageToPosition(anchor)?.nextKey?.minus(state.config.pageSize)
             }
+    }
+
+    private companion object {
+        const val IDS_PER_QUERY = 500
     }
 }
