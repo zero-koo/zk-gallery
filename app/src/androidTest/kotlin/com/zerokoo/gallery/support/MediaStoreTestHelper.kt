@@ -18,12 +18,14 @@ object MediaStoreTestHelper {
         get() = InstrumentationRegistry.getInstrumentation().context.contentResolver
 
     /**
-     * Insert a 16x16 red JPEG. Returns the inserted URI. Caller MUST clean up via [delete].
+     * Insert a red JPEG. Returns the inserted URI. Caller MUST clean up via [delete].
      * DATE_TAKEN 은 직접 쓸 수 없어 [takenAt] 을 EXIF 에 넣는다. 시간대가 없으면 MediaStore 가 비워 둔다.
      */
     fun insertTestJpeg(
         displayName: String = "zk_test_${System.nanoTime()}.jpg",
         takenAt: OffsetDateTime? = null,
+        width: Int = 16,
+        height: Int = 16,
     ): Uri {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
@@ -34,7 +36,7 @@ object MediaStoreTestHelper {
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             ?: error("MediaStore.insert returned null")
 
-        val bmp = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply {
+        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
             eraseColor(Color.RED)
         }
         resolver.openOutputStream(uri).use { os: OutputStream? ->

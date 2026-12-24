@@ -1,0 +1,45 @@
+package com.zerokoo.gallery.core.image.di
+
+import android.content.Context
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.key.Keyer
+import coil3.memory.MemoryCache
+import com.zerokoo.gallery.core.image.Thumbnail
+import com.zerokoo.gallery.core.image.ThumbnailCache
+import com.zerokoo.gallery.core.image.ThumbnailFetcher
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object ImageModule {
+
+    @Provides @Singleton
+    fun provideDiskCache(@ApplicationContext ctx: Context): DiskCache =
+        DiskCache.Builder().directory(ctx.cacheDir.resolve("thumbnails")).maxSizeBytes(100L * 1024 * 1024).build()
+
+    @Provides @Singleton
+    fun provideThumbnailCache(disk: DiskCache): ThumbnailCache = ThumbnailCache(disk)
+
+    @Provides @Singleton
+    fun provideImageLoader(@ApplicationContext ctx: Context, disk: DiskCache, thumbnails: ThumbnailCache): ImageLoader =
+        ImageLoader.Builder(ctx)
+            // Coil 의 기본값은 전체 화면이 쓸 메모리를 남기지 않는다.
+            .memoryCache { MemoryCache.Builder().maxSizePercent(ctx, 0.15).build() }
+            .diskCache(disk)
+            .components {
+                add(ThumbnailFetcher.Factory(thumbnails))
+                add(Keyer<Thumbnail> { thumbnail, _ -> thumbnail.key })
+            }
+            // 한꺼번에 물으면 MediaStore 가 밀려, 지나간 칸을 만드느라 멈춘 자리의 칸이 늦게 나온다.
+            .fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(6))
+            .decoderCoroutineContext(Dispatchers.IO.limitedParallelism(4))
+            .build()
+}

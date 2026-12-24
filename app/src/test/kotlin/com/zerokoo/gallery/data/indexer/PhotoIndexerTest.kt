@@ -9,8 +9,10 @@ import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -125,10 +127,10 @@ class PhotoIndexerTest {
         source.setPhotos(listOf(photo(1L), photo(2L, isTrashed = true)))
         indexer.populateIndex()
 
-        val grid = source.pagingSource()
+        val grid = source.revision.value
         source.add(photo(3L))
         indexer.incrementalSync()
-        grid.invalid shouldBe true
+        source.revision.value shouldNotBe grid
 
         val trash = source.pagingSourceTrashed()
         source.delete(2L)
@@ -139,12 +141,40 @@ class PhotoIndexerTest {
     @Test fun `바뀐 것이 없으면 격자를 새로 읽지 않는다`() = runTest {
         source.setPhotos(listOf(photo(1L)))
         indexer.populateIndex()
-        val grid = source.pagingSource()
+        val grid = source.revision.value
 
         indexer.incrementalSync()
         indexer.populateIndex()
 
-        grid.invalid shouldBe false
+        source.revision.value shouldBe grid
+    }
+
+    @Test fun `첫 색인을 만드는 동안만 진행률이 오르고, 다시 만들 때는 알리지 않는다`() = runTest {
+        source.setPhotos((1L..40L).map { photo(it) })
+        val seen = mutableListOf<Int?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { indexer.firstIndexPercent.collect { seen += it } }
+
+        indexer.populateFirstIndex()
+        seen shouldBe listOf(null, 0, 25, 50, 75, null)
+
+        seen.clear()
+        indexer.populateIndex()
+        seen.filterNotNull() shouldBe emptyList()
+    }
+
+    @Test fun `첫 색인은 한 번만 만들고, 권한이 없어 빈 것은 치지 않는다`() = runTest {
+        source.setPhotos(listOf(photo(1L)))
+        source.allowOnly()
+        indexer.populateFirstIndex()
+        indexer.hasFirstIndex() shouldBe false
+
+        source.allowAll()
+        indexer.populateFirstIndex()
+        indexer.hasFirstIndex() shouldBe true
+
+        val reads = source.reads
+        indexer.populateFirstIndex()
+        source.reads shouldBe reads
     }
 
     private companion object {

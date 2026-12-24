@@ -3,13 +3,13 @@ package com.zerokoo.gallery.data.repository
 import android.content.IntentSender
 import androidx.paging.PagingData
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.PhotosByMonth
 import kotlinx.coroutines.flow.Flow
 
 interface PhotoRepository {
-    fun pagingFlow(): Flow<PagingData<Photo>>
+    /** 격자에 놓을 모든 사진. 사진이나 기기의 시간대가 바뀌면 다시 읽어 보내고, 그때 하던 읽기는 버린다. */
+    fun photosByMonthFlow(): Flow<PhotosByMonth>
     fun pagingFlowForBucket(bucketId: Long): Flow<PagingData<Photo>>
-    /** 지금 볼 수 있는 사진의 수. 모을 때마다 MediaStore 에서 다시 세고, 색인이 바뀔 때도 다시 센다. */
-    fun visibleCountFlow(): Flow<Int>
     suspend fun getById(id: Long): Photo?
 
     suspend fun buildTrashRequest(ids: List<Long>): IntentSender

@@ -39,6 +39,10 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
 
     var failsToAnswer = false
 
+    /** 모든 사진을 읽은 횟수. */
+    var reads = 0
+        private set
+
     /** 사진을 읽은 바로 뒤에 한 번 부른다. */
     var afterNextRead: () -> Unit = {}
 
@@ -46,9 +50,11 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
         if (failsToAnswer || allowedIds != null) null else ids.toSet() - photos.value.map { it.mediaStoreId }.toSet()
 
     override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? {
+        reads++
         if (failsToAnswer) return null
         val rows = visible()
             .filter { !it.isTrashed }
+            .sortedWith(newestFirst())
             .map {
                 MediaStoreSyncRow(
                     mediaStoreId = it.mediaStoreId,
@@ -67,10 +73,6 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     override suspend fun queryTrashedIds(): List<Long>? =
         if (failsToAnswer) null else visible().filter { it.isTrashed }.map { it.mediaStoreId }
 
-    override fun pagingSource(): PagingSource<Int, Photo> = paged {
-        visible().filter { !it.isTrashed }.sortedWith(newestFirst())
-    }
-
     override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> = paged {
         visible().filter { !it.isTrashed && it.bucketId == bucketId }.sortedWith(newestFirst())
     }
@@ -87,7 +89,12 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
 
     private val livePagingSources = LivePagingSources()
 
-    override fun invalidatePagingSources() = livePagingSources.invalidateAll()
+    override val revision = MutableStateFlow(0)
+
+    override fun markChanged() {
+        revision.value++
+        livePagingSources.invalidateAll()
+    }
 
     private fun paged(list: () -> List<Photo>): PagingSource<Int, Photo> =
         livePagingSources.track(OffsetPagingSource({ generation.value.toString() }) { offset, limit -> list().drop(offset).take(limit) })

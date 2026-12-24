@@ -7,6 +7,7 @@ import android.app.Application
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -29,6 +30,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.memory.MemoryCache
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -41,6 +49,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+@OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-w411dp-h914dp-420dpi")
 class PhotoAccessGateTest {
@@ -200,6 +209,30 @@ class PhotoAccessGateTest {
         assertShown("Full 0")
         seen shouldHaveSize 2
         seen.last().cleared shouldBe false
+    }
+
+    @Test
+    fun `losing all access empties the thumbnails in memory and on disk`() {
+        val images = ImageLoader.Builder(app)
+            .memoryCache { MemoryCache.Builder().maxSizeBytes(1_000_000L).build() }
+            .diskCache { DiskCache.Builder().directory(app.cacheDir.resolve("thumbnails")).build() }
+            .build()
+        SingletonImageLoader.setUnsafe(images)
+        images.memoryCache!![MemoryCache.Key("a")] = MemoryCache.Value(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImage())
+        images.diskCache!!.openEditor("a")!!.run {
+            images.diskCache!!.fileSystem.write(data) { writeUtf8("photo") }
+            commit()
+        }
+        grant(READ_MEDIA_IMAGES)
+        show()
+        images.memoryCache!!.keys.size shouldBe 1
+
+        leaveAndReturn { revoke(READ_MEDIA_IMAGES) }
+
+        assertShown("Allow")
+        images.memoryCache!!.keys.shouldBeEmpty()
+        compose.waitUntil(5_000L) { images.diskCache!!.openSnapshot("a")?.close() == null }
+        SingletonImageLoader.reset()
     }
 
     @Test

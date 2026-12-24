@@ -2,6 +2,7 @@ package com.zerokoo.gallery.data.mediastore
 
 import androidx.paging.PagingSource
 import com.zerokoo.gallery.data.model.Photo
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Read interface to Android's MediaStore for image rows.
@@ -22,7 +23,7 @@ interface MediaStorePhotoSource {
      */
     suspend fun generationToken(): String?
 
-    /** Slim sync projection for every non-trashed image. 끝까지 읽지 못하면 null 이다. 빈 목록은 사진이 없다는 뜻이다. */
+    /** Slim sync projection for every non-trashed image, 격자의 순서([MediaStoreColumns.newestFirst])대로. 끝까지 읽지 못하면 null 이다. 빈 목록은 사진이 없다는 뜻이다. */
     suspend fun queryRowsForSync(): List<MediaStoreSyncRow>?
 
     /**
@@ -31,11 +32,11 @@ interface MediaStorePhotoSource {
      */
     suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>?
 
-    /** 지금까지 준 PagingSource 를 모두 새로 읽게 한다. */
-    fun invalidatePagingSources()
+    /** [markChanged] 를 부를 때마다 달라진다. 값에는 뜻이 없다. */
+    val revision: StateFlow<Int>
 
-    /** PagingSource over the default grid: non-trashed, newest first. 찍은 때가 없는 사진은 고친 때로 줄을 세운다. */
-    fun pagingSource(): PagingSource<Int, Photo>
+    /** 보이는 사진이 바뀌었다고 알린다. [revision] 이 오르고, 지금까지 준 PagingSource 는 모두 새로 읽는다. */
+    fun markChanged()
 
     /** Album detail filtered by bucket. */
     fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo>

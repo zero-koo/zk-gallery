@@ -1,7 +1,9 @@
 package com.zerokoo.gallery.data.repository.di
 
 import android.content.Context
+import androidx.work.WorkManager
 import com.zerokoo.gallery.core.common.TimeProvider
+import com.zerokoo.gallery.data.indexer.PhotoIndexer
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
@@ -10,6 +12,8 @@ import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
+import com.zerokoo.gallery.data.repository.IndexRepository
+import com.zerokoo.gallery.data.repository.IndexRepositoryImpl
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.data.repository.TrashRepository
@@ -34,12 +38,17 @@ object RepositoryModule {
         AndroidPhotoMutations(ctx.contentResolver)
 
     @Provides @Singleton
+    fun provideIndexRepository(@ApplicationContext ctx: Context, indexer: PhotoIndexer): IndexRepository =
+        IndexRepositoryImpl(indexer, workManager = { WorkManager.getInstance(ctx) })
+
+    @Provides @Singleton
     fun providePhotoRepository(
+        @ApplicationContext ctx: Context,
         source: MediaStorePhotoSource,
         favoriteDao: FavoriteDao,
-        photoIndexDao: PhotoIndexDao,
+        time: TimeProvider,
         mutations: AndroidPhotoMutations,
-    ): PhotoRepository = PhotoRepositoryImpl(source, favoriteDao, photoIndexDao, mutations)
+    ): PhotoRepository = PhotoRepositoryImpl(source, favoriteDao, time, deviceZoneFlow(ctx), mutations)
 
     @Provides @Singleton
     fun provideFavoritesRepository(
