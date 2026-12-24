@@ -21,8 +21,8 @@
 
     <!--
        Deliberately NOT declared in v1:
-         - INTERNET (enforced by Phase A.3 guardrails)
-         - ACCESS_MEDIA_LOCATION (re-added in Phase 2 when Map ships)
+         - INTERNET (see docs/adr/0002)
+         - ACCESS_MEDIA_LOCATION (see docs/adr/0005)
          - WRITE_EXTERNAL_STORAGE (scoped storage; not needed; removed above)
          - POST_NOTIFICATIONS (debug-only from LeakCanary; no app-level notifications in v1)
     -->
@@ -47,7 +47,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- DO NOT add other intent filters in v1. See spec §8.1. -->
+            <!-- DO NOT add other intent filters in v1. See docs/adr/0002. -->
         </activity>
 
         <!-- Disable WorkManager's default auto-init so GalleryApplication.workManagerConfiguration

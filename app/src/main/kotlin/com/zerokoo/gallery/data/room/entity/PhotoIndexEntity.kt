@@ -17,5 +17,5 @@ data class PhotoIndexEntity(
     val dateTakenUtc: Long?,
     val dateModified: Long,
     val bucketId: Long?,
-    // lat/lng columns added in Phase 2 via migration alongside ACCESS_MEDIA_LOCATION.
+    // No lat/lng in v1. See docs/adr/0005.
 )
