@@ -27,8 +27,14 @@ interface AlbumDao {
     @Query("DELETE FROM albums WHERE id = :id")
     suspend fun deleteAlbum(id: Long)
 
-    @Query("SELECT * FROM albums ORDER BY createdAt DESC")
+    @Query("SELECT * FROM albums ORDER BY createdAt DESC, id DESC")
     fun allAlbumsFlow(): Flow<List<AlbumEntity>>
+
+    @Query("SELECT * FROM albums WHERE id = :id")
+    fun albumFlow(id: Long): Flow<AlbumEntity?>
+
+    @Query("SELECT * FROM album_members")
+    fun allMembersFlow(): Flow<List<AlbumMemberEntity>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addMembers(members: List<AlbumMemberEntity>)
@@ -40,8 +46,8 @@ interface AlbumDao {
     @Query("DELETE FROM album_members WHERE albumId = :albumId AND mediaStoreId IN (:ids)")
     suspend fun removeMembersInOneQuery(albumId: Long, ids: List<Long>)
 
-    @Query("SELECT mediaStoreId FROM album_members WHERE albumId = :albumId ORDER BY addedAt DESC")
-    fun memberIdsFlow(albumId: Long): Flow<List<Long>>
+    @Query("SELECT * FROM album_members WHERE albumId = :albumId")
+    fun membersFlow(albumId: Long): Flow<List<AlbumMemberEntity>>
 
     @Query("""
         SELECT mediaStoreId FROM album_members

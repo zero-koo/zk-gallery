@@ -1,7 +1,5 @@
 package com.zerokoo.gallery.data.repository
 
-import androidx.paging.PagingConfig
-import androidx.paging.testing.asSnapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.zerokoo.gallery.core.common.FixedTimeProvider
@@ -35,9 +33,7 @@ class PhotoRepositoryImplTest {
     private val favorites by lazy { FavoritesRepositoryImpl(rule.db.favoriteDao(), time) }
     private val zone = MutableStateFlow<ZoneId>(ZoneOffset.UTC)
     private val repo: PhotoRepository by lazy {
-        PhotoRepositoryImpl(
-            fakeSource, rule.db.favoriteDao(), time, zone, mutations = null, pagingConfig = PagingConfig(pageSize = 10),
-        )
+        PhotoRepositoryImpl(fakeSource, rule.db.favoriteDao(), time, zone)
     }
 
     private fun at(time: String) = Instant.parse(time).toEpochMilli()
@@ -95,13 +91,6 @@ class PhotoRepositoryImplTest {
             fakeSource.failsToAnswer = false
             awaitItem().ids().values.flatten() shouldBe listOf(1L)
         }
-    }
-
-    @Test fun `기기 앨범의 사진에 즐겨찾기를 붙인다`() = runTest {
-        fakeSource.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
-        favorites.add(2L)
-        val snapshot = repo.pagingFlowForBucket(1L).asSnapshot { }
-        snapshot.associate { it.mediaStoreId to it.isFavorite } shouldBe mapOf(1L to false, 2L to true, 3L to false)
     }
 
     @Test fun `getById returns null when missing`() = runTest {

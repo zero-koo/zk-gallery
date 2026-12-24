@@ -1,0 +1,142 @@
+package com.zerokoo.gallery.feature.albums
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.zerokoo.gallery.app.PlaceholderApp
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.Album
+import com.zerokoo.gallery.data.model.AlbumKey
+import com.zerokoo.gallery.data.model.AlbumKind
+import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.feature.grid.AlbumContent
+import com.zerokoo.gallery.feature.grid.AlbumRoute
+import com.zerokoo.gallery.feature.grid.AlbumUiState
+import com.zerokoo.gallery.feature.grid.CoverContent
+import com.zerokoo.gallery.feature.grid.GridItems
+import com.zerokoo.gallery.feature.grid.GridUiState
+import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.photosByMonth
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.YearMonth
+
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class AlbumsScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val case: Case) {
+
+    enum class Case { List, NoAlbums, Naming, Album, Empty, Deleting, Cover }
+
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain
+        .outerRule(object : ExternalResource() {
+            override fun before() {
+                RuntimeEnvironment.setQualifiers(qualifiers)
+                RuntimeEnvironment.setFontScale(fontScale)
+            }
+        })
+        .around(DrawnPhotos())
+        .around(compose)
+
+    @Test
+    fun albums() {
+        val listed = if (case == Case.NoAlbums) DEVICE.take(1) else MINE + DEVICE
+        val photos = GridUiState(GridItems(if (case == Case.Empty) photosByMonth() else PHOTOS))
+        val state = AlbumUiState(if (case == Case.Empty) TRIP.copy(cover = null, count = 0) else TRIP, photos)
+        compose.setContent {
+            GalleryTheme {
+                PlaceholderApp(
+                    albums = { onOpenAlbum -> AlbumsContent(listed, onOpenAlbum, onCreate = {}) },
+                    album = { links ->
+                        AlbumContent(
+                            AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name), state, onChooseDensity = {},
+                            links, onRename = {}, onDelete = {},
+                        )
+                    },
+                    cover = { onBack -> CoverContent(state, onChooseDensity = {}, onPick = {}, onBack) },
+                )
+            }
+        }
+        val english = qualifiers.startsWith("en")
+        press(if (english) "Albums" else "앨범", inMenu = true)
+        if (case == Case.Naming) press("새 앨범")
+        if (case >= Case.Album) press(TRIP.name!!)
+        if (case >= Case.Deleting) compose.onNodeWithContentDescription("앨범 관리").performSemanticsAction(SemanticsActions.OnClick)
+        if (case == Case.Deleting) press("앨범 지우기")
+        if (case == Case.Cover) press("표지 고르기")
+        compose.waitForIdle()
+
+        val file = "src/test/snapshots/albums-$name.png"
+        // 창이 둘이면 뜬 창만 찍는다(AGENTS.md 의 함정).
+        when (case) {
+            Case.Naming, Case.Deleting -> compose.onNode(isDialog()).captureRoboImage(file)
+            else -> captureScreenRoboImage(file)
+        }
+    }
+
+    private fun press(text: String, inMenu: Boolean = false) {
+        val node = if (inMenu) compose.onNode(hasText(text) and isSelectable()) else compose.onNodeWithText(text)
+        node.performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    companion object {
+        private val PHOTOS = photosByMonth(YearMonth.of(2026, 6) to 8, YearMonth.of(2026, 5) to 12)
+        private fun album(kind: AlbumKind, id: Long, name: String?, count: Int) =
+            Album(AlbumKey(kind, id), name, GridPhoto(id, 0L, 0L).takeIf { count > 0 }, count, hasChosenCover = kind == AlbumKind.Manual && count > 0)
+
+        private val TRIP = album(AlbumKind.Manual, 11L, "제주 여행", 20)
+        private val MINE = listOf(
+            TRIP,
+            album(AlbumKind.Manual, 12L, "새로 만든 앨범", 0),
+            album(AlbumKind.Manual, 13L, "할머니 댁에서 온 가족이 모여 찍은 오래된 사진", 1_234),
+        )
+        private val DEVICE = listOf(
+            album(AlbumKind.System, 21L, "Camera", 5_210),
+            album(AlbumKind.System, 22L, "Screenshots", 318),
+            album(AlbumKind.System, 23L, null, 1),
+        )
+
+        private const val PHONE = "ko-rKR-w411dp-h914dp"
+        private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun cases(): List<Array<Any>> = listOf(
+            arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, Case.List),
+            arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, Case.List),
+            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.List),
+            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.List),
+            arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.List),
+            arrayOf("none", "$PHONE-notnight-420dpi", 1f, Case.NoAlbums),
+            arrayOf("naming", "$PHONE-notnight-420dpi", 1f, Case.Naming),
+            arrayOf("album-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Album),
+            arrayOf("album-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Album),
+            arrayOf("album-empty", "$PHONE-notnight-420dpi", 1f, Case.Empty),
+            arrayOf("album-deleting", "$PHONE-notnight-420dpi", 1f, Case.Deleting),
+            arrayOf("album-deleting-dark", "$PHONE-night-420dpi", 1f, Case.Deleting),
+            arrayOf("album-cover", "$PHONE-notnight-420dpi", 1f, Case.Cover),
+        )
+    }
+}

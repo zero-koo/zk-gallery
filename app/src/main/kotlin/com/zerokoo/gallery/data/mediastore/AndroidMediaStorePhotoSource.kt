@@ -149,16 +149,9 @@ class AndroidMediaStorePhotoSource(
         livePagingSources.invalidateAll()
     }
 
-    override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> =
-        newestFirst("${MediaStore.Images.Media.IS_TRASHED} = 0 AND ${MediaStore.Images.Media.BUCKET_ID} = $bucketId")
-
-    override fun pagingSourceTrashed(): PagingSource<Int, Photo> =
-        newestFirst("${MediaStore.Images.Media.IS_TRASHED} = 1", matchTrashed = MediaStore.MATCH_ONLY)
-
-    private fun newestFirst(
-        selection: String,
-        matchTrashed: Int = MediaStore.MATCH_EXCLUDE,
-    ): PagingSource<Int, Photo> {
+    override fun pagingSourceTrashed(): PagingSource<Int, Photo> {
+        val selection = "${MediaStore.Images.Media.IS_TRASHED} = 1"
+        val matchTrashed = MediaStore.MATCH_ONLY
         // 쪽마다 지금이 달라지면 앞날의 사진이 쪽 사이에서 자리를 옮긴다.
         val order = MediaStoreColumns.newestFirst(System.currentTimeMillis())
         val pages = OffsetPagingSource(version = { visibleVersion(selection, matchTrashed) }) { offset, limit ->

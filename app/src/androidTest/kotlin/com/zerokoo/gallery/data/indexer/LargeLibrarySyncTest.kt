@@ -52,7 +52,7 @@ class LargeLibrarySyncTest {
 
         db.albumDao().removeMembers(albumId, GONE_IDS.toList())
 
-        db.albumDao().memberIdsFlow(albumId).first() shouldBe emptyList()
+        db.albumDao().membersFlow(albumId).first().map { it.mediaStoreId } shouldBe emptyList()
     }
 
     private companion object {

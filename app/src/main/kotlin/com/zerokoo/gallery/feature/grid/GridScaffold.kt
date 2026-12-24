@@ -3,6 +3,7 @@ package com.zerokoo.gallery.feature.grid
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.SnackbarHostState
@@ -29,6 +30,7 @@ fun GridScaffold(
     selection: GridSelection,
     onBack: (() -> Unit)? = null,
     snackbar: SnackbarHostState? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     notice: @Composable (GridUiState) -> Unit = {},
 ) {
     val shown = remember(state, selection.gone) { state?.copy(items = state.items.without(selection.gone)) }
@@ -37,7 +39,7 @@ fun GridScaffold(
     val selecting = selection.ids.isNotEmpty()
     BackHandler(enabled = selecting, onBack = selection.onEnd)
     TitledScreen(
-        title, scrolled, onBack, snackbar,
+        title, scrolled, onBack, snackbar, actions,
         bar = if (selecting) { barColor -> SelectionBar(selection, barColor) } else null,
     ) { barColor, listPadding ->
         when {

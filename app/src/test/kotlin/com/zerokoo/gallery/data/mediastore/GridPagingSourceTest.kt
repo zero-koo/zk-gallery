@@ -44,7 +44,7 @@ class GridPagingSourceTest {
     @Test fun `가운데에서 새로 읽어도 앞뒤로 빠지거나 겹치는 사진이 없다`() = runTest {
         media.total = 500
         for (start in listOf(0, 1, 59, 60, 119, 120, 200, 499)) {
-            val pager = TestPager(config, source.pagingSourceForBucket(1L))
+            val pager = TestPager(config, source.pagingSourceTrashed())
             pager.refresh(initialKey = start)
             while (pager.prepend() != null) Unit
             while (pager.append() != null) Unit
@@ -54,27 +54,27 @@ class GridPagingSourceTest {
 
     @Test fun `새로 읽는 자리는 보던 사진을 담는다`() = runTest {
         media.total = 500
-        val pager = TestPager(config, source.pagingSourceForBucket(1L))
+        val pager = TestPager(config, source.pagingSourceTrashed())
         pager.refresh(initialKey = 200)
         pager.prepend()
         val state = pager.getPagingState(anchorPosition = 100)
         val seen = state.pages.flatMap { it.data }[100].mediaStoreId
 
-        val key = source.pagingSourceForBucket(1L).getRefreshKey(state)
+        val key = source.pagingSourceTrashed().getRefreshKey(state)
 
-        val again = TestPager(config, source.pagingSourceForBucket(1L)).refresh(initialKey = key)
+        val again = TestPager(config, source.pagingSourceTrashed()).refresh(initialKey = key)
         (seen in again.shouldBeInstanceOf<LoadResult.Page<Int, Photo>>().data.map { it.mediaStoreId }) shouldBe true
     }
 
     @Test fun `보던 자리보다 사진이 줄어도 남은 사진이 나온다`() = runTest {
         media.total = 10
-        val page = TestPager(config, source.pagingSourceForBucket(1L)).refresh(initialKey = 400)
+        val page = TestPager(config, source.pagingSourceTrashed()).refresh(initialKey = 400)
         page.shouldBeInstanceOf<LoadResult.Page<Int, Photo>>().data.map { it.mediaStoreId } shouldBe (0L until 10L).toList()
     }
 
     @Test fun `버려진 읽기는 MediaStore 의 질의를 멈춘다`() = runBlocking<Unit> {
         media.blocks = true
-        val load = launch(Dispatchers.Default) { TestPager(config, source.pagingSourceForBucket(1L)).refresh() }
+        val load = launch(Dispatchers.Default) { TestPager(config, source.pagingSourceTrashed()).refresh() }
         media.started.await(5, TimeUnit.SECONDS) shouldBe true
 
         withTimeout(5_000L) { load.cancelAndJoin() }
@@ -84,7 +84,7 @@ class GridPagingSourceTest {
 
     @Test fun `일부 허용에서 고른 사진을 바꾸면 이어 붙이지 않는다`() = runTest {
         media.total = 500
-        val pager = TestPager(config, source.pagingSourceForBucket(1L))
+        val pager = TestPager(config, source.pagingSourceTrashed())
         pager.refresh()
         pager.append().shouldBeInstanceOf<LoadResult.Page<Int, Photo>>()
 
@@ -98,7 +98,7 @@ class GridPagingSourceTest {
         shadowOf(app).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_EXTERNAL_STORAGE)
         media.total = 500
         for (after in listOf(501, 499)) {
-            val pager = TestPager(config, source.pagingSourceForBucket(1L))
+            val pager = TestPager(config, source.pagingSourceTrashed())
             pager.refresh()
             media.total = after
             media.generation++
@@ -110,13 +110,13 @@ class GridPagingSourceTest {
     @Test fun `첫 쪽을 읽는 사이에 바뀌어도 첫 쪽은 보여 준다`() = runTest {
         media.total = 10
         media.changesWhileReading = true
-        TestPager(config, source.pagingSourceForBucket(1L)).refresh().shouldBeInstanceOf<LoadResult.Page<Int, Photo>>()
+        TestPager(config, source.pagingSourceTrashed()).refresh().shouldBeInstanceOf<LoadResult.Page<Int, Photo>>()
     }
 
-    @Test fun `사진이 바뀌었다고 하면 기기 앨범과 휴지통이 모두 새로 읽는다`() {
-        val sources = listOf(source.pagingSourceForBucket(1L), source.pagingSourceTrashed())
+    @Test fun `사진이 바뀌었다고 하면 휴지통을 새로 읽는다`() {
+        val trash = source.pagingSourceTrashed()
         source.markChanged()
-        sources.map { it.invalid } shouldBe listOf(true, true)
+        trash.invalid shouldBe true
     }
 
     /** id 가 0 부터 차례인 사진을 주는 MediaStore. 순서는 기기 테스트가 본다. */

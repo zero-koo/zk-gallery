@@ -139,6 +139,34 @@ class GalleryAppTest {
     }
 
     @Test
+    fun `an album and its cover belong to the albums, and back returns one step`() {
+        menu("Albums").performClick()
+        compose.onNodeWithText("open the trip").performClick()
+        compose.onNodeWithText("pick a cover").performClick()
+        compose.onNodeWithText("the cover").assertExists()
+        menu("Albums").assertIsSelected()
+
+        compose.onNodeWithText("the cover").performClick()
+        compose.onNodeWithText("the trip").assertExists()
+        pressBack()
+        assertScreen("Albums")
+        pressBack()
+        assertScreen("Photos")
+    }
+
+    @Test
+    fun `an empty album leads to the photos, and the album is still there afterwards`() {
+        menu("Albums").performClick()
+        compose.onNodeWithText("open the trip").performClick()
+        compose.onNodeWithText("show photos").performClick()
+        menu("Photos").assertIsSelected()
+        assertScreen("Photos")
+
+        menu("Albums").performClick()
+        compose.onNodeWithText("the trip").assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "en-w599dp-h960dp-420dpi")
     fun `the menu is at the bottom below the medium width`() {
         menu("Photos").getBoundsInRoot().top shouldBeGreaterThan 800.dp

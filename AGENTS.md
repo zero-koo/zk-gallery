@@ -53,6 +53,7 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 - 단위 테스트는 디버그에서만 돈다. 릴리스에는 Compose 테스트용 액티비티가 없다.
 - 판이나 대화 상자는 `captureScreenRoboImage` 로 찍지 않는다. 맥에서 두 창을 겹칠 때 빈 픽셀이 생겨 CI 와 어긋난다. `onNode(isDialog()).captureRoboImage(...)` 로 그 창만 찍는다.
 - 화면을 찍기 전에 무엇을 누를 때는 `performClick` 대신 `performSemanticsAction(SemanticsActions.OnClick)` 을 쓴다. 손가락으로 누르면 맥에서 누른 곳에 빈 픽셀이 하나 남아 CI 와 어긋난다. 한 점만 바뀐 그림은 다시 찍어도 덮어쓰이지 않으니 지우고 찍는다.
+- 대화 상자에 글 칸을 둘 때는 `TextFieldState` 를 받는 것을 쓴다. `value` 를 받는 옛 글 칸은 초점이 가면 Robolectric 에서 테스트가 끝나지 않는다.
 - 전체 화면은 캡처를 막아 스크린샷이 검다. 에뮬레이터에서는 `adb shell settings put secure disable_secure_windows 1` 로 풀고 본다. 디버그 시스템에서만 듣는다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.
 - AndroidX 의 새 버전은 더 높은 compileSdk 나 AGP 를 요구할 수 있다. 라이브러리를 더하거나 올리면 `assembleDebug` 로 먼저 확인한다.
