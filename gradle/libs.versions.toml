@@ -16,6 +16,8 @@ lifecycle = "2.10.0"
 compose-bom = "2025.12.01"
 compose-compiler = "1.5.15"
 activity-compose = "1.12.4"
+navigation = "2.9.8"
+serialization = "1.7.3"
 
 # Test
 junit = "4.13.2"
@@ -49,11 +51,16 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 compose-bom                    = { module = "androidx.compose:compose-bom",     version.ref = "compose-bom" }
 compose-foundation             = { module = "androidx.compose.foundation:foundation" }
 compose-material3              = { module = "androidx.compose.material3:material3" }
+compose-material3-navigation-suite = { module = "androidx.compose.material3:material3-adaptive-navigation-suite" }
 compose-ui                     = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling-preview     = { module = "androidx.compose.ui:ui-tooling-preview" }
 compose-ui-tooling             = { module = "androidx.compose.ui:ui-tooling" }
 compose-ui-test-junit4         = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest       = { module = "androidx.compose.ui:ui-test-manifest" }
+
+# Navigation
+androidx-navigation-compose    = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+kotlinx-serialization-core     = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "serialization" }
 
 # Coroutines
 kotlinx-coroutines-core        = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -123,6 +130,7 @@ android-lint-plugin            = { id = "com.android.lint", version.ref = "agp" 
 kotlin-android                 = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm                     = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose                 = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization           = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp                            = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt                           = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 room                           = { id = "androidx.room", version.ref = "room" }

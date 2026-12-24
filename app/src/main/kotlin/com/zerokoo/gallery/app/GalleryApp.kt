@@ -1,0 +1,160 @@
+package com.zerokoo.gallery.app
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.navigation
+import androidx.navigation.compose.rememberNavController
+import com.zerokoo.gallery.R
+
+/** Material 의 중간 너비. 여기부터 아래 메뉴가 옆 메뉴로 바뀐다. */
+private val RailMinWidth = 600.dp
+
+@Composable
+fun GalleryApp() {
+    val navController = rememberNavController()
+    val current = navController.currentBackStackEntryAsState().value?.destination
+    var moreOpen by rememberSaveable { mutableStateOf(false) }
+
+    val menuType = if (LocalWindowInfo.current.containerDpSize.width < RailMinWidth) {
+        NavigationSuiteType.ShortNavigationBarCompact
+    } else {
+        NavigationSuiteType.NavigationRail
+    }
+
+    NavigationSuiteScaffold(
+        navigationItems = {
+            Tab.entries.forEach { tab ->
+                val selected = current.isWithin(tab.route)
+                MenuItem(
+                    type = menuType,
+                    selected = selected,
+                    label = tab.label,
+                    icon = if (selected) tab.selectedIcon else tab.icon,
+                    onClick = { navController.switchTo(tab) },
+                )
+            }
+            MenuItem(
+                type = menuType,
+                selected = current.isWithin(MoreRoutes),
+                label = R.string.more,
+                icon = R.drawable.ic_more,
+                onClick = { moreOpen = true },
+            )
+        },
+        navigationSuiteType = menuType,
+        navigationSuiteColors = NavigationSuiteDefaults.colors(
+            shortNavigationBarContainerColor = MaterialTheme.colorScheme.surface,
+            navigationRailContainerColor = MaterialTheme.colorScheme.surface,
+        ),
+        navigationItemVerticalArrangement = Arrangement.Center,
+    ) {
+        GalleryNavHost(navController)
+    }
+
+    if (moreOpen) {
+        MoreSheet(
+            onSelect = navController::open,
+            onDismiss = { moreOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun MenuItem(
+    type: NavigationSuiteType,
+    selected: Boolean,
+    @StringRes label: Int,
+    @DrawableRes icon: Int,
+    onClick: () -> Unit,
+) {
+    NavigationSuiteItem(
+        navigationSuiteType = type,
+        selected = selected,
+        onClick = onClick,
+        icon = { Icon(painterResource(icon), contentDescription = null) },
+        label = {
+            // 기기의 글자를 크게 하면 좁은 자리에서 낱말이 끊긴다. 들어갈 때까지만 줄인다.
+            val style = LocalTextStyle.current
+            Text(
+                text = stringResource(label),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+            )
+        },
+    )
+}
+
+@Composable
+private fun GalleryNavHost(navController: NavHostController) {
+    NavHost(
+        navController = navController,
+        startDestination = PhotosRoute,
+        // 자리가 바뀔 뿐 앞뒤가 없으므로 밀지 않고 흐리게 바꾼다.
+        enterTransition = { fadeIn(tween(durationMillis = 210, delayMillis = 90)) },
+        exitTransition = { fadeOut(tween(durationMillis = 90)) },
+    ) {
+        composable<PhotosRoute> { PlaceholderScreen(R.string.photos) }
+        composable<CalendarRoute> { PlaceholderScreen(R.string.calendar) }
+        composable<AlbumsRoute> { PlaceholderScreen(R.string.albums) }
+        navigation<MoreRoutes>(startDestination = FavoritesRoute) {
+            composable<FavoritesRoute> { PlaceholderScreen(R.string.favorites, onBack = navController::leaveMore) }
+            composable<TrashRoute> { PlaceholderScreen(R.string.trash, onBack = navController::leaveMore) }
+            composable<SettingsRoute> { PlaceholderScreen(R.string.settings, onBack = navController::leaveMore) }
+            composable<AboutRoute> { PlaceholderScreen(R.string.about, onBack = navController::leaveMore) }
+        }
+    }
+}
+
+private fun NavDestination?.isWithin(route: Route): Boolean =
+    this?.hierarchy?.any { it.hasRoute(route::class) } == true
+
+/** 자리마다 보던 상태를 남긴다. 어느 자리에서든 뒤로 가면 사진이고, 거기서 한 번 더 가면 앱을 나간다. */
+private fun NavHostController.switchTo(tab: Tab) {
+    // 더보기의 화면은 자리의 상태에 섞이면 안 된다. 섞이면 달력을 눌렀을 때 즐겨찾기가 돌아온다.
+    leaveMore()
+    navigate(tab.route) {
+        popUpTo<PhotosRoute> { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/** 더보기의 화면은 한 번에 하나만 쌓인다. 뒤로 가면 더보기를 열었던 자리다. */
+private fun NavHostController.open(item: MoreItem) {
+    leaveMore()
+    navigate(item.route)
+}
+
+private fun NavHostController.leaveMore() {
+    popBackStack<MoreRoutes>(inclusive = true)
+}
