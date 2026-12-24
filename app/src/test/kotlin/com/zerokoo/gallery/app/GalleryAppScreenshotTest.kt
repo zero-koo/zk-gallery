@@ -2,10 +2,12 @@ package com.zerokoo.gallery.app
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import org.junit.Rule
@@ -47,7 +49,8 @@ class GalleryAppScreenshotTest(private val name: String, private val qualifiers:
         compose.setContent { GalleryTheme { GalleryApp() } }
         compose.onNode(hasText("더보기") and isSelectable()).performClick()
         compose.waitForIdle()
-        captureScreenRoboImage("src/test/snapshots/more-$name.png")
+        // 화면 전체를 찍으면 맥에서 두 창을 겹칠 때 빈 픽셀이 생겨 CI 와 어긋난다. 판의 창만 찍는다.
+        compose.onNode(isDialog()).captureRoboImage("src/test/snapshots/more-$name.png")
     }
 
     companion object {
