@@ -8,6 +8,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,8 +23,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -34,10 +38,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.MAX_SHARED
+import com.zerokoo.gallery.core.ui.MoreMenu
+import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.shareIntent
 import com.zerokoo.gallery.data.model.photoUri
 import kotlinx.coroutines.launch
@@ -76,12 +84,21 @@ fun rememberSelection(
     return GridSelection(ids, viewModel::select, viewModel::end, selection.gone) { actions(ids) }
 }
 
-/** 보통의 격자에서 하는 고르기. 공유하고, 즐겨찾기하고, 휴지통으로 보낸다. */
+private enum class Asking { Album, Remove }
+
+/** 보통의 격자에서 하는 고르기. 공유하고, 앨범에 넣고, 즐겨찾기하고, 휴지통으로 보낸다. [onRemove] 는 내 앨범에서만 있고, 고른 사진을 앨범에서 뺀다. */
 @Composable
-fun rememberPhotoSelection(viewModel: SelectionViewModel, state: GridUiState?, snackbar: SnackbarHostState): GridSelection {
+fun rememberPhotoSelection(
+    viewModel: SelectionViewModel,
+    state: GridUiState?,
+    snackbar: SnackbarHostState,
+    pickAlbum: AlbumPicker,
+    onRemove: ((Set<Long>) -> Unit)? = null,
+): GridSelection {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val tooMany = pluralStringResource(R.plurals.too_many_to_share, MAX_SHARED, MAX_SHARED)
+    var asking by rememberSaveable { mutableStateOf<Asking?>(null) }
     return rememberSelection(viewModel, state, snackbar) { ids ->
         PhotoActions(
             areFavorites = state != null && state.favoriteIds.containsAll(ids),
@@ -96,7 +113,25 @@ fun rememberPhotoSelection(viewModel: SelectionViewModel, state: GridUiState?, s
             },
             onSetFavorite = { viewModel.setFavorite(ids, it) },
             onTrash = { viewModel.ask(SystemChange.Trash, ids) },
+            onAddToAlbum = { asking = Asking.Album },
+            onRemove = onRemove?.let { { asking = Asking.Remove } },
         )
+        val done = { asking = null }
+        when (asking) {
+            Asking.Album -> pickAlbum(ids) { added ->
+                done()
+                if (added != null) scope.launch { snackbar.showSnackbar(added) }
+            }
+            Asking.Remove -> RemoveFromAlbumDialog(
+                count = ids.size,
+                onConfirm = {
+                    onRemove?.invoke(ids)
+                    viewModel.end()
+                },
+                onDismiss = done,
+            )
+            null -> Unit
+        }
     }
 }
 
@@ -130,8 +165,9 @@ internal fun SelectionBar(selection: GridSelection, barColor: Color) {
             val count = selection.ids.size
             Text(
                 text = pluralStringResource(R.plurals.selected_count, count, count),
-                maxLines = 1,
-                // 기기의 글자를 크게 하면 단추 셋 옆에 다 들어가지 않는다.
+                // 기기의 글자를 크게 하면 단추 넷 옆에 다 들어가지 않는다. 두 줄이 되어도 막대가 높아지지 않게 줄 사이를 좁힌다.
+                maxLines = 2,
+                style = LocalTextStyle.current.copy(lineHeight = 1.2.em),
                 autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = LocalTextStyle.current.fontSize),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
@@ -145,9 +181,18 @@ internal fun SelectionBar(selection: GridSelection, barColor: Color) {
     )
 }
 
+/** [onRemove] 가 있으면 단추가 막대에 다 들어가지 않아 앨범에 넣고 빼는 것을 「더 보기」에 둔다. */
 @Composable
-internal fun PhotoActions(areFavorites: Boolean, onShare: () -> Unit, onSetFavorite: (Boolean) -> Unit, onTrash: () -> Unit) {
+internal fun PhotoActions(
+    areFavorites: Boolean,
+    onShare: () -> Unit,
+    onSetFavorite: (Boolean) -> Unit,
+    onTrash: () -> Unit,
+    onAddToAlbum: () -> Unit,
+    onRemove: (() -> Unit)? = null,
+) {
     BarButton(R.drawable.ic_share, R.string.share, onShare)
+    if (onRemove == null) BarButton(R.drawable.ic_add_to_album, R.string.add_to_album, onAddToAlbum)
     IconToggleButton(
         checked = areFavorites,
         onCheckedChange = onSetFavorite,
@@ -162,6 +207,12 @@ internal fun PhotoActions(areFavorites: Boolean, onShare: () -> Unit, onSetFavor
         )
     }
     BarButton(R.drawable.ic_trash, R.string.move_to_trash, onTrash)
+    if (onRemove != null) {
+        MoreMenu(R.string.more_actions) { close ->
+            DropdownMenuItem({ Text(stringResource(R.string.add_to_album)) }, onClick = { close(); onAddToAlbum() })
+            DropdownMenuItem({ Text(stringResource(R.string.remove_from_album)) }, onClick = { close(); onRemove() })
+        }
+    }
 }
 
 @Composable

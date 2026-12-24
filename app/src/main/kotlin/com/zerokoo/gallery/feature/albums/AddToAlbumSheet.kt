@@ -1,0 +1,117 @@
+package com.zerokoo.gallery.feature.albums
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.image.ThumbnailSize
+import com.zerokoo.gallery.core.ui.AlbumNameDialog
+import com.zerokoo.gallery.data.model.Album
+import kotlinx.coroutines.launch
+
+/** [photoIds] 를 넣을 내 앨범을 고르거나 새로 만든다. 넣었으면 알릴 글을 [onClose] 에 준다. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AddToAlbumSheet(photoIds: Set<Long>, onClose: (added: String?) -> Unit, viewModel: AddToAlbumViewModel = hiltViewModel()) {
+    val albums by viewModel.albums.collectAsStateWithLifecycle()
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    var naming by rememberSaveable { mutableStateOf(false) }
+    // 닫히는 사이에 또 누르면 다른 앨범에도 들어간다.
+    var chosen by remember { mutableStateOf(false) }
+    val close = { name: String, count: Int ->
+        val added = if (count == 0) resources.getString(R.string.already_in_album, name)
+        else resources.getQuantityString(R.plurals.added_to_album, count, count, name)
+        scope.launch { sheet.hide() }.invokeOnCompletion { onClose(added) }
+        Unit
+    }
+
+    ModalBottomSheet(onDismissRequest = { onClose(null) }, sheetState = sheet) {
+        AlbumChoices(
+            albums = albums,
+            onNew = { if (!chosen) naming = true },
+            onChoose = { album ->
+                val name = album.name.orEmpty()
+                if (!chosen) viewModel.add(album.key.id, photoIds) { close(name, it) }
+                chosen = true
+            },
+        )
+    }
+    if (naming) {
+        AlbumNameDialog(
+            title = stringResource(R.string.new_album),
+            confirm = stringResource(R.string.create_and_add),
+            onConfirm = { name ->
+                naming = false
+                chosen = true
+                viewModel.addToNew(name, photoIds) { close(name, it) }
+            },
+            onDismiss = { naming = false },
+        )
+    }
+}
+
+/** [albums] 가 null 이면 아직 읽는 중이다. */
+@Composable
+fun AlbumChoices(albums: List<Album>?, onNew: () -> Unit, onChoose: (Album) -> Unit) {
+    val coverSize = ThumbnailSize.forCell(with(LocalDensity.current) { 56.dp.roundToPx() })
+    LazyColumn(contentPadding = PaddingValues(bottom = 8.dp)) {
+        item {
+            Text(
+                text = stringResource(R.string.add_to_album),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+            )
+        }
+        item { Choice(stringResource(R.string.new_album), count = null, onNew) { IconCover(R.drawable.ic_add) } }
+        items(albums.orEmpty(), key = { it.key.id }) { album ->
+            Choice(album.name.orEmpty(), album.count, onClick = { onChoose(album) }) {
+                album.cover?.let { Cover(it, coverSize) } ?: IconCover(R.drawable.ic_photos)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Choice(name: String, count: Int?, onClick: () -> Unit, cover: @Composable () -> Unit) {
+    ListItem(
+        headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        supportingContent = count?.let { { Text(pluralStringResource(R.plurals.photo_count, it, it)) } },
+        leadingContent = { Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.medium)) { cover() } },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+    )
+}

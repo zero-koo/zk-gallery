@@ -1,12 +1,8 @@
 package com.zerokoo.gallery.feature.grid
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -18,14 +14,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.AlbumNameDialog
+import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
+import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.Density
 
@@ -38,6 +35,7 @@ fun AlbumScreen(
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
     links: AlbumLinks,
+    pickAlbum: AlbumPicker,
     viewModel: AlbumViewModel = hiltViewModel(),
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
@@ -53,7 +51,7 @@ fun AlbumScreen(
         viewedId = viewedId,
         onOpen = onOpen,
         snackbar = snackbar,
-        selection = rememberPhotoSelection(selectionViewModel, state?.grid, snackbar),
+        selection = rememberPhotoSelection(selectionViewModel, state?.grid, snackbar, pickAlbum, viewModel::remove.takeIf { viewModel.route.kind == AlbumKind.Manual }),
     )
 }
 
@@ -95,35 +93,31 @@ fun AlbumContent(
     )
 }
 
-private enum class Asking { Name, Delete }
+private enum class Managing { Name, Delete }
 
 /** [onPickCover] 가 null 이면 고를 사진이 없다. */
 @Composable
 private fun ManageMenu(name: String, onRename: (String) -> Unit, onPickCover: (() -> Unit)?, onDelete: () -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    var asking by rememberSaveable { mutableStateOf<Asking?>(null) }
+    var asking by rememberSaveable { mutableStateOf<Managing?>(null) }
 
-    Box {
-        IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.manage_album)) }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            DropdownMenuItem({ Text(stringResource(R.string.rename)) }, onClick = { open = false; asking = Asking.Name })
-            if (onPickCover != null) {
-                DropdownMenuItem({ Text(stringResource(R.string.pick_cover)) }, onClick = { open = false; onPickCover() })
-            }
-            DropdownMenuItem({ Text(stringResource(R.string.delete_album)) }, onClick = { open = false; asking = Asking.Delete })
+    MoreMenu(R.string.manage_album) { close ->
+        DropdownMenuItem({ Text(stringResource(R.string.rename)) }, onClick = { close(); asking = Managing.Name })
+        if (onPickCover != null) {
+            DropdownMenuItem({ Text(stringResource(R.string.pick_cover)) }, onClick = { close(); onPickCover() })
         }
+        DropdownMenuItem({ Text(stringResource(R.string.delete_album)) }, onClick = { close(); asking = Managing.Delete })
     }
 
     val done = { asking = null }
     when (asking) {
-        Asking.Name -> AlbumNameDialog(
+        Managing.Name -> AlbumNameDialog(
             title = stringResource(R.string.rename),
             confirm = stringResource(R.string.save),
             onConfirm = { done(); onRename(it) },
             onDismiss = done,
             name = name,
         )
-        Asking.Delete -> AlertDialog(
+        Managing.Delete -> AlertDialog(
             onDismissRequest = done,
             title = {
                 // 긴 이름이 사진은 남는다는 글과 단추를 밀어내지 않게 한다.

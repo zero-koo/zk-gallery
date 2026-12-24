@@ -27,12 +27,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.feature.albums.AddToAlbumSheet
+import com.zerokoo.gallery.feature.albums.AddToAlbumViewModel
 import com.zerokoo.gallery.feature.albums.AlbumsScreen
 import com.zerokoo.gallery.feature.albums.AlbumsViewModel
 import com.zerokoo.gallery.feature.grid.AlbumScreen
@@ -111,14 +114,14 @@ class AlbumFlowTest {
                     albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum, viewModel { AlbumsViewModel(albums) }) },
                     album = { viewedId, onOpen, links ->
                         AlbumScreen(
-                            viewedId, onOpen, links,
+                            viewedId, onOpen, links, pickAlbum,
                             viewModel { AlbumViewModel(createSavedStateHandle(), albums, favorites, settings) },
                             viewModel { SelectionViewModel(createSavedStateHandle(), photos, favorites, hidden) },
                         )
                     },
                     cover = { onBack -> CoverScreen(onBack, viewModel { CoverViewModel(createSavedStateHandle(), albums, settings) }) },
                     viewer = { onShow, onBack ->
-                        ViewerScreen(onShow, onBack, viewModel { ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder) })
+                        ViewerScreen(onShow, onBack, pickAlbum, viewModel { ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder) })
                     },
                 )
             }
@@ -126,6 +129,8 @@ class AlbumFlowTest {
         compose.onNode(hasText("앨범") and isSelectable()).performClick()
         waitForText(until)
     }
+
+    private val pickAlbum: AlbumPicker = { ids, onClose -> AddToAlbumSheet(ids, onClose, viewModel { AddToAlbumViewModel(albums) }) }
 
     private fun trip(vararg ids: Long): Long = runBlocking { albums.createAlbum("여행").also { albums.addToAlbum(it, ids.toList()) } }
     private fun tripNow() = runBlocking { albums.albumsFlow().first() }.first()
@@ -252,6 +257,112 @@ class AlbumFlowTest {
         openAlbums(until = "새 앨범")
         compose.onNode(hasText("기기 앨범") and isSelectable()).performClick()
         compose.onNodeWithText("아직 사진이 없어요").assertIsDisplayed()
+    }
+
+    private fun select(vararg days: Int) {
+        waitForPhoto(days.first())
+        photoOf(days.first()).performTouchInput { longClick() }
+        days.drop(1).forEach { photoOf(it).performClick() }
+    }
+
+    private fun press(button: String) = compose.onNodeWithContentDescription(button).performClick()
+    private fun inTrip() = runBlocking { room.db.albumDao().allMembersFlow().first() }.map { it.mediaStoreId }.toSet()
+
+    @Test
+    fun `selected photos go into a new album`() {
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        select(1, 3)
+        press("앨범에 넣기")
+        waitForText("새 앨범")
+        compose.onNodeWithText("새 앨범").performClick()
+        nameField.performTextReplacement("제주")
+        inDialog("만들어 넣기").performClick()
+
+        waitForText("‘제주’에 2장 넣었어요")
+        tripNow().run { name to count } shouldBe ("제주" to 2)
+        inTrip() shouldBe setOf(1L, 3L)
+        compose.onNodeWithText("2장 고름").assertIsDisplayed()
+    }
+
+    @Test
+    fun `adding to an album counts only the photos that were not there`() {
+        trip(1L)
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        select(1, 2)
+        press("앨범에 넣기")
+        waitForText("여행")
+        compose.onNodeWithText("여행").performClick()
+        waitForText("‘여행’에 1장 넣었어요")
+        inTrip() shouldBe setOf(1L, 2L)
+
+        press("앨범에 넣기")
+        waitForText("여행")
+        compose.onNodeWithText("여행").performClick()
+        compose.waitUntil(10_000L) { compose.onAllNodesWithText("이미 ‘여행’에 있어요").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `taking photos out of an album says they stay, and they do`() {
+        trip(1L, 2L, 4L)
+        openAlbums()
+        compose.onNodeWithText("여행").performClick()
+        select(1, 4)
+        press("더 보기")
+        compose.onNodeWithText("앨범에서 빼기").performClick()
+        compose.onNodeWithText("2장을 앨범에서 뺄까요?").assertIsDisplayed()
+        compose.onNodeWithText("앨범에서만 빠져요. 사진은 지워지지 않고 기기에 남아요.").assertIsDisplayed()
+        inDialog("빼기").performClick()
+
+        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("2026년 6월 4일 사진").fetchSemanticsNodes().isEmpty() }
+        photoOf(2).assertIsDisplayed()
+        compose.onNodeWithText("여행").assertIsDisplayed()
+        inTrip() shouldBe setOf(2L)
+        runBlocking { source.queryRowsForSync() }!!.map { it.mediaStoreId }.toSet() shouldBe (1L..5L).toSet()
+    }
+
+    @Test
+    fun `the viewer adds the photo to an album`() {
+        trip(1L)
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        waitForPhoto(2)
+        photoOf(2).performClick()
+        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("앨범에 넣기").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("더 보기").assertDoesNotExist()
+        press("앨범에 넣기")
+        waitForText("여행")
+        compose.onNodeWithText("여행").performClick()
+        waitForText("‘여행’에 1장 넣었어요")
+        inTrip() shouldBe setOf(1L, 2L)
+    }
+
+    @Test
+    fun `taking the seen photo out goes to the next one, and the last one closes the viewer`() {
+        trip(1L, 3L, 5L)
+        openAlbums()
+        compose.onNodeWithText("여행").performClick()
+        waitForPhoto(3)
+        photoOf(3).performClick()
+        fun takeOut() {
+            compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("더 보기").fetchSemanticsNodes().isNotEmpty() }
+            press("더 보기")
+            compose.onNodeWithText("앨범에서 빼기").performClick()
+            inDialog("빼기").performClick()
+        }
+        compose.waitUntil(5_000L) { decoder.read.map { it.first }.toSet() == setOf(1L, 3L, 5L) }
+        takeOut()
+        waitForPhoto(1)
+        photoOf(1).assertIsDisplayed()
+        photoOf(3).assertDoesNotExist()
+
+        takeOut()
+        waitForPhoto(5)
+        photoOf(5).assertIsDisplayed()
+        takeOut()
+        waitForText("앨범이 비어 있어요")
+        compose.waitUntil(5_000L) { inTrip().isEmpty() }
     }
 
     @Test

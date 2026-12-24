@@ -83,6 +83,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
@@ -183,14 +184,14 @@ class ViewerScreenTest {
                     calendar = { onOpenDay -> TextButton({ onOpenDay(LocalDate.of(2026, 6, 20)) }) { Text("그날 열기") } },
                     day = { viewedId, onOpen, onBack ->
                         DayScreen(
-                            viewedId, onOpen, onBack,
+                            viewedId, onOpen, onBack, NoAlbumPicker,
                             viewModel { DayViewModel(createSavedStateHandle(), calendar, favorites, settings) },
                             viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, hidden) },
                         )
                     },
                     favorites = { viewedId, onOpen, onBack ->
                         FavoritesScreen(
-                            viewedId, onOpen, onBack,
+                            viewedId, onOpen, onBack, NoAlbumPicker,
                             viewModel { FavoritesViewModel(repository, favorites, settings) },
                             viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, hidden) },
                         )
@@ -200,7 +201,7 @@ class ViewerScreenTest {
                     cover = {},
                     viewer = { onShow, onBack ->
                         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
-                            ViewerScreen(onShow, onBack, viewModel { ViewerViewModel(createSavedStateHandle(), repository, favorites, calendar, albums, hidden, decoder) })
+                            ViewerScreen(onShow, onBack, NoAlbumPicker, viewModel { ViewerViewModel(createSavedStateHandle(), repository, favorites, calendar, albums, hidden, decoder) })
                         }
                     },
                 )
@@ -432,7 +433,7 @@ class ViewerScreenTest {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
         fun viewer() = ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder)
         var viewer by mutableStateOf(viewer())
-        compose.setContent { GalleryTheme { key(viewer) { ViewerScreen(onShow = {}, onBack = {}, viewer) } } }
+        compose.setContent { GalleryTheme { key(viewer) { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, viewer) } } }
         compose.waitUntil(5_000L) { source.reads > 0 && photoOf(20).isDisplayed() }
         compose.waitForIdle()
         runBlocking { viewer.askToTrash(20L) }
@@ -498,7 +499,7 @@ class ViewerScreenTest {
     fun `the last seen photo opens again after the app was killed`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
         ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder).onShow(19L)
-        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, remember { ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder) }) }
+        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, remember { ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder) }) }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
     }
 
@@ -509,7 +510,7 @@ class ViewerScreenTest {
         var pages = pages(listOf(5, 4, 3, 2, 1), current = 3)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            GalleryTheme { ViewerContent(ViewerUiState(pages), decoder, barsShown = true, noViewerActions()) }
+            GalleryTheme { ViewerContent(ViewerUiState(pages), decoder, barsShown = true, noViewerActions(), NoAlbumPicker) }
         }
         compose.waitForIdle()
 
@@ -643,7 +644,7 @@ class ViewerScreenTest {
         fun viewer() = ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder)
         viewer().run { setFavorite(20L, isFavorite = false); onShow(3L) }
 
-        compose.setContent { GalleryTheme { ViewerScreen(onShow = {}, onBack = {}, remember { viewer() }) } }
+        compose.setContent { GalleryTheme { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, remember { viewer() }) } }
         compose.waitUntil(5_000L) { decoder.read.any { it.first == 20L } }
         photoOf(3).performTouchInput { swipeRight() }
         photoOf(20).assertIsDisplayed()
@@ -687,7 +688,7 @@ class ViewerScreenTest {
         runBlocking { room.db.photoIndexDao().upsertAll(listOf(PhotoIndexEntity(20L, evening, 1L, 1L))) }
         val saved = SavedStateHandle(mapOf("photoId" to 20L, "from" to OpenedFrom.Day, "key" to "2026-06-20"))
         val viewModel = ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder)
-        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, viewModel) }
+        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, viewModel) }
         compose.waitUntil(5_000L) { photoOf(20).isDisplayed() }
 
         zones.value = ZoneId.of("Asia/Seoul")

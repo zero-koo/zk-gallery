@@ -36,8 +36,9 @@ interface AlbumDao {
     @Query("SELECT * FROM album_members")
     fun allMembersFlow(): Flow<List<AlbumMemberEntity>>
 
+    /** 준 차례대로, 이미 있던 것은 -1 이다. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun addMembers(members: List<AlbumMemberEntity>)
+    suspend fun addMembers(members: List<AlbumMemberEntity>): List<Long>
 
     @Transaction
     suspend fun removeMembers(albumId: Long, ids: List<Long>) =
