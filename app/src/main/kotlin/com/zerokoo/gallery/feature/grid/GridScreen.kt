@@ -131,6 +131,7 @@ fun GridContent(
                         state = grid,
                         barColor = barColor,
                         contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
+                        favoriteIds = state.favoriteIds,
                         viewedId = viewedId,
                         onOpen = onOpen,
                     )

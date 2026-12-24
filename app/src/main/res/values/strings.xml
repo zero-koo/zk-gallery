@@ -31,11 +31,20 @@
     <string name="date_unknown">Date unknown</string>
     <string name="photo_taken_on">Photo, %s</string>
     <string name="photo_date_unknown">Photo, date unknown</string>
+    <string name="photo_favorite">%s, favorite</string>
     <string name="indexing">Building index %d%%</string>
     <string name="thumbnails_not_saved">Not enough storage to save previews. Photos may load slowly.</string>
 
     <string name="hide_buttons">Hide buttons</string>
     <string name="show_buttons">Show buttons</string>
+    <string name="share">Share</string>
+    <string name="info">Info</string>
+    <string name="info_date">Date</string>
+    <string name="info_name">File name</string>
+    <string name="info_size">Size</string>
+    <string name="info_album">Album</string>
+    <string name="move_to_trash">Move to trash</string>
+    <string name="not_trashed">Not moved to trash</string>
     <string name="photo_gone">This photo is no longer here</string>
 
     <string name="back">Back</string>

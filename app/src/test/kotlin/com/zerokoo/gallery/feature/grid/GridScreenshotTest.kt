@@ -35,10 +35,10 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
 
     /** [scrollTo] 는 처음에 넘겨 둘 자리다. [fastScroll] 이면 손잡이를 끄는 채로 찍는다. */
     enum class Case(val state: GridUiState, val scrollTo: Int = 0, val fastScroll: Boolean = false) {
-        Top(GridUiState(GridItems(PHOTOS))),
+        Top(GridUiState(GridItems(PHOTOS), favoriteIds = setOf(87L, 86L))),
         Scrolled(GridUiState(GridItems(PHOTOS)), scrollTo = 14),
         TwoColumns(GridUiState(GridItems(PHOTOS), Density.Two), scrollTo = 14),
-        SixColumns(GridUiState(GridItems(PHOTOS), Density.Six), scrollTo = 14),
+        SixColumns(GridUiState(GridItems(PHOTOS), Density.Six, favoriteIds = setOf(60L, 57L)), scrollTo = 14),
         FastScroll(GridUiState(GridItems(YEAR)), scrollTo = 14, fastScroll = true),
         Indexing(GridUiState(GridItems(PHOTOS), indexPercent = 42)),
         Empty(GridUiState(GridItems(photosByMonth()))),

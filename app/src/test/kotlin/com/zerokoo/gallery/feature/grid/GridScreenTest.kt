@@ -25,6 +25,7 @@ import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.image.ThumbnailCache
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.Density
+import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.GridSettingsRepository
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
@@ -86,7 +87,8 @@ class GridScreenTest {
     private val source = FakeMediaStorePhotoSource().apply { setPhotos((1L..3L).map { photo(it) }) }
     private val viewModel by lazy {
         GridViewModel(
-            PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)), index, settings, thumbnails,
+            PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)), index,
+            FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider), settings, thumbnails,
         )
     }
 

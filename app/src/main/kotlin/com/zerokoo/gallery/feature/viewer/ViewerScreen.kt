@@ -1,21 +1,36 @@
 package com.zerokoo.gallery.feature.viewer
 
+import android.app.Activity
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -26,6 +41,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,28 +65,60 @@ import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.photoDescription
+import com.zerokoo.gallery.core.ui.shareIntent
+import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.data.model.Photo
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** [onShow] 는 보는 사진이 바뀔 때마다 부른다. 돌아갈 격자가 그 사진의 자리로 간다. */
 @Composable
 fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, viewModel: ViewerViewModel = hiltViewModel()) {
-    val pages by viewModel.pages.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var barsShown by rememberSaveable { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val notTrashed = stringResource(R.string.not_trashed)
+    val askToTrash = rememberLauncherForActivityResult(StartIntentSenderForResult()) { answer ->
+        val allowed = answer.resultCode == Activity.RESULT_OK
+        viewModel.onTrashAnswer(allowed)
+        if (!allowed) scope.launch { snackbar.showSnackbar(notTrashed) }
+    }
 
     ViewerWindow(barsShown)
     GalleryTheme(darkTheme = true) {
         ViewerContent(
-            pages = pages,
+            state = state,
             decoder = viewModel.decoder,
             barsShown = barsShown,
-            onToggleBars = { barsShown = !barsShown },
-            onShow = { viewModel.onShow(it); onShow(it) },
-            onBack = onBack,
+            actions = ViewerActions(
+                onToggleBars = { barsShown = !barsShown },
+                onShow = { viewModel.onShow(it); onShow(it) },
+                onBack = onBack,
+                onShare = { id -> scope.launch { viewModel.details(id)?.let { context.startActivity(shareIntent(it)) } } },
+                onToggleFavorite = viewModel::toggleFavorite,
+                onTrash = { id -> scope.launch { askToTrash.launch(IntentSenderRequest.Builder(viewModel.askToTrash(id)).build()) } },
+                details = viewModel::details,
+            ),
+            snackbar = snackbar,
         )
     }
 }
+
+/** 전체 화면에서 할 수 있는 것. 받는 번호는 보고 있는 사진의 id 다. */
+class ViewerActions(
+    val onToggleBars: () -> Unit = {},
+    val onShow: (photoId: Long) -> Unit = {},
+    val onBack: () -> Unit = {},
+    val onShare: (photoId: Long) -> Unit = {},
+    val onToggleFavorite: (photoId: Long) -> Unit = {},
+    val onTrash: (photoId: Long) -> Unit = {},
+    val details: suspend (photoId: Long) -> Photo? = { null },
+)
 
 /** 이 화면에 있는 동안만 화면 캡처를 막고, 시스템 막대를 어두운 바탕에 맞춘다. */
 @Composable
@@ -92,27 +141,52 @@ private fun ViewerWindow(barsShown: Boolean) {
     }
 }
 
-/** [pages] 가 null 이면 아직 읽는 중이다. */
+/** [state] 가 null 이면 아직 읽는 중이다. */
 @Composable
 fun ViewerContent(
-    pages: ViewerPages?,
+    state: ViewerUiState?,
     decoder: PhotoDecoder,
     barsShown: Boolean,
-    onToggleBars: () -> Unit,
-    onShow: (photoId: Long) -> Unit,
-    onBack: () -> Unit,
+    actions: ViewerActions,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var closing by remember { mutableStateOf(false) }
+    // 보고 있는 사진. 없어진 사진이면 null 이고, 그때는 뒤로 가기만 있다.
+    var seen by remember { mutableStateOf<GridPhoto?>(null) }
+    var info by remember { mutableStateOf<Photo?>(null) }
+    val scope = rememberCoroutineScope()
+    val showBars = barsShown && !closing
+
     Surface(color = MaterialTheme.colorScheme.scrim, contentColor = MaterialTheme.colorScheme.onSurface) {
         Box(Modifier.fillMaxSize()) {
-            if (pages != null) {
-                ViewerPager(pages, decoder, barsShown, onToggleBars, onShow, onClosing = { closing = it }, onBack)
+            if (state != null && state.pages.pages.isNotEmpty()) {
+                ViewerPager(state.pages, decoder, barsShown, actions, onSee = { seen = it }, onClosing = { closing = it })
             }
-            AnimatedVisibility(barsShown && !closing, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
-                ViewerTopBar(onBack)
+            AnimatedVisibility(showBars, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
+                ViewerTopBar(
+                    photo = seen,
+                    onBack = actions.onBack,
+                    onShare = actions.onShare,
+                    onInfo = { id -> scope.launch { info = actions.details(id) } },
+                )
+            }
+            Column(Modifier.align(Alignment.BottomCenter)) {
+                SnackbarHost(snackbar)
+                AnimatedVisibility(showBars && seen != null, enter = fadeIn(), exit = fadeOut()) {
+                    seen?.let { photo ->
+                        val id = photo.mediaStoreId
+                        ViewerBottomBar(
+                            isFavorite = state != null && id in state.favoriteIds,
+                            onToggleFavorite = { actions.onToggleFavorite(id) },
+                            onTrash = { actions.onTrash(id) },
+                        )
+                    }
+                }
             }
         }
     }
+    if (state != null && state.pages.pages.isEmpty()) LaunchedEffect(Unit) { actions.onBack() }
+    info?.let { photo -> PhotoInfoSheet(photo, state?.pages?.zone ?: ZoneId.systemDefault(), onDismiss = { info = null }) }
 }
 
 @Composable
@@ -120,10 +194,9 @@ private fun ViewerPager(
     pages: ViewerPages,
     decoder: PhotoDecoder,
     barsShown: Boolean,
-    onToggleBars: () -> Unit,
-    onShow: (photoId: Long) -> Unit,
+    actions: ViewerActions,
+    onSee: (GridPhoto?) -> Unit,
     onClosing: (Boolean) -> Unit,
-    onBack: () -> Unit,
 ) {
     val latest by rememberUpdatedState(pages)
     // Pager 가 스스로 남기는 것은 자리의 번호라, 앱이 되살아나는 사이에 사진이 바뀌면 다른 사진을 가리킨다.
@@ -134,9 +207,10 @@ private fun ViewerPager(
     }
     KeepPage(pager, pages)
     LaunchedEffect(pager) {
-        snapshotFlow { latest.pages.getOrNull(pager.currentPage)?.id }.filterNotNull().collect {
-            seenId = it
-            onShow(it)
+        snapshotFlow { latest.pages.getOrNull(pager.currentPage) }.filterNotNull().collect {
+            seenId = it.id
+            onSee(it.photo)
+            actions.onShow(it.id)
         }
     }
 
@@ -154,7 +228,7 @@ private fun ViewerPager(
     ) { index ->
         val photo = pages.pages[index].photo
         if (photo == null) {
-            Guide(message = stringResource(R.string.photo_gone), action = stringResource(R.string.back), onAction = onBack)
+            Guide(message = stringResource(R.string.photo_gone), action = stringResource(R.string.back), onAction = actions.onBack)
         } else {
             PhotoPage(
                 photo = photo,
@@ -162,9 +236,9 @@ private fun ViewerPager(
                 isCurrent = index == pager.settledPage,
                 decoder = decoder,
                 tapLabel = tapLabel,
-                onTap = onToggleBars,
+                onTap = actions.onToggleBars,
                 onClosing = onClosing,
-                onClose = onBack,
+                onClose = actions.onBack,
             )
         }
     }
@@ -184,15 +258,51 @@ private fun KeepPage(pager: PagerState, pages: ViewerPages) {
     }
 }
 
+/** 흰 사진 위에서도 단추의 대비가 4.5:1 을 넘는 만큼 깐다. */
+private val barColor @Composable get() = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ViewerTopBar(onBack: () -> Unit) {
+private fun ViewerTopBar(photo: GridPhoto?, onBack: () -> Unit, onShare: (Long) -> Unit, onInfo: (Long) -> Unit) {
     TopAppBar(
         title = {},
-        navigationIcon = {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+        navigationIcon = { BarButton(R.drawable.ic_back, R.string.back, onBack) },
+        actions = {
+            if (photo != null) {
+                BarButton(R.drawable.ic_share, R.string.share) { onShare(photo.mediaStoreId) }
+                BarButton(R.drawable.ic_about, R.string.info) { onInfo(photo.mediaStoreId) }
+            }
         },
-        // 흰 사진 위에서도 단추의 대비가 4.5:1 을 넘는 만큼 깐다.
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f), navigationIconContentColor = Color.White),
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = barColor,
+            navigationIconContentColor = Color.White,
+            actionIconContentColor = Color.White,
+        ),
     )
 }
+
+@Composable
+private fun ViewerBottomBar(isFavorite: Boolean, onToggleFavorite: () -> Unit, onTrash: () -> Unit) {
+    BottomAppBar(containerColor = barColor, contentColor = Color.White, tonalElevation = 0.dp) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            IconToggleButton(
+                checked = isFavorite,
+                onCheckedChange = { onToggleFavorite() },
+                colors = IconButtonDefaults.iconToggleButtonColors(
+                    contentColor = Color.White,
+                    checkedContentColor = MaterialTheme.colorScheme.tertiaryFixedDim,
+                ),
+            ) {
+                Icon(
+                    painterResource(if (isFavorite) R.drawable.ic_favorites_selected else R.drawable.ic_favorites),
+                    stringResource(R.string.favorites),
+                )
+            }
+            BarButton(R.drawable.ic_trash, R.string.move_to_trash, onTrash)
+        }
+    }
+}
+
+@Composable
+private fun BarButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
+    IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }

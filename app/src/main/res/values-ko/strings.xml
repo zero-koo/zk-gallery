@@ -28,11 +28,20 @@
     <string name="date_unknown">날짜 모름</string>
     <string name="photo_taken_on">%s 사진</string>
     <string name="photo_date_unknown">날짜를 모르는 사진</string>
+    <string name="photo_favorite">%s, 즐겨찾기</string>
     <string name="indexing">색인 만드는 중 %d%%</string>
     <string name="thumbnails_not_saved">저장 공간이 모자라 미리보기를 저장하지 못했어요. 사진이 늦게 나올 수 있어요.</string>
 
     <string name="hide_buttons">단추 숨기기</string>
     <string name="show_buttons">단추 보이기</string>
+    <string name="share">공유</string>
+    <string name="info">정보</string>
+    <string name="info_date">날짜</string>
+    <string name="info_name">파일 이름</string>
+    <string name="info_size">크기</string>
+    <string name="info_album">앨범</string>
+    <string name="move_to_trash">휴지통으로 보내기</string>
+    <string name="not_trashed">휴지통으로 보내지 않았어요</string>
     <string name="photo_gone">더 이상 없는 사진이에요</string>
 
     <string name="back">뒤로</string>

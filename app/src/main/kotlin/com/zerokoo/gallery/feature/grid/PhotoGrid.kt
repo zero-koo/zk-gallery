@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -90,6 +92,7 @@ fun PhotoGrid(
     state: LazyGridState,
     barColor: Color,
     contentPadding: PaddingValues,
+    favoriteIds: Set<Long>,
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
 ) {
@@ -127,7 +130,8 @@ fun PhotoGrid(
                 }
                 items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) {
                     val photo = photos[it]
-                    PhotoCell(photo, items.photos.zone, dates, thumbnailSize, photo.mediaStoreId == viewedId) { openPhoto(photo.mediaStoreId) }
+                    val id = photo.mediaStoreId
+                    PhotoCell(photo, items.photos.zone, dates, thumbnailSize, id in favoriteIds, isViewed = id == viewedId) { openPhoto(id) }
                 }
             }
         }
@@ -243,7 +247,15 @@ private fun MonthHeader(month: YearMonth?, names: DateTimeFormatter, background:
 }
 
 @Composable
-private fun PhotoCell(photo: GridPhoto, zone: ZoneId, dates: DateTimeFormatter, size: ThumbnailSize, isViewed: Boolean, onClick: () -> Unit) {
+private fun PhotoCell(
+    photo: GridPhoto,
+    zone: ZoneId,
+    dates: DateTimeFormatter,
+    size: ThumbnailSize,
+    isFavorite: Boolean,
+    isViewed: Boolean,
+    onClick: () -> Unit,
+) {
     val resources = LocalResources.current
     val context = LocalContext.current
     val loader = SingletonImageLoader.get(context)
@@ -258,7 +270,10 @@ private fun PhotoCell(photo: GridPhoto, zone: ZoneId, dates: DateTimeFormatter, 
             .then(if (isViewed) Modifier.sharedPhoto(photo.mediaStoreId) else Modifier)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = resources.photoDescription(photo.dateTakenUtc, zone, dates) },
+            .semantics {
+                val description = resources.photoDescription(photo.dateTakenUtc, zone, dates)
+                contentDescription = if (isFavorite) resources.getString(R.string.photo_favorite, description) else description
+            },
     ) {
         AsyncImage(
             imageLoader = loader,
@@ -270,6 +285,19 @@ private fun PhotoCell(photo: GridPhoto, zone: ZoneId, dates: DateTimeFormatter, 
         )
         if (broken) {
             Icon(painterResource(R.drawable.ic_broken_image), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (isFavorite) {
+            Icon(
+                painter = painterResource(R.drawable.ic_favorites_selected),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiaryFixedDim,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(4.dp)
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f), CircleShape)
+                    .padding(4.dp)
+                    .size(16.dp),
+            )
         }
     }
 }
