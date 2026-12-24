@@ -13,6 +13,7 @@ import coil3.request.ImageResult
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
+import com.zerokoo.gallery.core.image.di.ImageModule
 import com.zerokoo.gallery.support.MediaStoreTestHelper
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -89,7 +90,8 @@ class ThumbnailTest {
 
     @Test fun a_thumbnail_a_little_smaller_than_its_cell_is_used_from_memory() = runBlocking<Unit> {
         val uri = insert(1600, 1200)
-        val loader = ImageLoader.Builder(context).components { add(ThumbnailFetcher.Factory(cache())) }.build()
+        val thumbnails = cache()
+        val loader = ImageModule.provideImageLoader(context, disks.last(), thumbnails)
         val request = ImageRequest.Builder(context).data(Thumbnail(uri, modifiedUtc = 1L, ThumbnailSize.Medium))
             .size(420).scale(Scale.FILL).precision(Precision.INEXACT).build()
 
