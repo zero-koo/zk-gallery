@@ -7,15 +7,8 @@ import androidx.room.Query
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import kotlinx.coroutines.flow.Flow
 
-/** Slim row used by the indexer for change detection. */
-data class IndexSyncRow(val mediaStoreId: Long, val dateModified: Long)
-
-/** SQL aggregate row used by Calendar. */
-data class DayBucketRow(
-    val dateUtcMillis: Long,
-    val count: Int,
-    val coverMediaStoreId: Long,
-)
+/** 달력이 날짜로 나눌 사진. */
+data class TakenRow(val mediaStoreId: Long, val dateTakenUtc: Long)
 
 @Dao
 interface PhotoIndexDao {
@@ -26,8 +19,8 @@ interface PhotoIndexDao {
     @Query("DELETE FROM photo_index WHERE mediaStoreId IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 
-    @Query("SELECT mediaStoreId, dateModified FROM photo_index")
-    suspend fun rowsForSync(): List<IndexSyncRow>
+    @Query("SELECT * FROM photo_index")
+    suspend fun rowsForSync(): List<PhotoIndexEntity>
 
     @Query("SELECT mediaStoreId FROM photo_index")
     suspend fun allIdsForSync(): List<Long>
@@ -38,34 +31,11 @@ interface PhotoIndexDao {
     @Query("SELECT COUNT(*) FROM photo_index WHERE dateTakenUtc IS NULL")
     fun dateUnknownCount(): Flow<Int>
 
+    /** 최근에 찍은 것부터. 끝은 넣지 않는다. */
     @Query("""
-        WITH day_bins AS (
-            SELECT
-                ((dateTakenUtc / 86400000) * 86400000) AS dateUtcMillis,
-                mediaStoreId,
-                dateTakenUtc
-            FROM photo_index
-            WHERE dateTakenUtc IS NOT NULL
-              AND dateTakenUtc >= :monthStartUtcMillis
-              AND dateTakenUtc <  :monthEndUtcExclusiveMillis
-        ),
-        agg AS (
-            SELECT dateUtcMillis, COUNT(*) AS count, MAX(dateTakenUtc) AS maxTaken
-            FROM day_bins
-            GROUP BY dateUtcMillis
-        )
-        SELECT
-            agg.dateUtcMillis     AS dateUtcMillis,
-            agg.count             AS count,
-            (SELECT mediaStoreId
-             FROM day_bins
-             WHERE dateUtcMillis = agg.dateUtcMillis AND dateTakenUtc = agg.maxTaken
-             LIMIT 1)             AS coverMediaStoreId
-        FROM agg
-        ORDER BY dateUtcMillis ASC
+        SELECT mediaStoreId, dateTakenUtc FROM photo_index
+        WHERE dateTakenUtc >= :startUtcMillis AND dateTakenUtc < :endUtcExclusiveMillis
+        ORDER BY dateTakenUtc DESC, mediaStoreId DESC
     """)
-    fun dailyBucketsForMonth(
-        monthStartUtcMillis: Long,
-        monthEndUtcExclusiveMillis: Long,
-    ): Flow<List<DayBucketRow>>
+    fun takenBetween(startUtcMillis: Long, endUtcExclusiveMillis: Long): Flow<List<TakenRow>>
 }

@@ -68,21 +68,22 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
         if (failsToAnswer) null else visible().filter { it.isTrashed }.map { it.mediaStoreId }
 
     override fun pagingSource(): PagingSource<Int, Photo> = paged {
-        visible().filter { !it.isTrashed }
-            .sortedWith(
-                compareByDescending<Photo> { it.dateTakenUtc ?: it.dateModifiedUtc }
-                    .thenByDescending { it.mediaStoreId },
-            )
+        visible().filter { !it.isTrashed }.sortedWith(newestFirst())
     }
 
     override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> = paged {
-        visible().filter { !it.isTrashed && it.bucketId == bucketId }
-            .sortedByDescending { it.dateTakenUtc ?: it.dateModifiedUtc }
+        visible().filter { !it.isTrashed && it.bucketId == bucketId }.sortedWith(newestFirst())
     }
 
     override fun pagingSourceTrashed(): PagingSource<Int, Photo> = paged {
-        visible().filter { it.isTrashed }
+        visible().filter { it.isTrashed }.sortedWith(newestFirst())
     }
+
+    /** MediaStoreColumns.newestFirst 와 같은 순서. */
+    private fun newestFirst(now: Long = System.currentTimeMillis()): Comparator<Photo> =
+        compareBy<Photo, Long?>(nullsLast(naturalOrder())) { it.dateTakenUtc?.coerceAtMost(now) }
+            .thenBy { it.mediaStoreId }
+            .reversed()
 
     private val livePagingSources = LivePagingSources()
 

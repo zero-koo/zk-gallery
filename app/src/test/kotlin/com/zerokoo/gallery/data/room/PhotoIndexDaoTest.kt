@@ -47,24 +47,16 @@ class PhotoIndexDaoTest {
         dao.allIdsForSync() shouldContainExactly listOf(2L)
     }
 
-    @Test fun `dailyBuckets aggregates by local day and returns ordered list`() = runTest {
-        val d4early = dayStart(2026, 6, 4)
-        val d4late  = d4early + 3600_000L
-        val d5      = dayStart(2026, 6, 5)
+    @Test fun `takenBetween 은 끝을 빼고 최근 것부터 준다`() = runTest {
         dao.upsertAll(listOf(
-            PhotoIndexEntity(1L, d4early, 1L, 10L),
-            PhotoIndexEntity(2L, d4late,  1L, 10L),
-            PhotoIndexEntity(3L, d5,      1L, 10L),
-            PhotoIndexEntity(4L, null,    1L, 10L),
+            PhotoIndexEntity(1L, 99L, 1L, 10L),
+            PhotoIndexEntity(2L, 100L, 1L, 10L),
+            PhotoIndexEntity(3L, 199L, 1L, 10L),
+            PhotoIndexEntity(4L, 199L, 1L, 10L),
+            PhotoIndexEntity(5L, 200L, 1L, 10L),
+            PhotoIndexEntity(6L, null, 1L, 10L),
         ))
-        val month = dao.dailyBucketsForMonth(
-            monthStartUtcMillis = dayStart(2026, 6, 1),
-            monthEndUtcExclusiveMillis = dayStart(2026, 7, 1),
-        ).first()
-
-        month.map { it.dateUtcMillis } shouldContainExactly listOf(dayStart(2026, 6, 4), dayStart(2026, 6, 5))
-        month.first { it.dateUtcMillis == dayStart(2026, 6, 4) }.coverMediaStoreId shouldBe 2L
-        month.first { it.dateUtcMillis == dayStart(2026, 6, 4) }.count shouldBe 2
+        dao.takenBetween(100L, 200L).first().map { it.mediaStoreId } shouldContainExactly listOf(4L, 3L, 2L)
     }
 
     @Test fun `dateUnknownCount returns rows with null dateTakenUtc`() = runTest {

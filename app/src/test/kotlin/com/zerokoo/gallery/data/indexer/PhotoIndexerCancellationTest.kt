@@ -1,7 +1,6 @@
 package com.zerokoo.gallery.data.indexer
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.zerokoo.gallery.data.room.dao.IndexSyncRow
 import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
@@ -11,7 +10,6 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -33,21 +31,11 @@ class PhotoIndexerCancellationTest {
         ) { tokenFile }
     )
 
-    private class SlowDao(private val real: PhotoIndexDao) : PhotoIndexDao {
-        override suspend fun upsertAll(rows: List<PhotoIndexEntity>) = real.upsertAll(rows)
-        override suspend fun deleteByIds(ids: List<Long>) = real.deleteByIds(ids)
-        override suspend fun rowsForSync(): List<IndexSyncRow> {
+    private class SlowDao(private val real: PhotoIndexDao) : PhotoIndexDao by real {
+        override suspend fun rowsForSync(): List<PhotoIndexEntity> {
             delay(1000L)
             return real.rowsForSync()
         }
-        override suspend fun allIdsForSync(): List<Long> = real.allIdsForSync()
-        override suspend fun count(): Int = real.count()
-        override fun dateUnknownCount(): Flow<Int> = real.dateUnknownCount()
-        override fun dailyBucketsForMonth(
-            monthStartUtcMillis: Long,
-            monthEndUtcExclusiveMillis: Long,
-        ): Flow<List<com.zerokoo.gallery.data.room.dao.DayBucketRow>> =
-            real.dailyBucketsForMonth(monthStartUtcMillis, monthEndUtcExclusiveMillis)
     }
 
     @Test
