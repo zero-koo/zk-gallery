@@ -42,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.Guide
+import com.zerokoo.gallery.data.model.Density
 import kotlinx.coroutines.launch
 
 /** 사진의 첫 화면. */
@@ -62,6 +63,7 @@ fun GridScreen(partialAccess: Boolean, onPickPhotos: () -> Unit, viewModel: Grid
         state = state,
         partialAccess = partialAccess,
         onPickPhotos = onPickPhotos,
+        onChooseDensity = viewModel::choose,
         onOpenCamera = {
             try {
                 context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
@@ -81,6 +83,7 @@ fun GridContent(
     partialAccess: Boolean,
     onPickPhotos: () -> Unit,
     onOpenCamera: () -> Unit,
+    onChooseDensity: (Density) -> Unit,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val grid = rememberLazyGridState()
@@ -111,7 +114,14 @@ fun GridContent(
                         state.indexPercent?.let { IndexingNotice(it) }
                         if (partialAccess) PickedPhotos(count, onPickPhotos)
                     }
-                    PhotoGrid(state.items, grid, barColor, PaddingValues(bottom = padding.calculateBottomPadding()))
+                    PhotoGrid(
+                        items = state.items,
+                        density = state.density,
+                        onChooseDensity = onChooseDensity,
+                        state = grid,
+                        barColor = barColor,
+                        contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
+                    )
                 }
                 partialAccess -> Guide(
                     message = stringResource(R.string.no_picked_photos),

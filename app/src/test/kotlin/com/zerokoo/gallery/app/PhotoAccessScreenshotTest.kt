@@ -65,7 +65,7 @@ class PhotoAccessScreenshotTest(
     companion object {
         @Composable
         private fun Grid(photos: PhotosByMonth, partialAccess: Boolean) =
-            GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {})
+            GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {})
 
         private const val PHONE = "ko-rKR-w411dp-h914dp"
         private const val UNFOLDED = "ko-rKR-w880dp-h960dp"

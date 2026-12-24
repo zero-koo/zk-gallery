@@ -23,6 +23,8 @@ data class GridItems(val photos: PhotosByMonth) {
 
     val photoCount: Int get() = size - headers.size
 
+    fun headerOf(month: Int): Int = headers[month]
+
     fun itemOf(photoId: Long): Int? = itemOfPhoto[photoId]
 
     /** 그 자리가 든 달의 순번. */

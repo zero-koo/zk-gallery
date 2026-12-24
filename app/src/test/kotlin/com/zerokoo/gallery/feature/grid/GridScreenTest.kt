@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -15,12 +16,16 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import coil3.disk.DiskCache
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.image.ThumbnailCache
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.Density
+import com.zerokoo.gallery.data.repository.GridSettingsRepository
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.support.DrawnPhotos
@@ -73,10 +78,15 @@ class GridScreenTest {
         .build()
     private val thumbnails = ThumbnailCache(failingDisk)
 
+    private val settings = object : GridSettingsRepository {
+        override val density = MutableStateFlow(Density.Three)
+        override suspend fun setDensity(density: Density) { this.density.value = density }
+    }
+
     private val source = FakeMediaStorePhotoSource().apply { setPhotos((1L..3L).map { photo(it) }) }
     private val viewModel by lazy {
         GridViewModel(
-            PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)), index, thumbnails,
+            PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)), index, settings, thumbnails,
         )
     }
 
@@ -84,7 +94,7 @@ class GridScreenTest {
         GalleryTheme {
             GridContent(
                 GridUiState(GridItems(if (count == 0) photosByMonth() else photosByMonth(YearMonth.of(2026, 6) to count))), partialAccess,
-                onPickPhotos = { picks++ }, onOpenCamera = { cameras++ },
+                onPickPhotos = { picks++ }, onOpenCamera = { cameras++ }, onChooseDensity = {},
             )
         }
     }
@@ -149,6 +159,18 @@ class GridScreenTest {
 
         index.firstIndexPercent.value = null
         compose.waitUntil(5_000L) { compose.onAllNodesWithText("색인", substring = true).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun `pinching the grid sets the density`() {
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewModel) } }
+        compose.waitUntil(5_000L) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
+
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            pinch(center - Offset(0f, 200f), center - Offset(0f, 300f), center + Offset(0f, 200f), center + Offset(0f, 300f))
+        }
+
+        compose.waitUntil(5_000L) { compose.waitForIdle(); settings.density.value == Density.Two }
     }
 
     @Test
