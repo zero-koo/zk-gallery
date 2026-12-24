@@ -72,9 +72,11 @@ object RepositoryModule {
 
     @Provides @Singleton
     fun provideTrashRepository(
+        @ApplicationContext ctx: Context,
         source: MediaStorePhotoSource,
+        time: TimeProvider,
         mutations: AndroidPhotoMutations,
-    ): TrashRepository = TrashRepositoryImpl(source, mutations)
+    ): TrashRepository = TrashRepositoryImpl(source, time, deviceZoneFlow(ctx), mutations)
 
     @Provides @Singleton
     fun provideCalendarRepository(

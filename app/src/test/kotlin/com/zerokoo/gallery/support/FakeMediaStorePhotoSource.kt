@@ -5,7 +5,9 @@ import com.zerokoo.gallery.data.mediastore.LivePagingSources
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.mediastore.MediaStoreSyncRow
 import com.zerokoo.gallery.data.mediastore.OffsetPagingSource
+import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.TrashedPhoto
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -70,15 +72,13 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     override suspend fun getById(id: Long): Photo? =
         visible().firstOrNull { it.mediaStoreId == id }
 
-    override suspend fun queryTrashedIds(): List<Long>? =
-        if (failsToAnswer) null else visible().filter { it.isTrashed }.map { it.mediaStoreId }
+    override suspend fun queryTrashed(): List<TrashedPhoto>? = if (failsToAnswer) null else visible()
+        .filter { it.isTrashed }
+        .sortedWith(newestFirst())
+        .map { TrashedPhoto(GridPhoto(it.mediaStoreId, it.dateTakenUtc, it.dateModifiedUtc), it.expiresUtc) }
 
     override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> = paged {
         visible().filter { !it.isTrashed && it.bucketId == bucketId }.sortedWith(newestFirst())
-    }
-
-    override fun pagingSourceTrashed(): PagingSource<Int, Photo> = paged {
-        visible().filter { it.isTrashed }.sortedWith(newestFirst())
     }
 
     /** MediaStoreColumns.newestFirst 와 같은 순서. */

@@ -29,6 +29,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -38,7 +39,7 @@ import java.time.YearMonth
 @Config(sdk = [36])
 class GridScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val case: Case) {
 
-    enum class Screen { Photos, Day, Favorites }
+    enum class Screen { Photos, Day, Favorites, Trash }
 
     /** [scrollTo] 는 처음에 넘겨 둘 자리다. [fastScroll] 이면 손잡이를 끄는 채로 찍는다. */
     enum class Case(
@@ -58,6 +59,10 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
         Day(GridUiState(GridItems(DAY, hasHeaders = false)), screen = Screen.Day),
         DayEmpty(GridUiState(GridItems(photosByMonth(), hasHeaders = false)), screen = Screen.Day),
         Favorites(GridUiState(GridItems(STARRED), favoriteIds = (1L..9L).toSet()), screen = Screen.Favorites),
+        Trash(GridUiState(GridItems(STARRED), expiresUtc = EXPIRES), screen = Screen.Trash),
+        TrashSix(GridUiState(GridItems(PHOTOS), Density.Six, expiresUtc = (1L..90L).associateWith { EXPIRES.getValue(9L) }), screen = Screen.Trash),
+        SelectingTrash(GridUiState(GridItems(STARRED), expiresUtc = EXPIRES), screen = Screen.Trash, selected = setOf(9L, 7L)),
+        TrashEmpty(GridUiState(GridItems(photosByMonth())), screen = Screen.Trash),
         FavoritesEmpty(GridUiState(GridItems(photosByMonth())), screen = Screen.Favorites),
     }
 
@@ -79,11 +84,13 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
         val selection = GridSelection(case.selected, onSelect = {}, onEnd = {}) {
             PhotoActions(areFavorites = case.state.favoriteIds.containsAll(case.selected), onShare = {}, onSetFavorite = {}, onTrash = {})
         }
+        val trashSelection = GridSelection(case.selected, onSelect = {}, onEnd = {}) { TrashActions(onRestore = {}, onDelete = {}) }
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(
                     day = { onBack -> DayContent(LocalDate.of(2026, 6, 28), case.state, onChooseDensity = {}, onBack, selection = selection) },
                     favorites = { onBack -> FavoritesContent(case.state, onChooseDensity = {}, onBack, selection = selection) },
+                    trash = { onBack -> TrashContent(case.state, onChooseDensity = {}, onBack, selection = trashSelection) },
                     photos = { GridContent(case.state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}, selection = selection) },
                 )
             }
@@ -97,6 +104,10 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
             Screen.Favorites -> {
                 press("더보기")
                 press("즐겨찾기")
+            }
+            Screen.Trash -> {
+                press(if (qualifiers.startsWith("en")) "More" else "더보기")
+                press(if (qualifiers.startsWith("en")) "Trash" else "휴지통")
             }
         }
         if (case.scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(case.scrollTo)
@@ -122,6 +133,9 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
         private val YEAR = photosByMonth(*(12 downTo 1).map { YearMonth.of(2025, it) to 40 }.toTypedArray())
         private val DAY = photosByMonth(YearMonth.of(2026, 6) to 14)
         private val STARRED = photosByMonth(YearMonth.of(2026, 6) to 4, YearMonth.of(2026, 3) to 5)
+        /** 아홉 장 가운데 한 장은 지워질 때를 모른다. */
+        private val EXPIRES = (1L..8L).associateWith { Instant.parse("2026-07-21T12:00:00Z").toEpochMilli() + it * 86_400_000L } +
+            (9L to Instant.parse("2026-12-28T12:00:00Z").toEpochMilli()) - 3L
         private const val BROKEN = 84L
         private const val PHONE = "ko-rKR-w411dp-h914dp"
         private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
@@ -147,6 +161,14 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
             arrayOf("favorites-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.Favorites),
             arrayOf("favorites-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Favorites),
             arrayOf("favorites-empty", "$PHONE-notnight-420dpi", 1f, Case.FavoritesEmpty),
+            arrayOf("trash-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Trash),
+            arrayOf("trash-phone-dark", "$PHONE-night-420dpi", 1f, Case.Trash),
+            arrayOf("trash-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.Trash),
+            arrayOf("trash-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Trash),
+            arrayOf("trash-six", "$PHONE-notnight-420dpi", 1f, Case.TrashSix),
+            arrayOf("trash-selecting", "$PHONE-notnight-420dpi", 1f, Case.SelectingTrash),
+            arrayOf("trash-empty", "$PHONE-notnight-420dpi", 1f, Case.TrashEmpty),
+            arrayOf("trash-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Trash),
             arrayOf("day-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Day),
             arrayOf("selecting-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Selecting),
             arrayOf("selecting-phone-dark", "$PHONE-night-420dpi", 1f, Case.Selecting),

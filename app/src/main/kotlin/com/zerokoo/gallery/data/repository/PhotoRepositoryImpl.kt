@@ -9,7 +9,6 @@ import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
-import com.zerokoo.gallery.data.model.PhotoMonth
 import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
 import kotlinx.coroutines.Dispatchers
@@ -21,8 +20,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
-import java.time.Instant
-import java.time.YearMonth
 import java.time.ZoneId
 
 class PhotoRepositoryImpl(
@@ -36,7 +33,7 @@ class PhotoRepositoryImpl(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun photosByMonthFlow(): Flow<PhotosByMonth> =
-        combine(source.revision.mapLatest { readGrid() }, zones, ::byMonth)
+        combine(source.revision.mapLatest { readGrid() }, zones) { photos, zone -> photos.byMonth(zone, time.nowUtcMillis()) }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
 
@@ -48,15 +45,6 @@ class PhotoRepositoryImpl(
             }
             delay(1_000L)
         }
-    }
-
-    /** 앞날의 사진은 줄을 세울 때 지금으로 보므로 이번 달에 넣는다. 그대로 나누면 같은 달이 여러 번 나올 수 있다. */
-    private fun byMonth(newestFirst: List<GridPhoto>, zone: ZoneId): PhotosByMonth {
-        val now = time.nowUtcMillis()
-        val months = newestFirst.groupBy { photo ->
-            photo.dateTakenUtc?.let { YearMonth.from(Instant.ofEpochMilli(minOf(it, now)).atZone(zone)) }
-        }
-        return PhotosByMonth(zone, months.map { (month, photos) -> PhotoMonth(month, photos) })
     }
 
     override fun pagingFlowForBucket(bucketId: Long): Flow<PagingData<Photo>> = decorate(
@@ -81,10 +69,6 @@ class PhotoRepositoryImpl(
 
     override suspend fun buildTrashRequest(ids: List<Long>): IntentSender =
         requireMutations().buildTrashRequest(ids)
-    override suspend fun buildRestoreRequest(ids: List<Long>): IntentSender =
-        requireMutations().buildRestoreRequest(ids)
-    override suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender =
-        requireMutations().buildDeletePermanentlyRequest(ids)
 
     private fun requireMutations(): AndroidPhotoMutations = mutations
         ?: throw UnsupportedOperationException(

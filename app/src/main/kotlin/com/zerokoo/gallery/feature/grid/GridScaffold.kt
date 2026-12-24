@@ -3,6 +3,7 @@ package com.zerokoo.gallery.feature.grid
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.SnackbarHostState
@@ -16,6 +17,7 @@ import com.zerokoo.gallery.data.model.Density
 
 /**
  * 격자가 있는 화면의 틀. [state] 가 null 이면 아직 읽는 중이다.
+ * [onOpen] 이 null 이면 누를 때 열지 않고 고른다. [actions] 는 사진이 있을 때 위쪽 막대에 놓는다.
  * [notice] 는 사진이 있을 때 격자 위에, [whenEmpty] 는 사진이 없을 때 격자 대신 놓인다.
  */
 @Composable
@@ -24,11 +26,12 @@ fun GridScaffold(
     state: GridUiState?,
     onChooseDensity: (Density) -> Unit,
     viewedId: Long?,
-    onOpen: (photoId: Long) -> Unit,
+    onOpen: ((photoId: Long) -> Unit)?,
     whenEmpty: @Composable () -> Unit,
     selection: GridSelection,
     onBack: (() -> Unit)? = null,
     snackbar: SnackbarHostState? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     notice: @Composable (GridUiState) -> Unit = {},
 ) {
     val shown = remember(state, selection.gone) { state?.copy(items = state.items.without(selection.gone)) }
@@ -38,6 +41,7 @@ fun GridScaffold(
     BackHandler(enabled = selecting, onBack = selection.onEnd)
     TitledScreen(
         title, scrolled, onBack, snackbar,
+        actions = { if (shown != null && shown.items.photoCount > 0) actions() },
         bar = if (selecting) { barColor -> SelectionBar(selection, barColor) } else null,
     ) { barColor, listPadding ->
         when {
@@ -53,6 +57,7 @@ fun GridScaffold(
                     barColor = barColor,
                     contentPadding = listPadding,
                     favoriteIds = shown.favoriteIds,
+                    expiresUtc = shown.expiresUtc,
                     viewedId = viewedId,
                     onOpen = onOpen,
                     selectedIds = selection.ids,

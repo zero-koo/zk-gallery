@@ -30,6 +30,13 @@ internal object MediaStoreColumns {
         MediaStore.Images.Media.BUCKET_ID,
     )
 
+    val TRASHED: Array<String> = arrayOf(
+        MediaStore.Images.Media._ID,
+        MediaStore.Images.Media.DATE_TAKEN,
+        MediaStore.Images.Media.DATE_MODIFIED,
+        MediaStore.Images.Media.DATE_EXPIRES,
+    )
+
     /**
      * 날짜를 모르는 사진이 맨 앞이고 그 뒤로 최근 것부터다. 찍은 때가 없거나 0 이면 고친 때로, 앞날이면 지금으로 본다.
      * DATE_TAKEN 은 밀리초, DATE_MODIFIED 는 초다. QUERY_ARG_SORT_DIRECTION 은 마지막 열에만 걸리므로 SQL 로 적는다.

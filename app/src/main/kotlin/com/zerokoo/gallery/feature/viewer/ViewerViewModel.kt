@@ -86,12 +86,12 @@ class ViewerViewModel @Inject constructor(
         if (last == null) {
             read(currentId.value)?.let { emit(ViewerPages.of(ZoneId.systemDefault(), listOf(it), it.mediaStoreId, old = null)) }
         }
-        combine(inGrid, askingId, hidden.ids) { byMonth, asking, _ -> byMonth to asking }.collect { (byMonth, asking) ->
+        combine(inGrid, askingId, hidden.state) { byMonth, asking, _ -> byMonth to asking }.collect { (byMonth, asking) ->
             // 묻는 동안 사진이 없어지면 여기서 보낸 것인지 다른 앱이 지운 것인지 답을 받아야 안다.
             if (asking != null) return@collect
             val seen = currentId.value
             // 함께 온 값은 askingId 보다 늦을 수 있다.
-            val gone = hidden.ids.value
+            val gone = hidden.state.value.inGrids
             val left = byMonth.months.flatMap { month -> month.photos.filter { it.mediaStoreId !in gone } }
             // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 간 것이면 없어진 것이 아니다.
             val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
@@ -140,7 +140,7 @@ class ViewerViewModel @Inject constructor(
         val id = askingId.value ?: return
         if (allowed) {
             // [askingId] 를 비우기 전에 바꾼다.
-            hidden.hide(listOf(id))
+            hidden.onTrashed(listOf(id))
             nextId.value?.let { currentId.value = it }
         }
         askingId.value = null

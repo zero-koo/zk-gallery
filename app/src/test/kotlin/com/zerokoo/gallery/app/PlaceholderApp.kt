@@ -15,11 +15,13 @@ fun PlaceholderApp(
         TextButton({ onOpenDay(LocalDate.of(2026, 1, 14)) }) { Text("open 2026-01-14") }
     },
     favorites: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.favorites, onBack) },
+    trash: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.trash, onBack) },
     photos: @Composable () -> Unit = { PlaceholderScreen(R.string.photos) },
 ) = GalleryApp(
     photos = { _, _ -> photos() },
     calendar = calendar,
     day = { _, _, onBack -> day(onBack) },
     favorites = { _, _, onBack -> favorites(onBack) },
+    trash = trash,
     viewer = { _, _ -> },
 )

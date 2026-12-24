@@ -25,12 +25,13 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** [indexPercent] 는 첫 색인을 만드는 동안에만 있다. */
+/** [indexPercent] 는 첫 색인을 만드는 동안에만 있다. [expiresUtc] 는 휴지통의 사진이 완전히 지워질 때다. */
 data class GridUiState(
     val items: GridItems,
     val density: Density = Density.Three,
     val indexPercent: Int? = null,
     val favoriteIds: Set<Long> = emptySet(),
+    val expiresUtc: Map<Long, Long> = emptyMap(),
 )
 
 @HiltViewModel

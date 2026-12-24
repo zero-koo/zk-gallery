@@ -40,6 +40,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.MAX_SHARED
 import com.zerokoo.gallery.core.ui.shareIntent
 import com.zerokoo.gallery.data.model.photoUri
+import com.zerokoo.gallery.data.repository.Hidden
 import kotlinx.coroutines.launch
 
 /**
@@ -58,12 +59,13 @@ class GridSelection(
     }
 }
 
-/** [state] 가 null 이면 아직 읽는 중이다. [actions] 는 보이는 사진 가운데 고른 것을 받는다. */
+/** [state] 가 null 이면 아직 읽는 중이다. [hidden] 은 이 격자에서 가릴 것이다. [actions] 는 보이는 사진 가운데 고른 것을 받는다. */
 @Composable
 fun rememberSelection(
     viewModel: SelectionViewModel,
     state: GridUiState?,
     snackbar: SnackbarHostState,
+    hidden: (Hidden) -> Set<Long> = Hidden::inGrids,
     actions: @Composable RowScope.(ids: Set<Long>) -> Unit,
 ): GridSelection {
     val selection by viewModel.state.collectAsStateWithLifecycle()
@@ -72,7 +74,7 @@ fun rememberSelection(
         state?.items?.let { items -> selection.ids.filterTo(LinkedHashSet()) { items.itemOf(it) != null } } ?: selection.ids
     }
     SelectionEvents(viewModel, snackbar)
-    return GridSelection(ids, viewModel::select, viewModel::end, selection.gone) { actions(ids) }
+    return GridSelection(ids, viewModel::select, viewModel::end, hidden(selection.hidden)) { actions(ids) }
 }
 
 /** 보통의 격자에서 하는 고르기. 공유하고, 즐겨찾기하고, 휴지통으로 보낸다. */
@@ -107,10 +109,14 @@ private fun SelectionEvents(viewModel: SelectionViewModel, snackbar: SnackbarHos
         viewModel.events.collect { event ->
             when (event) {
                 is SelectionEvent.Ask -> if (viewModel.onAsk()) askSystem.launch(IntentSenderRequest.Builder(event.request).build())
+                is SelectionEvent.NotInTrash -> launch {
+                    snackbar.showSnackbar(resources.getQuantityString(R.plurals.not_in_trash, event.count, event.count))
+                }
                 is SelectionEvent.Refused -> launch {
                     val (none, partly) = when (event.change) {
                         SystemChange.Trash -> R.string.not_trashed to R.string.partly_trashed
-                        SystemChange.DeletePermanently -> R.string.not_deleted to R.string.partly_deleted
+                        SystemChange.Restore -> R.string.not_restored to R.string.partly_restored
+                        SystemChange.DeletePermanently, SystemChange.EmptyTrash -> R.string.not_deleted to R.string.partly_deleted
                     }
                     snackbar.showSnackbar(
                         if (event.done == 0) resources.getString(none) else resources.getString(partly, event.done, event.left),
@@ -164,5 +170,5 @@ internal fun PhotoActions(areFavorites: Boolean, onShare: () -> Unit, onSetFavor
 }
 
 @Composable
-private fun BarButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
+internal fun BarButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
     IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }

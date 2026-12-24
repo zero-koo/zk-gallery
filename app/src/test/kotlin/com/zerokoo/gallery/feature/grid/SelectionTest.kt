@@ -1,17 +1,11 @@
 package com.zerokoo.gallery.feature.grid
 
 import android.app.Activity
-import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
-import android.content.IntentSender
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -39,9 +33,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.SavedStateHandle
-import androidx.test.core.app.ApplicationProvider
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.photoUri
@@ -51,7 +43,9 @@ import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.FakeSystemDialog
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.photosByMonth
 import io.kotest.matchers.shouldBe
@@ -87,31 +81,14 @@ class SelectionTest {
     private val repository by lazy {
         val real = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
         object : PhotoRepository by real {
-            override suspend fun buildTrashRequest(ids: List<Long>) = request("trash", ids)
-            override suspend fun buildDeletePermanentlyRequest(ids: List<Long>) = request("delete", ids)
+            override suspend fun buildTrashRequest(ids: List<Long>) = system.request("trash", ids)
         }
     }
 
-    /** 있으면 끝날 때까지 요청이 만들어지지 않는다. */
-    private var hold: CompletableDeferred<Unit>? = null
-
-    private suspend fun request(change: String, ids: List<Long>): IntentSender {
-        hold?.await()
-        asked += change to ids
-        val app = ApplicationProvider.getApplicationContext<Context>()
-        return PendingIntent.getActivity(app, 0, Intent(change), PendingIntent.FLAG_IMMUTABLE).intentSender
-    }
-
-    /** 시스템이 물은 것과, 그 창에 답하는 법. */
-    private val asked = mutableListOf<Pair<String, List<Long>>>()
-    private var reply: ((Int) -> Unit)? = null
-    private val system = object : ActivityResultRegistryOwner {
-        override val activityResultRegistry = object : ActivityResultRegistry() {
-            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-                reply = { dispatchResult(requestCode, it, null) }
-            }
-        }
-    }
+    private val system = FakeSystemDialog { compose }
+    private val asked get() = system.asked
+    private fun waitToBeAsked() = system.waitToBeAsked()
+    private fun answer(result: Int) = system.answer(result)
 
     private var saved = SavedStateHandle()
     private lateinit var viewModel: SelectionViewModel
@@ -121,7 +98,7 @@ class SelectionTest {
     private fun show() {
         compose.setContent {
             key(process) {
-                viewModel = remember { SelectionViewModel(saved, repository, favorites, hidden) }
+                viewModel = remember { SelectionViewModel(saved, repository, favorites, NoTrash, hidden) }
                 val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
                 val state = GridUiState(items, favoriteIds = favoriteIds)
                 val snackbar = remember { SnackbarHostState() }
@@ -150,15 +127,6 @@ class SelectionTest {
     private fun button(name: String) = compose.onNodeWithContentDescription(name)
     private fun longPress(day: Int) = photoOf(day).performTouchInput { longClick() }
     private fun waitForText(text: String) = compose.waitUntil(5_000L) { compose.onNodeWithText(text).isDisplayed() }
-
-    private fun waitToBeAsked() = compose.waitUntil(5_000L) { compose.waitForIdle(); reply != null }
-    private fun answer(result: Int) {
-        waitToBeAsked()
-        val send = reply!!
-        reply = null
-        compose.runOnUiThread { send(result) }
-        compose.waitForIdle()
-    }
 
     @Test
     fun `long press starts, a tap adds or removes, and back ends it`() {
@@ -414,7 +382,7 @@ class SelectionTest {
         button("휴지통으로 보내기").performClick()
         waitToBeAsked()
 
-        reply = null
+        system.reply = null
         restart()
         compose.runOnUiThread { viewModel.onAnswer(allowed = true) }
         answer(Activity.RESULT_CANCELED)
@@ -427,10 +395,10 @@ class SelectionTest {
     fun `an app ended before the system could ask asks again`() {
         show()
         longPress(28)
-        hold = CompletableDeferred()
+        system.hold = CompletableDeferred()
         button("휴지통으로 보내기").performClick()
         compose.waitForIdle()
-        hold = null
+        system.hold = null
         restart()
         answer(Activity.RESULT_OK)
         compose.onNodeWithText("사진").assertExists()
@@ -442,13 +410,13 @@ class SelectionTest {
         button("휴지통으로 보내기").performClick()
         waitToBeAsked()
         val held = CompletableDeferred<Unit>()
-        hold = held
+        system.hold = held
         answer(Activity.RESULT_OK)
         button("고르기 끝내기").performClick()
         held.complete(Unit)
 
         waitForText("2,000장은 휴지통으로 보냈고 100장은 보내지 않았어요")
-        reply shouldBe null
+        system.reply shouldBe null
         viewModel.state.value.ids shouldBe emptySet()
     }
 
@@ -465,17 +433,6 @@ class SelectionTest {
         compose.mainClock.advanceTimeBy(1_000L)
         compose.onNode(hasScrollToIndexAction()).performTouchInput { up() }
         compose.onNodeWithText("1장 고름").assertExists()
-    }
-
-    @Test
-    fun `deleting permanently goes the same way`() {
-        selectMany(2_500)
-        compose.runOnUiThread { viewModel.ask(SystemChange.DeletePermanently, viewModel.state.value.ids) }
-        answer(Activity.RESULT_OK)
-        answer(Activity.RESULT_CANCELED)
-
-        asked.map { (change, ids) -> change to ids.size } shouldBe listOf("delete" to 2_000, "delete" to 500)
-        waitForText("2,000장은 완전히 지웠고 500장은 지우지 않았어요")
     }
 
     @Test

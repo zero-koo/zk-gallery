@@ -2,6 +2,7 @@ package com.zerokoo.gallery.data.mediastore
 
 import androidx.paging.PagingSource
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.TrashedPhoto
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -41,12 +42,9 @@ interface MediaStorePhotoSource {
     /** Album detail filtered by bucket. */
     fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo>
 
-    /** Trashed-only paging source for the Trash screen. */
-    fun pagingSourceTrashed(): PagingSource<Int, Photo>
-
     /** Single-row fetch for the viewer. */
     suspend fun getById(id: Long): Photo?
 
-    /** 휴지통에 있는 모든 사진의 id. 끝까지 읽지 못했으면 null 이다. */
-    suspend fun queryTrashedIds(): List<Long>?
+    /** 휴지통에 있는 모든 사진. 격자의 순서([MediaStoreColumns.newestFirst])대로다. 끝까지 읽지 못했으면 null 이다. */
+    suspend fun queryTrashed(): List<TrashedPhoto>?
 }

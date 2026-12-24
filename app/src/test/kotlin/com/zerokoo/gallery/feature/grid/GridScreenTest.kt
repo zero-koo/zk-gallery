@@ -34,6 +34,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.photosByMonth
 import io.kotest.matchers.shouldBe
@@ -88,7 +89,7 @@ class GridScreenTest {
     private val hidden by lazy { HiddenPhotos(source) }
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private val viewModel by lazy { GridViewModel(photos, index, favorites, settings, thumbnails) }
-    private val selecting by lazy { SelectionViewModel(SavedStateHandle(), photos, favorites, hidden) }
+    private val selecting by lazy { SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, hidden) }
 
     private fun show(count: Int, partialAccess: Boolean) = compose.setContent {
         GalleryTheme {
@@ -153,7 +154,7 @@ class GridScreenTest {
         open = false
         compose.waitForIdle()
 
-        hidden.hide(listOf(2L))
+        hidden.onTrashed(listOf(2L))
         source.failsToAnswer = true
         open = true
 

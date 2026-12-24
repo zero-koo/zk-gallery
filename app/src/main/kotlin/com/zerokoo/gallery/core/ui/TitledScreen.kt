@@ -2,6 +2,7 @@ package com.zerokoo.gallery.core.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -37,6 +38,7 @@ fun TitledScreen(
     scrolled: Boolean,
     onBack: (() -> Unit)? = null,
     snackbar: SnackbarHostState? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     bar: @Composable ((barColor: Color) -> Unit)? = null,
     content: @Composable (barColor: Color, listPadding: PaddingValues) -> Unit,
 ) {
@@ -52,6 +54,7 @@ fun TitledScreen(
                         }
                     }
                 },
+                actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor),
             )
         },

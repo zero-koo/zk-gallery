@@ -1,20 +1,19 @@
 package com.zerokoo.gallery.data.repository
 
 import android.content.IntentSender
-import androidx.paging.PagingData
-import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.TrashedPhotos
 import kotlinx.coroutines.flow.Flow
 
 interface TrashRepository {
-    fun trashedPagingFlow(): Flow<PagingData<Photo>>
+    /** 휴지통의 모든 사진. 사진이나 기기의 시간대가 바뀌면 다시 읽어 보낸다. */
+    fun photosFlow(): Flow<TrashedPhotos>
+
+    /** [ids] 가운데 지금 휴지통에 있는 것. 읽지 못하면 IOException 을 던진다. */
+    suspend fun stillTrashed(ids: Collection<Long>): Set<Long>
+
+    /** [ids] 가운데 기기에서 완전히 지워진 것이 확실한 것. */
+    suspend fun deletedAmong(ids: Collection<Long>): Set<Long>
 
     suspend fun buildRestoreRequest(ids: List<Long>): IntentSender
     suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender
-
-    /**
-     * 휴지통을 비우는 다음 요청. 한 요청에 다 담지 못할 수 있으니 허락을 받을 때마다 null 이 나올 때까지 다시 부른다.
-     * MediaStore 는 새 요청을 만들면 앞의 요청을 취소하므로 한꺼번에 만들어 두지 않는다.
-     * 휴지통을 읽지 못하면 IOException 을 던진다.
-     */
-    suspend fun buildNextEmptyTrashRequest(): IntentSender?
 }

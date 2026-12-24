@@ -14,8 +14,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -39,11 +41,13 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toOffset
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
@@ -53,16 +57,19 @@ import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.photoDescription
 import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.core.ui.rememberMonthNames
+import com.zerokoo.gallery.core.ui.rememberShortDateNames
 import com.zerokoo.gallery.core.ui.sharedPhoto
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
+import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** LazyVerticalGrid 가 목록이 바뀔 때 보던 칸을 스스로 찾는 거리. */
 private const val COMPOSE_KEEPS = 200
@@ -77,6 +84,7 @@ internal enum class ItemType { Header, Photo }
  * [barColor] 는 위쪽 막대의 색이다. 위에 붙은 머리글이 막대와 한 덩어리로 보이게 같은 색을 쓴다.
  * 벌리고 오므리면 [onChooseDensity] 로 알리고, [density] 가 바뀌어 올 때까지는 그리는 크기만 바뀌어 있다.
  * [viewedId] 는 마지막에 전체 화면으로 본 사진이다. 전체 화면에서 돌아왔을 때 보이지 않으면 그 자리로 간다.
+ * [expiresUtc] 에 있는 사진에는 완전히 지워질 날을 적는다. [onOpen] 이 null 이면 누를 때 열지 않고 고른다.
  * 길게 누르거나 누른 채 끌면 [onSelect] 로 고른 것 모두를 알린다. [selectedIds] 가 있는 동안은 누르면 열지 않고 고른다.
  */
 @Composable
@@ -89,24 +97,26 @@ fun PhotoGrid(
     contentPadding: PaddingValues,
     favoriteIds: Set<Long>,
     viewedId: Long?,
-    onOpen: (photoId: Long) -> Unit,
+    onOpen: ((photoId: Long) -> Unit)?,
     selectedIds: Set<Long> = emptySet(),
+    expiresUtc: Map<Long, Long> = emptyMap(),
     onSelect: (Set<Long>) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val pinch = remember { PinchState(scope) }
     KeepPlace(state, items, density, pinch)
-    val openPhoto = showViewedOnReturn(state, items, viewedId, onOpen)
+    val openPhoto = showViewedOnReturn(state, items, viewedId, onOpen ?: {})
 
     val latestItems by rememberUpdatedState(items)
     val drag = remember(state) { DragSelect(state, scope) { latestItems } }
     val selecting = selectedIds.isNotEmpty()
     val tap by rememberUpdatedState { id: Long ->
-        if (selecting) onSelect(if (id in selectedIds) selectedIds - id else selectedIds + id) else openPhoto(id)
+        if (selecting || onOpen == null) onSelect(if (id in selectedIds) selectedIds - id else selectedIds + id) else openPhoto(id)
     }
     val longPress by rememberUpdatedState { id: Long -> drag.start(id, selectedIds, onSelect) }
 
     val dates = rememberDateNames()
+    val shortDates = rememberShortDateNames()
     val monthNames = rememberMonthNames()
     val thumbnailSize = ThumbnailSize.forCell(LocalWindowInfo.current.containerSize.width / density.columns)
 
@@ -140,6 +150,9 @@ fun PhotoGrid(
                         isFavorite = id in favoriteIds,
                         isViewed = id == viewedId,
                         isSelected = if (selecting) id in selectedIds else null,
+                        expires = expiresUtc[id]?.let { Instant.ofEpochMilli(it).atZone(items.photos.zone) },
+                        shortDates = shortDates,
+                        tapSelects = onOpen == null,
                         onClick = { tap(id) },
                         onLongClick = { longPress(id) },
                     )
@@ -265,6 +278,9 @@ private fun PhotoCell(
     isFavorite: Boolean,
     isViewed: Boolean,
     isSelected: Boolean?,
+    expires: ZonedDateTime?,
+    shortDates: DateTimeFormatter,
+    tapSelects: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
@@ -274,7 +290,7 @@ private fun PhotoCell(
             .aspectRatio(1f)
             .then(if (isViewed) Modifier.sharedPhoto(photo.mediaStoreId) else Modifier)
             .combinedClickable(
-                onClickLabel = isSelected?.let { stringResource(if (it) R.string.deselect else R.string.select) },
+                onClickLabel = if (isSelected != null || tapSelects) stringResource(if (isSelected == true) R.string.deselect else R.string.select) else null,
                 onLongClickLabel = stringResource(R.string.select),
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -282,7 +298,11 @@ private fun PhotoCell(
             .semantics {
                 if (isSelected != null) selected = isSelected
                 val description = resources.photoDescription(photo.dateTakenUtc, zone, dates)
-                contentDescription = if (isFavorite) resources.getString(R.string.photo_favorite, description) else description
+                contentDescription = when {
+                    expires != null -> resources.getString(R.string.photo_expires, description, expires.format(dates))
+                    isFavorite -> resources.getString(R.string.photo_favorite, description)
+                    else -> description
+                }
             },
     ) {
         ThumbnailImage(
@@ -291,6 +311,21 @@ private fun PhotoCell(
             modifier = Modifier.fillMaxSize().padding(if (isSelected == true) 8.dp else 0.dp),
         )
         if (isSelected != null) SelectionMark(isSelected, Modifier.align(Alignment.TopStart).padding(4.dp))
+        if (expires != null) {
+            val style = MaterialTheme.typography.labelMedium
+            Text(
+                text = expires.format(shortDates),
+                color = Color.White,
+                style = style,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
+                    .padding(horizontal = 4.dp)
+                    .clearAndSetSemantics {},
+            )
+        }
         if (isFavorite) {
             Icon(
                 painter = painterResource(R.drawable.ic_favorites_selected),

@@ -69,11 +69,11 @@ class AndroidMediaStorePhotoSourceTest {
     }
 
     @Test
-    fun `queryTrashedIds returns only trashed images`() = runTest {
+    fun `queryTrashed returns only trashed images`() = runTest {
         insertImage(id = 1L, dateTaken = null, dateModifiedSec = 0L, isTrashed = false)
         insertImage(id = 2L, dateTaken = null, dateModifiedSec = 0L, isTrashed = true)
         insertImage(id = 3L, dateTaken = null, dateModifiedSec = 0L, isTrashed = true)
-        source.queryTrashedIds().shouldNotBeNull() shouldContainExactlyInAnyOrder listOf(2L, 3L)
+        source.queryTrashed().shouldNotBeNull().map { it.photo.mediaStoreId } shouldContainExactlyInAnyOrder listOf(2L, 3L)
     }
 
     @Test

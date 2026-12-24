@@ -113,10 +113,10 @@ class GridPagingSourceTest {
         TestPager(config, source.pagingSourceForBucket(1L)).refresh().shouldBeInstanceOf<LoadResult.Page<Int, Photo>>()
     }
 
-    @Test fun `사진이 바뀌었다고 하면 기기 앨범과 휴지통이 모두 새로 읽는다`() {
-        val sources = listOf(source.pagingSourceForBucket(1L), source.pagingSourceTrashed())
+    @Test fun `사진이 바뀌었다고 하면 기기 앨범이 새로 읽는다`() {
+        val album = source.pagingSourceForBucket(1L)
         source.markChanged()
-        sources.map { it.invalid } shouldBe listOf(true, true)
+        album.invalid shouldBe true
     }
 
     /** id 가 0 부터 차례인 사진을 주는 MediaStore. 순서는 기기 테스트가 본다. */
