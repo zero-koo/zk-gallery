@@ -140,6 +140,17 @@ androidComponents {
     beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
 }
 
+tasks.named("check").configure { dependsOn("verifyRoborazziDebug") }
+
+// 기기를 고르지 않으면 AGP 는 연결된 모든 기기에서 돌리고, 끝나면 그 기기의 앱과 앱 데이터를 지운다.
+val deviceSerial = providers.environmentVariable("ANDROID_SERIAL")
+tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {
+    val serial = deviceSerial
+    doFirst {
+        check(serial.isPresent) { "기기 테스트를 돌릴 기기를 ANDROID_SERIAL 로 고른다. 예: ANDROID_SERIAL=emulator-5554" }
+    }
+}
+
 // Manifest integrity check: fail build if INTERNET permission appears in any merged manifest.
 // This code is embedded directly in the build file (rather than in the gradle/scripts file)
 // because AGP's variant API classes are not available in the classpath when external scripts
