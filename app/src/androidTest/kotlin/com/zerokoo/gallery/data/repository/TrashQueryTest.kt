@@ -33,7 +33,7 @@ class TrashQueryTest {
     @After fun cleanup() = uris.forEach { shell("content delete --uri $it") }
 
     @Test
-    fun trashed_photos_are_listed_with_the_day_they_expire() = runBlocking {
+    fun trashed_photos_are_listed_with_the_day_they_expire() = runBlocking<Unit> {
         val photos = source.queryTrashed().shouldNotBeNull().associate { it.photo.mediaStoreId to it.expiresUtc }
 
         photos.keys shouldContainAll trashed
@@ -44,9 +44,8 @@ class TrashQueryTest {
     }
 
     @Test
-    fun the_system_can_be_asked_to_restore_or_delete_trashed_photos() = runBlocking {
+    fun the_system_can_be_asked_to_restore_or_delete_trashed_photos() = runBlocking<Unit> {
         trash.buildRestoreRequest(trashed).shouldNotBeNull()
         trash.buildDeletePermanentlyRequest(trashed).shouldNotBeNull()
-        Unit
     }
 }

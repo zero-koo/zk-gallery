@@ -80,9 +80,9 @@ class AlbumRepositoryImpl(
     override suspend fun renameAlbum(id: Long, name: String) = albumDao.renameAlbum(id, name)
     override suspend fun deleteAlbum(id: Long) = albumDao.deleteAlbum(id)
 
-    override suspend fun addToAlbum(albumId: Long, photoIds: List<Long>) {
+    override suspend fun addToAlbum(albumId: Long, photoIds: List<Long>): Int {
         val now = time.nowUtcMillis()
-        albumDao.addMembers(photoIds.map { AlbumMemberEntity(albumId, it, now) })
+        return albumDao.addMembers(photoIds.map { AlbumMemberEntity(albumId, it, now) }).count { it >= 0 }
     }
 
     override suspend fun removeFromAlbum(albumId: Long, photoIds: List<Long>) = albumDao.removeMembers(albumId, photoIds)

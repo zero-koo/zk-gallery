@@ -71,6 +71,16 @@ class AlbumRepositoryImplTest {
         }
     }
 
+    @Test fun `이미 있던 사진을 다시 넣으면 세지 않고 넣은 때도 그대로다`() = runTest {
+        source.setPhotos(listOf(photo(1L), photo(2L)))
+        val id = repo.createAlbum("여행")
+        addLater(id, 1L)
+        addLater(id, 2L)
+        now = now.plusSeconds(1)
+        repo.addToAlbum(id, listOf(1L)) shouldBe 0
+        manual(id).coverId shouldBe 2L
+    }
+
     @Test fun `기기 앨범의 사진은 그 폴더의 것만 달로 나눠 준다`() = runTest {
         fun at(day: String) = Instant.parse("${day}T12:00:00Z").toEpochMilli()
         source.setPhotos(listOf(

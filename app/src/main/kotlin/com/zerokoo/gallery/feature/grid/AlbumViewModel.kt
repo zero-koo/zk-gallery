@@ -43,7 +43,7 @@ class AlbumViewModel @Inject constructor(
 
     val route: AlbumRoute get() = saved.toRoute()
 
-    /** 아직 읽지 못했으면 null. */
+    /** 아직 읽지 못했으면 null. 전체 화면에서 앨범에서 빼고 돌아왔을 때 이미 빠져 있도록, 가려져 있는 동안에도 따라간다. */
     val state: StateFlow<AlbumUiState?> =
         combine(
             route.run { albums.photosFlow(AlbumKey(kind, id)) },
@@ -51,7 +51,7 @@ class AlbumViewModel @Inject constructor(
             favorites.favoriteIdsFlow(),
         ) { (album, photos), density, favoriteIds -> AlbumUiState(album, GridUiState(GridItems(photos), density, favoriteIds = favoriteIds)) }
             .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
     fun choose(density: Density) {
         viewModelScope.launch { settings.setDensity(density) }
@@ -61,6 +61,10 @@ class AlbumViewModel @Inject constructor(
     fun rename(name: String) {
         saved[AlbumRoute::name.name] = name
         viewModelScope.launch { albums.renameAlbum(route.id, name) }
+    }
+
+    fun remove(photoIds: Set<Long>) {
+        viewModelScope.launch { albums.removeFromAlbum(route.id, photoIds.toList()) }
     }
 
     fun delete() {

@@ -20,7 +20,10 @@ interface AlbumRepository {
     /** 앨범만 지운다. 사진은 기기에 남는다. */
     suspend fun deleteAlbum(id: Long)
 
-    suspend fun addToAlbum(albumId: Long, photoIds: List<Long>)
+    /** 새로 들어간 장수. 이미 있던 사진은 세지 않고, 넣은 때도 그대로 둔다. */
+    suspend fun addToAlbum(albumId: Long, photoIds: List<Long>): Int
+
+    /** 앨범에서만 뺀다. 사진은 기기에 남는다. */
     suspend fun removeFromAlbum(albumId: Long, photoIds: List<Long>)
 
     /** [photoId] 가 null 이면 가장 나중에 넣은 사진이 표지다. */

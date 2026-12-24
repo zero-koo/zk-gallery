@@ -34,6 +34,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.photosByMonth
@@ -106,7 +107,7 @@ class GridScreenTest {
     @Test
     fun `picked photos are read again every time the screen comes back to the front`() {
         source.allowOnly(1L, 2L)
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = true, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) } }
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = true, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
         waitForText("고른 사진 2장 ·")
 
         // 시스템의 권한 창은 앱을 멈추기만 한다.
@@ -124,7 +125,7 @@ class GridScreenTest {
         compose.setContent {
             val screens = rememberSaveableStateHolder()
             GalleryTheme {
-                if (open) screens.SaveableStateProvider("photos") { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) }
+                if (open) screens.SaveableStateProvider("photos") { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) }
             }
         }
         val grid = compose.onNode(hasScrollToIndexAction())
@@ -147,7 +148,7 @@ class GridScreenTest {
         source.setPhotos((1L..3L).map { photo(it, dateTakenUtc = it * 86_400_000L) })
         var open by mutableStateOf(true)
         compose.setContent {
-            if (open) GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) }
+            if (open) GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) }
         }
         val trashed = compose.onNode(hasContentDescription("1970년 1월 3일 사진"))
         compose.waitUntil(5_000L) { trashed.runCatching { assertExists() }.isSuccess }
@@ -172,7 +173,7 @@ class GridScreenTest {
 
     @Test
     fun `the notice shows how far the first index is and leaves when it is done`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) } }
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
         compose.waitForIdle()
         index.started shouldBe 1
 
@@ -185,7 +186,7 @@ class GridScreenTest {
 
     @Test
     fun `pinching the grid sets the density`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) } }
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
         compose.waitUntil(5_000L) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
@@ -197,7 +198,7 @@ class GridScreenTest {
 
     @Test
     fun `a full disk is told once`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) } }
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
         val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
         val message = "저장 공간이 모자라"
 

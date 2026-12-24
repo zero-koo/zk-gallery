@@ -87,6 +87,20 @@
         <item quantity="other">한 번에 %,d장까지 공유할 수 있어요</item>
     </plurals>
 
+    <string name="add_to_album">앨범에 넣기</string>
+    <string name="create_and_add">만들어 넣기</string>
+    <plurals name="added_to_album">
+        <item quantity="other">‘%2$s’에 %1$,d장 넣었어요</item>
+    </plurals>
+    <string name="already_in_album">이미 ‘%s’에 있어요</string>
+    <string name="remove_from_album">앨범에서 빼기</string>
+    <plurals name="remove_from_album_question">
+        <item quantity="other">%,d장을 앨범에서 뺄까요?</item>
+    </plurals>
+    <string name="remove_keeps_photos">앨범에서만 빠져요. 사진은 지워지지 않고 기기에 남아요.</string>
+    <string name="remove">빼기</string>
+    <string name="more_actions">더 보기</string>
+
     <string name="no_trashed_photos">지운 사진이 없어요</string>
     <string name="photo_expires">%1$s, %2$s에 완전히 지워짐</string>
     <plurals name="expiring_soon">

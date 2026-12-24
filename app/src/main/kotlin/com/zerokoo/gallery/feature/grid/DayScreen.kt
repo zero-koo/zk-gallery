@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.data.model.Density
@@ -19,12 +20,13 @@ fun DayScreen(
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
     onBack: () -> Unit,
+    pickAlbum: AlbumPicker,
     viewModel: DayViewModel = hiltViewModel(),
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    DayContent(viewModel.date, state, viewModel::choose, onBack, viewedId, onOpen, snackbar, rememberPhotoSelection(selectionViewModel, state, snackbar))
+    DayContent(viewModel.date, state, viewModel::choose, onBack, viewedId, onOpen, snackbar, rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum))
 }
 
 /** [date] 가 null 이면 「날짜 모름」이고, [state] 가 null 이면 아직 읽는 중이다. */

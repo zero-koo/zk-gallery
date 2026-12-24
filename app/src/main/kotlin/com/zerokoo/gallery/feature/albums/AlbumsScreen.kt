@@ -184,11 +184,11 @@ private fun AlbumTile(name: String, count: Int?, onClick: () -> Unit, cover: @Co
 }
 
 @Composable
-private fun Cover(photo: GridPhoto, size: ThumbnailSize) =
+internal fun Cover(photo: GridPhoto, size: ThumbnailSize) =
     ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, Modifier.fillMaxSize())
 
 @Composable
-private fun IconCover(@DrawableRes icon: Int) {
+internal fun IconCover(@DrawableRes icon: Int) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

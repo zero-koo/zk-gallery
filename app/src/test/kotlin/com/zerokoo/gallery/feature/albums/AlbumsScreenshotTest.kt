@@ -2,18 +2,22 @@ package com.zerokoo.gallery.feature.albums
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.data.model.Album
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
@@ -24,6 +28,8 @@ import com.zerokoo.gallery.feature.grid.AlbumUiState
 import com.zerokoo.gallery.feature.grid.CoverContent
 import com.zerokoo.gallery.feature.grid.GridItems
 import com.zerokoo.gallery.feature.grid.GridUiState
+import com.zerokoo.gallery.feature.grid.PhotoActions
+import com.zerokoo.gallery.feature.grid.GridSelection
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.photosByMonth
 import org.junit.Rule
@@ -44,7 +50,7 @@ import java.time.YearMonth
 @Config(sdk = [36])
 class AlbumsScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val case: Case) {
 
-    enum class Case { List, NoAlbums, Naming, Album, Empty, Deleting, Cover }
+    enum class Case { List, NoAlbums, Choosing, Naming, Album, Selecting, Removing, Empty, Deleting, Cover }
 
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -64,6 +70,16 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
         val listed = if (case == Case.NoAlbums) DEVICE.take(1) else MINE + DEVICE
         val photos = GridUiState(GridItems(if (case == Case.Empty) photosByMonth() else PHOTOS))
         val state = AlbumUiState(if (case == Case.Empty) TRIP.copy(cover = null, count = 0) else TRIP, photos)
+        if (case == Case.Removing) {
+            compose.setContent { GalleryTheme { RemoveFromAlbumDialog(count = 3, onConfirm = {}, onDismiss = {}) } }
+            compose.onNode(isDialog()).captureRoboImage("src/test/snapshots/albums-$name.png")
+            return
+        }
+        if (case == Case.Choosing) {
+            compose.setContent { GalleryTheme { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { AlbumChoices(MINE, onNew = {}, onChoose = {}) } } }
+            compose.onRoot().captureRoboImage("src/test/snapshots/albums-$name.png")
+            return
+        }
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(
@@ -72,6 +88,7 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
                         AlbumContent(
                             AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name), state, onChooseDensity = {},
                             links, onRename = {}, onDelete = {},
+                            selection = if (case == Case.Selecting) SELECTION else GridSelection.None,
                         )
                     },
                     cover = { onBack -> CoverContent(state, onChooseDensity = {}, onPick = {}, onBack) },
@@ -106,6 +123,9 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
         private fun album(kind: AlbumKind, id: Long, name: String?, count: Int) =
             Album(AlbumKey(kind, id), name, GridPhoto(id, 0L, 0L).takeIf { count > 0 }, count, hasChosenCover = kind == AlbumKind.Manual && count > 0)
 
+        private val SELECTION = GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onEnd = {}) {
+            PhotoActions(areFavorites = false, onShare = {}, onSetFavorite = {}, onTrash = {}, onAddToAlbum = {}, onRemove = {})
+        }
         private val TRIP = album(AlbumKind.Manual, 11L, "제주 여행", 20)
         private val MINE = listOf(
             TRIP,
@@ -130,9 +150,15 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.List),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.List),
             arrayOf("none", "$PHONE-notnight-420dpi", 1f, Case.NoAlbums),
+            arrayOf("choosing", "$PHONE-notnight-420dpi", 1f, Case.Choosing),
+            arrayOf("choosing-unfolded", "$UNFOLDED-notnight-420dpi", 1f, Case.Choosing),
+            arrayOf("choosing-dark-large-text", "en-w360dp-h800dp-night-420dpi", 2f, Case.Choosing),
             arrayOf("naming", "$PHONE-notnight-420dpi", 1f, Case.Naming),
             arrayOf("album-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Album),
             arrayOf("album-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Album),
+            arrayOf("album-selecting", "$PHONE-notnight-420dpi", 1f, Case.Selecting),
+            arrayOf("album-selecting-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Selecting),
+            arrayOf("album-removing", "$PHONE-notnight-420dpi", 1f, Case.Removing),
             arrayOf("album-empty", "$PHONE-notnight-420dpi", 1f, Case.Empty),
             arrayOf("album-deleting", "$PHONE-notnight-420dpi", 1f, Case.Deleting),
             arrayOf("album-deleting-dark", "$PHONE-night-420dpi", 1f, Case.Deleting),

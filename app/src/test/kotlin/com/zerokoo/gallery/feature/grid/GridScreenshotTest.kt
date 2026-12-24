@@ -82,7 +82,7 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
     @Test
     fun grid() {
         val selection = GridSelection(case.selected, onSelect = {}, onEnd = {}) {
-            PhotoActions(areFavorites = case.state.favoriteIds.containsAll(case.selected), onShare = {}, onSetFavorite = {}, onTrash = {})
+            PhotoActions(areFavorites = case.state.favoriteIds.containsAll(case.selected), onShare = {}, onSetFavorite = {}, onTrash = {}, onAddToAlbum = {})
         }
         val trashSelection = GridSelection(case.selected, onSelect = {}, onEnd = {}) { TrashActions(onRestore = {}, onDelete = {}) }
         compose.setContent {
