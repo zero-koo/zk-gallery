@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
+import android.net.Uri
 import android.graphics.Canvas
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
@@ -16,7 +17,10 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -62,6 +66,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -106,13 +111,18 @@ class ViewerScreenTest {
         }
     }
 
-    /** 휴지통으로 보낼지 시스템이 물은 사진과, 그 창에서 누르는 답. */
+    /** 휴지통으로 보낼지 시스템이 물은 사진과, 그 창에서 누르는 답. 답이 null 이면 [reply] 할 때까지 창이 떠 있다. */
     private val asked = mutableListOf<Long>()
-    private var answer = Activity.RESULT_OK
+    private var answer: Int? = Activity.RESULT_OK
+    private var reply: (Int) -> Unit = {}
     private val system = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {
             override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-                dispatchResult(requestCode, answer, null)
+                reply = { answer ->
+                    if (answer == Activity.RESULT_OK) source.delete(asked.last())
+                    dispatchResult(requestCode, answer, null)
+                }
+                answer?.let(reply)
             }
         }
     }
@@ -125,8 +135,9 @@ class ViewerScreenTest {
                 GalleryApp(
                     photos = { viewedId, onOpen ->
                         val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
+                        val photos by remember { repository.photosByMonthFlow() }.collectAsState(grid)
                         GridContent(
-                            GridUiState(GridItems(grid), favoriteIds = favoriteIds), partialAccess = false,
+                            GridUiState(GridItems(photos), favoriteIds = favoriteIds), partialAccess = false,
                             onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}, viewedId, onOpen,
                         )
                     },
@@ -138,9 +149,12 @@ class ViewerScreenTest {
                 )
             }
         }
+        compose.waitUntil(5_000L) { source.reads > 0 }
+        compose.waitForIdle()
+        val before = source.reads
         photoOf(day).performClick()
         waitForViewer()
-        compose.waitUntil(5_000L) { source.reads > 0 }
+        compose.waitUntil(5_000L) { source.reads > before }
         compose.waitForIdle()
     }
 
@@ -316,28 +330,78 @@ class ViewerScreenTest {
     }
 
     @Test
-    fun `a trashed photo gives way to the next one before the change is noticed`() {
-        open(day = 20)
+    fun `the seen photo is trashed, gives way to the next one, and is not in the grid`() {
+        open(day = 21)
+        photoOf(21).performTouchInput { swipeLeft() }
         trash.performClick()
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
         asked shouldBe listOf(20L)
         photoOf(19).performTouchInput { swipeRight() }
         photoOf(21).assertIsDisplayed()
         compose.onNodeWithText("더 이상 없는 사진이에요").assertDoesNotExist()
+
+        back.performClick()
+        waitForGrid()
+        compose.waitUntil(5_000L) { photoOf(20).runCatching { assertDoesNotExist() }.isSuccess }
+        photoOf(21).assertIsDisplayed()
+    }
+
+    @Test
+    fun `pressing trash twice asks once`() {
+        answer = null
+        open(day = 20)
+        trash.performClick()
+        trash.performClick()
+        compose.waitForIdle()
+        asked shouldBe listOf(20L)
+        compose.runOnIdle { reply(Activity.RESULT_OK) }
+        compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
+
+        trash.performClick()
+        compose.waitUntil(5_000L) { asked == listOf(20L, 19L) }
     }
 
     @Test
     fun `the change of the trashed photo coming before the answer does not say it is gone`() {
-        val saved = SavedStateHandle(mapOf("photoId" to 20L))
-        val viewer = ViewerViewModel(saved, repository, favorites, decoder)
-        compose.setContent { GalleryTheme { ViewerScreen(onShow = {}, onBack = {}, viewer) } }
-        compose.waitUntil(5_000L) { source.reads > 0 && photoOf(20).isDisplayed() }
-        runBlocking { viewer.askToTrash(20L) }
-        deleteElsewhere(day = 20)
+        askThenDelete(day = 20)
+        compose.runOnIdle { reply(Activity.RESULT_OK) }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
-        viewer.onTrashAnswer(allowed = true)
+    }
+
+    @Test
+    fun `a photo deleted by another app while asking is told after refusing`() {
+        askThenDelete(day = 20)
+        compose.runOnIdle { reply(Activity.RESULT_CANCELED) }
+        compose.waitUntil(5_000L) { compose.onNodeWithText("더 이상 없는 사진이에요").isDisplayed() }
+    }
+
+    @Test
+    fun `the next photo comes even when the app was killed while asking`() {
+        val saved = SavedStateHandle(mapOf("photoId" to 20L))
+        fun viewer() = ViewerViewModel(saved, repository, favorites, decoder)
+        var viewer by mutableStateOf(viewer())
+        compose.setContent { GalleryTheme { key(viewer) { ViewerScreen(onShow = {}, onBack = {}, viewer) } } }
+        compose.waitUntil(5_000L) { source.reads > 0 && photoOf(20).isDisplayed() }
         compose.waitForIdle()
-        photoOf(19).assertIsDisplayed()
+        runBlocking { viewer.askToTrash(20L) }
+
+        viewer = viewer()
+        source.delete(20L)
+        compose.waitForIdle()
+        viewer.onTrashAnswer(allowed = true)
+        compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
+    }
+
+    private fun askThenDelete(day: Int) {
+        answer = null
+        open(day)
+        trash.performClick()
+        compose.waitUntil(5_000L) { asked.isNotEmpty() }
+        val before = source.reads
+        deleteElsewhere(day)
+        compose.waitUntil(5_000L) { source.reads > before }
+        compose.waitForIdle()
+        photoOf(day).assertIsDisplayed()
     }
 
     @Test
@@ -356,22 +420,24 @@ class ViewerScreenTest {
 
     @Test
     fun `trashing the only photo goes back to the grid`() {
-        source.setPhotos(listOf(photo(20L)))
+        for (day in 1L..28L) if (day != 20L) source.delete(day)
         open(day = 20)
         trash.performClick()
         waitForGrid()
     }
 
     @Test
-    fun `sharing asks which app and the info tells about the seen photo`() {
+    fun `sharing and the info are about the seen photo`() {
         open(day = 20)
+        photoOf(20).performTouchInput { swipeLeft() }
         compose.onNodeWithContentDescription("공유").performClick()
         val started = shadowOf(compose.activity)
         compose.waitUntil(5_000L) { started.peekNextStartedActivity() != null }
-        started.nextStartedActivity.action shouldBe Intent.ACTION_CHOOSER
+        val sent = started.nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+        sent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) shouldBe photo(19L).contentUri
 
         compose.onNodeWithContentDescription("정보").performClick()
-        compose.waitUntil(5_000L) { compose.onNodeWithText("IMG_20.jpg").isDisplayed() }
+        compose.waitUntil(5_000L) { compose.onNodeWithText("IMG_19.jpg").isDisplayed() }
         compose.onNodeWithText("1080 × 1920", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Camera").assertIsDisplayed()
     }
@@ -391,7 +457,7 @@ class ViewerScreenTest {
         var pages = pages(listOf(5, 4, 3, 2, 1), current = 3)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            GalleryTheme { ViewerContent(ViewerUiState(pages), decoder, barsShown = true, ViewerActions()) }
+            GalleryTheme { ViewerContent(ViewerUiState(pages), decoder, barsShown = true, noViewerActions()) }
         }
         compose.waitForIdle()
 
@@ -403,8 +469,9 @@ class ViewerScreenTest {
     @Test
     fun `a photo deleted beside the seen one just leaves`() {
         open(day = 20)
+        val before = source.reads
         deleteElsewhere(day = 19)
-        compose.waitUntil(5_000L) { source.reads > 1 }
+        compose.waitUntil(5_000L) { source.reads > before }
         compose.waitForIdle()
         photoOf(20).assertIsDisplayed()
         photoOf(20).performTouchInput { swipeLeft() }

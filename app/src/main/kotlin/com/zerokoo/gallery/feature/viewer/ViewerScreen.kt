@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -70,7 +71,6 @@ import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -100,8 +100,10 @@ fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, viewModel:
                 onShow = { viewModel.onShow(it); onShow(it) },
                 onBack = onBack,
                 onShare = { id -> scope.launch { viewModel.details(id)?.let { context.startActivity(shareIntent(it.contentUri, it.mimeType)) } } },
-                onToggleFavorite = viewModel::toggleFavorite,
-                onTrash = { id -> scope.launch { askToTrash.launch(IntentSenderRequest.Builder(viewModel.askToTrash(id)).build()) } },
+                onSetFavorite = viewModel::setFavorite,
+                onTrash = { id ->
+                    scope.launch { viewModel.askToTrash(id)?.let { askToTrash.launch(IntentSenderRequest.Builder(it).build()) } }
+                },
                 details = viewModel::details,
             ),
             snackbar = snackbar,
@@ -111,13 +113,13 @@ fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, viewModel:
 
 /** 전체 화면에서 할 수 있는 것. 받는 번호는 보고 있는 사진의 id 다. */
 class ViewerActions(
-    val onToggleBars: () -> Unit = {},
-    val onShow: (photoId: Long) -> Unit = {},
-    val onBack: () -> Unit = {},
-    val onShare: (photoId: Long) -> Unit = {},
-    val onToggleFavorite: (photoId: Long) -> Unit = {},
-    val onTrash: (photoId: Long) -> Unit = {},
-    val details: suspend (photoId: Long) -> Photo? = { null },
+    val onToggleBars: () -> Unit,
+    val onShow: (photoId: Long) -> Unit,
+    val onBack: () -> Unit,
+    val onShare: (photoId: Long) -> Unit,
+    val onSetFavorite: (photoId: Long, isFavorite: Boolean) -> Unit,
+    val onTrash: (photoId: Long) -> Unit,
+    val details: suspend (photoId: Long) -> Photo?,
 )
 
 /** 이 화면에 있는 동안만 화면 캡처를 막고, 시스템 막대를 어두운 바탕에 맞춘다. */
@@ -153,8 +155,7 @@ fun ViewerContent(
     var closing by remember { mutableStateOf(false) }
     // 보고 있는 사진. 없어진 사진이면 null 이고, 그때는 뒤로 가기만 있다.
     var seen by remember { mutableStateOf<GridPhoto?>(null) }
-    var info by remember { mutableStateOf<Photo?>(null) }
-    val scope = rememberCoroutineScope()
+    var infoId by rememberSaveable { mutableStateOf<Long?>(null) }
     val showBars = barsShown && !closing
 
     Surface(color = MaterialTheme.colorScheme.scrim, contentColor = MaterialTheme.colorScheme.onSurface) {
@@ -167,7 +168,7 @@ fun ViewerContent(
                     photo = seen,
                     onBack = actions.onBack,
                     onShare = actions.onShare,
-                    onInfo = { id -> scope.launch { info = actions.details(id) } },
+                    onInfo = { infoId = it },
                 )
             }
             Column(Modifier.align(Alignment.BottomCenter)) {
@@ -177,7 +178,7 @@ fun ViewerContent(
                         val id = photo.mediaStoreId
                         ViewerBottomBar(
                             isFavorite = state != null && id in state.favoriteIds,
-                            onToggleFavorite = { actions.onToggleFavorite(id) },
+                            onSetFavorite = { actions.onSetFavorite(id, it) },
                             onTrash = { actions.onTrash(id) },
                         )
                     }
@@ -186,7 +187,14 @@ fun ViewerContent(
         }
     }
     if (state != null && state.pages.pages.isEmpty()) LaunchedEffect(Unit) { actions.onBack() }
-    info?.let { photo -> PhotoInfoSheet(photo, state?.pages?.zone ?: ZoneId.systemDefault(), onDismiss = { info = null }) }
+    val id = infoId
+    if (state != null && id != null) {
+        val info by produceState<Photo?>(null, id) {
+            value = actions.details(id)
+            if (value == null) infoId = null
+        }
+        info?.let { PhotoInfoSheet(it, state.pages.zone, onDismiss = { infoId = null }) }
+    }
 }
 
 @Composable
@@ -282,12 +290,12 @@ private fun ViewerTopBar(photo: GridPhoto?, onBack: () -> Unit, onShare: (Long) 
 }
 
 @Composable
-private fun ViewerBottomBar(isFavorite: Boolean, onToggleFavorite: () -> Unit, onTrash: () -> Unit) {
+private fun ViewerBottomBar(isFavorite: Boolean, onSetFavorite: (Boolean) -> Unit, onTrash: () -> Unit) {
     BottomAppBar(containerColor = barColor, contentColor = Color.White, tonalElevation = 0.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             IconToggleButton(
                 checked = isFavorite,
-                onCheckedChange = { onToggleFavorite() },
+                onCheckedChange = onSetFavorite,
                 colors = IconButtonDefaults.iconToggleButtonColors(
                     contentColor = Color.White,
                     checkedContentColor = MaterialTheme.colorScheme.tertiaryFixedDim,

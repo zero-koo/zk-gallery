@@ -13,6 +13,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.support.DrawnDecoder
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +58,7 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
                     ),
                     decoder = DrawnDecoder(broken = setOf(Case.Broken.photoId)),
                     barsShown = case.barsShown,
-                    actions = ViewerActions(details = { photo(it, dateTakenUtc = 1_781_000_000_000L) }),
+                    actions = noViewerActions(details = { photo(it, dateTakenUtc = 1_781_000_000_000L) }),
                 )
             }
         }
