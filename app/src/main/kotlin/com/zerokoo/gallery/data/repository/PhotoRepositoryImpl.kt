@@ -12,7 +12,7 @@ import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 
 class PhotoRepositoryImpl(
     private val source: MediaStorePhotoSource,
@@ -42,7 +42,7 @@ class PhotoRepositoryImpl(
 
     // 색인의 수를 그대로 쓰면, 전체에서 일부로 줄었을 때 맞추기가 끝날 때까지 옛 수가 보인다.
     override fun visibleCountFlow(): Flow<Int> =
-        photoIndexDao.countFlow().map { source.queryRowsForSync().size }
+        photoIndexDao.countFlow().mapNotNull { source.queryRowsForSync()?.size }
 
     override suspend fun getById(id: Long): Photo? {
         val photo = source.getById(id) ?: return null

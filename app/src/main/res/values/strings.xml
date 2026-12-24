@@ -14,7 +14,7 @@
     <string name="permission_message">Allow access to your photos to see them here</string>
     <string name="permission_promise">Your photos never leave this device.\nThis app can\'t connect to the internet.</string>
     <string name="permission_allow">Allow</string>
-    <string name="permission_settings_hint">Open Settings, then allow photos under Permissions.</string>
+    <string name="permission_settings_hint">Open Settings, then allow photos or media under Permissions.</string>
     <string name="open_settings">Open settings</string>
 
     <plurals name="picked_photos">

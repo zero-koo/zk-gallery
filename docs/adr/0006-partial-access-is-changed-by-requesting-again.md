@@ -1,6 +1,6 @@
 # 고른 사진은 권한을 다시 요청해서 바꾼다
 
-일부 허용에서 「바꾸기」를 누르면 `READ_MEDIA_IMAGES` 와 `READ_MEDIA_VISUAL_USER_SELECTED` 를 한 번에 다시 요청한다. 그러면 시스템이 사진을 고르는 화면을 연다. 처음 요청할 때도 둘을 함께 요청한다.
+일부 허용에서 「바꾸기」를 누르면 `READ_MEDIA_IMAGES` 와 `READ_MEDIA_VISUAL_USER_SELECTED` 를 한 번에 다시 요청한다. 그러면 시스템이 사진을 고르는 화면을 연다. 고른 사진이 아직 없으면 그 앞에 「일부 허용 / 모두 허용 / 더 고르지 않음」을 묻는 창이 한 번 나온다(API 35 에뮬레이터에서 확인했다). 처음 요청할 때도 둘을 함께 요청한다.
 
 처음 설계는 사진 선택기(`ACTION_PICK_IMAGES`)를 열고 권한은 다시 요청하지 않는 것이었다. [공식 문서](https://developer.android.com/about/versions/14/changes/partial-photo-video-access)는 나중에 사진이 더 필요하면 권한을 다시 요청하라고 한다. 선택기가 권한의 범위를 바꾼다는 말은 그 문서에 없다.
 
