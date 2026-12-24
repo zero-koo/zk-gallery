@@ -2,6 +2,7 @@ package com.zerokoo.gallery.feature.grid
 
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.filter
 
 /**
  * 격자에 놓이는 순서. 달마다 머리글 한 칸 뒤에 그 달의 사진이 온다. 자리는 머리글까지 센 번호다.
@@ -44,8 +45,7 @@ data class GridItems(val photos: PhotosByMonth, val hasHeaders: Boolean = true) 
 
     fun without(ids: Set<Long>): GridItems {
         if (ids.none { it in itemOfPhoto }) return this
-        val left = photos.months.map { month -> month.copy(photos = month.photos.filter { it.mediaStoreId !in ids }) }
-        return copy(photos = photos.copy(months = left.filter { it.photos.isNotEmpty() }))
+        return copy(photos = photos.filter { it.mediaStoreId !in ids })
     }
 
     /** [old] 의 [item] 에 있던 사진의 지금 자리. 없어졌으면 그 뒤에서, 뒤에도 없으면 앞에서 가장 가까운 사진이다. */

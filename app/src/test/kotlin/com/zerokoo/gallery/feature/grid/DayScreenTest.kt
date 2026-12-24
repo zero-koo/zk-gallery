@@ -17,18 +17,19 @@ import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.SavedStateHandle
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
-import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
-import com.zerokoo.gallery.data.repository.GridSettingsRepository
+import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.MutableStateFlow
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -36,8 +37,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Instant
-import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
@@ -47,10 +46,8 @@ class DayScreenTest {
     @get:Rule(order = 0) val room = InMemoryRoomRule()
     @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val settings = object : GridSettingsRepository {
-        override val density = MutableStateFlow(Density.Three)
-        override suspend fun setDensity(density: Density) { this.density.value = density }
-    }
+    private val settings = FakeGridSettings()
+    private val hidden = HiddenPhotos(FakeMediaStorePhotoSource())
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private var backs = 0
 
@@ -61,7 +58,7 @@ class DayScreenTest {
     private fun show(day: String?) {
         val calendar = CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
         val photos = PhotoRepositoryImpl(FakeMediaStorePhotoSource(), room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
-        val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites)
+        val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, hidden)
         val viewModel = DayViewModel(SavedStateHandle(mapOf("day" to day)), calendar, favorites, settings)
         compose.setContent { GalleryTheme { DayScreen(viewedId = null, onOpen = {}, onBack = { backs++ }, viewModel, selecting) } }
     }

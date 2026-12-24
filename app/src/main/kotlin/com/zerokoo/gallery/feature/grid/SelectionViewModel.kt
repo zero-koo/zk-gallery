@@ -6,27 +6,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zerokoo.gallery.data.repository.AndroidPhotoMutations.Companion.MAX_URIS_PER_REQUEST
 import com.zerokoo.gallery.data.repository.FavoritesRepository
+import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.Serializable
 import javax.inject.Inject
-
-/** 맞추기는 변화를 2초 기다렸다 시작하고, 사진이 많으면 몇 초 걸린다. */
-private const val HIDDEN_MILLIS = 10_000L
 
 /** 시스템이 사용자에게 묻고 나서 하는 일. */
 enum class SystemChange { Trash, DeletePermanently }
@@ -41,7 +36,7 @@ sealed interface SelectionEvent {
 
 /**
  * [ids] 가 비어 있으면 고르는 중이 아니다. 그 사이에 없어진 사진도 들어 있다.
- * [gone] 은 방금 보내거나 지운 사진이다. 그날의 격자는 색인이 맞춰지는 몇 초 뒤에야 목록에서 빠지므로 그동안 가린다.
+ * [gone] 은 방금 보내거나 지워서 목록에 있어도 가릴 사진이다.
  */
 data class SelectionState(val ids: Set<Long>, val gone: Set<Long> = emptySet())
 
@@ -51,6 +46,7 @@ class SelectionViewModel @Inject constructor(
     saved: SavedStateHandle,
     private val photos: PhotoRepository,
     private val favorites: FavoritesRepository,
+    private val hidden: HiddenPhotos,
 ) : ViewModel() {
 
     private val selected = saved.getMutableStateFlow("selectedIds", LongArray(0))
@@ -62,10 +58,8 @@ class SelectionViewModel @Inject constructor(
     val events: Flow<SelectionEvent> = toScreen.receiveAsFlow()
     private var requesting: Job? = null
 
-    private val gone = MutableStateFlow(emptySet<Long>())
-
-    val state: StateFlow<SelectionState> = combine(selected, gone) { selected, gone -> SelectionState(selected.toSet(), gone) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SelectionState(selected.value.toSet()))
+    val state: StateFlow<SelectionState> = combine(selected, hidden.ids) { selected, gone -> SelectionState(selected.toSet(), gone) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SelectionState(selected.value.toSet(), hidden.ids.value))
 
     fun select(ids: Set<Long>) {
         if (asking.value == null) selected.value = ids.toLongArray()
@@ -113,7 +107,7 @@ class SelectionViewModel @Inject constructor(
         }
         val asked = batch()
         selected.value = selected.value.drop(asked.size).toLongArray()
-        hide(asked)
+        hidden.hide(asked)
         if (selected.value.isEmpty()) {
             asking.value = null
         } else {
@@ -127,15 +121,6 @@ class SelectionViewModel @Inject constructor(
     }
 
     private fun batch(): List<Long> = selected.value.take(MAX_URIS_PER_REQUEST)
-
-    /** 되돌린 사진은 다시 보여야 하므로 오래 가리지 않는다. */
-    private fun hide(ids: List<Long>) {
-        gone.update { it + ids }
-        viewModelScope.launch {
-            delay(HIDDEN_MILLIS)
-            gone.update { it - ids.toSet() }
-        }
-    }
 
     private fun request(change: SystemChange) {
         val ids = batch()

@@ -4,11 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -39,8 +38,13 @@ import java.time.YearMonth
 @Config(sdk = [36])
 class GridScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val case: Case) {
 
-    /** [scrollTo] 는 처음에 넘겨 둘 자리다. [fastScroll] 이면 손잡이를 끄는 채로 찍는다. [day] 면 하루의 격자다. */
-    enum class Case(val state: GridUiState, val scrollTo: Int = 0, val fastScroll: Boolean = false, val day: Boolean = false, val selected: Set<Long> = emptySet()) {
+    enum class Screen { Photos, Day, Favorites }
+
+    /** [scrollTo] 는 처음에 넘겨 둘 자리다. [fastScroll] 이면 손잡이를 끄는 채로 찍는다. */
+    enum class Case(
+        val state: GridUiState, val scrollTo: Int = 0, val fastScroll: Boolean = false, val screen: Screen = Screen.Photos,
+        val selected: Set<Long> = emptySet(),
+    ) {
         Top(GridUiState(GridItems(PHOTOS), favoriteIds = setOf(87L, 86L))),
         Scrolled(GridUiState(GridItems(PHOTOS)), scrollTo = 14),
         TwoColumns(GridUiState(GridItems(PHOTOS), Density.Two), scrollTo = 14),
@@ -48,11 +52,13 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
         FastScroll(GridUiState(GridItems(YEAR)), scrollTo = 14, fastScroll = true),
         Selecting(GridUiState(GridItems(PHOTOS), favoriteIds = setOf(87L, 86L)), selected = setOf(90L, 88L, 87L, 84L, 83L)),
         SelectingSix(GridUiState(GridItems(PHOTOS), Density.Six, favoriteIds = setOf(76L, 72L)), selected = (75L..78L).toSet()),
-        SelectingDay(GridUiState(GridItems(DAY, hasHeaders = false)), day = true, selected = setOf(3L)),
+        SelectingDay(GridUiState(GridItems(DAY, hasHeaders = false)), screen = Screen.Day, selected = setOf(3L)),
         Indexing(GridUiState(GridItems(PHOTOS), indexPercent = 42)),
         Empty(GridUiState(GridItems(photosByMonth()))),
-        Day(GridUiState(GridItems(DAY, hasHeaders = false)), day = true),
-        DayEmpty(GridUiState(GridItems(photosByMonth(), hasHeaders = false)), day = true),
+        Day(GridUiState(GridItems(DAY, hasHeaders = false)), screen = Screen.Day),
+        DayEmpty(GridUiState(GridItems(photosByMonth(), hasHeaders = false)), screen = Screen.Day),
+        Favorites(GridUiState(GridItems(STARRED), favoriteIds = (1L..9L).toSet()), screen = Screen.Favorites),
+        FavoritesEmpty(GridUiState(GridItems(photosByMonth())), screen = Screen.Favorites),
     }
 
     private val compose = createAndroidComposeRule<ComponentActivity>()
@@ -77,20 +83,29 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
             GalleryTheme {
                 PlaceholderApp(
                     day = { onBack -> DayContent(LocalDate.of(2026, 6, 28), case.state, onChooseDensity = {}, onBack, selection = selection) },
+                    favorites = { onBack -> FavoritesContent(case.state, onChooseDensity = {}, onBack, selection = selection) },
                     photos = { GridContent(case.state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}, selection = selection) },
                 )
             }
         }
-        if (case.day) {
-            val calendar = if (qualifiers.startsWith("en")) "Calendar" else "달력"
-            compose.onNode(hasText(calendar) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
-            compose.onNodeWithText("open 2026-01-14").performSemanticsAction(SemanticsActions.OnClick)
+        when (case.screen) {
+            Screen.Photos -> Unit
+            Screen.Day -> {
+                press(if (qualifiers.startsWith("en")) "Calendar" else "달력")
+                press("open 2026-01-14")
+            }
+            Screen.Favorites -> {
+                press("더보기")
+                press("즐겨찾기")
+            }
         }
         if (case.scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(case.scrollTo)
         compose.waitForIdle()
         if (case.fastScroll) dragHandle()
         captureScreenRoboImage("src/test/snapshots/grid-$name.png")
     }
+
+    private fun press(text: String) = compose.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
 
     private fun dragHandle() {
         compose.mainClock.autoAdvance = false
@@ -106,6 +121,7 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
         )
         private val YEAR = photosByMonth(*(12 downTo 1).map { YearMonth.of(2025, it) to 40 }.toTypedArray())
         private val DAY = photosByMonth(YearMonth.of(2026, 6) to 14)
+        private val STARRED = photosByMonth(YearMonth.of(2026, 6) to 4, YearMonth.of(2026, 3) to 5)
         private const val BROKEN = 84L
         private const val PHONE = "ko-rKR-w411dp-h914dp"
         private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
@@ -126,6 +142,11 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
             arrayOf("day-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Day),
             arrayOf("day-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Day),
             arrayOf("day-empty", "$PHONE-notnight-420dpi", 1f, Case.DayEmpty),
+            arrayOf("favorites-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Favorites),
+            arrayOf("favorites-phone-dark", "$PHONE-night-420dpi", 1f, Case.Favorites),
+            arrayOf("favorites-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.Favorites),
+            arrayOf("favorites-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Favorites),
+            arrayOf("favorites-empty", "$PHONE-notnight-420dpi", 1f, Case.FavoritesEmpty),
             arrayOf("day-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Day),
             arrayOf("selecting-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Selecting),
             arrayOf("selecting-phone-dark", "$PHONE-night-420dpi", 1f, Case.Selecting),

@@ -46,6 +46,7 @@ import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.photoUri
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
+import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.support.DrawnPhotos
@@ -78,9 +79,12 @@ class SelectionTest {
 
     private var grid = photosByMonth(YearMonth.of(2026, 6) to 28)
     private var items by mutableStateOf(GridItems(grid))
+    private val source by lazy {
+        FakeMediaStorePhotoSource().apply { setPhotos(grid.months.single().photos.map { photo(it.mediaStoreId) }) }
+    }
+    private val hidden by lazy { HiddenPhotos(source) }
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private val repository by lazy {
-        val source = FakeMediaStorePhotoSource().apply { setPhotos(grid.months.single().photos.map { photo(it.mediaStoreId) }) }
         val real = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
         object : PhotoRepository by real {
             override suspend fun buildTrashRequest(ids: List<Long>) = request("trash", ids)
@@ -117,7 +121,7 @@ class SelectionTest {
     private fun show() {
         compose.setContent {
             key(process) {
-                viewModel = remember { SelectionViewModel(saved, repository, favorites) }
+                viewModel = remember { SelectionViewModel(saved, repository, favorites, hidden) }
                 val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
                 val state = GridUiState(items, favoriteIds = favoriteIds)
                 val snackbar = remember { SnackbarHostState() }
@@ -342,7 +346,14 @@ class SelectionTest {
         photoOf(28).assertDoesNotExist()
         photoOf(27).assertExists()
 
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11))
+        source.mutate(28L) { it.copy(isTrashed = true) }
+        source.markChanged()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
+        compose.waitForIdle()
+        photoOf(28).assertDoesNotExist()
+
+        source.mutate(28L) { it.copy(isTrashed = false) }
+        source.markChanged()
         compose.waitForIdle()
         photoOf(28).assertExists()
     }

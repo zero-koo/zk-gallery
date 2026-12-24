@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.feature.viewer
 
 import android.content.IntentSender
+import androidx.annotation.Keep
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,13 +10,14 @@ import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.filter
 import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepository
+import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,9 +31,13 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
-/** [ofDay] 이면 그날의 사진 안에서만 넘어간다. [day] 는 「2026-01-14」이고, null 이면 「날짜 모름」이다. */
+/** 전체 화면을 연 격자. 그 안에서만 넘어간다. 경로에 담겨 이름으로 되찾으므로, 줄이기에서 빠져야 한다. */
+@Keep
+enum class OpenedFrom { Photos, Day, Favorites }
+
+/** [key] 는 [from] 안에서 어느 것인지다. 날은 「2026-01-14」이고 null 이면 「날짜 모름」이다. */
 @Serializable
-data class ViewerRoute(val photoId: Long, val ofDay: Boolean = false, val day: String? = null)
+data class ViewerRoute(val photoId: Long, val from: OpenedFrom = OpenedFrom.Photos, val key: String? = null)
 
 data class ViewerUiState(val pages: ViewerPages, val favoriteIds: Set<Long> = emptySet())
 
@@ -41,15 +47,25 @@ class ViewerViewModel @Inject constructor(
     private val photos: PhotoRepository,
     private val favorites: FavoritesRepository,
     calendar: CalendarRepository,
+    private val hidden: HiddenPhotos,
     val decoder: PhotoDecoder,
 ) : ViewModel() {
 
     /** 경로가 준 값을 덮어쓴다. 앱이 끝났다 되살아나도 마지막에 보던 사진이 나온다. */
     private val currentId = saved.getMutableStateFlow(ViewerRoute::photoId.name, 0L)
 
+    /** 여기서 별을 푼 사진. 잘못 풀었으면 다시 줄 수 있게, 즐겨찾기에서 열었어도 전체 화면을 닫을 때까지는 넘겨 볼 수 있다. */
+    private val unstarred = saved.getMutableStateFlow("unstarred", LongArray(0))
+
     /** 들어온 격자의 사진. */
     private val inGrid: Flow<PhotosByMonth> = saved.toRoute<ViewerRoute>().run {
-        if (ofDay) calendar.photosFlow(day?.let(LocalDate::parse)) else photos.photosByMonthFlow()
+        when (from) {
+            OpenedFrom.Photos -> photos.photosByMonthFlow()
+            OpenedFrom.Day -> calendar.photosFlow(key?.let(LocalDate::parse))
+            OpenedFrom.Favorites -> combine(photos.photosByMonthFlow(), favorites.favoriteIdsFlow(), unstarred) { all, starred, unstarred ->
+                all.filter { it.mediaStoreId in starred || it.mediaStoreId in unstarred }
+            }
+        }
     }
 
     /** 휴지통으로 보낼지 시스템이 묻고 있는 사진. 답은 앱이 되살아난 뒤에 올 수도 있다. */
@@ -57,9 +73,6 @@ class ViewerViewModel @Inject constructor(
 
     /** [askingId] 를 보내면 볼 사진. 되살아난 뒤에는 순서에서 그 사진이 있던 곳을 알 수 없어 물을 때 적어 둔다. */
     private val nextId = saved.getMutableStateFlow<Long?>("nextId", null)
-
-    /** 휴지통으로 보낸 사진. MediaStore 의 변화가 목록에 닿기를 기다리지 않고 뺀다. [askingId] 를 비우기 전에 바꾼다. */
-    private val trashedIds = MutableStateFlow(emptySet<Long>())
 
     @Volatile private var last: ViewerPages? = null
 
@@ -73,19 +86,19 @@ class ViewerViewModel @Inject constructor(
         if (last == null) {
             read(currentId.value)?.let { emit(ViewerPages.of(ZoneId.systemDefault(), listOf(it), it.mediaStoreId, old = null)) }
         }
-        combine(inGrid, askingId, trashedIds) { byMonth, asking, _ -> byMonth to asking }.collect { (byMonth, asking) ->
+        combine(inGrid, askingId, hidden.ids) { byMonth, asking, _ -> byMonth to asking }.collect { (byMonth, asking) ->
             // 묻는 동안 사진이 없어지면 여기서 보낸 것인지 다른 앱이 지운 것인지 답을 받아야 안다.
             if (asking != null) return@collect
             val seen = currentId.value
             // 함께 온 값은 askingId 보다 늦을 수 있다.
-            val trashed = trashedIds.value
-            val left = byMonth.months.flatMap { month -> month.photos.filter { it.mediaStoreId !in trashed } }
-            // 보던 사진이 그날에서 빠졌어도, 시간대가 바뀌어 다른 날로 간 것이면 없어진 것이 아니다.
-            val moved = if (seen in trashed || left.any { it.mediaStoreId == seen }) null else read(seen)
+            val gone = hidden.ids.value
+            val left = byMonth.months.flatMap { month -> month.photos.filter { it.mediaStoreId !in gone } }
+            // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 간 것이면 없어진 것이 아니다.
+            val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
             val pages = when {
                 moved != null -> ViewerPages.of(byMonth.zone, listOf(moved), seen, last)
-                left.isEmpty() && seen in trashed -> ViewerPages(byMonth.zone, emptyList(), current = 0)
-                else -> ViewerPages.of(byMonth.zone, left, if (seen in trashed) left.first().mediaStoreId else seen, last)
+                left.isEmpty() && seen in gone -> ViewerPages(byMonth.zone, emptyList(), current = 0)
+                else -> ViewerPages.of(byMonth.zone, left, if (seen in gone) left.first().mediaStoreId else seen, last)
             }
             last = pages
             emit(pages)
@@ -103,6 +116,7 @@ class ViewerViewModel @Inject constructor(
     suspend fun details(photoId: Long): Photo? = photos.getById(photoId)
 
     fun setFavorite(photoId: Long, isFavorite: Boolean) {
+        if (!isFavorite) unstarred.value += photoId
         viewModelScope.launch { if (isFavorite) favorites.add(photoId) else favorites.remove(photoId) }
     }
 
@@ -125,7 +139,8 @@ class ViewerViewModel @Inject constructor(
     fun onTrashAnswer(allowed: Boolean) {
         val id = askingId.value ?: return
         if (allowed) {
-            trashedIds.value += id
+            // [askingId] 를 비우기 전에 바꾼다.
+            hidden.hide(listOf(id))
             nextId.value?.let { currentId.value = it }
         }
         askingId.value = null

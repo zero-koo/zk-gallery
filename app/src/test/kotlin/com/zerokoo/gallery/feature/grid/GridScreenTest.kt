@@ -27,15 +27,20 @@ import com.zerokoo.gallery.core.image.ThumbnailCache
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
-import com.zerokoo.gallery.data.repository.GridSettingsRepository
+import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.photosByMonth
 import io.kotest.matchers.shouldBe
+import java.io.File
+import java.io.IOException
+import java.time.YearMonth
+import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import okio.FileSystem
@@ -48,10 +53,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
-import java.io.IOException
-import java.time.YearMonth
-import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
@@ -80,16 +81,14 @@ class GridScreenTest {
         .build()
     private val thumbnails = ThumbnailCache(failingDisk)
 
-    private val settings = object : GridSettingsRepository {
-        override val density = MutableStateFlow(Density.Three)
-        override suspend fun setDensity(density: Density) { this.density.value = density }
-    }
+    private val settings = FakeGridSettings()
 
     private val source = FakeMediaStorePhotoSource().apply { setPhotos((1L..3L).map { photo(it) }) }
     private val photos by lazy { PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)) }
+    private val hidden by lazy { HiddenPhotos(source) }
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private val viewModel by lazy { GridViewModel(photos, index, favorites, settings, thumbnails) }
-    private val selecting by lazy { SelectionViewModel(SavedStateHandle(), photos, favorites) }
+    private val selecting by lazy { SelectionViewModel(SavedStateHandle(), photos, favorites, hidden) }
 
     private fun show(count: Int, partialAccess: Boolean) = compose.setContent {
         GalleryTheme {
@@ -140,6 +139,27 @@ class GridScreenTest {
         compose.waitForIdle()
 
         firstPhoto() shouldBe seen
+    }
+
+    @Test
+    fun `a photo trashed elsewhere in the app is not in the list that was kept from before`() {
+        source.setPhotos((1L..3L).map { photo(it, dateTakenUtc = it * 86_400_000L) })
+        var open by mutableStateOf(true)
+        compose.setContent {
+            if (open) GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, viewModel, selecting) }
+        }
+        val trashed = compose.onNode(hasContentDescription("1970년 1월 3일 사진"))
+        compose.waitUntil(5_000L) { trashed.runCatching { assertExists() }.isSuccess }
+        open = false
+        compose.waitForIdle()
+
+        hidden.hide(listOf(2L))
+        source.failsToAnswer = true
+        open = true
+
+        compose.waitForIdle()
+        trashed.assertDoesNotExist()
+        compose.onNode(hasContentDescription("1970년 1월 2일 사진")).assertExists()
     }
 
     /** 화면 맨 위 사진이 읽는 날짜와 높이. 사진마다 날짜가 다르다. */

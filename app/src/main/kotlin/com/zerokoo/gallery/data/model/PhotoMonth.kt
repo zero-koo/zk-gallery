@@ -23,3 +23,7 @@ data class PhotoMonth(val month: YearMonth?, val photos: List<GridPhoto>)
 
 /** 볼 수 있는 모든 사진. 「날짜 모름」이 맨 앞이고 그 뒤로 최근 달부터다. 같은 달은 한 번만 나온다. */
 data class PhotosByMonth(val zone: ZoneId, val months: List<PhotoMonth>)
+
+/** 남은 사진이 없는 달은 빠진다. */
+fun PhotosByMonth.filter(keep: (GridPhoto) -> Boolean): PhotosByMonth =
+    copy(months = months.map { it.copy(photos = it.photos.filter(keep)) }.filter { it.photos.isNotEmpty() })
