@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Defines what survives Auto Backup (cloud) and Android-to-Android device transfer.
-  We deny everything sensitive: the Room DB, its WAL sidecars, DataStore prefs, caches.
+  We deny everything sensitive: the Room DB, its WAL sidecars, all prefs, caches.
 -->
 <data-extraction-rules>
 
@@ -9,6 +9,7 @@
         <exclude domain="database" />
         <exclude domain="database" path="gallery.db-wal" />
         <exclude domain="database" path="gallery.db-shm" />
+        <exclude domain="sharedpref" />
         <exclude domain="file" path="datastore/" />
         <exclude domain="file" path="no_backup/" />
         <exclude domain="cache" />
@@ -19,6 +20,7 @@
         <exclude domain="database" />
         <exclude domain="database" path="gallery.db-wal" />
         <exclude domain="database" path="gallery.db-shm" />
+        <exclude domain="sharedpref" />
         <exclude domain="file" path="datastore/" />
         <exclude domain="file" path="no_backup/" />
         <exclude domain="cache" />
