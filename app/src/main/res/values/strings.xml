@@ -32,6 +32,16 @@
     <string name="photo_taken_on">Photo, %s</string>
     <string name="photo_date_unknown">Photo, date unknown</string>
     <string name="photo_favorite">%s, favorite</string>
+    <string name="no_photos_left">No photos here anymore</string>
+    <plurals name="photo_count">
+        <item quantity="one">%,d photo</item>
+        <item quantity="other">%,d photos</item>
+    </plurals>
+    <plurals name="day_with_photos">
+        <item quantity="one">%1$s, %2$,d photo</item>
+        <item quantity="other">%1$s, %2$,d photos</item>
+    </plurals>
+    <string name="day_without_photos">%s, no photos</string>
     <string name="indexing">Building index %d%%</string>
     <string name="thumbnails_not_saved">Not enough storage to save previews. Photos may load slowly.</string>
 

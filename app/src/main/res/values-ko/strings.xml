@@ -29,6 +29,14 @@
     <string name="photo_taken_on">%s 사진</string>
     <string name="photo_date_unknown">날짜를 모르는 사진</string>
     <string name="photo_favorite">%s, 즐겨찾기</string>
+    <string name="no_photos_left">이제 사진이 없어요</string>
+    <plurals name="photo_count">
+        <item quantity="other">%,d장</item>
+    </plurals>
+    <plurals name="day_with_photos">
+        <item quantity="other">%1$s, 사진 %2$,d장</item>
+    </plurals>
+    <string name="day_without_photos">%s, 사진 없음</string>
     <string name="indexing">색인 만드는 중 %d%%</string>
     <string name="thumbnails_not_saved">저장 공간이 모자라 미리보기를 저장하지 못했어요. 사진이 늦게 나올 수 있어요.</string>
 

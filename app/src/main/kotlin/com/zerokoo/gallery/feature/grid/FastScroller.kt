@@ -49,12 +49,12 @@ private val HandleShape = RoundedCornerShape(topStartPercent = 50, bottomStartPe
 /** 이만큼의 화면을 넘는 격자에서만 손잡이가 쓸모 있다. */
 private const val MIN_SCREENS = 4
 
-/** 넘기는 동안 오른쪽에 나오는 손잡이. 끌면 격자가 그 비율의 자리로 가고, 화면 맨 위에 놓인 달을 옆에 보여 준다. */
+/** 넘기는 동안 오른쪽에 나오는 손잡이. 끌면 격자가 그 비율의 자리로 가고, 머리글이 있는 격자면 화면 맨 위에 놓인 달을 옆에 보여 준다. */
 @Composable
 fun BoxScope.FastScroller(items: GridItems, columns: Int, state: LazyGridState, monthName: @Composable (month: Int) -> String) {
     val gap = with(LocalDensity.current) { PhotoGap.roundToPx() }
     val handlePx = with(LocalDensity.current) { HandleSize.toPx() }
-    val measure by remember(gap) { derivedStateOf { state.measured(gap) } }
+    val measure by remember(gap, items.hasHeaders) { derivedStateOf { state.measured(gap, items.hasHeaders) } }
     val heights = measure?.let { remember(items, columns, it) { GridHeights(items, columns, it) } } ?: return
     val viewport = measure?.viewport ?: return
     val track = viewport - handlePx
@@ -81,7 +81,7 @@ fun BoxScope.FastScroller(items: GridItems, columns: Int, state: LazyGridState, 
         // 끄는 동안 격자가 줄어 손잡이가 사라지면 손을 뗀 것을 알 수 없다.
         DisposableEffect(Unit) { onDispose { dragged = null } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (dragged != null) {
+            if (dragged != null && items.hasHeaders) {
                 val month by remember(items) { derivedStateOf { items.monthOf(state.firstVisibleItemIndex) } }
                 Text(
                     text = monthName(month),
@@ -128,13 +128,14 @@ fun BoxScope.FastScroller(items: GridItems, columns: Int, state: LazyGridState, 
     }
 }
 
-/** 놓인 머리글이 하나라도 있어야 크기를 안다. 사진을 보는 동안에는 늘 하나가 위에 붙어 있다. */
-private fun LazyGridState.measured(gap: Int): GridMeasure? {
-    val header = layoutInfo.visibleItemsInfo.firstOrNull { it.contentType == ItemType.Header } ?: return null
+/** 머리글이 있는 격자는 놓인 머리글이 하나라도 있어야 크기를 안다. 사진을 보는 동안에는 늘 하나가 위에 붙어 있다. */
+private fun LazyGridState.measured(gap: Int, hasHeaders: Boolean): GridMeasure? {
+    val header = layoutInfo.visibleItemsInfo.firstOrNull { it.contentType == ItemType.Header }?.size?.height
+    if (hasHeaders && header == null) return null
     return GridMeasure(
         viewport = layoutInfo.viewportSize.height - layoutInfo.afterContentPadding,
         width = layoutInfo.viewportSize.width,
-        header = header.size.height,
+        header = header ?: 0,
         gap = gap,
     )
 }

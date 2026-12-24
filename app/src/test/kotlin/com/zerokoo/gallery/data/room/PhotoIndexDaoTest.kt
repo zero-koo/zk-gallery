@@ -59,12 +59,12 @@ class PhotoIndexDaoTest {
         dao.takenBetween(100L, 200L).first().map { it.mediaStoreId } shouldContainExactly listOf(4L, 3L, 2L)
     }
 
-    @Test fun `dateUnknownCount returns rows with null dateTakenUtc`() = runTest {
+    @Test fun `dateUnknown returns rows with null dateTakenUtc`() = runTest {
         dao.upsertAll(listOf(
             PhotoIndexEntity(1L, dayStart(2026, 6, 4), 1L, 10L),
             PhotoIndexEntity(2L, null, 1L, 10L),
             PhotoIndexEntity(3L, null, 1L, 10L),
         ))
-        dao.dateUnknownCount().first() shouldBe 2
+        dao.dateUnknown().first().map { it.mediaStoreId } shouldContainExactly listOf(3L, 2L)
     }
 }

@@ -80,5 +80,6 @@ object RepositoryModule {
     fun provideCalendarRepository(
         @ApplicationContext ctx: Context,
         photoIndexDao: PhotoIndexDao,
-    ): CalendarRepository = CalendarRepositoryImpl(photoIndexDao, deviceZoneFlow(ctx))
+        time: TimeProvider,
+    ): CalendarRepository = CalendarRepositoryImpl(photoIndexDao, time, deviceZoneFlow(ctx))
 }

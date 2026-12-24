@@ -3,11 +3,16 @@ package com.zerokoo.gallery.feature.grid
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.PhotosByMonth
 
-/** 격자에 놓이는 순서. 달마다 머리글 한 칸 뒤에 그 달의 사진이 온다. 자리는 머리글까지 센 번호다. */
-data class GridItems(val photos: PhotosByMonth) {
+/**
+ * 격자에 놓이는 순서. 달마다 머리글 한 칸 뒤에 그 달의 사진이 온다. 자리는 머리글까지 센 번호다.
+ * 하루의 사진처럼 화면의 제목이 이미 때를 말하면 [hasHeaders] 를 끈다.
+ */
+data class GridItems(val photos: PhotosByMonth, val hasHeaders: Boolean = true) {
 
-    /** 달마다 머리글의 자리. */
-    private val headers: IntArray = IntArray(photos.months.size)
+    val headersPerMonth: Int get() = if (hasHeaders) 1 else 0
+
+    /** 달마다 첫 자리. 머리글이 있으면 머리글의 자리다. */
+    private val starts: IntArray = IntArray(photos.months.size)
     private val itemOfPhoto: Map<Long, Int>
     val size: Int
 
@@ -15,25 +20,26 @@ data class GridItems(val photos: PhotosByMonth) {
         var next = 0
         itemOfPhoto = HashMap()
         photos.months.forEachIndexed { month, (_, inMonth) ->
-            headers[month] = next++
+            starts[month] = next
+            next += headersPerMonth
             inMonth.forEach { itemOfPhoto[it.mediaStoreId] = next++ }
         }
         size = next
     }
 
-    val photoCount: Int get() = size - headers.size
+    val photoCount: Int get() = itemOfPhoto.size
 
-    fun headerOf(month: Int): Int = headers[month]
+    fun startOf(month: Int): Int = starts[month]
 
     fun itemOf(photoId: Long): Int? = itemOfPhoto[photoId]
 
     /** 그 자리가 든 달의 순번. */
-    fun monthOf(item: Int): Int = headers.binarySearch(item).let { if (it >= 0) it else -it - 2 }
+    fun monthOf(item: Int): Int = starts.binarySearch(item).let { if (it >= 0) it else -it - 2 }
 
     /** 머리글의 자리면 null. */
     fun photoAt(item: Int): GridPhoto? {
         val month = monthOf(item)
-        return photos.months[month].photos.getOrNull(item - headers[month] - 1)
+        return photos.months[month].photos.getOrNull(item - starts[month] - headersPerMonth)
     }
 
     /** [old] 의 [item] 에 있던 사진의 지금 자리. 없어졌으면 그 뒤에서, 뒤에도 없으면 앞에서 가장 가까운 사진이다. */

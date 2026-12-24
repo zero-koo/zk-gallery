@@ -3,14 +3,18 @@ package com.zerokoo.gallery.feature.grid
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.zerokoo.gallery.app.GalleryApp
+import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.support.DrawnPhotos
@@ -25,6 +29,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 import java.time.YearMonth
 
 @OptIn(ExperimentalRoborazziApi::class)
@@ -33,8 +38,8 @@ import java.time.YearMonth
 @Config(sdk = [36])
 class GridScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val case: Case) {
 
-    /** [scrollTo] 는 처음에 넘겨 둘 자리다. [fastScroll] 이면 손잡이를 끄는 채로 찍는다. */
-    enum class Case(val state: GridUiState, val scrollTo: Int = 0, val fastScroll: Boolean = false) {
+    /** [scrollTo] 는 처음에 넘겨 둘 자리다. [fastScroll] 이면 손잡이를 끄는 채로 찍는다. [day] 면 하루의 격자다. */
+    enum class Case(val state: GridUiState, val scrollTo: Int = 0, val fastScroll: Boolean = false, val day: Boolean = false) {
         Top(GridUiState(GridItems(PHOTOS), favoriteIds = setOf(87L, 86L))),
         Scrolled(GridUiState(GridItems(PHOTOS)), scrollTo = 14),
         TwoColumns(GridUiState(GridItems(PHOTOS), Density.Two), scrollTo = 14),
@@ -42,6 +47,8 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
         FastScroll(GridUiState(GridItems(YEAR)), scrollTo = 14, fastScroll = true),
         Indexing(GridUiState(GridItems(PHOTOS), indexPercent = 42)),
         Empty(GridUiState(GridItems(photosByMonth()))),
+        Day(GridUiState(GridItems(DAY, hasHeaders = false)), day = true),
+        DayEmpty(GridUiState(GridItems(photosByMonth(), hasHeaders = false)), day = true),
     }
 
     private val compose = createAndroidComposeRule<ComponentActivity>()
@@ -61,11 +68,16 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
     fun grid() {
         compose.setContent {
             GalleryTheme {
-                GalleryApp(
-                    photos = { _, _ -> GridContent(case.state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}) },
-                    viewer = { _, _ -> },
+                PlaceholderApp(
+                    day = { onBack -> DayContent(LocalDate.of(2026, 6, 28), case.state, onChooseDensity = {}, onBack) },
+                    photos = { GridContent(case.state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}) },
                 )
             }
+        }
+        if (case.day) {
+            val calendar = if (qualifiers.startsWith("en")) "Calendar" else "달력"
+            compose.onNode(hasText(calendar) and isSelectable()).performClick()
+            compose.onNodeWithText("open 2026-01-14").performClick()
         }
         if (case.scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(case.scrollTo)
         compose.waitForIdle()
@@ -86,6 +98,7 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
             null to 2, YearMonth.of(2026, 6) to 8, YearMonth.of(2026, 5) to 40, YearMonth.of(2026, 4) to 40,
         )
         private val YEAR = photosByMonth(*(12 downTo 1).map { YearMonth.of(2025, it) to 40 }.toTypedArray())
+        private val DAY = photosByMonth(YearMonth.of(2026, 6) to 14)
         private const val BROKEN = 84L
         private const val PHONE = "ko-rKR-w411dp-h914dp"
         private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
@@ -103,6 +116,10 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
             arrayOf("unfolded-fast-scroll", "$UNFOLDED-night-420dpi", 1f, Case.FastScroll),
             arrayOf("indexing", "$PHONE-notnight-420dpi", 1f, Case.Indexing),
             arrayOf("empty", "$PHONE-notnight-420dpi", 1f, Case.Empty),
+            arrayOf("day-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Day),
+            arrayOf("day-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Day),
+            arrayOf("day-empty", "$PHONE-notnight-420dpi", 1f, Case.DayEmpty),
+            arrayOf("day-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Day),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Indexing),
         )
     }

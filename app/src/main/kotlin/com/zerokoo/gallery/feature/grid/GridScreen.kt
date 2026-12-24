@@ -3,36 +3,24 @@ package com.zerokoo.gallery.feature.grid
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.MediaStore
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -84,7 +72,6 @@ fun GridScreen(
 }
 
 /** [state] 가 null 이면 아직 읽는 중이다. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GridContent(
     state: GridUiState?,
@@ -96,59 +83,33 @@ fun GridContent(
     onOpen: (photoId: Long) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val grid = rememberLazyGridState()
-    // TopAppBar 의 scrollBehavior 는 손으로 넘긴 양만 센다. 되살아난 자리나 옮겨 간 자리는 모른다.
-    val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
-    val barColor = MaterialTheme.colorScheme.run { if (scrolled) surfaceContainer else surface }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.photos)) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor),
-            )
+    GridScaffold(
+        title = stringResource(R.string.photos),
+        state = state,
+        onChooseDensity = onChooseDensity,
+        viewedId = viewedId,
+        onOpen = onOpen,
+        snackbar = snackbar,
+        notice = { shown ->
+            shown.indexPercent?.let { IndexingNotice(it) }
+            if (partialAccess) PickedPhotos(shown.items.photoCount, onPickPhotos)
         },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
-        if (state == null) return@Scaffold
-        val direction = LocalLayoutDirection.current
-        val aboveBottom = PaddingValues(
-            start = padding.calculateStartPadding(direction),
-            top = padding.calculateTopPadding(),
-            end = padding.calculateEndPadding(direction),
-        )
-        Column(Modifier.padding(aboveBottom).consumeWindowInsets(aboveBottom)) {
-            val count = state.items.photoCount
-            when {
-                count > 0 -> {
-                    Column(Modifier.fillMaxWidth().background(barColor)) {
-                        state.indexPercent?.let { IndexingNotice(it) }
-                        if (partialAccess) PickedPhotos(count, onPickPhotos)
-                    }
-                    PhotoGrid(
-                        items = state.items,
-                        density = state.density,
-                        onChooseDensity = onChooseDensity,
-                        state = grid,
-                        barColor = barColor,
-                        contentPadding = PaddingValues(bottom = padding.calculateBottomPadding()),
-                        favoriteIds = state.favoriteIds,
-                        viewedId = viewedId,
-                        onOpen = onOpen,
-                    )
-                }
-                partialAccess -> Guide(
+        whenEmpty = {
+            if (partialAccess) {
+                Guide(
                     message = stringResource(R.string.no_picked_photos),
                     action = stringResource(R.string.pick_photos),
                     onAction = onPickPhotos,
                 )
-                else -> Guide(
+            } else {
+                Guide(
                     message = stringResource(R.string.no_photos),
                     action = stringResource(R.string.open_camera),
                     onAction = onOpenCamera,
                 )
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
