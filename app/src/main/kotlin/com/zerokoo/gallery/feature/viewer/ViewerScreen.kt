@@ -99,7 +99,7 @@ fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, viewModel:
                 onToggleBars = { barsShown = !barsShown },
                 onShow = { viewModel.onShow(it); onShow(it) },
                 onBack = onBack,
-                onShare = { id -> scope.launch { viewModel.details(id)?.let { context.startActivity(shareIntent(it)) } } },
+                onShare = { id -> scope.launch { viewModel.details(id)?.let { context.startActivity(shareIntent(it.contentUri, it.mimeType)) } } },
                 onToggleFavorite = viewModel::toggleFavorite,
                 onTrash = { id -> scope.launch { askToTrash.launch(IntentSenderRequest.Builder(viewModel.askToTrash(id)).build()) } },
                 details = viewModel::details,
