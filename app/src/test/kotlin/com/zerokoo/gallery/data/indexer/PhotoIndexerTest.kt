@@ -2,6 +2,7 @@ package com.zerokoo.gallery.data.indexer
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
@@ -93,5 +94,40 @@ class PhotoIndexerTest {
         indexer.incrementalSync()
 
         rule.db.photoIndexDao().allIdsForSync() shouldContainExactlyInAnyOrder listOf(1L, 3L)
+    }
+
+    @Test fun `5만 장이 한꺼번에 사라져도 맞추기가 끝난다`() = runTest {
+        rule.db.photoIndexDao().upsertAll((1L..50_000L).map { PhotoIndexEntity(it, 1L, 1L, 1L) })
+        source.setPhotos(listOf(photo(50_001L)))
+
+        indexer.incrementalSync() shouldBe true
+
+        rule.db.photoIndexDao().allIdsForSync() shouldBe listOf(50_001L)
+    }
+
+    @Test fun `다른 앱이 사진을 더하거나 지우면 격자와 휴지통을 새로 읽는다`() = runTest {
+        source.setPhotos(listOf(photo(1L), photo(2L, isTrashed = true)))
+        indexer.populateIndex()
+
+        val grid = source.pagingSource()
+        source.add(photo(3L))
+        indexer.incrementalSync()
+        grid.invalid shouldBe true
+
+        val trash = source.pagingSourceTrashed()
+        source.delete(2L)
+        indexer.incrementalSync()
+        trash.invalid shouldBe true
+    }
+
+    @Test fun `바뀐 것이 없으면 격자를 새로 읽지 않는다`() = runTest {
+        source.setPhotos(listOf(photo(1L)))
+        indexer.populateIndex()
+        val grid = source.pagingSource()
+
+        indexer.incrementalSync()
+        indexer.populateIndex()
+
+        grid.invalid shouldBe false
     }
 }
