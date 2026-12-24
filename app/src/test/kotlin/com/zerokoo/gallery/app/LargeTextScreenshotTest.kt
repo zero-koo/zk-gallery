@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +23,7 @@ class LargeTextScreenshotTest {
 
     @Test
     fun `menu labels stay on one line`() {
-        compose.setContent { GalleryTheme { GalleryApp(photos = { _, _ -> PlaceholderScreen(R.string.photos) }, viewer = { _, _ -> }) } }
+        compose.setContent { GalleryTheme { PlaceholderApp() } }
         compose.waitForIdle()
         captureScreenRoboImage("src/test/snapshots/menu-large-text.png")
     }

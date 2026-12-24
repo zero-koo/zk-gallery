@@ -5,8 +5,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
-import android.net.Uri
 import android.graphics.Canvas
+import android.net.Uri
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.ComponentActivity
@@ -14,6 +14,8 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,8 +37,11 @@ import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -55,9 +60,13 @@ import com.zerokoo.gallery.app.GalleryApp
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
+import com.zerokoo.gallery.feature.grid.DayContent
 import com.zerokoo.gallery.feature.grid.GridContent
 import com.zerokoo.gallery.feature.grid.GridItems
 import com.zerokoo.gallery.feature.grid.GridUiState
@@ -74,6 +83,7 @@ import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -83,7 +93,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 /** 격자에서 열고 돌아오는 것까지 앱의 경로로 본다. 2026년 6월에 하루 한 장씩 있고, 번호가 날짜다. */
@@ -126,10 +139,22 @@ class ViewerScreenTest {
             }
         }
     }
-
+    private val zones = MutableStateFlow<ZoneId>(ZoneOffset.UTC)
+    private val calendar by lazy { CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones) }
     private var decoder = DrawnDecoder()
 
     private fun open(day: Int) {
+        showApp()
+        compose.waitUntil(5_000L) { source.reads > 0 }
+        compose.waitForIdle()
+        val before = source.reads
+        photoOf(day).performClick()
+        waitForViewer()
+        compose.waitUntil(5_000L) { source.reads > before }
+        compose.waitForIdle()
+    }
+
+    private fun showApp() {
         compose.setContent {
             GalleryTheme {
                 GalleryApp(
@@ -141,21 +166,21 @@ class ViewerScreenTest {
                             onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}, viewedId, onOpen,
                         )
                     },
+                    calendar = { onOpenDay -> TextButton({ onOpenDay(LocalDate.of(2026, 6, 20)) }) { Text("그날 열기") } },
+                    day = { viewedId, onOpen, onBack ->
+                        val photos by calendar.photosFlow(LocalDate.of(2026, 6, 20)).collectAsState(PhotosByMonth(ZoneOffset.UTC, emptyList()))
+                        DayContent(
+                            LocalDate.of(2026, 6, 20), GridUiState(GridItems(photos, hasHeaders = false)), onChooseDensity = {}, onBack, viewedId, onOpen,
+                        )
+                    },
                     viewer = { onShow, onBack ->
                         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
-                            ViewerScreen(onShow, onBack, viewModel { ViewerViewModel(createSavedStateHandle(), repository, favorites, decoder) })
+                            ViewerScreen(onShow, onBack, viewModel { ViewerViewModel(createSavedStateHandle(), repository, favorites, calendar, decoder) })
                         }
                     },
                 )
             }
         }
-        compose.waitUntil(5_000L) { source.reads > 0 }
-        compose.waitForIdle()
-        val before = source.reads
-        photoOf(day).performClick()
-        waitForViewer()
-        compose.waitUntil(5_000L) { source.reads > before }
-        compose.waitForIdle()
     }
 
     private fun photoOf(day: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진")
@@ -380,7 +405,7 @@ class ViewerScreenTest {
     @Test
     fun `the next photo comes even when the app was killed while asking`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
-        fun viewer() = ViewerViewModel(saved, repository, favorites, decoder)
+        fun viewer() = ViewerViewModel(saved, repository, favorites, calendar, decoder)
         var viewer by mutableStateOf(viewer())
         compose.setContent { GalleryTheme { key(viewer) { ViewerScreen(onShow = {}, onBack = {}, viewer) } } }
         compose.waitUntil(5_000L) { source.reads > 0 && photoOf(20).isDisplayed() }
@@ -447,8 +472,8 @@ class ViewerScreenTest {
     @Test
     fun `the last seen photo opens again after the app was killed`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
-        ViewerViewModel(saved, repository, favorites, decoder).onShow(19L)
-        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, remember { ViewerViewModel(saved, repository, favorites, decoder) }) }
+        ViewerViewModel(saved, repository, favorites, calendar, decoder).onShow(19L)
+        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, remember { ViewerViewModel(saved, repository, favorites, calendar, decoder) }) }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
     }
 
@@ -500,5 +525,67 @@ class ViewerScreenTest {
         back.performClick()
         waitForGrid()
         photoOf(1).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a photo opened from a day moves only within that day, and going back returns to the day`() {
+        val noon = Instant.parse("2026-06-20T12:00:00Z").toEpochMilli()
+        // 19일과 21일의 사진은 앞뒤에 있고, 20일에는 두 장이 있다.
+        runBlocking {
+            room.db.photoIndexDao().upsertAll(
+                listOf(19L to noon - DAY, 20L to noon, 120L to noon - 1_000L, 21L to noon + DAY).map { (id, taken) -> PhotoIndexEntity(id, taken, 1L, 1L) },
+            )
+        }
+        showApp()
+        menu.performClick()
+        compose.onNodeWithText("그날 열기").performClick()
+        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("2026년 6월 20일 사진").fetchSemanticsNodes().size == 2 }
+        compose.onAllNodesWithContentDescription("2026년 6월 20일 사진").onFirst().performClick()
+        waitForViewer()
+        compose.waitUntil(5_000L) { decoder.read.any { it.first == 120L } }
+
+        repeat(3) { compose.onRoot().performTouchInput { swipeLeft() }; compose.waitForIdle() }
+        repeat(3) { compose.onRoot().performTouchInput { swipeRight() }; compose.waitForIdle() }
+
+        decoder.read.map { it.first }.toSet() shouldBe setOf(20L, 120L)
+        back.performClick()
+        waitForGrid()
+        compose.onNodeWithText("2026년 6월 20일").assertIsDisplayed()
+    }
+
+    @Test
+    fun `trashing the only photo of a day closes the viewer`() {
+        runBlocking { room.db.photoIndexDao().upsertAll(listOf(PhotoIndexEntity(20L, Instant.parse("2026-06-20T12:00:00Z").toEpochMilli(), 1L, 1L))) }
+        showApp()
+        menu.performClick()
+        compose.onNodeWithText("그날 열기").performClick()
+        compose.waitUntil(5_000L) { photoOf(20).isDisplayed() }
+        photoOf(20).performClick()
+        waitForViewer()
+        compose.onNodeWithContentDescription("휴지통으로 보내기").performClick()
+        waitForGrid()
+        compose.onNodeWithText("2026년 6월 20일").assertIsDisplayed()
+        asked shouldBe listOf(20L)
+    }
+
+    @Test
+    fun `a photo that moves to another day with the time zone is still there`() {
+        val evening = Instant.parse("2026-06-20T20:00:00Z").toEpochMilli()
+        runBlocking { room.db.photoIndexDao().upsertAll(listOf(PhotoIndexEntity(20L, evening, 1L, 1L))) }
+        val saved = SavedStateHandle(mapOf("photoId" to 20L, "ofDay" to true, "day" to "2026-06-20"))
+        val viewModel = ViewerViewModel(saved, repository, favorites, calendar, decoder)
+        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, viewModel) }
+        compose.waitUntil(5_000L) { photoOf(20).isDisplayed() }
+
+        zones.value = ZoneId.of("Asia/Seoul")
+
+        compose.waitUntil(5_000L) { viewModel.state.value?.pages?.zone == zones.value }
+        compose.waitForIdle()
+        compose.onNodeWithText("더 이상 없는 사진이에요").assertDoesNotExist()
+        viewModel.state.value?.pages?.pages?.single()?.photo?.mediaStoreId shouldBe 20L
+    }
+
+    private companion object {
+        const val DAY = 86_400_000L
     }
 }

@@ -39,26 +39,36 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import com.zerokoo.gallery.core.ui.PhotoTransition
+import com.zerokoo.gallery.feature.grid.DayRoute
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
+import java.time.LocalDate
 
 /** Material 의 중간 너비. 여기부터 아래 메뉴가 옆 메뉴로 바뀐다. */
 private val RailMinWidth = 600.dp
 
 /**
- * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. [photos] 는 사진 화면이다. 권한에 따라 달라서 밖에서 받는다.
- * 마지막에 본 사진을 기억했다가 [photos] 에 주어, 돌아올 때 그 칸으로 작아지게 한다.
+ * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. 사진이 있는 화면은 밖에서 받는다.
+ * [calendar] 는 누른 날을 알린다. null 이면 「날짜 모름」이다. [day] 는 그날의 격자다.
+ * 마지막에 본 사진을 기억했다가 격자에 주어, 돌아올 때 그 칸으로 작아지게 한다.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun GalleryApp(
     photos: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit) -> Unit,
+    calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
+    day: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
 ) {
     val navController = rememberNavController()
     var viewedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val open = { viewer: ViewerRoute ->
+        viewedId = viewer.photoId
+        navController.navigate(viewer) { launchSingleTop = true }
+    }
 
     SharedTransitionLayout {
         NavHost(
@@ -73,12 +83,9 @@ fun GalleryApp(
             composable<MenuRoute> {
                 CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, this)) {
                     MenuScreens(
-                        photos = {
-                            photos(viewedId) { id ->
-                                viewedId = id
-                                navController.navigate(ViewerRoute(id)) { launchSingleTop = true }
-                            }
-                        },
+                        photos = { photos(viewedId) { open(ViewerRoute(it)) } },
+                        calendar = calendar,
+                        day = { route, onBack -> day(viewedId, { open(ViewerRoute(it, ofDay = true, day = route.day)) }, onBack) },
                     )
                 }
             }
@@ -92,7 +99,11 @@ fun GalleryApp(
 }
 
 @Composable
-private fun MenuScreens(photos: @Composable () -> Unit) {
+private fun MenuScreens(
+    photos: @Composable () -> Unit,
+    calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
+    day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
+) {
     val navController = rememberNavController()
     val current = navController.currentBackStackEntryAsState().value?.destination
     var moreOpen by rememberSaveable { mutableStateOf(false) }
@@ -130,7 +141,7 @@ private fun MenuScreens(photos: @Composable () -> Unit) {
         ),
         navigationItemVerticalArrangement = Arrangement.Center,
     ) {
-        GalleryNavHost(navController, photos)
+        GalleryNavHost(navController, photos, calendar, day)
     }
 
     if (moreOpen) {
@@ -167,7 +178,12 @@ private fun MenuItem(
 }
 
 @Composable
-private fun GalleryNavHost(navController: NavHostController, photos: @Composable () -> Unit) {
+private fun GalleryNavHost(
+    navController: NavHostController,
+    photos: @Composable () -> Unit,
+    calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
+    day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
+) {
     NavHost(
         navController = navController,
         startDestination = PhotosRoute,
@@ -176,7 +192,12 @@ private fun GalleryNavHost(navController: NavHostController, photos: @Composable
         exitTransition = { fadeOut(tween(durationMillis = 90)) },
     ) {
         composable<PhotosRoute> { photos() }
-        composable<CalendarRoute> { PlaceholderScreen(R.string.calendar) }
+        navigation<CalendarRoutes>(startDestination = CalendarRoute) {
+            composable<CalendarRoute> {
+                calendar { date -> navController.navigate(DayRoute(date?.toString())) { launchSingleTop = true } }
+            }
+            composable<DayRoute> { day(it.toRoute()) { navController.popBackStack<DayRoute>(inclusive = true) } }
+        }
         composable<AlbumsRoute> { PlaceholderScreen(R.string.albums) }
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {
             composable<FavoritesRoute> { PlaceholderScreen(R.string.favorites, onBack = navController::leaveMore) }
@@ -190,7 +211,7 @@ private fun GalleryNavHost(navController: NavHostController, photos: @Composable
 private fun NavDestination?.isWithin(route: Route): Boolean =
     this?.hierarchy?.any { it.hasRoute(route::class) } == true
 
-/** 자리마다 보던 상태를 남긴다. 어느 자리에서든 뒤로 가면 사진이고, 거기서 한 번 더 가면 앱을 나간다. */
+/** 자리마다 보던 상태를 남긴다. 자리의 첫 화면에서 뒤로 가면 사진이고, 거기서 한 번 더 가면 앱을 나간다. */
 private fun NavHostController.switchTo(tab: Tab) {
     // 더보기의 화면은 자리의 상태에 섞이면 안 된다. 섞이면 달력을 눌렀을 때 즐겨찾기가 돌아온다.
     leaveMore()

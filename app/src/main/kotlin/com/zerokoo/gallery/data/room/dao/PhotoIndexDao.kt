@@ -4,11 +4,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import kotlinx.coroutines.flow.Flow
-
-/** 달력이 날짜로 나눌 사진. */
-data class TakenRow(val mediaStoreId: Long, val dateTakenUtc: Long)
 
 @Dao
 interface PhotoIndexDao {
@@ -28,14 +26,22 @@ interface PhotoIndexDao {
     @Query("SELECT COUNT(*) FROM photo_index")
     suspend fun count(): Int
 
-    @Query("SELECT COUNT(*) FROM photo_index WHERE dateTakenUtc IS NULL")
-    fun dateUnknownCount(): Flow<Int>
+    @Query("SELECT MIN(dateTakenUtc) FROM photo_index")
+    fun oldestTaken(): Flow<Long?>
+
+    /** 찍은 때를 모르는 사진. 격자의 「날짜 모름」과 순서가 같다. */
+    @Query("""
+        SELECT mediaStoreId, dateTakenUtc, dateModified AS dateModifiedUtc FROM photo_index
+        WHERE dateTakenUtc IS NULL
+        ORDER BY mediaStoreId DESC
+    """)
+    fun dateUnknown(): Flow<List<GridPhoto>>
 
     /** 최근에 찍은 것부터. 끝은 넣지 않는다. */
     @Query("""
-        SELECT mediaStoreId, dateTakenUtc FROM photo_index
+        SELECT mediaStoreId, dateTakenUtc, dateModified AS dateModifiedUtc FROM photo_index
         WHERE dateTakenUtc >= :startUtcMillis AND dateTakenUtc < :endUtcExclusiveMillis
         ORDER BY dateTakenUtc DESC, mediaStoreId DESC
     """)
-    fun takenBetween(startUtcMillis: Long, endUtcExclusiveMillis: Long): Flow<List<TakenRow>>
+    fun takenBetween(startUtcMillis: Long, endUtcExclusiveMillis: Long): Flow<List<GridPhoto>>
 }

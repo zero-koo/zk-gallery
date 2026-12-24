@@ -1,6 +1,5 @@
 package com.zerokoo.gallery.feature.grid
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -17,7 +15,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -36,39 +33,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
-import coil3.SingletonImageLoader
-import coil3.compose.AsyncImage
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
-import com.zerokoo.gallery.core.image.thumbnailRequest
+import com.zerokoo.gallery.core.ui.MonthHeader
+import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.photoDescription
+import com.zerokoo.gallery.core.ui.rememberDateNames
+import com.zerokoo.gallery.core.ui.rememberMonthNames
 import com.zerokoo.gallery.core.ui.sharedPhoto
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
-import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 /** LazyVerticalGrid 가 목록이 바뀔 때 보던 칸을 스스로 찾는 거리. */
 private const val COMPOSE_KEEPS = 200
@@ -101,9 +93,8 @@ fun PhotoGrid(
     KeepPlace(state, items, density, pinch)
     val openPhoto = showViewedOnReturn(state, items, viewedId, onOpen)
 
-    val locale = LocalConfiguration.current.locales[0]
-    val dates = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
-    val monthNames = remember(locale) { monthFormatter(locale) }
+    val dates = rememberDateNames()
+    val monthNames = rememberMonthNames()
     val thumbnailSize = ThumbnailSize.forCell(LocalWindowInfo.current.containerSize.width / density.columns)
 
     val endPinch by rememberUpdatedState {
@@ -122,11 +113,11 @@ fun PhotoGrid(
             modifier = Modifier.fillMaxSize().pinch(pinch) { endPinch() },
         ) {
             items.photos.months.forEachIndexed { index, (month, photos) ->
-                stickyHeader(key = month?.toString() ?: "unknown", contentType = ItemType.Header) {
+                if (items.hasHeaders) stickyHeader(key = month?.toString() ?: "unknown", contentType = ItemType.Header) {
                     val pinned by remember(items, index) {
                         derivedStateOf { items.monthOf(state.firstVisibleItemIndex) == index }
                     }
-                    MonthHeader(month, monthNames, if (pinned) barColor else MaterialTheme.colorScheme.surface)
+                    MonthHeader(month.name(monthNames), if (pinned) barColor else MaterialTheme.colorScheme.surface)
                 }
                 items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) {
                     val photo = photos[it]
@@ -232,21 +223,6 @@ private val LazyGridState.topPhoto get() = layoutInfo.visibleItemsInfo.firstOrNu
 private fun YearMonth?.name(names: DateTimeFormatter): String = this?.format(names) ?: stringResource(R.string.date_unknown)
 
 @Composable
-private fun MonthHeader(month: YearMonth?, names: DateTimeFormatter, background: Color) {
-    Text(
-        text = month.name(names),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(background)
-            // 사진마다 날짜를 읽으므로 머리글에는 멈추지 않는다.
-            .semantics { hideFromAccessibility() }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    )
-}
-
-@Composable
 private fun PhotoCell(
     photo: GridPhoto,
     zone: ZoneId,
@@ -257,35 +233,17 @@ private fun PhotoCell(
     onClick: () -> Unit,
 ) {
     val resources = LocalResources.current
-    val context = LocalContext.current
-    val loader = SingletonImageLoader.get(context)
-    val thumbnail = remember(photo, size) {
-        Thumbnail(photo.contentUri, photo.dateModifiedUtc, size)
-    }
-    var broken by remember(thumbnail) { mutableStateOf(false) }
     Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
+        Modifier
             .aspectRatio(1f)
             .then(if (isViewed) Modifier.sharedPhoto(photo.mediaStoreId) else Modifier)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
             .semantics {
                 val description = resources.photoDescription(photo.dateTakenUtc, zone, dates)
                 contentDescription = if (isFavorite) resources.getString(R.string.photo_favorite, description) else description
             },
     ) {
-        AsyncImage(
-            imageLoader = loader,
-            model = remember(thumbnail) { thumbnailRequest(context, loader, thumbnail) },
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            onError = { broken = true },
-            modifier = Modifier.fillMaxSize(),
-        )
-        if (broken) {
-            Icon(painterResource(R.drawable.ic_broken_image), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, Modifier.fillMaxSize())
         if (isFavorite) {
             Icon(
                 painter = painterResource(R.drawable.ic_favorites_selected),
@@ -301,6 +259,3 @@ private fun PhotoCell(
         }
     }
 }
-
-private fun monthFormatter(locale: Locale): DateTimeFormatter =
-    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale)

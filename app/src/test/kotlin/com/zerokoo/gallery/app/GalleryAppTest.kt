@@ -10,10 +10,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
-import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeLessThan
@@ -36,7 +36,7 @@ class GalleryAppTest {
 
     @Before
     fun showApp() {
-        compose.setContent { GalleryTheme { GalleryApp(photos = { _, _ -> PlaceholderScreen(R.string.photos) }, viewer = { _, _ -> }) } }
+        compose.setContent { GalleryTheme { PlaceholderApp() } }
     }
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
@@ -120,6 +120,22 @@ class GalleryAppTest {
 
         menu("Calendar").assertIsSelected()
         assertScreen("Calendar")
+    }
+
+    @Test
+    fun `a day opened from the calendar belongs to the calendar, and back returns to it`() {
+        menu("Calendar").performClick()
+        compose.onNodeWithText("open 2026-01-14").performClick()
+        compose.onNodeWithText("the day").assertExists()
+        menu("Calendar").assertIsSelected()
+
+        menu("Photos").performClick()
+        menu("Calendar").performClick()
+        compose.onNodeWithText("the day").performClick()
+
+        assertScreen("Calendar")
+        pressBack()
+        assertScreen("Photos")
     }
 
     @Test

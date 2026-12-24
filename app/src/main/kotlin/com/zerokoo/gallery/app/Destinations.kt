@@ -11,6 +11,9 @@ sealed interface Route
 @Serializable data object MenuRoute
 
 @Serializable data object PhotosRoute : Route
+
+/** 달력과 거기서 연 그날의 격자. 메뉴는 이 안에 있는 동안 달력을 고른 것으로 보인다. */
+@Serializable data object CalendarRoutes : Route
 @Serializable data object CalendarRoute : Route
 @Serializable data object AlbumsRoute : Route
 
@@ -29,7 +32,7 @@ enum class Tab(
     @param:DrawableRes val selectedIcon: Int,
 ) {
     Photos(PhotosRoute, R.string.photos, R.drawable.ic_photos, R.drawable.ic_photos_selected),
-    Calendar(CalendarRoute, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_selected),
+    Calendar(CalendarRoutes, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_selected),
     Albums(AlbumsRoute, R.string.albums, R.drawable.ic_albums, R.drawable.ic_albums_selected),
 }
 

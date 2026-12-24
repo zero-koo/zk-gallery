@@ -1,0 +1,22 @@
+package com.zerokoo.gallery.core.ui
+
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** 「2026년 1월 14일」. [FormatStyle.FULL] 이면 뒤에 요일이 붙는다. */
+@Composable
+fun rememberDateNames(style: FormatStyle = FormatStyle.LONG): DateTimeFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale, style) { DateTimeFormatter.ofLocalizedDate(style).withLocale(locale) }
+}
+
+/** 「2026년 1월」 */
+@Composable
+fun rememberMonthNames(): DateTimeFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale) }
+}

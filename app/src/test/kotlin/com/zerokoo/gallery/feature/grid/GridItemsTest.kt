@@ -36,4 +36,13 @@ class GridItemsTest {
 
         GridItems(photosByMonth()).placeOf(items, 5) shouldBe null
     }
+
+    @Test fun `머리글이 없으면 사진만 센다`() {
+        val day = GridItems(photosByMonth(june to 3), hasHeaders = false)
+
+        day.size shouldBe 3
+        day.photoCount shouldBe 3
+        (0..2).map { day.photoAt(it)?.mediaStoreId } shouldBe listOf(3L, 2L, 1L)
+        day.itemOf(3L) shouldBe 0
+    }
 }

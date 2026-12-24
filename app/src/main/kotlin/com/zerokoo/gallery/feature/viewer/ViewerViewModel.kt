@@ -4,9 +4,12 @@ import android.content.IntentSender
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,11 +25,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
+/** [ofDay] 이면 그날의 사진 안에서만 넘어간다. [day] 는 「2026-01-14」이고, null 이면 「날짜 모름」이다. */
 @Serializable
-data class ViewerRoute(val photoId: Long)
+data class ViewerRoute(val photoId: Long, val ofDay: Boolean = false, val day: String? = null)
 
 data class ViewerUiState(val pages: ViewerPages, val favoriteIds: Set<Long> = emptySet())
 
@@ -35,11 +40,17 @@ class ViewerViewModel @Inject constructor(
     saved: SavedStateHandle,
     private val photos: PhotoRepository,
     private val favorites: FavoritesRepository,
+    calendar: CalendarRepository,
     val decoder: PhotoDecoder,
 ) : ViewModel() {
 
     /** 경로가 준 값을 덮어쓴다. 앱이 끝났다 되살아나도 마지막에 보던 사진이 나온다. */
     private val currentId = saved.getMutableStateFlow(ViewerRoute::photoId.name, 0L)
+
+    /** 들어온 격자의 사진. */
+    private val inGrid: Flow<PhotosByMonth> = saved.toRoute<ViewerRoute>().run {
+        if (ofDay) calendar.photosFlow(day?.let(LocalDate::parse)) else photos.photosByMonthFlow()
+    }
 
     /** 휴지통으로 보낼지 시스템이 묻고 있는 사진. 답은 앱이 되살아난 뒤에 올 수도 있다. */
     private val askingId = saved.getMutableStateFlow<Long?>("askingId", null)
@@ -60,27 +71,29 @@ class ViewerViewModel @Inject constructor(
     /** 사진이 많으면 순서를 읽는 데 오래 걸리므로 누른 사진부터 준다. */
     private fun pages(): Flow<ViewerPages> = flow {
         if (last == null) {
-            photos.getById(currentId.value)?.let { photo ->
-                val opened = GridPhoto(photo.mediaStoreId, photo.dateTakenUtc, photo.dateModifiedUtc)
-                emit(ViewerPages.of(ZoneId.systemDefault(), listOf(opened), opened.mediaStoreId, old = null))
-            }
+            read(currentId.value)?.let { emit(ViewerPages.of(ZoneId.systemDefault(), listOf(it), it.mediaStoreId, old = null)) }
         }
-        combine(photos.photosByMonthFlow(), askingId, trashedIds) { byMonth, asking, _ -> byMonth to asking }.collect { (byMonth, asking) ->
+        combine(inGrid, askingId, trashedIds) { byMonth, asking, _ -> byMonth to asking }.collect { (byMonth, asking) ->
             // 묻는 동안 사진이 없어지면 여기서 보낸 것인지 다른 앱이 지운 것인지 답을 받아야 안다.
             if (asking != null) return@collect
             val seen = currentId.value
             // 함께 온 값은 askingId 보다 늦을 수 있다.
             val trashed = trashedIds.value
             val left = byMonth.months.flatMap { month -> month.photos.filter { it.mediaStoreId !in trashed } }
-            val pages = if (left.isEmpty() && seen in trashed) {
-                ViewerPages(byMonth.zone, emptyList(), current = 0)
-            } else {
-                ViewerPages.of(byMonth.zone, left, if (seen in trashed) left.first().mediaStoreId else seen, last)
+            // 보던 사진이 그날에서 빠졌어도, 시간대가 바뀌어 다른 날로 간 것이면 없어진 것이 아니다.
+            val moved = if (seen in trashed || left.any { it.mediaStoreId == seen }) null else read(seen)
+            val pages = when {
+                moved != null -> ViewerPages.of(byMonth.zone, listOf(moved), seen, last)
+                left.isEmpty() && seen in trashed -> ViewerPages(byMonth.zone, emptyList(), current = 0)
+                else -> ViewerPages.of(byMonth.zone, left, if (seen in trashed) left.first().mediaStoreId else seen, last)
             }
             last = pages
             emit(pages)
         }
     }
+
+    private suspend fun read(photoId: Long): GridPhoto? =
+        photos.getById(photoId)?.run { GridPhoto(mediaStoreId, dateTakenUtc, dateModifiedUtc) }
 
     fun onShow(photoId: Long) {
         currentId.value = photoId

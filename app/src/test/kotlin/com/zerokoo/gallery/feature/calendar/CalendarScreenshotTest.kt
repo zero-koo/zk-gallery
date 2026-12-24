@@ -1,0 +1,93 @@
+package com.zerokoo.gallery.feature.calendar
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.zerokoo.gallery.app.PlaceholderApp
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.DayBucket
+import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.support.DrawnPhotos
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.YearMonth
+
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class CalendarScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val scrollTo: Int) {
+
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain
+        .outerRule(object : ExternalResource() {
+            override fun before() {
+                RuntimeEnvironment.setQualifiers(qualifiers)
+                RuntimeEnvironment.setFontScale(fontScale)
+            }
+        })
+        .around(DrawnPhotos(broken = setOf(BROKEN)))
+        .around(compose)
+
+    @Test
+    fun calendar() {
+        compose.setContent {
+            GalleryTheme { PlaceholderApp(calendar = { CalendarContent(STATE, { MutableStateFlow(daysIn(it)) }, onOpenDay = {}) }) }
+        }
+        val calendar = if (qualifiers.startsWith("en")) "Calendar" else "달력"
+        compose.onNode(hasText(calendar) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
+        if (scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(scrollTo)
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/calendar-$name.png")
+    }
+
+    companion object {
+        private val JUNE = YearMonth.of(2026, 6)
+        private val EMPTY = YearMonth.of(2026, 5)
+        private const val BROKEN = 607L
+        private val STATE = CalendarUiState(
+            months = (0L..5L).map(JUNE::minusMonths),
+            unknown = DayBucket(2, GridPhoto(3L, null, 0L)),
+        )
+
+        /** 사흘에 하루는 비우고, 오월은 모두 비운다. */
+        private fun daysIn(month: YearMonth): Map<LocalDate, DayBucket> =
+            if (month == EMPTY) emptyMap() else (1..month.lengthOfMonth()).filter { it % 3 != 0 }.associate { day ->
+                val count = when (day) { 4 -> 1234; 5 -> 1; else -> day }
+                month.atDay(day) to DayBucket(count, GridPhoto(month.monthValue * 100L + day, 0L, 0L))
+            }
+
+        private const val PHONE = "ko-rKR-w411dp-h914dp"
+        private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
+
+        /** 5 는 유월의 가운데다. 유월과 비어 있는 오월이 함께 보인다. */
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun cases(): List<Array<Any>> = listOf(
+            arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, 0),
+            arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, 5),
+            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 5),
+            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
+            arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
+        )
+    }
+}
