@@ -35,6 +35,10 @@ interface PhotoIndexDao {
     @Query("SELECT COUNT(*) FROM photo_index")
     suspend fun count(): Int
 
+    /** 처음에 한 번, 그 뒤로 색인이 바뀔 때마다 나온다. */
+    @Query("SELECT COUNT(*) FROM photo_index")
+    fun changes(): Flow<Int>
+
     @Query("SELECT COUNT(*) FROM photo_index WHERE dateTakenUtc IS NULL")
     fun dateUnknownCount(): Flow<Int>
 

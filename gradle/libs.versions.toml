@@ -70,6 +70,7 @@ kotlinx-coroutines-test        = { module = "org.jetbrains.kotlinx:kotlinx-corou
 # Hilt
 hilt-android                   = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler                  = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
+hilt-navigation-compose        = { module = "androidx.hilt:hilt-navigation-compose", version = "1.2.0" }
 hilt-work                      = { module = "androidx.hilt:hilt-work", version = "1.2.0" }
 hilt-work-compiler             = { module = "androidx.hilt:hilt-compiler", version = "1.2.0" }
 

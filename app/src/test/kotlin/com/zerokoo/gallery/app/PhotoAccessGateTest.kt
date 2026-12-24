@@ -1,0 +1,225 @@
+package com.zerokoo.gallery.app
+
+import android.Manifest.permission.READ_MEDIA_IMAGES
+import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+import android.app.Application
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.core.app.ApplicationProvider
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.shouldBe
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "en-w411dp-h914dp-420dpi")
+class PhotoAccessGateTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    class PhotosInMemory : ViewModel() {
+        var cleared = false
+        override fun onCleared() { cleared = true }
+    }
+
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val seen = mutableListOf<PhotosInMemory>()
+    private val requests = mutableListOf<List<String>>()
+    private var system: () -> Map<String, Boolean> = { emptyMap() }
+
+    /** 시스템의 권한 창. [system] 이 사용자의 답이다. */
+    private val registryOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: ActivityResultContract<I, O>,
+                input: I,
+                options: ActivityOptionsCompat?,
+            ) {
+                @Suppress("UNCHECKED_CAST")
+                requests += (input as Array<String>).toList()
+                dispatchResult(requestCode, system())
+            }
+        }
+    }
+
+    private fun show() {
+        compose.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
+                GalleryTheme {
+                    PhotoAccessGate { access, onRequest ->
+                        val photos = viewModel<PhotosInMemory>()
+                        if (photos !in seen) seen += photos
+                        var taps by rememberSaveable { mutableIntStateOf(0) }
+                        Column {
+                            Text("$access $taps", Modifier.clickable { taps++ })
+                            Text("Change", Modifier.clickable(onClick = onRequest))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun grant(vararg permissions: String) = shadowOf(app).grantPermissions(*permissions)
+    private fun revoke(vararg permissions: String) = shadowOf(app).denyPermissions(*permissions)
+
+    private fun leaveAndReturn(whileAway: () -> Unit) {
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        whileAway()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+    }
+
+    private fun answerWithDenial(canAskAgain: Boolean) {
+        system = {
+            shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(READ_MEDIA_IMAGES, canAskAgain)
+            mapOf(READ_MEDIA_IMAGES to false, READ_MEDIA_VISUAL_USER_SELECTED to false)
+        }
+    }
+
+    private fun press(label: String) {
+        compose.onNodeWithText(label).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun assertShown(label: String) { compose.onNodeWithText(label).assertExists() }
+
+    @Test
+    fun `does not ask until the button is pressed, then asks for both permissions at once`() {
+        show()
+        assertShown("Allow")
+        requests.shouldBeEmpty()
+
+        system = {
+            grant(READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED)
+            mapOf(READ_MEDIA_IMAGES to true, READ_MEDIA_VISUAL_USER_SELECTED to true)
+        }
+        press("Allow")
+
+        requests shouldContainExactly listOf(listOf(READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED))
+        assertShown("Full 0")
+    }
+
+    @Test
+    fun `the second refusal leads to settings instead of asking again`() {
+        show()
+        answerWithDenial(canAskAgain = true)
+        press("Allow")
+        assertShown("Allow")
+
+        answerWithDenial(canAskAgain = false)
+        press("Allow")
+        assertShown("Open settings")
+
+        press("Open settings")
+        requests shouldHaveSize 2
+        val opened: Intent = shadowOf(app).nextStartedActivity
+        opened.action shouldBe Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+        opened.data.toString() shouldBe "package:${app.packageName}"
+    }
+
+    @Test
+    fun `a refusal is remembered when the activity is recreated`() {
+        show()
+        answerWithDenial(canAskAgain = false)
+        press("Allow")
+
+        compose.activityRule.scenario.recreate()
+        show()
+
+        assertShown("Open settings")
+    }
+
+    @Test
+    fun `an interrupted request is not a refusal`() {
+        show()
+        press("Allow")
+        assertShown("Allow")
+    }
+
+    @Test
+    fun `access given in settings after a refusal is seen on return`() {
+        show()
+        answerWithDenial(canAskAgain = false)
+        press("Allow")
+
+        leaveAndReturn { grant(READ_MEDIA_VISUAL_USER_SELECTED) }
+        assertShown("Partial 0")
+
+        leaveAndReturn { grant(READ_MEDIA_IMAGES) }
+        assertShown("Full 0")
+    }
+
+    @Test
+    fun `losing all access shows the gate and drops what the screens held`() {
+        grant(READ_MEDIA_IMAGES)
+        show()
+        press("Full 0")
+        assertShown("Full 1")
+
+        leaveAndReturn { revoke(READ_MEDIA_IMAGES) }
+
+        assertShown("Allow")
+        seen.single().cleared shouldBe true
+
+        leaveAndReturn { grant(READ_MEDIA_IMAGES) }
+
+        assertShown("Full 0")
+        seen shouldHaveSize 2
+        seen.last().cleared shouldBe false
+    }
+
+    @Test
+    fun `narrowing to picked photos keeps the screen that was open`() {
+        grant(READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED)
+        show()
+        press("Full 0")
+
+        leaveAndReturn { revoke(READ_MEDIA_IMAGES) }
+
+        assertShown("Partial 1")
+        seen.single().cleared shouldBe false
+    }
+
+    @Test
+    fun `changing picked photos asks for both permissions again and stays on the screen`() {
+        grant(READ_MEDIA_VISUAL_USER_SELECTED)
+        show()
+        system = { mapOf(READ_MEDIA_IMAGES to false, READ_MEDIA_VISUAL_USER_SELECTED to true) }
+
+        press("Change")
+
+        requests shouldContainExactly listOf(listOf(READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED))
+        assertShown("Partial 0")
+    }
+}

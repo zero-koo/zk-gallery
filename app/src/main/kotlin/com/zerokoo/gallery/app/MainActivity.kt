@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
+import com.zerokoo.gallery.core.permission.PhotoAccess
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.indexer.PhotoIndexWorker
 import dagger.hilt.android.AndroidEntryPoint
@@ -26,7 +27,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             GalleryTheme {
-                GalleryApp()
+                PhotoAccessGate { access, onRequest ->
+                    GalleryApp(partialAccess = access == PhotoAccess.Partial, onPickPhotos = onRequest)
+                }
             }
         }
     }
