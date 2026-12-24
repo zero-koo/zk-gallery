@@ -151,7 +151,7 @@ class AndroidMediaStorePhotoSource(
         selection: String,
         matchTrashed: Int = MediaStore.MATCH_EXCLUDE,
     ): PagingSource<Int, Photo> = livePagingSources.track(
-        OffsetPagingSource(version = ::visibleVersion) { offset, limit ->
+        OffsetPagingSource(version = { visibleVersion(selection, matchTrashed) }) { offset, limit ->
             val args = Bundle().apply {
                 putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
                 putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
@@ -166,10 +166,14 @@ class AndroidMediaStorePhotoSource(
     )
 
     /** 이어 붙여도 되는지 가리는 판. 고른 사진을 바꿔도 세대 번호는 오르지 않으므로, 전체 허용이 아니면 보이는 id 까지 견준다. */
-    private suspend fun visibleVersion(): String? = withContext(Dispatchers.IO) {
+    private suspend fun visibleVersion(selection: String, matchTrashed: Int): String? = withContext(Dispatchers.IO) {
         if (hasFullAccess()) return@withContext mediaVersion()
+        val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
+        }
         val visibleIds = cancellableQuery { signal ->
-            resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), null, signal)
+            resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, signal)
                 .useToList { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
         }
         "${mediaVersion()} $visibleIds"

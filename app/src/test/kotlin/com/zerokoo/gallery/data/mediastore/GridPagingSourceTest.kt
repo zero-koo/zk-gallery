@@ -137,8 +137,8 @@ class GridPagingSourceTest {
                 }
             }
             if (changesWhileReading) generation++
-            val offset = args?.getInt(ContentResolver.QUERY_ARG_OFFSET) ?: 0
-            val limit = args?.getInt(ContentResolver.QUERY_ARG_LIMIT, total) ?: total
+            val offset = args!!.getInt(ContentResolver.QUERY_ARG_OFFSET)
+            val limit = args.getInt(ContentResolver.QUERY_ARG_LIMIT, total)
             return MatrixCursor(projection!!).apply {
                 for (id in offset until minOf(offset + limit, total)) {
                     newRow().add(MediaStore.Images.Media._ID, id).add(MediaStore.Images.Media.DATE_MODIFIED, 1)
