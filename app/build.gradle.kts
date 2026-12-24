@@ -95,6 +95,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.androidx.core.ktx)
     implementation(libs.datastore.preferences)
+    implementation(libs.coil.compose)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

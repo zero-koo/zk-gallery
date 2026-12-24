@@ -5,13 +5,14 @@ import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
 import com.zerokoo.gallery.data.indexer.PhotoIndexWorker
 import com.zerokoo.gallery.data.room.AppDatabase
 import com.zerokoo.gallery.support.MediaStoreTestHelper
-import io.kotest.matchers.collections.shouldContain
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -40,11 +41,14 @@ class AppStartTest {
         workManager.pruneWork().await()
 
         ActivityScenario.launch(MainActivity::class.java).use {
+            // 앱은 격자를 처음 열 때 예약하는데, 권한이 없으면 격자가 없다. 여기서 권한을 주면 권한 없는 때를 보는 다른 테스트가 깨진다.
+            workManager.enqueueUniqueWork(PhotoIndexWorker.UNIQUE_NAME, ExistingWorkPolicy.KEEP, PhotoIndexWorker.request())
             withTimeout(30_000L) {
                 workManager.getWorkInfosForUniqueWorkFlow(PhotoIndexWorker.UNIQUE_NAME)
                     .first { works -> works.any { it.state == WorkInfo.State.SUCCEEDED } }
             }
-            db.photoIndexDao().allIdsForSync() shouldContain ContentUris.parseId(photo)
+            // 첫 색인이 이미 있으면 작업은 할 일이 없고, 사진은 MediaStore 의 변화를 보는 쪽이 담는다.
+            withTimeout(30_000L) { while (ContentUris.parseId(photo) !in db.photoIndexDao().allIdsForSync()) delay(100L) }
         }
     }
 }

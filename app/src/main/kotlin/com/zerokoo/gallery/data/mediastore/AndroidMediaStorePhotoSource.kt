@@ -19,6 +19,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 class AndroidMediaStorePhotoSource(
@@ -59,9 +63,11 @@ class AndroidMediaStorePhotoSource(
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
             putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.newestFirst(System.currentTimeMillis()))
         }
-        return cancellableQuery { signal ->
+        val rows = cancellableQuery { signal ->
             resolver.query(imagesUri, MediaStoreColumns.SYNC, args, signal).readAllOrNull { c -> cursorToSyncRow(c) }
         }
+        // 커서는 몇만 줄마다 질의를 다시 돌린다. 그사이 사진이 더해지면 같은 줄이 두 번 온다.
+        return rows?.distinctBy { it.mediaStoreId }
     }
 
     private fun cursorToSyncRow(c: Cursor): MediaStoreSyncRow {
@@ -135,9 +141,13 @@ class AndroidMediaStorePhotoSource(
 
     private val livePagingSources = LivePagingSources()
 
-    override fun invalidatePagingSources() = livePagingSources.invalidateAll()
+    private val _revision = MutableStateFlow(0)
+    override val revision: StateFlow<Int> = _revision.asStateFlow()
 
-    override fun pagingSource(): PagingSource<Int, Photo> = newestFirst("${MediaStore.Images.Media.IS_TRASHED} = 0")
+    override fun markChanged() {
+        _revision.update { it + 1 }
+        livePagingSources.invalidateAll()
+    }
 
     override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> =
         newestFirst("${MediaStore.Images.Media.IS_TRASHED} = 0 AND ${MediaStore.Images.Media.BUCKET_ID} = $bucketId")

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
+import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.comparables.shouldBeLessThan
@@ -35,7 +36,7 @@ class GalleryAppTest {
 
     @Before
     fun showApp() {
-        compose.setContent { GalleryTheme { GalleryApp(partialAccess = false, onPickPhotos = {}) } }
+        compose.setContent { GalleryTheme { GalleryApp(photos = { PlaceholderScreen(R.string.photos) }) } }
     }
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)

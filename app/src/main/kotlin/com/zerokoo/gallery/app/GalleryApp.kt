@@ -35,13 +35,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.zerokoo.gallery.R
-import com.zerokoo.gallery.feature.grid.GridScreen
 
 /** Material 의 중간 너비. 여기부터 아래 메뉴가 옆 메뉴로 바뀐다. */
 private val RailMinWidth = 600.dp
 
+/** [photos] 는 사진 화면이다. 권한에 따라 달라서 밖에서 받는다. */
 @Composable
-fun GalleryApp(partialAccess: Boolean, onPickPhotos: () -> Unit) {
+fun GalleryApp(photos: @Composable () -> Unit) {
     val navController = rememberNavController()
     val current = navController.currentBackStackEntryAsState().value?.destination
     var moreOpen by rememberSaveable { mutableStateOf(false) }
@@ -79,7 +79,7 @@ fun GalleryApp(partialAccess: Boolean, onPickPhotos: () -> Unit) {
         ),
         navigationItemVerticalArrangement = Arrangement.Center,
     ) {
-        GalleryNavHost(navController, partialAccess, onPickPhotos)
+        GalleryNavHost(navController, photos)
     }
 
     if (moreOpen) {
@@ -116,7 +116,7 @@ private fun MenuItem(
 }
 
 @Composable
-private fun GalleryNavHost(navController: NavHostController, partialAccess: Boolean, onPickPhotos: () -> Unit) {
+private fun GalleryNavHost(navController: NavHostController, photos: @Composable () -> Unit) {
     NavHost(
         navController = navController,
         startDestination = PhotosRoute,
@@ -124,7 +124,7 @@ private fun GalleryNavHost(navController: NavHostController, partialAccess: Bool
         enterTransition = { fadeIn(tween(durationMillis = 210, delayMillis = 90)) },
         exitTransition = { fadeOut(tween(durationMillis = 90)) },
     ) {
-        composable<PhotosRoute> { GridScreen(partialAccess, onPickPhotos) }
+        composable<PhotosRoute> { photos() }
         composable<CalendarRoute> { PlaceholderScreen(R.string.calendar) }
         composable<AlbumsRoute> { PlaceholderScreen(R.string.albums) }
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {

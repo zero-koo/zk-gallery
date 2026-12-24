@@ -4,7 +4,7 @@ import android.provider.MediaStore
 
 internal object MediaStoreColumns {
 
-    /** Full projection used by pagingSource() and getById(). */
+    /** Full projection used by the paging sources and getById(). */
     val FULL: Array<String> = arrayOf(
         MediaStore.Images.Media._ID,
         MediaStore.Images.Media.DATE_TAKEN,
@@ -22,7 +22,7 @@ internal object MediaStoreColumns {
         // LATITUDE / LONGITUDE deliberately omitted in v1 — see docs/adr/0005.
     )
 
-    /** Slim projection used by the indexer's queryRowsForSync(). */
+    /** Slim projection used by queryRowsForSync(), 격자와 색인이 함께 쓴다. */
     val SYNC: Array<String> = arrayOf(
         MediaStore.Images.Media._ID,
         MediaStore.Images.Media.DATE_TAKEN,

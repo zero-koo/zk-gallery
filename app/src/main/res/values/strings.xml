@@ -25,5 +25,14 @@
     <string name="no_picked_photos">No photos selected yet</string>
     <string name="pick_photos">Select photos</string>
 
+    <string name="no_photos">No photos yet</string>
+    <string name="open_camera">Open camera</string>
+    <string name="no_camera">No camera app found</string>
+    <string name="date_unknown">Date unknown</string>
+    <string name="photo_taken_on">Photo, %s</string>
+    <string name="photo_date_unknown">Photo, date unknown</string>
+    <string name="indexing">Building index %d%%</string>
+    <string name="thumbnails_not_saved">Not enough storage to save previews. Photos may load slowly.</string>
+
     <string name="back">Back</string>
 </resources>

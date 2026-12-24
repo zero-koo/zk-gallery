@@ -20,7 +20,7 @@ class PhotoIndexWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
-            indexer.populateIndex()
+            indexer.populateFirstIndex()
             Result.success()
         } catch (e: CancellationException) {
             throw e

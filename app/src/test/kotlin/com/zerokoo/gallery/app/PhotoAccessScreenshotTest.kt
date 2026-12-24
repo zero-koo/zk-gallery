@@ -6,8 +6,13 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.feature.grid.GridContent
+import com.zerokoo.gallery.feature.grid.GridItems
+import com.zerokoo.gallery.feature.grid.GridUiState
 import com.zerokoo.gallery.feature.permission.PermissionScreen
+import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.photosByMonth
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -18,6 +23,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.YearMonth
 
 @OptIn(ExperimentalRoborazziApi::class)
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -39,6 +45,7 @@ class PhotoAccessScreenshotTest(
                 RuntimeEnvironment.setFontScale(fontScale)
             }
         })
+        .around(DrawnPhotos())
         .around(compose)
 
     @Test
@@ -51,11 +58,15 @@ class PhotoAccessScreenshotTest(
     enum class Screen(val content: @Composable () -> Unit) {
         Ask({ PermissionScreen(canAsk = true, onAllow = {}, onOpenSettings = {}) }),
         Settings({ PermissionScreen(canAsk = false, onAllow = {}, onOpenSettings = {}) }),
-        Picked({ GridContent(pickedCount = 12, onPickPhotos = {}) }),
-        NonePicked({ GridContent(pickedCount = 0, onPickPhotos = {}) }),
+        Picked({ Grid(photosByMonth(YearMonth.of(2026, 6) to 5, YearMonth.of(2026, 5) to 7), partialAccess = true) }),
+        NonePicked({ Grid(photosByMonth(), partialAccess = true) }),
     }
 
     companion object {
+        @Composable
+        private fun Grid(photos: PhotosByMonth, partialAccess: Boolean) =
+            GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {})
+
         private const val PHONE = "ko-rKR-w411dp-h914dp"
         private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
 

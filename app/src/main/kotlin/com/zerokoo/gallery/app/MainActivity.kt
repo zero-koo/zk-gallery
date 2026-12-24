@@ -4,11 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.work.ExistingWorkPolicy
-import androidx.work.WorkManager
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
-import com.zerokoo.gallery.data.indexer.PhotoIndexWorker
+import com.zerokoo.gallery.feature.grid.GridScreen
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -21,18 +19,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Kick off the first-launch indexer. WorkManager dedupes via the unique name —
-        // if a previous run is in-flight or queued, this is a no-op.
-        WorkManager.getInstance(this).enqueueUniqueWork(
-            PhotoIndexWorker.UNIQUE_NAME,
-            ExistingWorkPolicy.KEEP,
-            PhotoIndexWorker.request(),
-        )
-
         setContent {
             GalleryTheme {
                 PhotoAccessGate(onAnswer = mediaStoreObserver::schedule) { partialAccess, onRequest ->
-                    GalleryApp(partialAccess, onPickPhotos = onRequest)
+                    GalleryApp(photos = { GridScreen(partialAccess, onPickPhotos = onRequest) })
                 }
             }
         }

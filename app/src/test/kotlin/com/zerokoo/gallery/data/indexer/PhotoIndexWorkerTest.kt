@@ -26,7 +26,7 @@ class PhotoIndexWorkerTest {
 
     @Test
     fun `cancellation is neither a failure nor a retry`() = runBlocking<Unit> {
-        coEvery { indexer.populateIndex() } throws CancellationException("stopped")
+        coEvery { indexer.populateFirstIndex() } throws CancellationException("stopped")
 
         shouldThrow<CancellationException> { worker(attempt = 0).doWork() }
         shouldThrow<CancellationException> { worker(attempt = PhotoIndexWorker.MAX_ATTEMPTS).doWork() }
@@ -34,7 +34,7 @@ class PhotoIndexWorkerTest {
 
     @Test
     fun `an error is retried three times and then fails`() = runBlocking<Unit> {
-        coEvery { indexer.populateIndex() } throws IOException("MediaStore did not answer")
+        coEvery { indexer.populateFirstIndex() } throws IOException("MediaStore did not answer")
 
         (0..3).map { worker(attempt = it).doWork() } shouldBe
             listOf(Result.retry(), Result.retry(), Result.retry(), Result.failure())
