@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 
 sealed interface Route
 
+/** 메뉴가 있는 화면을 모두 담는 자리. 전체 화면은 이 밖에 있다. */
+@Serializable data object MenuRoute
+
 @Serializable data object PhotosRoute : Route
 @Serializable data object CalendarRoute : Route
 @Serializable data object AlbumsRoute : Route

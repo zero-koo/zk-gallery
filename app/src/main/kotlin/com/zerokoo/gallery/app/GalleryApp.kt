@@ -2,6 +2,10 @@ package com.zerokoo.gallery.app
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,6 +20,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,13 +40,59 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.LocalPhotoTransition
+import com.zerokoo.gallery.core.ui.PhotoTransition
+import com.zerokoo.gallery.feature.viewer.ViewerRoute
 
 /** Material 의 중간 너비. 여기부터 아래 메뉴가 옆 메뉴로 바뀐다. */
 private val RailMinWidth = 600.dp
 
-/** [photos] 는 사진 화면이다. 권한에 따라 달라서 밖에서 받는다. */
+/**
+ * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. [photos] 는 사진 화면이다. 권한에 따라 달라서 밖에서 받는다.
+ * 마지막에 본 사진을 기억했다가 [photos] 에 주어, 돌아올 때 그 칸으로 작아지게 한다.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun GalleryApp(photos: @Composable () -> Unit) {
+fun GalleryApp(
+    photos: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit) -> Unit,
+    viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
+) {
+    val navController = rememberNavController()
+    var viewedId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    SharedTransitionLayout {
+        NavHost(
+            navController = navController,
+            startDestination = MenuRoute,
+            // 전체 화면이 격자 위에서 나타나고 사라진다. 격자는 그동안 뒤에 그대로 있다.
+            enterTransition = { fadeIn() },
+            exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { fadeOut() },
+        ) {
+            composable<MenuRoute> {
+                CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, this)) {
+                    MenuScreens(
+                        photos = {
+                            photos(viewedId) { id ->
+                                viewedId = id
+                                navController.navigate(ViewerRoute(id)) { launchSingleTop = true }
+                            }
+                        },
+                    )
+                }
+            }
+            composable<ViewerRoute> {
+                CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, this)) {
+                    viewer({ viewedId = it }, { navController.popBackStack<ViewerRoute>(inclusive = true) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuScreens(photos: @Composable () -> Unit) {
     val navController = rememberNavController()
     val current = navController.currentBackStackEntryAsState().value?.destination
     var moreOpen by rememberSaveable { mutableStateOf(false) }

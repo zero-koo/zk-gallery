@@ -1,5 +1,8 @@
 package com.zerokoo.gallery.data.model
 
+import android.content.ContentUris
+import android.net.Uri
+import android.provider.MediaStore
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -10,6 +13,9 @@ data class GridPhoto(
     val dateTakenUtc: Long?,
     val dateModifiedUtc: Long,
 )
+
+val GridPhoto.contentUri: Uri
+    get() = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
 
 /** 한 달의 사진. 최근 것부터 놓인다. [month] 가 null 이면 「날짜 모름」이다. */
 data class PhotoMonth(val month: YearMonth?, val photos: List<GridPhoto>)

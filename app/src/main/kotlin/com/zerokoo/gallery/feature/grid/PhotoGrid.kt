@@ -1,9 +1,8 @@
 package com.zerokoo.gallery.feature.grid
 
-import android.content.ContentUris
-import android.provider.MediaStore
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -53,11 +54,14 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
 import com.zerokoo.gallery.core.image.thumbnailRequest
+import com.zerokoo.gallery.core.ui.photoDescription
+import com.zerokoo.gallery.core.ui.sharedPhoto
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.data.model.contentUri
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -76,6 +80,7 @@ internal enum class ItemType { Header, Photo }
 /**
  * [barColor] 는 위쪽 막대의 색이다. 위에 붙은 머리글이 막대와 한 덩어리로 보이게 같은 색을 쓴다.
  * 벌리고 오므리면 [onChooseDensity] 로 알리고, [density] 가 바뀌어 올 때까지는 그리는 크기만 바뀌어 있다.
+ * [viewedId] 는 마지막에 전체 화면으로 본 사진이다. 전체 화면에서 돌아왔을 때 보이지 않으면 그 자리로 간다.
  */
 @Composable
 fun PhotoGrid(
@@ -85,10 +90,13 @@ fun PhotoGrid(
     state: LazyGridState,
     barColor: Color,
     contentPadding: PaddingValues,
+    viewedId: Long?,
+    onOpen: (photoId: Long) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val pinch = remember { PinchState(scope) }
     KeepPlace(state, items, density, pinch)
+    val openPhoto = showViewedOnReturn(state, items, viewedId, onOpen)
 
     val locale = LocalConfiguration.current.locales[0]
     val dates = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
@@ -118,7 +126,8 @@ fun PhotoGrid(
                     MonthHeader(month, monthNames, if (pinned) barColor else MaterialTheme.colorScheme.surface)
                 }
                 items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) {
-                    PhotoCell(photos[it], items.photos.zone, dates, thumbnailSize)
+                    val photo = photos[it]
+                    PhotoCell(photo, items.photos.zone, dates, thumbnailSize, photo.mediaStoreId == viewedId) { openPhoto(photo.mediaStoreId) }
                 }
             }
         }
@@ -176,6 +185,30 @@ private fun LazyGridState.follow(old: GridItems, new: GridItems) {
     putAt(place, top?.offset?.y ?: -firstVisibleItemScrollOffset)
 }
 
+/**
+ * 전체 화면에서 멀리 넘긴 뒤 돌아오면 그 사진이 보이게 한다. 다른 자리에 갔다 오거나 화면을 돌린 때는 보던 자리를 건드리지 않는다.
+ * 준 것으로 사진을 열어야 전체 화면에서 돌아온 것을 안다.
+ */
+@Composable
+private fun showViewedOnReturn(state: LazyGridState, items: GridItems, viewedId: Long?, onOpen: (Long) -> Unit): (Long) -> Unit {
+    var left by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        if (!left) return@LaunchedEffect
+        left = false
+        val item = viewedId?.let(items::itemOf) ?: return@LaunchedEffect
+        val layout = snapshotFlow { state.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+        val header = layout.visibleItemsInfo.firstOrNull { it.contentType == ItemType.Header }?.size?.height ?: 0
+        val isSeen = layout.visibleItemsInfo.any {
+            it.index == item && it.offset.y >= header && it.offset.y + it.size.height <= layout.viewportEndOffset
+        }
+        if (!isSeen) state.scrollToItem(item, -(layout.viewportSize.height / 3))
+    }
+    return { id ->
+        left = true
+        onOpen(id)
+    }
+}
+
 /** 화면에 놓인 것. [restored] 는 되살아나기 전에 맨 위에 보이던 사진의 id 와 높이다. */
 private class Shown(val restored: Pair<Long, Int>? = null) {
     var items: GridItems? = null
@@ -210,25 +243,22 @@ private fun MonthHeader(month: YearMonth?, names: DateTimeFormatter, background:
 }
 
 @Composable
-private fun PhotoCell(photo: GridPhoto, zone: ZoneId, dates: DateTimeFormatter, size: ThumbnailSize) {
+private fun PhotoCell(photo: GridPhoto, zone: ZoneId, dates: DateTimeFormatter, size: ThumbnailSize, isViewed: Boolean, onClick: () -> Unit) {
     val resources = LocalResources.current
     val context = LocalContext.current
     val loader = SingletonImageLoader.get(context)
     val thumbnail = remember(photo, size) {
-        val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, photo.mediaStoreId)
-        Thumbnail(uri, photo.dateModifiedUtc, size)
+        Thumbnail(photo.contentUri, photo.dateModifiedUtc, size)
     }
     var broken by remember(thumbnail) { mutableStateOf(false) }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .aspectRatio(1f)
+            .then(if (isViewed) Modifier.sharedPhoto(photo.mediaStoreId) else Modifier)
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .semantics {
-                contentDescription = photo.dateTakenUtc
-                    ?.let { resources.getString(R.string.photo_taken_on, Instant.ofEpochMilli(it).atZone(zone).format(dates)) }
-                    ?: resources.getString(R.string.photo_date_unknown)
-            },
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = resources.photoDescription(photo.dateTakenUtc, zone, dates) },
     ) {
         AsyncImage(
             imageLoader = loader,

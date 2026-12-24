@@ -1,0 +1,80 @@
+package com.zerokoo.gallery.feature.viewer
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.support.DrawnDecoder
+import com.zerokoo.gallery.support.photosByMonth
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.YearMonth
+
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class ViewerScreenshotTest(private val name: String, private val qualifiers: String, private val case: Case) {
+
+    enum class Case(val photoId: Long, val barsShown: Boolean = true) {
+        Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100),
+    }
+
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain
+        .outerRule(object : ExternalResource() {
+            override fun before() = RuntimeEnvironment.setQualifiers(qualifiers)
+        })
+        .around(compose)
+
+    @Test
+    fun viewer() {
+        val photos = photosByMonth(YearMonth.of(2026, 6) to 20)
+        compose.setContent {
+            GalleryTheme(darkTheme = true) {
+                ViewerContent(
+                    pages = ViewerPages.of(photos.zone, photos.months.single().photos, case.photoId, old = null),
+                    decoder = DrawnDecoder(broken = setOf(Case.Broken.photoId)),
+                    barsShown = case.barsShown,
+                    onToggleBars = {}, onShow = {}, onBack = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        if (case == Case.Zoomed) compose.onNodeWithContentDescription("2026년 6월 17일 사진").performTouchInput { doubleClick() }
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/viewer-$name.png")
+    }
+
+    companion object {
+        private const val PHONE = "ko-rKR-w411dp-h914dp"
+        private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun cases(): List<Array<Any>> = listOf(
+            arrayOf("phone-light", "$PHONE-notnight-420dpi", Case.Portrait),
+            arrayOf("phone-dark", "$PHONE-night-420dpi", Case.Landscape),
+            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", Case.Portrait),
+            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", Case.Landscape),
+            arrayOf("hidden", "$PHONE-notnight-420dpi", Case.Hidden),
+            arrayOf("zoomed", "$PHONE-notnight-420dpi", Case.Zoomed),
+            arrayOf("broken", "$PHONE-notnight-420dpi", Case.Broken),
+            arrayOf("gone", "$PHONE-notnight-420dpi", Case.Gone),
+        )
+    }
+}

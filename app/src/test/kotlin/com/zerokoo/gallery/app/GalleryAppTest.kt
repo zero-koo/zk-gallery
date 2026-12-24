@@ -36,7 +36,7 @@ class GalleryAppTest {
 
     @Before
     fun showApp() {
-        compose.setContent { GalleryTheme { GalleryApp(photos = { PlaceholderScreen(R.string.photos) }) } }
+        compose.setContent { GalleryTheme { GalleryApp(photos = { _, _ -> PlaceholderScreen(R.string.photos) }, viewer = { _, _ -> }) } }
     }
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)

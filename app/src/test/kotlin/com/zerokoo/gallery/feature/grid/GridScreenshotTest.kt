@@ -61,7 +61,10 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
     fun grid() {
         compose.setContent {
             GalleryTheme {
-                GalleryApp(photos = { GridContent(case.state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}) })
+                GalleryApp(
+                    photos = { _, _ -> GridContent(case.state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}) },
+                    viewer = { _, _ -> },
+                )
             }
         }
         if (case.scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(case.scrollTo)
