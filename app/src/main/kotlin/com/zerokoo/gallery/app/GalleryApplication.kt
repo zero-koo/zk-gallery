@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.app
 
 import android.app.Application
+import android.os.Build
 import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -32,7 +33,7 @@ class GalleryApplication : Application(), Configuration.Provider {
             // Privacy guardrail: debug builds die immediately on any network attempt.
             StrictMode.setVmPolicy(
                 StrictMode.VmPolicy.Builder()
-                    .detectAll()
+                    .detectForThisVersion()
                     .penaltyDeath()
                     .build()
             )
@@ -41,3 +42,18 @@ class GalleryApplication : Application(), Configuration.Provider {
         mediaStoreObserver.register()
     }
 }
+
+/** 안드로이드 11 은 화면을 돌리거나 창을 닫을 때 시스템이 만든 SurfaceControl 을 닫지 않는다. 그 버전에서만 detectAll 에서 닫지 않은 자원을 뺀다. */
+private fun StrictMode.VmPolicy.Builder.detectForThisVersion() =
+    if (Build.VERSION.SDK_INT > Build.VERSION_CODES.R) {
+        detectAll()
+    } else {
+        detectActivityLeaks()
+            .detectContentUriWithoutPermission()
+            .detectCredentialProtectedWhileLocked()
+            .detectFileUriExposure()
+            .detectImplicitDirectBoot()
+            .detectLeakedRegistrationObjects()
+            .detectLeakedSqlLiteObjects()
+            .detectUntaggedSockets()
+    }
