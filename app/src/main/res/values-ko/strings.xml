@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photos">사진</string>
+    <string name="calendar">달력</string>
+    <string name="albums">앨범</string>
+    <string name="more">더보기</string>
+    <string name="favorites">즐겨찾기</string>
+    <string name="trash">휴지통</string>
+    <string name="settings">설정</string>
+    <string name="about">앱 정보</string>
+
+    <string name="back">뒤로</string>
+</resources>

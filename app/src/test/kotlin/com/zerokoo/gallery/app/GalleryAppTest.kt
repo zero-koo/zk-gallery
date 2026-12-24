@@ -1,0 +1,148 @@
+package com.zerokoo.gallery.app
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.shouldBe
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private const val PHONE = "w411dp-h914dp-420dpi"
+private const val UNFOLDED = "w880dp-h960dp-420dpi"
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "en-$PHONE")
+class GalleryAppTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before
+    fun showApp() {
+        compose.setContent { GalleryTheme { GalleryApp() } }
+    }
+
+    private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+
+    private fun menu(label: String) = compose.onNode(hasText(label) and isSelectable())
+
+    private fun openFromMore(label: String) {
+        menu("More").performClick()
+        compose.onNode(hasText(label) and button).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun pressBack() {
+        Espresso.pressBackUnconditionally()
+        compose.waitForIdle()
+    }
+
+    /** 메뉴와 판을 뺀 화면의 제목. */
+    private fun assertScreen(title: String) {
+        compose.onNode(hasText(title) and !isSelectable() and !button).assertExists()
+    }
+
+    @Test
+    fun `starts at photos`() {
+        menu("Photos").assertIsSelected()
+        assertScreen("Photos")
+    }
+
+    @Test
+    fun `back from any tab goes to photos, and back from photos leaves the app`() {
+        listOf("Calendar", "Albums").forEach {
+            menu(it).performClick()
+            menu(it).assertIsSelected()
+            assertScreen(it)
+        }
+
+        pressBack()
+        menu("Photos").assertIsSelected()
+        assertScreen("Photos")
+        compose.activity.isFinishing shouldBe false
+
+        pressBack()
+        compose.activity.isFinishing shouldBe true
+    }
+
+    @Test
+    fun `back closes the more sheet and stays where it was opened`() {
+        menu("Calendar").performClick()
+        menu("More").performClick()
+        compose.onNode(hasText("Favorites") and button).assertExists()
+
+        pressBack()
+
+        compose.onNode(hasText("Favorites") and button).assertDoesNotExist()
+        assertScreen("Calendar")
+    }
+
+    @Test
+    fun `every item of the more sheet opens its screen, and back returns to where more was opened`() {
+        menu("Calendar").performClick()
+        listOf("Favorites", "Trash", "Settings", "About").forEach {
+            openFromMore(it)
+            menu("More").assertIsSelected()
+            assertScreen(it)
+        }
+
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        menu("Calendar").assertIsSelected()
+        assertScreen("Calendar")
+    }
+
+    @Test
+    fun `a tab shows its own screen after a more screen was opened over it`() {
+        menu("Calendar").performClick()
+        openFromMore("Favorites")
+        menu("Photos").performClick()
+        assertScreen("Photos")
+
+        menu("Calendar").performClick()
+
+        menu("Calendar").assertIsSelected()
+        assertScreen("Calendar")
+    }
+
+    @Test
+    fun `the menu is at the bottom on a phone`() {
+        menu("Photos").getBoundsInRoot().top shouldBeGreaterThan 800.dp
+    }
+
+    @Test
+    @Config(qualifiers = "en-$UNFOLDED")
+    fun `the menu is at the side on an unfolded fold`() {
+        menu("Albums").getBoundsInRoot().right shouldBeLessThan 100.dp
+    }
+
+    @Test
+    @Config(qualifiers = "ko-rKR-$PHONE")
+    fun `labels are korean on a korean device`() {
+        listOf("사진", "달력", "앨범").forEach {
+            menu(it).performClick()
+            assertScreen(it)
+        }
+        menu("더보기").performClick()
+        listOf("즐겨찾기", "휴지통", "설정", "앱 정보").forEach {
+            compose.onNode(hasText(it) and button).assertExists()
+        }
+    }
+}
