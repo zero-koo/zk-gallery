@@ -14,10 +14,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -47,12 +45,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toOffset
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
 import com.zerokoo.gallery.core.ui.MonthHeader
+import com.zerokoo.gallery.core.ui.SmallTextOnPhoto
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.photoDescription
 import com.zerokoo.gallery.core.ui.rememberDateNames
@@ -312,19 +310,7 @@ private fun PhotoCell(
         )
         if (isSelected != null) SelectionMark(isSelected, Modifier.align(Alignment.TopStart).padding(4.dp))
         if (expires != null) {
-            val style = MaterialTheme.typography.labelMedium
-            Text(
-                text = expires.format(shortDates),
-                color = Color.White,
-                style = style,
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
-                    .padding(horizontal = 4.dp)
-                    .clearAndSetSemantics {},
-            )
+            SmallTextOnPhoto(expires.format(shortDates), Modifier.align(Alignment.BottomStart).clearAndSetSemantics {})
         }
         if (isFavorite) {
             Icon(

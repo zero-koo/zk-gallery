@@ -14,6 +14,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -42,7 +43,7 @@ sealed interface SelectionEvent {
 
 /**
  * [ids] 가 비어 있으면 고르는 중이 아니다. 그 사이에 없어진 사진도 들어 있다.
- * [hidden] 은 방금 보내거나 지워서 목록에 있어도 가릴 사진이다.
+ * [hidden] 은 방금 보내거나 되돌리거나 지워서 목록에 있어도 가릴 사진이다.
  */
 data class SelectionState(val ids: Set<Long>, val hidden: Hidden = Hidden())
 
@@ -58,7 +59,7 @@ class SelectionViewModel @Inject constructor(
 
     private val selected = saved.getMutableStateFlow("selectedIds", LongArray(0))
 
-    /** 시스템이 묻고 있는 일. 그동안 [selected] 는 바뀌지 않고, 그 앞의 [MAX_URIS_PER_REQUEST] 장을 묻고 있다. 답은 앱이 되살아난 뒤에 올 수도 있다. */
+    /** 시스템이 묻고 있는 일. 그동안 사용자는 [selected] 를 바꿀 수 없고, 그 앞의 [MAX_URIS_PER_REQUEST] 장을 묻고 있다. 답은 앱이 되살아난 뒤에 올 수도 있다. */
     private val asking = saved.getMutableStateFlow<Asking?>("asking", null)
 
     private val toScreen = Channel<SelectionEvent>(Channel.BUFFERED)
@@ -68,23 +69,32 @@ class SelectionViewModel @Inject constructor(
     val state: StateFlow<SelectionState> = combine(selected, asking, hidden.state, ::shown)
         .stateIn(viewModelScope, SharingStarted.Eagerly, shown(selected.value, asking.value, hidden.state.value))
 
-    /** 휴지통을 비우는 동안에도 [selected] 에 담지만 사용자가 고른 것은 아니다. */
     private fun shown(selected: LongArray, asking: Asking?, hidden: Hidden) =
-        SelectionState(if (asking?.change == SystemChange.EmptyTrash) emptySet() else selected.toSet(), hidden)
+        SelectionState(if (asking?.isSelection == false) emptySet() else selected.toSet(), hidden)
 
     fun select(ids: Set<Long>) {
         if (asking.value == null) selected.value = ids.toLongArray()
     }
 
     init {
-        // 창을 띄우기 전에 앱이 끝났으면 답이 오지 않는다. 다시 묻는다.
-        asking.value?.let { if (!it.launched) request(it.change) }
+        when (asking.value?.step) {
+            // 창을 띄우기 전에 앱이 끝났으면 답이 오지 않는다. 다시 묻는다.
+            Step.Requesting -> request()
+            Step.Checking -> check()
+            Step.Asked, null -> Unit
+        }
     }
 
     /** 나눠 묻는 사이에 끝내도 이미 끝난 것은 알린다. */
     fun end() {
+        val asked = asking.value
+        if (asked?.step == Step.Checking) {
+            // 허락받은 것이 몇 장 되었는지는 확인이 끝나야 안다. 그때 알리고 더 묻지 않는다.
+            asking.value = asked.copy(ended = true)
+            return
+        }
         requesting?.cancel()
-        asking.value?.let { finish(it, isRefused = it.done > 0) }
+        asked?.let { finish(it, isRefused = it.done > 0) }
         selected.value = LongArray(0)
     }
 
@@ -96,32 +106,40 @@ class SelectionViewModel @Inject constructor(
 
     /** 한 요청에 다 담지 못하면 허락을 받을 때마다 다음을 묻는다. 새 요청은 앞의 요청을 취소하므로 이미 묻고 있으면 아무것도 하지 않는다. */
     fun ask(change: SystemChange, ids: Set<Long>) {
-        if (ids.isEmpty() || !asking.compareAndSet(null, Asking(change, done = 0))) return
+        if (ids.isEmpty() || !asking.compareAndSet(null, Asking(change))) return
         selected.value = ids.toLongArray()
-        request(change)
+        request()
     }
 
     /** 창을 띄우기 바로 전에 부른다. 그 사이에 고르기를 끝냈으면 거짓이다. */
     fun onAsk(): Boolean {
-        asking.value = asking.value?.copy(launched = true) ?: return false
+        asking.value = asking.value?.copy(step = Step.Asked) ?: return false
         return true
     }
 
     fun onAnswer(allowed: Boolean) {
         val answered = asking.value ?: return
         if (!allowed) return finish(answered, isRefused = true)
-        val asked = batch()
-        if (answered.change == SystemChange.Trash) return settle(answered, asked, failed = emptySet())
-        // 결과를 보는 동안 앱이 끝나면 되살아난 뒤에 남은 것을 다시 묻는다.
-        asking.value = answered.copy(launched = false)
+        if (answered.change == SystemChange.Trash) return settle(answered, failed = emptySet(), lost = emptySet())
+        asking.value = answered.copy(step = Step.Checking)
+        check()
+    }
+
+    /** 허락받은 일을 기기가 정말 했는지 휴지통에서 확인한다. 읽지 못하면 되었다고도 안 되었다고도 할 수 없어 다시 읽는다. */
+    private fun check() {
         viewModelScope.launch {
-            val failed = try {
-                trash.stillTrashed(asked)
-            } catch (_: IOException) {
-                emptySet()
+            val asked = batch()
+            var failed: Set<Long>? = null
+            while (failed == null) {
+                failed = try {
+                    trash.stillTrashed(asked)
+                } catch (_: IOException) {
+                    delay(1_000L)
+                    null
+                }
             }
-            val lost = if (answered.change == SystemChange.Restore) trash.deletedAmong(asked) else emptySet()
-            settle(answered, asked, failed, lost)
+            val lost = if (asking.value?.change == SystemChange.Restore) trash.deletedAmong(asked) else emptySet()
+            asking.value?.let { settle(it, failed, lost) }
         }
     }
 
@@ -129,23 +147,22 @@ class SelectionViewModel @Inject constructor(
      * [failed] 는 허락을 받고도 휴지통에 그대로 있는 사진이고, [lost] 는 되돌리는 사이에 지워진 사진이다.
      * 하지 못한 것이 있으면 멈춘다. 같은 것을 끝없이 다시 묻지 않는다.
      */
-    private fun settle(answered: Asking, asked: List<Long>, failed: Set<Long>, lost: Set<Long> = emptySet()) {
+    private fun settle(answered: Asking, failed: Set<Long>, lost: Set<Long>) {
+        val asked = batch()
         val changed = asked.filter { it !in failed && it !in lost }
         when (answered.change) {
             SystemChange.Trash -> hidden.onTrashed(changed)
             SystemChange.Restore -> hidden.onRestored(changed)
             SystemChange.DeletePermanently, SystemChange.EmptyTrash -> hidden.onDeleted(changed)
         }
-        // 결과를 보는 사이에 고르기를 끝냈다.
-        if (asking.value == null) return
         selected.value = (failed + selected.value.drop(asked.size)).toLongArray()
-        val next = Asking(answered.change, answered.done + changed.size, answered.missing + lost.size)
+        val next = answered.copy(step = Step.Requesting, done = answered.done + changed.size, missing = answered.missing + lost.size)
         when {
-            failed.isNotEmpty() -> finish(next, isRefused = true)
             selected.value.isEmpty() -> finish(next, isRefused = false)
+            failed.isNotEmpty() || next.ended -> finish(next, isRefused = true)
             else -> {
                 asking.value = next
-                request(next.change)
+                request()
             }
         }
     }
@@ -155,12 +172,13 @@ class SelectionViewModel @Inject constructor(
         asking.value = null
         if (isRefused) toScreen.trySend(SelectionEvent.Refused(finished.change, finished.done, left = selected.value.size))
         if (finished.missing > 0) toScreen.trySend(SelectionEvent.NotInTrash(finished.missing))
-        if (finished.change == SystemChange.EmptyTrash) selected.value = LongArray(0)
+        if (!finished.isSelection) selected.value = LongArray(0)
     }
 
     private fun batch(): List<Long> = selected.value.take(MAX_URIS_PER_REQUEST)
 
-    private fun request(change: SystemChange) {
+    private fun request() {
+        val change = asking.value?.change ?: return
         requesting = viewModelScope.launch {
             try {
                 if (change != SystemChange.Trash) dropNotInTrash()
@@ -192,6 +210,18 @@ class SelectionViewModel @Inject constructor(
         asking.value = asking.value?.let { it.copy(missing = it.missing + before.size - selected.value.size) }
     }
 
-    /** [missing] 은 하려고 보니 이미 휴지통에 없던 사진의 수다. */
-    private data class Asking(val change: SystemChange, val done: Int, val missing: Int = 0, val launched: Boolean = false) : Serializable
+    /** Checking 은 허락을 받고 기기가 정말 했는지 보는 중이다. */
+    private enum class Step { Requesting, Asked, Checking }
+
+    /** [missing] 은 하려고 보니 이미 휴지통에 없던 사진의 수다. [ended] 는 확인하는 사이에 사용자가 고르기를 끝냈다는 뜻이다. */
+    private data class Asking(
+        val change: SystemChange,
+        val step: Step = Step.Requesting,
+        val done: Int = 0,
+        val missing: Int = 0,
+        val ended: Boolean = false,
+    ) : Serializable {
+        /** [selected] 가 사용자가 고른 것인지. 휴지통을 비우는 동안에는 비울 사진이 들어 있다. */
+        val isSelection get() = change != SystemChange.EmptyTrash && !ended
+    }
 }

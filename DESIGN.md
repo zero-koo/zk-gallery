@@ -90,7 +90,7 @@ components:
 
 | 쓰는 곳 | 역할 |
 |---|---|
-| 위쪽 막대의 제목 | `titleLarge` |
+| 위쪽 막대와 대화 상자의 제목 | `titleLarge` |
 | 달 머리글, 판과 묶음의 제목 | `titleMedium` |
 | 목록의 이름, 빈 화면의 안내 | `bodyLarge` |
 | 설명, 앨범의 장수 | `bodyMedium` |

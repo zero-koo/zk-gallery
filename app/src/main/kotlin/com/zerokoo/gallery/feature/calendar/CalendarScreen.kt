@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,15 +36,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
 import com.zerokoo.gallery.core.ui.MonthHeader
+import com.zerokoo.gallery.core.ui.SmallText
+import com.zerokoo.gallery.core.ui.SmallTextOnPhoto
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.TitledScreen
 import com.zerokoo.gallery.core.ui.rememberDateNames
@@ -217,31 +216,11 @@ private fun DayCell(date: LocalDate, day: DayBucket, dates: DateTimeFormatter, c
 private fun Cover(photo: GridPhoto, size: ThumbnailSize, modifier: Modifier) =
     ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, modifier)
 
-/** 표지의 밝기를 알 수 없으므로 글 뒤에만 어두운 바탕을 깐다. */
 @Composable
 private fun ColumnScope.OnCover(text: String, alignment: Alignment) {
     Box(Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics {}, contentAlignment = alignment) {
-        SmallText(
-            text = text,
-            color = Color.White,
-            modifier = Modifier.background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)).padding(horizontal = 4.dp),
-        )
+        SmallTextOnPhoto(text)
     }
-}
-
-/** 칸은 글자 크기를 따라 커지지 않는다. 넘치면 들어갈 때까지만 줄인다. */
-@Composable
-private fun SmallText(text: String, color: Color, modifier: Modifier) {
-    val style = MaterialTheme.typography.labelMedium
-    Text(
-        text = text,
-        color = color,
-        style = style,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
-        modifier = modifier,
-    )
 }
 
 @Composable

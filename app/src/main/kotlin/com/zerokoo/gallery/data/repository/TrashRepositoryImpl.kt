@@ -3,11 +3,9 @@ package com.zerokoo.gallery.data.repository
 import android.content.IntentSender
 import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
-import com.zerokoo.gallery.data.model.TrashedPhoto
 import com.zerokoo.gallery.data.model.TrashedPhotos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -25,7 +23,7 @@ class TrashRepositoryImpl(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun photosFlow(): Flow<TrashedPhotos> =
-        combine(source.revision.mapLatest { readTrash() }, zones) { trashed, zone ->
+        combine(source.revision.mapLatest { untilAnswered(source::queryTrashed) }, zones) { trashed, zone ->
             TrashedPhotos(
                 photos = trashed.map { it.photo }.byMonth(zone, time.nowUtcMillis()),
                 expiresUtc = buildMap { trashed.forEach { (photo, expires) -> if (expires != null) put(photo.mediaStoreId, expires) } },
@@ -33,14 +31,6 @@ class TrashRepositoryImpl(
         }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
-
-    /** MediaStore 의 프로세스가 도중에 죽으면 답이 없다. 다시 뜰 때까지 되풀이한다. */
-    private suspend fun readTrash(): List<TrashedPhoto> {
-        while (true) {
-            source.queryTrashed()?.let { return it }
-            delay(1_000L)
-        }
-    }
 
     override suspend fun stillTrashed(ids: Collection<Long>): Set<Long> {
         val trashed = source.queryTrashed() ?: throw IOException("MediaStore did not return every trashed photo")

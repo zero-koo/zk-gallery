@@ -5,6 +5,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -25,7 +26,7 @@ class HiddenPhotos @Inject constructor(private val source: MediaStorePhotoSource
     val state: StateFlow<Hidden> = _state.asStateFlow()
 
     init {
-        MainScope().launch { source.revision.collect { showMovedElsewhere() } }
+        MainScope().launch { source.revision.collectLatest { showMovedElsewhere() } }
     }
 
     fun onTrashed(ids: Collection<Long>) = _state.update { Hidden(it.inGrids + ids, it.inTrash - ids.toSet()) }
@@ -38,7 +39,7 @@ class HiddenPhotos @Inject constructor(private val source: MediaStorePhotoSource
     private suspend fun showMovedElsewhere() {
         val asked = _state.value
         if (asked == Hidden()) return
-        val trashed = source.queryTrashed()?.mapTo(HashSet()) { it.photo.mediaStoreId } ?: return
+        val trashed = untilAnswered(source::queryTrashed).mapTo(HashSet()) { it.photo.mediaStoreId }
         _state.update { Hidden(it.inGrids - (asked.inGrids - trashed), it.inTrash - (asked.inTrash intersect trashed)) }
     }
 }

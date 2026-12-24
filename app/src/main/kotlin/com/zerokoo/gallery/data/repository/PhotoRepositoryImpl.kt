@@ -13,7 +13,6 @@ import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -37,15 +36,8 @@ class PhotoRepositoryImpl(
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
 
-    /** MediaStore 의 프로세스가 도중에 죽으면 답이 없다. 다시 뜰 때까지 되풀이한다. */
-    private suspend fun readGrid(): List<GridPhoto> {
-        while (true) {
-            source.queryRowsForSync()?.let { rows ->
-                return rows.map { GridPhoto(it.mediaStoreId, it.dateTakenUtc, it.dateModifiedUtc) }
-            }
-            delay(1_000L)
-        }
-    }
+    private suspend fun readGrid(): List<GridPhoto> =
+        untilAnswered(source::queryRowsForSync).map { GridPhoto(it.mediaStoreId, it.dateTakenUtc, it.dateModifiedUtc) }
 
     override fun pagingFlowForBucket(bucketId: Long): Flow<PagingData<Photo>> = decorate(
         Pager(pagingConfig) { source.pagingSourceForBucket(bucketId) }.flow,

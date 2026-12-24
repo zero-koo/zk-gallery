@@ -250,7 +250,7 @@ class TrashScreenTest {
 
         waitForText("2,000장은 완전히 지웠고 100장은 지우지 않았어요")
         system.reply shouldBe null
-        selecting.state.value.ids shouldBe emptySet()
+        compose.onNode(hasText("고름", substring = true)).assertDoesNotExist()
     }
 
     @Test
@@ -317,6 +317,81 @@ class TrashScreenTest {
         waitForText("되돌리지 않았어요")
         system.asked shouldBe emptyList()
         compose.onNodeWithText("1장 고름").assertExists()
+    }
+
+    /** 두 장을 지우라고 허락했는데, 되었는지 아직 읽지 못한다. */
+    private fun deleteTwoWithoutKnowing(works: Boolean) {
+        fill()
+        show()
+        waitForDays(5, 4, 3, 2, 1)
+        photoOf(5).performClick()
+        photoOf(4).performClick()
+        press("완전히 지우기")
+        confirm()
+        system.waitToBeAsked()
+        source.failsToAnswer = true
+        if (works) listOf(5L, 4L).forEach(source::delete)
+        system.answer(Activity.RESULT_OK)
+    }
+
+    private fun readable() {
+        source.failsToAnswer = false
+        source.markChanged()
+    }
+
+    @Test
+    fun `closing while the result is checked cannot turn the next change into a deletion`() {
+        deleteTwoWithoutKnowing(works = true)
+        press("고르기 끝내기")
+        compose.onNodeWithText("휴지통").assertExists()
+        photoOf(3).performClick()
+        readable()
+        waitForDays(3, 2, 1)
+
+        // 확인이 끝날 때까지는 고르지 못한다.
+        compose.waitUntil(5_000L) { photoOf(3).performClick(); compose.onNodeWithText("1장 고름").isDisplayed() }
+        photoOf(2).performClick()
+        press("되돌리기")
+        allow(::restore)
+        system.asked shouldBe listOf("delete" to listOf(5L, 4L), "restore" to listOf(3L, 2L))
+        waitForDays(1)
+    }
+
+    @Test
+    fun `photos are not hidden as deleted until it is known that they are`() {
+        deleteTwoWithoutKnowing(works = false)
+        photoOf(5).assertExists()
+        readable()
+        waitForText("지우지 않았어요")
+        waitForDays(5, 4, 3, 2, 1)
+        compose.onNodeWithText("2장 고름").assertExists()
+    }
+
+    @Test
+    fun `closing between two requests counts what was just deleted`() {
+        fill(trashed = 2_100)
+        show()
+        compose.waitUntil(5_000L) { shown().isNotEmpty() }
+        compose.runOnUiThread { selecting.ask(SystemChange.DeletePermanently, (1L..2_100L).toSet()) }
+        system.waitToBeAsked()
+        system.asked.last().second.forEach(source::delete)
+        source.failsToAnswer = true
+        system.answer(Activity.RESULT_OK)
+        press("고르기 끝내기")
+        readable()
+        waitForText("2,000장은 완전히 지웠고 100장은 지우지 않았어요")
+        system.asked.size shouldBe 1
+    }
+
+    @Test
+    fun `an app ended while the result was checked counts the deleted photos as deleted, not as missing`() {
+        deleteTwoWithoutKnowing(works = true)
+        restart()
+        readable()
+        waitForDays(3, 2, 1)
+        compose.onNodeWithText("휴지통").assertExists()
+        compose.onNode(hasText("휴지통에서 빠졌어요", substring = true)).assertDoesNotExist()
+        system.asked.size shouldBe 1
     }
 
     @Test

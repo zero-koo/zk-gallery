@@ -109,7 +109,12 @@ internal fun TrashActions(onRestore: () -> Unit, onDelete: () -> Unit) {
 internal fun DeleteDialog(all: Boolean, count: Int, onDelete: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (all) stringResource(R.string.empty_trash_question) else pluralStringResource(R.plurals.delete_question, count, count)) },
+        title = {
+            Text(
+                if (all) stringResource(R.string.empty_trash_question) else pluralStringResource(R.plurals.delete_question, count, count),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        },
         text = {
             IgnoreCoveredTouches()
             Text(pluralStringResource(if (all) R.plurals.empty_trash_warning else R.plurals.delete_warning, count, count))
