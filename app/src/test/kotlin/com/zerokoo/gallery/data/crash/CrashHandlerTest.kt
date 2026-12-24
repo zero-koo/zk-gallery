@@ -34,11 +34,13 @@ class CrashHandlerTest {
 
     @Test fun `켜면 허락한 것만 적고, 앱을 다시 켜도 켜져 있다`() {
         appStarts().enabled = true
+        setUp() // 앞의 앱이 남긴 처리기를 뗀다.
         appStarts()
         val crash = crash()
 
-        log.readText().lines().first() shouldBe
-            "app=${BuildConfig.VERSION_NAME} model=${Build.MODEL} api=${Build.VERSION.SDK_INT}"
+        val header = "app=${BuildConfig.VERSION_NAME} model=${Build.MODEL} api=${Build.VERSION.SDK_INT}"
+        log.readText().lines().first() shouldBe header
+        log.readText().split(header).size shouldBe 2
         log.readText() shouldContain "java.lang.IllegalStateException"
         log.readText() shouldNotContain "비밀"
         passedOn.last() shouldBe crash

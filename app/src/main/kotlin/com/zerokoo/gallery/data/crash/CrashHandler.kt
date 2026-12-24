@@ -20,11 +20,11 @@ class CrashHandler @Inject constructor(
     /** 앱이 죽는 중에 바로 읽어야 해서 DataStore 가 아니라 SharedPreferences 에 둔다. */
     private val prefs by lazy { context.getSharedPreferences("crash_log", Context.MODE_PRIVATE) }
 
-    /** 사용자가 켠 때만 기록한다. 끄면 남아 있던 기록도 지운다. */
+    /** 사용자가 켠 때만 기록한다. 끄면 남아 있던 기록도 지운다. 바꾸면 디스크에 다 쓸 때까지 기다리므로 메인 스레드에서 바꾸지 않는다. */
     var enabled: Boolean
         get() = prefs.getBoolean(KEY_ENABLED, false)
         set(value) {
-            prefs.edit { putBoolean(KEY_ENABLED, value) }
+            prefs.edit(commit = true) { putBoolean(KEY_ENABLED, value) }
             if (!value) logFile.delete()
         }
 

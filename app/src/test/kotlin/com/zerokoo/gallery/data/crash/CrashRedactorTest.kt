@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.data.crash
 
 import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.junit.Test
@@ -38,9 +39,10 @@ class CrashRedactorTest {
     }
 
     @Test fun `사진의 숫자 id 는 남긴다`() {
-        val report = redactor.redact(FileNotFoundException("No item at content://media/external/images/media/12345"))
-        report shouldContain "12345"
+        val report = redactor.redact(FileNotFoundException("content://media/external/images/media/12345 엄마 생신.jpg"))
+        report.lines()[1] shouldBe "  photo: 12345"
         report shouldNotContain "content://"
+        report shouldNotContain "생신"
     }
 
     @Test fun `앱과 안드로이드의 스택만 남긴다`() {
