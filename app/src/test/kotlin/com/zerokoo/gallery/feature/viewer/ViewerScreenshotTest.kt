@@ -2,13 +2,18 @@ package com.zerokoo.gallery.feature.viewer
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.support.DrawnDecoder
+import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +34,7 @@ import java.time.YearMonth
 class ViewerScreenshotTest(private val name: String, private val qualifiers: String, private val case: Case) {
 
     enum class Case(val photoId: Long, val barsShown: Boolean = true) {
-        Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100),
+        Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100), Info(8),
     }
 
     private val compose = createAndroidComposeRule<ComponentActivity>()
@@ -47,16 +52,24 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
         compose.setContent {
             GalleryTheme(darkTheme = true) {
                 ViewerContent(
-                    pages = ViewerPages.of(photos.zone, photos.months.single().photos, case.photoId, old = null),
+                    ViewerUiState(
+                        ViewerPages.of(photos.zone, photos.months.single().photos, case.photoId, old = null),
+                        favoriteIds = setOf(Case.Landscape.photoId),
+                    ),
                     decoder = DrawnDecoder(broken = setOf(Case.Broken.photoId)),
                     barsShown = case.barsShown,
-                    onToggleBars = {}, onShow = {}, onBack = {},
+                    actions = noViewerActions(details = { photo(it, dateTakenUtc = 1_781_000_000_000L) }),
                 )
             }
         }
         compose.waitForIdle()
         if (case == Case.Zoomed) compose.onNodeWithContentDescription("2026년 6월 17일 사진").performTouchInput { doubleClick() }
         compose.waitForIdle()
+        if (case == Case.Info) {
+            compose.onNodeWithContentDescription("정보").performClick()
+            compose.onNode(isDialog()).captureRoboImage("src/test/snapshots/viewer-$name.png")
+            return
+        }
         captureScreenRoboImage("src/test/snapshots/viewer-$name.png")
     }
 
@@ -74,6 +87,8 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("hidden", "$PHONE-notnight-420dpi", Case.Hidden),
             arrayOf("zoomed", "$PHONE-notnight-420dpi", Case.Zoomed),
             arrayOf("broken", "$PHONE-notnight-420dpi", Case.Broken),
+            arrayOf("info", "$PHONE-notnight-420dpi", Case.Info),
+            arrayOf("info-unfolded", "$UNFOLDED-night-420dpi", Case.Info),
             arrayOf("gone", "$PHONE-notnight-420dpi", Case.Gone),
         )
     }

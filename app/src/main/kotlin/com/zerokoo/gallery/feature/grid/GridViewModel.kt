@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zerokoo.gallery.core.image.ThumbnailCache
 import com.zerokoo.gallery.data.model.Density
+import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.GridSettingsRepository
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.PhotoRepository
@@ -25,12 +26,18 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** [indexPercent] 는 첫 색인을 만드는 동안에만 있다. */
-data class GridUiState(val items: GridItems, val density: Density = Density.Three, val indexPercent: Int? = null)
+data class GridUiState(
+    val items: GridItems,
+    val density: Density = Density.Three,
+    val indexPercent: Int? = null,
+    val favoriteIds: Set<Long> = emptySet(),
+)
 
 @HiltViewModel
 class GridViewModel @Inject constructor(
     photos: PhotoRepository,
     index: IndexRepository,
+    favorites: FavoritesRepository,
     private val settings: GridSettingsRepository,
     thumbnails: ThumbnailCache,
 ) : ViewModel() {
@@ -44,6 +51,7 @@ class GridViewModel @Inject constructor(
             photos.photosByMonthFlow().map(::GridItems),
             settings.density,
             longEnoughToTell(index.firstIndexPercent),
+            favorites.favoriteIdsFlow(),
             ::GridUiState,
         )
             .flowOn(Dispatchers.Default)

@@ -6,7 +6,7 @@ import java.time.ZoneId
 /** 넘겨 보는 한 장. [photo] 가 null 이면 보는 중에 없어진 사진이다. */
 data class ViewerPage(val id: Long, val photo: GridPhoto?)
 
-/** 들어온 격자의 순서. [current] 는 보고 있던 장의 자리다. */
+/** 들어온 격자의 순서. [current] 는 보고 있던 장의 자리다. 한 장뿐인 사진을 휴지통으로 보내면 장이 없다. */
 data class ViewerPages(val zone: ZoneId, val pages: List<ViewerPage>, val current: Int) {
 
     companion object {

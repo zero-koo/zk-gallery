@@ -1,15 +1,33 @@
 package com.zerokoo.gallery.feature.viewer
 
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.IntentSender
+import android.net.Uri
 import android.graphics.Canvas
 import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasText
@@ -26,15 +44,19 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.IntSize
+import androidx.core.app.ActivityOptionsCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.core.app.ApplicationProvider
 import com.zerokoo.gallery.app.GalleryApp
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
+import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.feature.grid.GridContent
 import com.zerokoo.gallery.feature.grid.GridItems
@@ -44,6 +66,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -52,10 +75,12 @@ import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.YearMonth
@@ -74,7 +99,34 @@ class ViewerScreenTest {
     private val source = FakeMediaStorePhotoSource().apply {
         setPhotos(grid.months.single().photos.map { photo(it.mediaStoreId, dateTakenUtc = it.dateTakenUtc) })
     }
-    private val repository by lazy { PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC)) }
+    private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
+    private val repository by lazy {
+        val real = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
+        object : PhotoRepository by real {
+            override suspend fun buildTrashRequest(ids: List<Long>): IntentSender {
+                asked += ids
+                val app = ApplicationProvider.getApplicationContext<Context>()
+                return PendingIntent.getActivity(app, 0, Intent("trash"), PendingIntent.FLAG_IMMUTABLE).intentSender
+            }
+        }
+    }
+
+    /** 휴지통으로 보낼지 시스템이 물은 사진과, 그 창에서 누르는 답. 답이 null 이면 [reply] 할 때까지 창이 떠 있다. */
+    private val asked = mutableListOf<Long>()
+    private var answer: Int? = Activity.RESULT_OK
+    private var reply: ((Int) -> Unit)? = null
+    private val system = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                val send: (Int) -> Unit = { answer ->
+                    if (answer == Activity.RESULT_OK) source.delete(asked.last())
+                    dispatchResult(requestCode, answer, null)
+                }
+                answer?.let(send) ?: run { reply = send }
+            }
+        }
+    }
+
     private var decoder = DrawnDecoder()
 
     private fun open(day: Int) {
@@ -82,17 +134,27 @@ class ViewerScreenTest {
             GalleryTheme {
                 GalleryApp(
                     photos = { viewedId, onOpen ->
-                        GridContent(GridUiState(GridItems(grid)), false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}, viewedId, onOpen)
+                        val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
+                        val photos by remember { repository.photosByMonthFlow() }.collectAsState(grid)
+                        GridContent(
+                            GridUiState(GridItems(photos), favoriteIds = favoriteIds), partialAccess = false,
+                            onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}, viewedId, onOpen,
+                        )
                     },
                     viewer = { onShow, onBack ->
-                        ViewerScreen(onShow, onBack, viewModel { ViewerViewModel(createSavedStateHandle(), repository, decoder) })
+                        CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
+                            ViewerScreen(onShow, onBack, viewModel { ViewerViewModel(createSavedStateHandle(), repository, favorites, decoder) })
+                        }
                     },
                 )
             }
         }
+        compose.waitUntil(5_000L) { source.reads > 0 }
+        compose.waitForIdle()
+        val before = source.reads
         photoOf(day).performClick()
         waitForViewer()
-        compose.waitUntil(5_000L) { source.reads > 0 }
+        compose.waitUntil(5_000L) { source.reads > before }
         compose.waitForIdle()
     }
 
@@ -250,11 +312,143 @@ class ViewerScreenTest {
         waitForGrid()
     }
 
+    private val star get() = compose.onNodeWithContentDescription("즐겨찾기")
+    private val trash get() = compose.onNodeWithContentDescription("휴지통으로 보내기")
+
+    @Test
+    fun `the star tells whether the seen photo is a favorite and the grid shows it`() {
+        open(day = 20)
+        star.assertIsOff().performClick()
+        compose.waitUntil(5_000L) { star.runCatching { assertIsOn() }.isSuccess }
+        photoOf(20).performTouchInput { swipeLeft() }
+        star.assertIsOff()
+
+        back.performClick()
+        waitForGrid()
+        compose.onNodeWithContentDescription("2026년 6월 20일 사진, 즐겨찾기").assertIsDisplayed()
+        photoOf(19).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the seen photo is trashed, gives way to the next one, and is not in the grid`() {
+        open(day = 21)
+        photoOf(21).performTouchInput { swipeLeft() }
+        trash.performClick()
+        compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
+        asked shouldBe listOf(20L)
+        photoOf(19).performTouchInput { swipeRight() }
+        photoOf(21).assertIsDisplayed()
+        compose.onNodeWithText("더 이상 없는 사진이에요").assertDoesNotExist()
+
+        back.performClick()
+        waitForGrid()
+        compose.waitUntil(5_000L) { photoOf(20).runCatching { assertDoesNotExist() }.isSuccess }
+        photoOf(21).assertIsDisplayed()
+    }
+
+    @Test
+    fun `pressing trash twice asks once`() {
+        answer = null
+        open(day = 20)
+        trash.performClick()
+        trash.performClick()
+        compose.waitUntil(5_000L) { reply != null }
+        compose.waitForIdle()
+        asked shouldBe listOf(20L)
+        compose.runOnIdle { reply!!(Activity.RESULT_OK) }
+        compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
+        compose.waitForIdle()
+
+        trash.performClick()
+        compose.waitUntil(5_000L) { asked == listOf(20L, 19L) }
+    }
+
+    @Test
+    fun `the change of the trashed photo coming before the answer does not say it is gone`() {
+        askThenDelete(day = 20)
+        compose.runOnIdle { reply!!(Activity.RESULT_OK) }
+        compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
+    }
+
+    @Test
+    fun `a photo deleted by another app while asking is told after refusing`() {
+        askThenDelete(day = 20)
+        compose.runOnIdle { reply!!(Activity.RESULT_CANCELED) }
+        compose.waitUntil(5_000L) { compose.onNodeWithText("더 이상 없는 사진이에요").isDisplayed() }
+    }
+
+    @Test
+    fun `the next photo comes even when the app was killed while asking`() {
+        val saved = SavedStateHandle(mapOf("photoId" to 20L))
+        fun viewer() = ViewerViewModel(saved, repository, favorites, decoder)
+        var viewer by mutableStateOf(viewer())
+        compose.setContent { GalleryTheme { key(viewer) { ViewerScreen(onShow = {}, onBack = {}, viewer) } } }
+        compose.waitUntil(5_000L) { source.reads > 0 && photoOf(20).isDisplayed() }
+        compose.waitForIdle()
+        runBlocking { viewer.askToTrash(20L) }
+
+        viewer = viewer()
+        source.delete(20L)
+        compose.waitForIdle()
+        viewer.onTrashAnswer(allowed = true)
+        compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
+    }
+
+    private fun askThenDelete(day: Int) {
+        answer = null
+        open(day)
+        trash.performClick()
+        compose.waitUntil(5_000L) { reply != null }
+        val before = source.reads
+        deleteElsewhere(day)
+        compose.waitUntil(5_000L) { source.reads > before }
+        compose.waitForIdle()
+        photoOf(day).assertIsDisplayed()
+    }
+
+    @Test
+    fun `refusing to trash keeps the photo and says so`() {
+        answer = Activity.RESULT_CANCELED
+        open(day = 20)
+        trash.performClick()
+        compose.waitUntil(5_000L) { compose.onNodeWithText("휴지통으로 보내지 않았어요").isDisplayed() }
+        photoOf(20).assertIsDisplayed()
+        // 취소한 뒤에 다른 앱이 지우면 그것은 알려야 한다.
+        deleteElsewhere(day = 20)
+        compose.waitUntil(5_000L) { compose.onNodeWithText("더 이상 없는 사진이에요").isDisplayed() }
+        trash.assertDoesNotExist()
+        star.assertDoesNotExist()
+    }
+
+    @Test
+    fun `trashing the only photo goes back to the grid`() {
+        for (day in 1L..28L) if (day != 20L) source.delete(day)
+        open(day = 20)
+        trash.performClick()
+        waitForGrid()
+    }
+
+    @Test
+    fun `sharing and the info are about the seen photo`() {
+        open(day = 20)
+        photoOf(20).performTouchInput { swipeLeft() }
+        compose.onNodeWithContentDescription("공유").performClick()
+        val started = shadowOf(compose.activity)
+        compose.waitUntil(5_000L) { started.peekNextStartedActivity() != null }
+        val sent = started.nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+        sent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) shouldBe photo(19L).contentUri
+
+        compose.onNodeWithContentDescription("정보").performClick()
+        compose.waitUntil(5_000L) { compose.onNodeWithText("IMG_19.jpg").isDisplayed() }
+        compose.onNodeWithText("1080 × 1920", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Camera").assertIsDisplayed()
+    }
+
     @Test
     fun `the last seen photo opens again after the app was killed`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
-        ViewerViewModel(saved, repository, decoder).onShow(19L)
-        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, remember { ViewerViewModel(saved, repository, decoder) }) }
+        ViewerViewModel(saved, repository, favorites, decoder).onShow(19L)
+        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, remember { ViewerViewModel(saved, repository, favorites, decoder) }) }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
     }
 
@@ -265,7 +459,7 @@ class ViewerScreenTest {
         var pages = pages(listOf(5, 4, 3, 2, 1), current = 3)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            GalleryTheme { ViewerContent(pages, decoder, barsShown = true, onToggleBars = {}, onShow = {}, onBack = {}) }
+            GalleryTheme { ViewerContent(ViewerUiState(pages), decoder, barsShown = true, noViewerActions()) }
         }
         compose.waitForIdle()
 
@@ -277,8 +471,9 @@ class ViewerScreenTest {
     @Test
     fun `a photo deleted beside the seen one just leaves`() {
         open(day = 20)
+        val before = source.reads
         deleteElsewhere(day = 19)
-        compose.waitUntil(5_000L) { source.reads > 1 }
+        compose.waitUntil(5_000L) { source.reads > before }
         compose.waitForIdle()
         photoOf(20).assertIsDisplayed()
         photoOf(20).performTouchInput { swipeLeft() }

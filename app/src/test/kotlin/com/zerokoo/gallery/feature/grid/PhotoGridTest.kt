@@ -65,7 +65,7 @@ class PhotoGridTest {
             GalleryTheme {
                 if (shown) holder.SaveableStateProvider("photos") {
                     state = rememberLazyGridState()
-                    PhotoGrid(GridItems(photos), density, { density = it }, state, Color.White, PaddingValues(), viewedId, { viewedId = it })
+                    PhotoGrid(GridItems(photos), density, { density = it }, state, Color.White, PaddingValues(), emptySet(), viewedId, { viewedId = it })
                 }
             }
         }
