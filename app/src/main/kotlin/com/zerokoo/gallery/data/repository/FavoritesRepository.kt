@@ -8,4 +8,6 @@ interface FavoritesRepository {
     suspend fun toggle(id: Long)
     suspend fun add(id: Long)
     suspend fun remove(id: Long)
+    suspend fun addAll(ids: Collection<Long>)
+    suspend fun removeAll(ids: Collection<Long>)
 }

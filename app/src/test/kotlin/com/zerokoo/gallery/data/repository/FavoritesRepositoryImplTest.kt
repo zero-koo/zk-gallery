@@ -38,6 +38,16 @@ class FavoritesRepositoryImplTest {
         repo.favoriteIdsFlow().first() shouldBe setOf(42L)
     }
 
+    @Test fun `thousands are added and removed at once, and one that has a star keeps its place`() = runTest {
+        repo.add(1L)
+        val later = FavoritesRepositoryImpl(rule.db.favoriteDao(), FixedTimeProvider(Clock.fixed(Instant.parse("2026-06-05T00:00:00Z"), ZoneOffset.UTC)))
+        later.addAll((1L..40_000L).toSet())
+        repo.favoriteIdsFlow().first().run { size to last() } shouldBe (40_000 to 1L)
+
+        repo.removeAll((2L..40_000L).toSet())
+        repo.favoriteIdsFlow().first() shouldBe setOf(1L)
+    }
+
     @Test fun `isFavoriteFlow reflects current state`() = runTest {
         repo.isFavoriteFlow(7L).first() shouldBe false
         repo.add(7L)

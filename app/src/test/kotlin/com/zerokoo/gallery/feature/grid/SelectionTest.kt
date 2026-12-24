@@ -1,0 +1,482 @@
+package com.zerokoo.gallery.feature.grid
+
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.IntentSender
+import android.net.Uri
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import com.zerokoo.gallery.core.common.DefaultTimeProvider
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.photoUri
+import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
+import com.zerokoo.gallery.data.repository.PhotoRepository
+import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.photosByMonth
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+import java.time.YearMonth
+import java.time.ZoneOffset
+
+/** 2026년 6월에 하루 한 장씩 있고, 번호가 날짜다. 세 열이라 첫 줄은 28, 27, 26일이다. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
+class SelectionTest {
+
+    @get:Rule(order = 0) val drawn = DrawnPhotos()
+    @get:Rule(order = 0) val room = InMemoryRoomRule()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private var grid = photosByMonth(YearMonth.of(2026, 6) to 28)
+    private var items by mutableStateOf(GridItems(grid))
+    private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
+    private val repository by lazy {
+        val source = FakeMediaStorePhotoSource().apply { setPhotos(grid.months.single().photos.map { photo(it.mediaStoreId) }) }
+        val real = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
+        object : PhotoRepository by real {
+            override suspend fun buildTrashRequest(ids: List<Long>) = request("trash", ids)
+            override suspend fun buildDeletePermanentlyRequest(ids: List<Long>) = request("delete", ids)
+        }
+    }
+
+    /** 있으면 끝날 때까지 요청이 만들어지지 않는다. */
+    private var hold: CompletableDeferred<Unit>? = null
+
+    private suspend fun request(change: String, ids: List<Long>): IntentSender {
+        hold?.await()
+        asked += change to ids
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        return PendingIntent.getActivity(app, 0, Intent(change), PendingIntent.FLAG_IMMUTABLE).intentSender
+    }
+
+    /** 시스템이 물은 것과, 그 창에 답하는 법. */
+    private val asked = mutableListOf<Pair<String, List<Long>>>()
+    private var reply: ((Int) -> Unit)? = null
+    private val system = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                reply = { dispatchResult(requestCode, it, null) }
+            }
+        }
+    }
+
+    private var saved = SavedStateHandle()
+    private lateinit var viewModel: SelectionViewModel
+    private var opened: Long? = null
+    private var process by mutableIntStateOf(0)
+
+    private fun show() {
+        compose.setContent {
+            key(process) {
+                viewModel = remember { SelectionViewModel(saved, repository, favorites) }
+                val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
+                val state = GridUiState(items, favoriteIds = favoriteIds)
+                val snackbar = remember { SnackbarHostState() }
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
+                    GalleryTheme {
+                        GridContent(
+                            state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {},
+                            onOpen = { opened = it }, snackbar = snackbar, selection = rememberPhotoSelection(viewModel, state, snackbar),
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    /** 앱이 끝났다 되살아난다. 남는 것은 Bundle 에 든 것뿐이다. */
+    private fun restart() {
+        val bundle = saved.savedStateProvider().saveState()
+        saved = SavedStateHandle.createHandle(bundle, null)
+        process++
+        compose.waitForIdle()
+    }
+
+    private fun photoOf(day: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진", substring = true)
+    private fun button(name: String) = compose.onNodeWithContentDescription(name)
+    private fun longPress(day: Int) = photoOf(day).performTouchInput { longClick() }
+    private fun waitForText(text: String) = compose.waitUntil(5_000L) { compose.onNodeWithText(text).isDisplayed() }
+
+    private fun waitToBeAsked() = compose.waitUntil(5_000L) { compose.waitForIdle(); reply != null }
+    private fun answer(result: Int) {
+        waitToBeAsked()
+        val send = reply!!
+        reply = null
+        compose.runOnUiThread { send(result) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `long press starts, a tap adds or removes, and back ends it`() {
+        show()
+        longPress(28)
+        compose.onNodeWithText("1장 고름").assertExists()
+
+        photoOf(25).performClick()
+        compose.onNodeWithText("2장 고름").assertExists()
+        photoOf(28).performClick()
+        compose.onNodeWithText("1장 고름").assertExists()
+        opened shouldBe null
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("사진").assertExists()
+        photoOf(28).performClick()
+        opened shouldBe 28L
+    }
+
+    @Test
+    fun `taking the last photo out ends it`() {
+        show()
+        longPress(28)
+        photoOf(28).performClick()
+        compose.onNodeWithText("사진").assertExists()
+    }
+
+    @Test
+    fun `the screen reader hears whether each photo is selected, only while selecting`() {
+        show()
+        (SemanticsProperties.Selected in photoOf(28).fetchSemanticsNode().config) shouldBe false
+
+        photoOf(28).performSemanticsAction(SemanticsActions.OnLongClick)
+
+        photoOf(28).assertIsSelected()
+        photoOf(27).assertIsNotSelected()
+    }
+
+    @Test
+    fun `selecting with the screen reader does not turn the next scroll into a drag`() {
+        show()
+        photoOf(28).performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { down(center); repeat(10) { moveBy(Offset(0f, -60f)) }; up() }
+        compose.onNodeWithText("1장 고름").assertExists()
+    }
+
+    private fun centerOf(day: Int) = photoOf(day).fetchSemanticsNode().boundsInRoot.center
+    private val gridTop get() = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.topLeft
+
+    @Test
+    fun `dragging after a long press selects everything between, and dragging back lets go of it`() {
+        show()
+        longPress(20)
+        val (from, far, near) = listOf(28, 24, 27).map { centerOf(it) - gridTop }
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(from)
+            advanceEventTime(1_000L)
+            moveTo(far)
+        }
+        compose.onNodeWithText("6장 고름").assertExists()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { moveTo(near); up() }
+        compose.onNodeWithText("3장 고름").assertExists()
+        for (day in listOf(28, 27, 20)) photoOf(day).assertIsSelected()
+    }
+
+    @Test
+    fun `holding the drag at the edge scrolls on until the last photo`() {
+        grid = photosByMonth(YearMonth.of(2026, 6) to 90)
+        items = GridItems(grid)
+        show()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(Offset(100f, 400f))
+            advanceEventTime(1_000L)
+            moveTo(Offset(right - 100f, bottom - 1f))
+        }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { up() }
+        compose.onNodeWithText("90장 고름").assertExists()
+    }
+
+    @Test
+    fun `a pinch does not select, and swiping does not either`() {
+        show()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            pinch(center - Offset(0f, 200f), center - Offset(0f, 300f), center + Offset(0f, 200f), center + Offset(0f, 300f), durationMillis = 1_500L)
+        }
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { down(center); repeat(20) { moveBy(Offset(0f, -30f), delayMillis = 60L) }; up() }
+        compose.waitForIdle()
+        viewModel.state.value.ids shouldBe emptySet()
+    }
+
+    @Test
+    fun `the selection is there after the app was ended and came back`() {
+        show()
+        longPress(28)
+        photoOf(26).performClick()
+
+        restart()
+
+        compose.onNodeWithText("2장 고름").assertExists()
+        photoOf(26).assertIsSelected()
+        photoOf(27).assertIsNotSelected()
+    }
+
+    @Test
+    fun `a photo deleted by another app is not counted nor sent`() {
+        show()
+        longPress(28)
+        photoOf(27).performClick()
+        items = GridItems(grid.copy(months = grid.months.map { m -> m.copy(photos = m.photos.filter { it.mediaStoreId != 28L }) }))
+        compose.onNodeWithText("1장 고름").assertExists()
+
+        button("휴지통으로 보내기").performClick()
+        waitToBeAsked()
+        asked shouldBe listOf("trash" to listOf(27L))
+    }
+
+    @Test
+    fun `the star is given to all of them, and taken away only when all have it`() {
+        runBlocking { favorites.add(28L) }
+        show()
+        longPress(28)
+        photoOf(27).performClick()
+
+        button("즐겨찾기").assertIsOff().performClick()
+        compose.waitUntil(5_000L) { runCatching { button("즐겨찾기").assertIsOn() }.isSuccess }
+        photoOf(27).assertExists()
+        compose.onNodeWithContentDescription("2026년 6월 27일 사진, 즐겨찾기").assertExists()
+
+        button("즐겨찾기").performClick()
+        compose.waitUntil(5_000L) { runCatching { button("즐겨찾기").assertIsOff() }.isSuccess }
+        compose.onNodeWithContentDescription("2026년 6월 28일 사진").assertExists()
+        compose.onNodeWithText("2장 고름").assertExists()
+    }
+
+    private fun shared(): Intent {
+        var chooser: Intent? = null
+        compose.waitUntil(5_000L) { compose.waitForIdle(); chooser = shadowOf(compose.activity).nextStartedActivity; chooser != null }
+        return chooser!!.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+    }
+
+    @Test
+    fun `every selected photo is shared`() {
+        show()
+        longPress(28)
+        button("공유").performClick()
+        shared().getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) shouldBe photoUri(28)
+
+        photoOf(27).performClick()
+        button("공유").performClick()
+        shared().getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java) shouldBe listOf(photoUri(28), photoUri(27))
+        compose.onNodeWithText("2장 고름").assertExists()
+    }
+
+    @Test
+    fun `more than can be handed over at once is not shared, and says how many can be`() {
+        grid = photosByMonth(YearMonth.of(2026, 6) to 501)
+        items = GridItems(grid)
+        show()
+        compose.runOnUiThread { viewModel.select((1L..501L).toSet()) }
+        button("공유").performClick()
+        waitForText("한 번에 500장까지 공유할 수 있어요")
+        shadowOf(compose.activity).nextStartedActivity shouldBe null
+    }
+
+    @Test
+    fun `sending to the trash ends the selection without a word`() {
+        show()
+        longPress(28)
+        photoOf(27).performClick()
+        button("휴지통으로 보내기").performClick()
+        answer(Activity.RESULT_OK)
+
+        asked shouldBe listOf("trash" to listOf(28L, 27L))
+        compose.onNodeWithText("사진").assertExists()
+        compose.onNodeWithText("않았어요", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `what was sent is gone at once though the list still has it, and is seen again when it was restored`() {
+        show()
+        longPress(28)
+        button("휴지통으로 보내기").performClick()
+        answer(Activity.RESULT_OK)
+        photoOf(28).assertDoesNotExist()
+        photoOf(27).assertExists()
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11))
+        compose.waitForIdle()
+        photoOf(28).assertExists()
+    }
+
+    @Test
+    fun `refusing changes nothing and says so, and it can be asked again`() {
+        show()
+        longPress(28)
+        button("휴지통으로 보내기").performClick()
+        answer(Activity.RESULT_CANCELED)
+
+        waitForText("휴지통으로 보내지 않았어요")
+        photoOf(28).assertIsSelected()
+
+        button("휴지통으로 보내기").performClick()
+        answer(Activity.RESULT_OK)
+        compose.onNodeWithText("사진").assertExists()
+    }
+
+    private fun selectMany(count: Int) {
+        grid = photosByMonth(YearMonth.of(2026, 6) to count)
+        items = GridItems(grid)
+        show()
+        compose.runOnUiThread { viewModel.select((count.toLong() downTo 1L).toSet()) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `more than one request can hold are asked in turn, each after the answer to the one before`() {
+        selectMany(4_100)
+        button("휴지통으로 보내기").performClick()
+        waitToBeAsked()
+        asked.map { it.second.size } shouldBe listOf(2_000)
+
+        answer(Activity.RESULT_OK)
+        answer(Activity.RESULT_OK)
+        answer(Activity.RESULT_OK)
+
+        asked.map { it.second.size } shouldBe listOf(2_000, 2_000, 100)
+        asked.flatMap { it.second }.toSet() shouldBe (1L..4_100L).toSet()
+        viewModel.state.value.ids shouldBe emptySet()
+    }
+
+    @Test
+    fun `refusing in the middle tells how many are already gone and keeps the rest selected`() {
+        selectMany(4_100)
+        button("휴지통으로 보내기").performClick()
+        answer(Activity.RESULT_OK)
+        answer(Activity.RESULT_CANCELED)
+
+        waitForText("2,000장은 휴지통으로 보냈고 2,100장은 보내지 않았어요")
+        viewModel.state.value.ids shouldBe (1L..2_100L).toSet()
+    }
+
+    @Test
+    fun `what was being asked is remembered after the app was ended, so the answer goes on with the rest`() {
+        selectMany(2_001)
+        button("휴지통으로 보내기").performClick()
+        waitToBeAsked()
+
+        reply = null
+        restart()
+        compose.runOnUiThread { viewModel.onAnswer(allowed = true) }
+        answer(Activity.RESULT_CANCELED)
+
+        asked.map { it.second.size } shouldBe listOf(2_000, 1)
+        waitForText("2,000장은 휴지통으로 보냈고 1장은 보내지 않았어요")
+    }
+
+    @Test
+    fun `an app ended before the system could ask asks again`() {
+        show()
+        longPress(28)
+        hold = CompletableDeferred()
+        button("휴지통으로 보내기").performClick()
+        compose.waitForIdle()
+        hold = null
+        restart()
+        answer(Activity.RESULT_OK)
+        compose.onNodeWithText("사진").assertExists()
+    }
+
+    @Test
+    fun `ending between two requests asks no more and tells what is already gone`() {
+        selectMany(2_100)
+        button("휴지통으로 보내기").performClick()
+        waitToBeAsked()
+        val held = CompletableDeferred<Unit>()
+        hold = held
+        answer(Activity.RESULT_OK)
+        button("고르기 끝내기").performClick()
+        held.complete(Unit)
+
+        waitForText("2,000장은 휴지통으로 보냈고 100장은 보내지 않았어요")
+        reply shouldBe null
+        viewModel.state.value.ids shouldBe emptySet()
+    }
+
+    @Test
+    fun `a finger that trembles on the last row does not scroll the grid`() {
+        grid = photosByMonth(YearMonth.of(2026, 6) to 90)
+        items = GridItems(grid)
+        show()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(Offset(100f, bottom - 20f))
+            advanceEventTime(1_000L)
+            moveBy(Offset(0f, 2f))
+        }
+        compose.mainClock.advanceTimeBy(1_000L)
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { up() }
+        compose.onNodeWithText("1장 고름").assertExists()
+    }
+
+    @Test
+    fun `deleting permanently goes the same way`() {
+        selectMany(2_500)
+        compose.runOnUiThread { viewModel.ask(SystemChange.DeletePermanently, viewModel.state.value.ids) }
+        answer(Activity.RESULT_OK)
+        answer(Activity.RESULT_CANCELED)
+
+        asked.map { (change, ids) -> change to ids.size } shouldBe listOf("delete" to 2_000, "delete" to 500)
+        waitForText("2,000장은 완전히 지웠고 500장은 지우지 않았어요")
+    }
+
+    @Test
+    fun `nothing can be added while the system is asking`() {
+        show()
+        longPress(28)
+        button("휴지통으로 보내기").performClick()
+        button("휴지통으로 보내기").performClick()
+        photoOf(27).performClick()
+        answer(Activity.RESULT_CANCELED)
+
+        asked shouldBe listOf("trash" to listOf(28L))
+        compose.onNodeWithText("1장 고름").assertExists()
+    }
+}

@@ -5,8 +5,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,8 +21,10 @@ import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.GridSettingsRepository
+import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -56,8 +60,10 @@ class DayScreenTest {
 
     private fun show(day: String?) {
         val calendar = CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
+        val photos = PhotoRepositoryImpl(FakeMediaStorePhotoSource(), room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
+        val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites)
         val viewModel = DayViewModel(SavedStateHandle(mapOf("day" to day)), calendar, favorites, settings)
-        compose.setContent { GalleryTheme { DayScreen(viewedId = null, onOpen = {}, onBack = { backs++ }, viewModel) } }
+        compose.setContent { GalleryTheme { DayScreen(viewedId = null, onOpen = {}, onBack = { backs++ }, viewModel, selecting) } }
     }
 
     private val scrolled
@@ -86,6 +92,20 @@ class DayScreenTest {
         runBlocking { favorites.add(1L) }
         show("2026-01-14")
         waitForPhotos("2026년 1월 14일 사진, 즐겨찾기", count = 1)
+    }
+
+    @Test
+    fun `photos are selected here too, and back ends the selection before it leaves the day`() {
+        add(1L..2L, "2026-01-14T03:00:00Z")
+        show("2026-01-14")
+        waitForPhotos("2026년 1월 14일 사진", count = 2)
+
+        compose.onAllNodesWithContentDescription("2026년 1월 14일 사진").onFirst().performTouchInput { longClick() }
+        compose.onNodeWithText("1장 고름").assertExists()
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("2026년 1월 14일").assertExists()
+        backs shouldBe 0
     }
 
     @Test

@@ -1,7 +1,8 @@
 package com.zerokoo.gallery.feature.grid
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
@@ -75,6 +77,7 @@ internal enum class ItemType { Header, Photo }
  * [barColor] 는 위쪽 막대의 색이다. 위에 붙은 머리글이 막대와 한 덩어리로 보이게 같은 색을 쓴다.
  * 벌리고 오므리면 [onChooseDensity] 로 알리고, [density] 가 바뀌어 올 때까지는 그리는 크기만 바뀌어 있다.
  * [viewedId] 는 마지막에 전체 화면으로 본 사진이다. 전체 화면에서 돌아왔을 때 보이지 않으면 그 자리로 간다.
+ * 길게 누르거나 누른 채 끌면 [onSelect] 로 고른 것 모두를 알린다. [selectedIds] 가 있는 동안은 누르면 열지 않고 고른다.
  */
 @Composable
 fun PhotoGrid(
@@ -87,11 +90,21 @@ fun PhotoGrid(
     favoriteIds: Set<Long>,
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
+    selectedIds: Set<Long> = emptySet(),
+    onSelect: (Set<Long>) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val pinch = remember { PinchState(scope) }
     KeepPlace(state, items, density, pinch)
     val openPhoto = showViewedOnReturn(state, items, viewedId, onOpen)
+
+    val latestItems by rememberUpdatedState(items)
+    val drag = remember(state) { DragSelect(state, scope) { latestItems } }
+    val selecting = selectedIds.isNotEmpty()
+    val tap by rememberUpdatedState { id: Long ->
+        if (selecting) onSelect(if (id in selectedIds) selectedIds - id else selectedIds + id) else openPhoto(id)
+    }
+    val longPress by rememberUpdatedState { id: Long -> drag.start(id, selectedIds, onSelect) }
 
     val dates = rememberDateNames()
     val monthNames = rememberMonthNames()
@@ -110,7 +123,7 @@ fun PhotoGrid(
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(PhotoGap),
             verticalArrangement = Arrangement.spacedBy(PhotoGap),
-            modifier = Modifier.fillMaxSize().pinch(pinch) { endPinch() },
+            modifier = Modifier.fillMaxSize().pinch(pinch) { endPinch() }.dragSelect(drag),
         ) {
             items.photos.months.forEachIndexed { index, (month, photos) ->
                 if (items.hasHeaders) stickyHeader(key = month?.toString() ?: "unknown", contentType = ItemType.Header) {
@@ -122,7 +135,14 @@ fun PhotoGrid(
                 items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) {
                     val photo = photos[it]
                     val id = photo.mediaStoreId
-                    PhotoCell(photo, items.photos.zone, dates, thumbnailSize, id in favoriteIds, isViewed = id == viewedId) { openPhoto(id) }
+                    PhotoCell(
+                        photo, items.photos.zone, dates, thumbnailSize,
+                        isFavorite = id in favoriteIds,
+                        isViewed = id == viewedId,
+                        isSelected = if (selecting) id in selectedIds else null,
+                        onClick = { tap(id) },
+                        onLongClick = { longPress(id) },
+                    )
                 }
             }
         }
@@ -130,7 +150,7 @@ fun PhotoGrid(
     }
 }
 
-private fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
+internal fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
     layoutInfo.visibleItemsInfo.filter { it.contentType == ItemType.Photo }
         .minByOrNull { (IntRect(it.offset, it.size).center.toOffset() - point).getDistanceSquared() }
         ?.let {
@@ -223,6 +243,20 @@ private val LazyGridState.topPhoto get() = layoutInfo.visibleItemsInfo.firstOrNu
 private fun YearMonth?.name(names: DateTimeFormatter): String = this?.format(names) ?: stringResource(R.string.date_unknown)
 
 @Composable
+private fun SelectionMark(isSelected: Boolean, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(24.dp)
+            .background(if (isSelected) colors.primary else colors.scrim.copy(alpha = 0.3f), CircleShape)
+            .border(2.dp, if (isSelected) colors.onPrimary else Color.White, CircleShape),
+    ) {
+        if (isSelected) Icon(painterResource(R.drawable.ic_check), null, tint = colors.onPrimary, modifier = Modifier.size(16.dp))
+    }
+}
+
+@Composable
 private fun PhotoCell(
     photo: GridPhoto,
     zone: ZoneId,
@@ -230,20 +264,33 @@ private fun PhotoCell(
     size: ThumbnailSize,
     isFavorite: Boolean,
     isViewed: Boolean,
+    isSelected: Boolean?,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val resources = LocalResources.current
     Box(
         Modifier
             .aspectRatio(1f)
             .then(if (isViewed) Modifier.sharedPhoto(photo.mediaStoreId) else Modifier)
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClickLabel = isSelected?.let { stringResource(if (it) R.string.deselect else R.string.select) },
+                onLongClickLabel = stringResource(R.string.select),
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .semantics {
+                if (isSelected != null) selected = isSelected
                 val description = resources.photoDescription(photo.dateTakenUtc, zone, dates)
                 contentDescription = if (isFavorite) resources.getString(R.string.photo_favorite, description) else description
             },
     ) {
-        ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, Modifier.fillMaxSize())
+        ThumbnailImage(
+            thumbnail = remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) },
+            // 줄어든 둘레로 고른 사진을 색 없이도 알아본다.
+            modifier = Modifier.fillMaxSize().padding(if (isSelected == true) 8.dp else 0.dp),
+        )
+        if (isSelected != null) SelectionMark(isSelected, Modifier.align(Alignment.TopStart).padding(4.dp))
         if (isFavorite) {
             Icon(
                 painter = painterResource(R.drawable.ic_favorites_selected),
