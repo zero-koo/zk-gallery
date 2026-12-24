@@ -56,7 +56,7 @@ class AndroidMediaStorePhotoSourceTest {
         insertImage(id = 1L, dateTaken = null, dateModifiedSec = 0L, isTrashed = false)
         insertImage(id = 2L, dateTaken = null, dateModifiedSec = 0L, isTrashed = true)
         insertImage(id = 3L, dateTaken = null, dateModifiedSec = 0L, isTrashed = true)
-        source.queryTrashedIds() shouldContainExactlyInAnyOrder listOf(2L, 3L)
+        source.queryTrashedIds().shouldNotBeNull() shouldContainExactlyInAnyOrder listOf(2L, 3L)
     }
 
     @Test
