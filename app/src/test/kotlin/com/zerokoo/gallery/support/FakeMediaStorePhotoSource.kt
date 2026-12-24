@@ -63,8 +63,8 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     override suspend fun getById(id: Long): Photo? =
         visible().firstOrNull { it.mediaStoreId == id }
 
-    override suspend fun queryTrashedIds(): List<Long> =
-        visible().filter { it.isTrashed }.map { it.mediaStoreId }
+    override suspend fun queryTrashedIds(): List<Long>? =
+        if (failsToAnswer) null else visible().filter { it.isTrashed }.map { it.mediaStoreId }
 
     override fun pagingSource(): PagingSource<Int, Photo> = InMemoryPagingSource {
         visible().filter { !it.isTrashed }

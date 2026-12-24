@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.model.Photo
 import kotlinx.coroutines.flow.Flow
+import java.io.IOException
 
 class TrashRepositoryImpl(
     private val source: MediaStorePhotoSource,
@@ -23,10 +24,10 @@ class TrashRepositoryImpl(
     override suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender =
         requireMutations().buildDeletePermanentlyRequest(ids)
 
-    override suspend fun buildEmptyTrashRequest(): IntentSender {
-        val trashedIds = source.queryTrashedIds()
-        require(trashedIds.isNotEmpty()) { "Trash is empty" }
-        return requireMutations().buildDeletePermanentlyRequest(trashedIds)
+    override suspend fun buildNextEmptyTrashRequest(): IntentSender? {
+        val trashed = source.queryTrashedIds() ?: throw IOException("MediaStore did not return every trashed photo")
+        if (trashed.isEmpty()) return null
+        return requireMutations().buildDeletePermanentlyRequest(trashed.take(AndroidPhotoMutations.MAX_URIS_PER_REQUEST))
     }
 
     private fun requireMutations(): AndroidPhotoMutations = mutations

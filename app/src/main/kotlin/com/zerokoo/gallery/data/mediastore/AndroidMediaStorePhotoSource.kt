@@ -120,11 +120,12 @@ class AndroidMediaStorePhotoSource(
         resolver.query(imagesUri, MediaStoreColumns.FULL, args, null).useToList { c -> cursorToPhoto(c) }.firstOrNull()
     }
 
-    override suspend fun queryTrashedIds(): List<Long> = withContext(Dispatchers.IO) {
+    override suspend fun queryTrashedIds(): List<Long>? = withContext(Dispatchers.IO) {
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.Images.Media.IS_TRASHED} = 1")
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
         }
-        resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, null).useToList { c ->
+        resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, null).readAllOrNull { c ->
             c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
         }
     }
@@ -148,6 +149,7 @@ class AndroidMediaStorePhotoSource(
             resolver, imagesUri,
             baseSelection = "${MediaStore.Images.Media.IS_TRASHED} = 1",
             selectionArgs = emptyArray(),
+            matchTrashed = MediaStore.MATCH_ONLY,
         )
 
     // --- helpers ---
@@ -204,6 +206,7 @@ class AndroidMediaStorePhotoSource(
         private val uri: Uri,
         private val baseSelection: String,
         private val selectionArgs: Array<String>,
+        private val matchTrashed: Int = MediaStore.MATCH_EXCLUDE,
     ) : PagingSource<Int, Photo>() {
 
         override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Photo> = withContext(Dispatchers.IO) {
@@ -212,6 +215,7 @@ class AndroidMediaStorePhotoSource(
             val args = Bundle().apply {
                 putString(ContentResolver.QUERY_ARG_SQL_SELECTION, baseSelection)
                 putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selectionArgs)
+                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
                 putStringArray(
                     MediaStoreColumns.ARG_SORT_COLUMNS,
                     arrayOf(

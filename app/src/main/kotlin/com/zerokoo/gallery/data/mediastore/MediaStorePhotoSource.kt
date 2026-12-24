@@ -43,6 +43,6 @@ interface MediaStorePhotoSource {
     /** Single-row fetch for the viewer. */
     suspend fun getById(id: Long): Photo?
 
-    /** IDs of all currently-trashed photos. Used by TrashRepository.emptyTrash. */
-    suspend fun queryTrashedIds(): List<Long>
+    /** 휴지통에 있는 모든 사진의 id. 끝까지 읽지 못했으면 null 이다. */
+    suspend fun queryTrashedIds(): List<Long>?
 }
