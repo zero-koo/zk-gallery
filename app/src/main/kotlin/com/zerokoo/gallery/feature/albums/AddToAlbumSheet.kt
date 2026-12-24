@@ -92,7 +92,7 @@ fun AlbumChoices(albums: List<Album>?, onNew: () -> Unit, onChoose: (Album) -> U
         item {
             Text(
                 text = stringResource(R.string.add_to_album),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
             )
         }

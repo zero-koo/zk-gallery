@@ -17,6 +17,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.data.model.Album
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
@@ -49,7 +50,7 @@ import java.time.YearMonth
 @Config(sdk = [36])
 class AlbumsScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val case: Case) {
 
-    enum class Case { List, NoAlbums, Choosing, Naming, Album, Selecting, Empty, Deleting, Cover }
+    enum class Case { List, NoAlbums, Choosing, Naming, Album, Selecting, Removing, Empty, Deleting, Cover }
 
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -69,6 +70,11 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
         val listed = if (case == Case.NoAlbums) DEVICE.take(1) else MINE + DEVICE
         val photos = GridUiState(GridItems(if (case == Case.Empty) photosByMonth() else PHOTOS))
         val state = AlbumUiState(if (case == Case.Empty) TRIP.copy(cover = null, count = 0) else TRIP, photos)
+        if (case == Case.Removing) {
+            compose.setContent { GalleryTheme { RemoveFromAlbumDialog(count = 3, onConfirm = {}, onDismiss = {}) } }
+            compose.onNode(isDialog()).captureRoboImage("src/test/snapshots/albums-$name.png")
+            return
+        }
         if (case == Case.Choosing) {
             compose.setContent { GalleryTheme { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { AlbumChoices(MINE, onNew = {}, onChoose = {}) } } }
             compose.onRoot().captureRoboImage("src/test/snapshots/albums-$name.png")
@@ -145,11 +151,14 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.List),
             arrayOf("none", "$PHONE-notnight-420dpi", 1f, Case.NoAlbums),
             arrayOf("choosing", "$PHONE-notnight-420dpi", 1f, Case.Choosing),
+            arrayOf("choosing-unfolded", "$UNFOLDED-notnight-420dpi", 1f, Case.Choosing),
             arrayOf("choosing-dark-large-text", "en-w360dp-h800dp-night-420dpi", 2f, Case.Choosing),
             arrayOf("naming", "$PHONE-notnight-420dpi", 1f, Case.Naming),
             arrayOf("album-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Album),
             arrayOf("album-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Album),
             arrayOf("album-selecting", "$PHONE-notnight-420dpi", 1f, Case.Selecting),
+            arrayOf("album-selecting-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Selecting),
+            arrayOf("album-removing", "$PHONE-notnight-420dpi", 1f, Case.Removing),
             arrayOf("album-empty", "$PHONE-notnight-420dpi", 1f, Case.Empty),
             arrayOf("album-deleting", "$PHONE-notnight-420dpi", 1f, Case.Deleting),
             arrayOf("album-deleting-dark", "$PHONE-night-420dpi", 1f, Case.Deleting),

@@ -35,7 +35,7 @@ import java.time.YearMonth
 class ViewerScreenshotTest(private val name: String, private val qualifiers: String, private val case: Case) {
 
     enum class Case(val photoId: Long, val barsShown: Boolean = true) {
-        Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100), Info(8),
+        Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100), Info(8), InMyAlbum(9),
     }
 
     private val compose = createAndroidComposeRule<ComponentActivity>()
@@ -59,7 +59,10 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
                     ),
                     decoder = DrawnDecoder(broken = setOf(Case.Broken.photoId)),
                     barsShown = case.barsShown,
-                    actions = noViewerActions(details = { photo(it, dateTakenUtc = 1_781_000_000_000L) }),
+                    actions = noViewerActions(
+                        details = { photo(it, dateTakenUtc = 1_781_000_000_000L) },
+                        onRemoveFromAlbum = if (case == Case.InMyAlbum) { _ -> } else null,
+                    ),
                     pickAlbum = NoAlbumPicker,
                 )
             }
@@ -91,6 +94,8 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("broken", "$PHONE-notnight-420dpi", Case.Broken),
             arrayOf("info", "$PHONE-notnight-420dpi", Case.Info),
             arrayOf("info-unfolded", "$UNFOLDED-night-420dpi", Case.Info),
+            arrayOf("my-album", "$PHONE-notnight-420dpi", Case.InMyAlbum),
+            arrayOf("my-album-unfolded", "$UNFOLDED-notnight-420dpi", Case.InMyAlbum),
             arrayOf("gone", "$PHONE-notnight-420dpi", Case.Gone),
         )
     }

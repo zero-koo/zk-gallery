@@ -77,12 +77,13 @@ class ViewerViewModel @Inject constructor(
     private val unstarred = saved.getMutableStateFlow("unstarred", LongArray(0))
 
     /** 여기서 앨범에서 뺀 사진. 저장이 끝나기를 기다리지 않고 다음 사진으로 넘어간다. */
-    private val taken = MutableStateFlow(emptySet<Long>())
+    private val removed = MutableStateFlow(emptySet<Long>())
 
     private val route = saved.toRoute<ViewerRoute>()
 
-    /** 연 곳이 내 앨범이면 그 id. */
-    val manualAlbumId: Long? = if (route.from == OpenedFrom.ManualAlbum) route.key!!.toLong() else null
+    /** 보는 사진을 연 앨범에서 뺀다. 내 앨범에서 열었을 때만 있다. */
+    val onRemoveFromAlbum: ((photoId: Long) -> Unit)? =
+        if (route.from == OpenedFrom.ManualAlbum) route.key!!.toLong().let { albumId -> { removeFromAlbum(albumId, it) } } else null
 
     /** 들어온 격자의 사진. */
     private val inGrid: Flow<PhotosByMonth> = route.run {
@@ -116,23 +117,31 @@ class ViewerViewModel @Inject constructor(
         if (last == null) {
             read(currentId.value)?.let { emit(ViewerPages.of(ZoneId.systemDefault(), listOf(it), it.mediaStoreId, old = null)) }
         }
-        combine(inGrid, askingId, hidden.ids, taken) { byMonth, asking, _, _ -> byMonth to asking }.collect { (byMonth, asking) ->
+        combine(inGrid, askingId, hidden.ids, removed) { byMonth, asking, _, _ -> byMonth to asking }.collect { (byMonth, asking) ->
             // 묻는 동안 사진이 없어지면 여기서 보낸 것인지 다른 앱이 지운 것인지 답을 받아야 안다.
             if (asking != null) return@collect
             val seen = currentId.value
             // 함께 온 값은 askingId 보다 늦을 수 있다.
-            val gone = hidden.ids.value + taken.value
-            val left = byMonth.months.flatMap { month -> month.photos.filter { it.mediaStoreId !in gone } }
+            val gone = hidden.ids.value + removed.value
+            val all = byMonth.months.flatMap { it.photos }
+            val left = all.filter { it.mediaStoreId !in gone }
             // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
             val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
             val pages = when {
                 moved != null -> ViewerPages.of(byMonth.zone, listOf(moved), seen, last)
                 left.isEmpty() && seen in gone -> ViewerPages(byMonth.zone, emptyList(), current = 0)
-                else -> ViewerPages.of(byMonth.zone, left, if (seen in gone) left.first().mediaStoreId else seen, last)
+                else -> ViewerPages.of(byMonth.zone, left, if (seen in gone) all.nextTo(seen, gone) else seen, last)
             }
             last = pages
             emit(pages)
         }
+    }
+
+    /** 순서를 읽기 전에 보내거나 뺐으면 [idAfter] 가 다음 사진을 모른다. 읽은 목록에 아직 있으면 거기서 찾는다. */
+    private fun List<GridPhoto>.nextTo(id: Long, gone: Set<Long>): Long {
+        val place = indexOfFirst { it.mediaStoreId == id }
+        val next = drop(place + 1).firstOrNull { it.mediaStoreId !in gone } ?: last { it.mediaStoreId !in gone }
+        return next.mediaStoreId
     }
 
     private suspend fun read(photoId: Long): GridPhoto? =
@@ -168,12 +177,11 @@ class ViewerViewModel @Inject constructor(
         pages.getOrNull(place + 1) ?: pages.getOrNull(place - 1)
     }?.id
 
-    /** 앨범에서만 뺀다. 마지막 사진이면 화면이 닫히므로 저장은 취소되지 않게 한다. */
-    fun removeFromAlbum(photoId: Long) {
-        val albumId = manualAlbumId ?: return
-        // [taken] 을 바꾸기 전에 바꾼다.
+    /** 마지막 사진이면 화면이 닫히므로 저장은 취소되지 않게 한다. */
+    private fun removeFromAlbum(albumId: Long, photoId: Long) {
+        // [removed] 을 바꾸기 전에 바꾼다.
         idAfter(photoId)?.let { currentId.value = it }
-        taken.update { it + photoId }
+        removed.update { it + photoId }
         viewModelScope.launch { withContext(NonCancellable) { albums.removeFromAlbum(albumId, listOf(photoId)) } }
     }
 

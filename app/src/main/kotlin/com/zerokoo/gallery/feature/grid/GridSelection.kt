@@ -98,8 +98,9 @@ fun rememberPhotoSelection(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val tooMany = pluralStringResource(R.plurals.too_many_to_share, MAX_SHARED, MAX_SHARED)
-    var asking by rememberSaveable { mutableStateOf<Asking?>(null) }
     return rememberSelection(viewModel, state, snackbar) { ids ->
+        // 막대 안에 두어야 고른 사진이 모두 없어질 때 함께 사라진다. 밖에 두면 다음 고르기에서 저절로 뜬다.
+        var asking by rememberSaveable { mutableStateOf<Asking?>(null) }
         PhotoActions(
             areFavorites = state != null && state.favoriteIds.containsAll(ids),
             onShare = {

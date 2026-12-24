@@ -323,6 +323,23 @@ class AlbumFlowTest {
     }
 
     @Test
+    fun `a question about photos that are gone does not come back for the next selection`() {
+        trip(1L, 2L)
+        openAlbums()
+        compose.onNodeWithText("여행").performClick()
+        select(1)
+        press("더 보기")
+        compose.onNodeWithText("앨범에서 빼기").performClick()
+        source.delete(1L)
+        source.markChanged()
+        waitForNoText("1장을 앨범에서 뺄까요?")
+
+        select(2)
+        compose.onNodeWithText("1장 고름").assertIsDisplayed()
+        compose.onNodeWithText("1장을 앨범에서 뺄까요?").assertDoesNotExist()
+    }
+
+    @Test
     fun `the viewer adds the photo to an album`() {
         trip(1L)
         openAlbums()

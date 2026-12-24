@@ -110,7 +110,7 @@ fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, pickAlbum:
                     scope.launch { viewModel.askToTrash(id)?.let { askToTrash.launch(IntentSenderRequest.Builder(it).build()) } }
                 },
                 details = viewModel::details,
-                onRemoveFromAlbum = viewModel::removeFromAlbum.takeIf { viewModel.manualAlbumId != null },
+                onRemoveFromAlbum = viewModel.onRemoveFromAlbum,
             ),
             pickAlbum = pickAlbum,
             snackbar = snackbar,
@@ -208,8 +208,9 @@ fun ViewerContent(
             if (added != null) scope.launch { snackbar.showSnackbar(added) }
         }
     }
-    removingId?.let { id ->
-        RemoveFromAlbumDialog(count = 1, onConfirm = { actions.onRemoveFromAlbum?.invoke(id) }, onDismiss = { removingId = null })
+    val removing = removingId
+    if (removing != null && actions.onRemoveFromAlbum != null) {
+        RemoveFromAlbumDialog(count = 1, onConfirm = { actions.onRemoveFromAlbum(removing) }, onDismiss = { removingId = null })
     }
     val id = infoId
     if (state != null && id != null) {
