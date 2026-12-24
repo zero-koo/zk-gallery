@@ -315,11 +315,11 @@ class ViewerScreenTest {
         photoOf(20).performTouchInput { up() }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        // 사진은 화면 한가운데에 놓이므로 위아래의 검은 곳이 같다. 위쪽 막대는 가운데 줄에 아무것도 없다.
+        // 사진은 화면 한가운데에 놓이므로 위아래의 검은 곳이 같다. 3/8 자리의 세로줄에는 단추가 없다.
         val pixels = compose.runOnIdle {
             compose.activity.window.decorView.run { createBitmap(width, height).also { draw(Canvas(it)) } }
         }
-        val lit = (0 until pixels.height).filter { Color(pixels[pixels.width / 2, it]).luminance() > 0.05f }
+        val lit = (0 until pixels.height).filter { Color(pixels[pixels.width * 3 / 8, it]).luminance() > 0.05f }
         (lit.first() + lit.last() - pixels.height) shouldBeInRange -6..6
     }
 
