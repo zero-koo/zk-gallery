@@ -25,13 +25,19 @@ class GenerationTokenTest {
     }
 
     @Test fun `set then last returns the persisted value`() = runTest {
-        token.set(42L)
-        token.last() shouldBe 42L
+        token.set("42")
+        token.last() shouldBe "42"
     }
 
     @Test fun `overwriting set replaces the value`() = runTest {
-        token.set(42L)
-        token.set(100L)
-        token.last() shouldBe 100L
+        token.set("42")
+        token.set("100")
+        token.last() shouldBe "100"
+    }
+
+    @Test fun `setting null clears the value`() = runTest {
+        token.set("42")
+        token.set(null)
+        token.last() shouldBe null
     }
 }

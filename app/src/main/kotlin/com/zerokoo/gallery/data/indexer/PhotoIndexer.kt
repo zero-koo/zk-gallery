@@ -25,7 +25,7 @@ class PhotoIndexer(
 
     /** Re-populates the index from MediaStore in batches so partial progress is visible. Idempotent. */
     suspend fun populateIndex(): Unit = mutex.withLock {
-        val generation = source.currentGeneration()
+        val token = source.generationToken()
         val rows = source.queryRowsForSync() ?: throw IOException("MediaStore did not return every row")
         rows.chunked(batchSize).forEach { chunk ->
             db.withTransaction {
@@ -33,7 +33,7 @@ class PhotoIndexer(
             }
         }
         applyDifference(rows)
-        finishSync(generation)
+        finishSync(token)
     }
 
     /**
@@ -44,14 +44,14 @@ class PhotoIndexer(
      * Returns true if the index changed.
      */
     suspend fun incrementalSync(): Boolean = mutex.withLock {
-        val generation = source.currentGeneration()
-        if (generationToken.last() == generation && source.seesEveryPhoto()) {
+        val token = source.generationToken()
+        if (token != null && token == generationToken.last()) {
             return@withLock false
         }
 
         val rows = source.queryRowsForSync() ?: return@withLock false
         val changed = applyDifference(rows)
-        finishSync(generation)
+        finishSync(token)
         changed
     }
 
@@ -74,9 +74,10 @@ class PhotoIndexer(
         }
     }
 
-    private suspend fun finishSync(generation: Long) {
+    /** [readToken] 은 사진을 읽기 전의 판이다. 읽는 사이에 권한이나 저장소가 바뀌었으면 다음에 다시 맞춘다. */
+    private suspend fun finishSync(readToken: String?) {
         removeOrphans()
-        generationToken.set(generation.takeIf { source.seesEveryPhoto() })
+        generationToken.set(readToken.takeIf { it == source.generationToken() })
     }
 
     /**

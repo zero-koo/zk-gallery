@@ -20,7 +20,7 @@ class OtherAppPhoto private constructor(private val path: String, val id: Long) 
     }
 
     companion object {
-        private const val IMAGES = "content://media/external/images/media"
+        const val IMAGES = "content://media/external/images/media"
 
         fun create(directory: String = "/sdcard/Pictures/zk-gallery-tests"): OtherAppPhoto {
             val name = "zk_other_${System.nanoTime()}.png"

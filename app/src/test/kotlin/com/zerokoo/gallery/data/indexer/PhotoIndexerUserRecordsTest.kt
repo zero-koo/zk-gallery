@@ -82,6 +82,17 @@ class PhotoIndexerUserRecordsTest {
         indexedIds() shouldBe setOf(1L, 2L)
     }
 
+    @Test fun `첫 색인이 사진을 읽는 사이에 허용해도 다음 맞추기에서 색인이 찬다`() = runTest {
+        source.setPhotos(listOf(photo(1L), photo(2L)))
+        source.allowOnly()
+        source.afterNextRead = { source.allowAll() }
+        indexer.populateIndex()
+
+        indexer.incrementalSync()
+
+        indexedIds() shouldBe setOf(1L, 2L)
+    }
+
     @Test fun `휴지통에 간 사진은 색인에서만 빠지고 되돌리면 그대로 돌아온다`() = runTest {
         val albumId = keepPhotoTwo()
 

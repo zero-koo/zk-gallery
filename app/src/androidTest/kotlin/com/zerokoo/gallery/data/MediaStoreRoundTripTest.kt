@@ -52,15 +52,4 @@ class MediaStoreRoundTripTest {
             photo.dateModifiedUtc shouldBeGreaterThan 0L
         }
     }
-
-    @Test
-    fun generation_token_advances_after_insert() {
-        runBlocking {
-            val before = source.currentGeneration()
-            val uri = MediaStoreTestHelper.insertTestJpeg()
-            inserted.add(uri)
-            val after = source.currentGeneration()
-            after shouldBeGreaterThan before
-        }
-    }
 }

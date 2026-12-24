@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * In-memory MediaStorePhotoSource for unit tests.
  *
  * Holds a mutable list of Photos. Mutate via [setPhotos], [add], [delete], [mutate].
- * `currentGeneration()` ticks on every mutation — matches the production behavior
+ * `generationToken()` changes on every mutation — matches the production behavior
  * where MediaStore's generation increments on any write.
  */
 class FakeMediaStorePhotoSource : MediaStorePhotoSource {
@@ -34,18 +34,19 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     private var allowedIds: Set<Long>? = null
     private fun visible() = photos.value.filter { allowedIds?.contains(it.mediaStoreId) ?: true }
 
-    override suspend fun currentGeneration(): Long = generation.value
+    override suspend fun generationToken(): String? = generation.value.toString().takeIf { allowedIds == null }
 
-    override suspend fun seesEveryPhoto(): Boolean = allowedIds == null
-
-    /** 켜면 MediaStore 가 답하지 않는 것처럼 군다. */
     var failsToAnswer = false
 
-    override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long> =
-        if (failsToAnswer || !seesEveryPhoto()) emptySet() else ids.toSet() - photos.value.map { it.mediaStoreId }.toSet()
+    /** 사진을 읽은 바로 뒤에 한 번 부른다. */
+    var afterNextRead: () -> Unit = {}
 
-    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? = if (failsToAnswer) null else
-        visible()
+    override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long> =
+        if (failsToAnswer || allowedIds != null) emptySet() else ids.toSet() - photos.value.map { it.mediaStoreId }.toSet()
+
+    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? {
+        if (failsToAnswer) return null
+        val rows = visible()
             .filter { !it.isTrashed }
             .map {
                 MediaStoreSyncRow(
@@ -55,6 +56,9 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
                     bucketId = it.bucketId,
                 )
             }
+        afterNextRead.also { afterNextRead = {} }()
+        return rows
+    }
 
     override suspend fun getById(id: Long): Photo? =
         visible().firstOrNull { it.mediaStoreId == id }

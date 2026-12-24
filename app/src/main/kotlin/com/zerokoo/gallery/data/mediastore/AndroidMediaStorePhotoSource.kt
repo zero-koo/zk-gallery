@@ -4,12 +4,13 @@ import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
-import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import androidx.core.content.PermissionChecker
+import androidx.core.content.edit
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.zerokoo.gallery.data.model.Photo
@@ -23,28 +24,26 @@ class AndroidMediaStorePhotoSource(
     private val resolver: ContentResolver get() = context.contentResolver
     private val imagesUri: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 
-    override suspend fun currentGeneration(): Long = withContext(Dispatchers.IO) {
-        try {
+    override suspend fun generationToken(): String? = withContext(Dispatchers.IO) {
+        if (!hasFullAccess()) return@withContext null
+        val generation = try {
             MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL)
         } catch (e: Throwable) {
-            // Robolectric or older OEM may not implement; treat as monotonically increasing
-            // (fallback: SystemClock-based) — return 0 so the indexer's fast-skip simply never matches.
-            0L
+            // Robolectric or older OEM may not implement; without a number nothing can be skipped.
+            return@withContext null
         }
+        // 저장소를 빼거나 꽂아도 세대 번호는 오르지 않을 수 있다.
+        "$generation ${MediaStore.getExternalVolumeNames(context).sorted()}"
     }
 
-    override suspend fun seesEveryPhoto(): Boolean = withContext(Dispatchers.IO) {
-        hasFullAccess() &&
-            MediaStore.getExternalVolumeNames(context).containsAll(MediaStore.getRecentExternalVolumeNames(context))
-    }
-
+    /** 권한을 막 허용한 때에는 app-op 이 늦게 따라온다. MediaStore 는 둘 다 보므로 여기서도 둘 다 본다. */
     private fun hasFullAccess(): Boolean {
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_IMAGES
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
-        return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        return PermissionChecker.checkSelfPermission(context, permission) == PermissionChecker.PERMISSION_GRANTED
     }
 
     override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? = withContext(Dispatchers.IO) {
@@ -73,7 +72,7 @@ class AndroidMediaStorePhotoSource(
     }
 
     override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long> = withContext(Dispatchers.IO) {
-        if (!seesEveryPhoto()) return@withContext emptySet()
+        if (!canTellDeletedFromUnseen()) return@withContext emptySet()
         val existing = ids.chunked(IDS_PER_QUERY).flatMap { chunk ->
             val args = Bundle().apply {
                 putString(
@@ -82,13 +81,27 @@ class AndroidMediaStorePhotoSource(
                 )
                 putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
                 putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    putBoolean(MediaStore.QUERY_ARG_INCLUDE_RECENTLY_UNMOUNTED_VOLUMES, true)
+                }
             }
             resolver.query(imagesUri, arrayOf(MediaStore.Images.Media._ID), args, null)
-                .readAllOrNull { c -> c.getLong(0) }
+                .readAllOrNull { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
                 ?: return@withContext emptySet()
         }
         // 읽는 사이에 저장소가 빠졌으면 그 저장소의 사진이 지워진 것처럼 보인다.
-        if (seesEveryPhoto()) ids.toSet() - existing.toSet() else emptySet()
+        if (canTellDeletedFromUnseen()) ids.toSet() - existing.toSet() else emptySet()
+    }
+
+    /** API 30 은 빠진 저장소의 사진을 물을 수 없어, 한 번이라도 본 저장소가 모두 붙어 있을 때만 믿는다. */
+    private fun canTellDeletedFromUnseen(): Boolean {
+        if (!hasFullAccess()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return true
+        val prefs = context.getSharedPreferences("media_volumes", Context.MODE_PRIVATE)
+        val seen = prefs.getStringSet("seen", null).orEmpty()
+        val mounted = MediaStore.getExternalVolumeNames(context)
+        prefs.edit { putStringSet("seen", seen + mounted) }
+        return mounted.containsAll(seen)
     }
 
     override suspend fun getById(id: Long): Photo? = withContext(Dispatchers.IO) {

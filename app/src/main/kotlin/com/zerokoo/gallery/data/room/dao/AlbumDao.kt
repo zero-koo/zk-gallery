@@ -35,7 +35,6 @@ interface AlbumDao {
     @Query("SELECT mediaStoreId FROM album_members WHERE albumId = :albumId ORDER BY addedAt DESC")
     fun memberIdsFlow(albumId: Long): Flow<List<Long>>
 
-    /** 내 앨범에 들었거나 표지로 고른 모든 사진. */
     @Query("""
         SELECT mediaStoreId FROM album_members
         UNION

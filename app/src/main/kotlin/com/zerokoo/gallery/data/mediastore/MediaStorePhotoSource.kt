@@ -16,14 +16,11 @@ import com.zerokoo.gallery.data.model.Photo
  */
 interface MediaStorePhotoSource {
 
-    /** Current MediaStore generation token (API 30+); used by the indexer for fast-skip. */
-    suspend fun currentGeneration(): Long
-
     /**
-     * 기기의 모든 사진이 보이는지. 전체 허용이 아니거나, 얼마 전까지 있던 저장소가 빠져 있으면 거짓이다.
-     * 거짓이면 보이는 사진이 세대 번호와 상관없이 바뀔 수 있다.
+     * 지금 보이는 사진들의 판. 두 번 물어 같으면 그 사이에 보이는 사진이 바뀌지 않았다.
+     * 일부 허용처럼 MediaStore 의 세대 번호가 그대로여도 보이는 사진이 바뀔 수 있으면 null 이다.
      */
-    suspend fun seesEveryPhoto(): Boolean
+    suspend fun generationToken(): String?
 
     /** Slim sync projection for every non-trashed image. 끝까지 읽지 못하면 null 이다. 빈 목록은 사진이 없다는 뜻이다. */
     suspend fun queryRowsForSync(): List<MediaStoreSyncRow>?
