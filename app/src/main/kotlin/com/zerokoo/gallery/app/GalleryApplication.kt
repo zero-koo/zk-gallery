@@ -43,7 +43,10 @@ class GalleryApplication : Application(), Configuration.Provider {
     }
 }
 
-/** 안드로이드 11 은 화면을 돌리거나 창을 닫을 때 시스템이 만든 SurfaceControl 을 닫지 않는다. 그 버전에서만 detectAll 에서 닫지 않은 자원을 뺀다. */
+/**
+ * 안드로이드 11 은 화면을 돌리거나 창을 닫을 때 시스템이 만든 SurfaceControl 을 닫지 않는다. 그 버전에서만 닫지 않은 자원을 보지 않는다.
+ * detectAll 에서 하나만 뺄 수 없어 늘어놓는다. detectIncorrectContextUse 는 안드로이드 12 부터 부를 수 있어 함께 빠진다.
+ */
 private fun StrictMode.VmPolicy.Builder.detectForThisVersion() =
     if (Build.VERSION.SDK_INT > Build.VERSION_CODES.R) {
         detectAll()
@@ -52,7 +55,6 @@ private fun StrictMode.VmPolicy.Builder.detectForThisVersion() =
             .detectContentUriWithoutPermission()
             .detectCredentialProtectedWhileLocked()
             .detectFileUriExposure()
-            .detectImplicitDirectBoot()
             .detectLeakedRegistrationObjects()
             .detectLeakedSqlLiteObjects()
             .detectUntaggedSockets()
