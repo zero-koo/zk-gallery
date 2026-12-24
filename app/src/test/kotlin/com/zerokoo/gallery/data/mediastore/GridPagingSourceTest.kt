@@ -1,5 +1,7 @@
 package com.zerokoo.gallery.data.mediastore
 
+import android.Manifest
+import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentResolver
 import android.content.ContentValues
@@ -28,6 +30,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -79,7 +82,20 @@ class GridPagingSourceTest {
         media.canceled shouldBe true
     }
 
+    @Test fun `일부 허용에서 고른 사진을 바꾸면 이어 붙이지 않는다`() = runTest {
+        media.total = 500
+        val pager = TestPager(config, source.pagingSource())
+        pager.refresh()
+        pager.append().shouldBeInstanceOf<LoadResult.Page<Int, Photo>>()
+
+        media.total = 501 // 고른 사진을 바꿔도 세대 번호는 오르지 않는다.
+
+        pager.append().shouldBeInstanceOf<LoadResult.Invalid<Int, Photo>>()
+    }
+
     @Test fun `새로 읽기 전에 사진이 늘거나 줄면 이어 붙이지 않는다`() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_EXTERNAL_STORAGE)
         media.total = 500
         for (after in listOf(501, 499)) {
             val pager = TestPager(config, source.pagingSource())
@@ -121,8 +137,8 @@ class GridPagingSourceTest {
                 }
             }
             if (changesWhileReading) generation++
-            val offset = args!!.getInt(ContentResolver.QUERY_ARG_OFFSET)
-            val limit = args.getInt(ContentResolver.QUERY_ARG_LIMIT)
+            val offset = args?.getInt(ContentResolver.QUERY_ARG_OFFSET) ?: 0
+            val limit = args?.getInt(ContentResolver.QUERY_ARG_LIMIT, total) ?: total
             return MatrixCursor(projection!!).apply {
                 for (id in offset until minOf(offset + limit, total)) {
                     newRow().add(MediaStore.Images.Media._ID, id).add(MediaStore.Images.Media.DATE_MODIFIED, 1)
