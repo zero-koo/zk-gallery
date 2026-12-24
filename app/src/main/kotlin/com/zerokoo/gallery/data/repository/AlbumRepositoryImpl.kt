@@ -21,7 +21,7 @@ class AlbumRepositoryImpl(
         val byBucket = rows.groupBy { it.bucketId }
         val albums = byBucket.entries.mapNotNull { (bucketId, bucketRows) ->
             if (bucketId == null) return@mapNotNull null
-            val cover = bucketRows.maxByOrNull { it.dateTakenUtc ?: it.dateModifiedUtc }?.mediaStoreId
+            val cover = bucketRows.maxByOrNull { it.dateTakenUtc ?: Long.MIN_VALUE }?.mediaStoreId
                 ?: return@mapNotNull null
             val name = source.getById(cover)?.bucketDisplayName ?: "Bucket $bucketId"
             Album(

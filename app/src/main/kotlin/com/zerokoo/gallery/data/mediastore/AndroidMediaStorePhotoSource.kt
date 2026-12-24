@@ -57,7 +57,7 @@ class AndroidMediaStorePhotoSource(
         val selection = "${MediaStore.Images.Media.IS_TRASHED} = 0"
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
-            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.NEWEST_FIRST)
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.newestFirst(System.currentTimeMillis()))
         }
         return cancellableQuery { signal ->
             resolver.query(imagesUri, MediaStoreColumns.SYNC, args, signal).readAllOrNull { c -> cursorToSyncRow(c) }
@@ -65,13 +65,11 @@ class AndroidMediaStorePhotoSource(
     }
 
     private fun cursorToSyncRow(c: Cursor): MediaStoreSyncRow {
-        val takenIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
         val bucketIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
         return MediaStoreSyncRow(
             mediaStoreId = c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)),
-            dateTakenUtc = if (c.isNull(takenIdx)) null else c.getLong(takenIdx),
-            // DATE_MODIFIED is in seconds in MediaStore; normalize to millis everywhere.
-            dateModifiedUtc = c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)) * 1000L,
+            dateTakenUtc = takenOrModified(c),
+            dateModifiedUtc = modifiedMillis(c),
             bucketId = if (c.isNull(bucketIdx)) null else c.getLong(bucketIdx),
         )
     }
@@ -150,20 +148,23 @@ class AndroidMediaStorePhotoSource(
     private fun newestFirst(
         selection: String,
         matchTrashed: Int = MediaStore.MATCH_EXCLUDE,
-    ): PagingSource<Int, Photo> = livePagingSources.track(
-        OffsetPagingSource(version = { visibleVersion(selection, matchTrashed) }) { offset, limit ->
+    ): PagingSource<Int, Photo> {
+        // 쪽마다 지금이 달라지면 앞날의 사진이 쪽 사이에서 자리를 옮긴다.
+        val order = MediaStoreColumns.newestFirst(System.currentTimeMillis())
+        val pages = OffsetPagingSource(version = { visibleVersion(selection, matchTrashed) }) { offset, limit ->
             val args = Bundle().apply {
                 putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
                 putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchTrashed)
-                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.NEWEST_FIRST)
+                putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, order)
                 putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
                 putInt(ContentResolver.QUERY_ARG_OFFSET, offset)
             }
             cancellableQuery { signal ->
                 resolver.query(imagesUri, MediaStoreColumns.FULL, args, signal).readAllOrNull { c -> cursorToPhoto(c) }
             }
-        },
-    )
+        }
+        return livePagingSources.track(pages)
+    }
 
     /** 이어 붙여도 되는지 가리는 판. 고른 사진을 바꿔도 세대 번호는 오르지 않으므로, 전체 허용이 아니면 보이는 id 까지 견준다. */
     private suspend fun visibleVersion(selection: String, matchTrashed: Int): String? = withContext(Dispatchers.IO) {
@@ -214,10 +215,17 @@ class AndroidMediaStorePhotoSource(
         return useToList(parse).takeIf { it.size == expected }
     }
 
+    /** DATE_MODIFIED is in seconds in MediaStore; normalize to millis everywhere. */
+    private fun modifiedMillis(c: Cursor): Long =
+        c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)) * 1000L
+
+    /** 0 은 1970년이 아니라 없는 것이다. 비어 있는 열도 getLong 은 0 으로 준다. [MediaStoreColumns.newestFirst] 와 같은 규칙이다. */
+    private fun takenOrModified(c: Cursor): Long? =
+        c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)).takeIf { it != 0L }
+            ?: modifiedMillis(c).takeIf { it != 0L }
+
     private fun cursorToPhoto(c: Cursor): Photo {
         val id = c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
-        val takenIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
-        val modIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
         val bucketIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
         val bucketNameIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
         val dnIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
@@ -232,8 +240,8 @@ class AndroidMediaStorePhotoSource(
             mediaStoreId = id,
             contentUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id),
             displayName = if (c.isNull(dnIdx)) null else c.getString(dnIdx),
-            dateTakenUtc = if (c.isNull(takenIdx)) null else c.getLong(takenIdx),
-            dateModifiedUtc = c.getLong(modIdx) * 1000L,
+            dateTakenUtc = takenOrModified(c),
+            dateModifiedUtc = modifiedMillis(c),
             bucketId = if (c.isNull(bucketIdx)) null else c.getLong(bucketIdx),
             bucketDisplayName = if (c.isNull(bucketNameIdx)) null else c.getString(bucketNameIdx),
             width = if (c.isNull(widthIdx)) null else c.getInt(widthIdx),

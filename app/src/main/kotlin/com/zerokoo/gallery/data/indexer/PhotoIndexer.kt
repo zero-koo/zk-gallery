@@ -62,15 +62,12 @@ class PhotoIndexer(
             val indexById = photoIndexDao.rowsForSync().associateBy { it.mediaStoreId }
 
             val departed: List<Long> = (indexById.keys - mediaIds).toList()
-            val arrivedOrMutated: List<MediaStoreSyncRow> = mediaRows.filter { row ->
-                val existing = indexById[row.mediaStoreId]
-                existing == null || existing.dateModified != row.dateModifiedUtc
-            }
+            val arrivedOrMutated = mediaRows.map { it.toEntity() }.filter { it != indexById[it.mediaStoreId] }
 
             if (departed.isEmpty() && arrivedOrMutated.isEmpty()) return@withTransaction false
 
             departed.chunked(MAX_IDS_PER_QUERY).forEach { photoIndexDao.deleteByIds(it) }
-            photoIndexDao.upsertAll(arrivedOrMutated.map { it.toEntity() })
+            photoIndexDao.upsertAll(arrivedOrMutated)
             true
         }
     }
@@ -102,7 +99,7 @@ class PhotoIndexer(
 
     private fun MediaStoreSyncRow.toEntity(): PhotoIndexEntity = PhotoIndexEntity(
         mediaStoreId = mediaStoreId,
-        dateTakenUtc = dateTakenUtc ?: dateModifiedUtc.takeIf { it > 0L },
+        dateTakenUtc = dateTakenUtc,
         dateModified = dateModifiedUtc,
         bucketId = bucketId,
     )

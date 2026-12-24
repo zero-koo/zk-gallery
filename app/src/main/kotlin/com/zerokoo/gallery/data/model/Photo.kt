@@ -7,7 +7,7 @@ data class Photo(
     val mediaStoreId: Long,
     val contentUri: Uri,
     val displayName: String?,
-    /** Resolved: DATE_TAKEN ?: DATE_MODIFIED. Null when both are null. */
+    /** 찍은 때. 없으면 고친 때이고, 둘 다 없으면 null 이다. */
     val dateTakenUtc: Long?,
     val dateModifiedUtc: Long,
     val bucketId: Long?,
