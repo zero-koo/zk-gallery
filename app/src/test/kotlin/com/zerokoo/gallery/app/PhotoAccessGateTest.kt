@@ -56,6 +56,7 @@ class PhotoAccessGateTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val seen = mutableListOf<PhotosInMemory>()
     private val requests = mutableListOf<List<String>>()
+    private var answers = 0
     private var system: () -> Map<String, Boolean> = { emptyMap() }
 
     /** 시스템의 권한 창. [system] 이 사용자의 답이다. */
@@ -78,7 +79,7 @@ class PhotoAccessGateTest {
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
                 GalleryTheme {
-                    PhotoAccessGate { partialAccess, onRequest ->
+                    PhotoAccessGate(onAnswer = { answers++ }) { partialAccess, onRequest ->
                         val photos = viewModel<PhotosInMemory>()
                         if (photos !in seen) seen += photos
                         var taps by rememberSaveable { mutableIntStateOf(0) }
@@ -223,6 +224,7 @@ class PhotoAccessGateTest {
 
         press("Change")
 
+        answers shouldBe 1
         requests shouldContainExactly listOf(listOf(READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED))
         assertShown("Partial 1")
     }

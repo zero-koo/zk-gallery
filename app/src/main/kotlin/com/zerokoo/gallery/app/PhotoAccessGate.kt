@@ -21,9 +21,15 @@ import com.zerokoo.gallery.core.permission.fullAccessPermission
 import com.zerokoo.gallery.core.permission.photoPermissions
 import com.zerokoo.gallery.feature.permission.PermissionScreen
 
-/** 볼 수 있는 사진이 있을 때만 [content] 를 둔다. 권한이 모두 꺼지면 [content] 의 ViewModel 까지 버린다. */
+/**
+ * 볼 수 있는 사진이 있을 때만 [content] 를 둔다. 권한이 모두 꺼지면 [content] 의 ViewModel 까지 버린다.
+ * [onAnswer] 는 권한 창이 닫힐 때마다 부른다. 고른 사진만 바뀌면 권한은 그대로라 상태로는 알 수 없다.
+ */
 @Composable
-fun PhotoAccessGate(content: @Composable (partialAccess: Boolean, onRequest: () -> Unit) -> Unit) {
+fun PhotoAccessGate(
+    onAnswer: () -> Unit,
+    content: @Composable (partialAccess: Boolean, onRequest: () -> Unit) -> Unit,
+) {
     val viewModel = viewModel<PhotoAccessViewModel>()
     val access by viewModel.access.collectAsStateWithLifecycle()
     val activity = checkNotNull(LocalActivity.current)
@@ -43,6 +49,7 @@ fun PhotoAccessGate(content: @Composable (partialAccess: Boolean, onRequest: () 
                 ),
             )
         }
+        onAnswer()
     }
     val request = { launcher.launch(photoPermissions(Build.VERSION.SDK_INT).toTypedArray()) }
 

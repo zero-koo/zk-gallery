@@ -7,11 +7,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
 import com.zerokoo.gallery.data.indexer.PhotoIndexWorker
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -26,7 +31,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             GalleryTheme {
-                PhotoAccessGate { partialAccess, onRequest ->
+                PhotoAccessGate(onAnswer = mediaStoreObserver::schedule) { partialAccess, onRequest ->
                     GalleryApp(partialAccess, onPickPhotos = onRequest)
                 }
             }
