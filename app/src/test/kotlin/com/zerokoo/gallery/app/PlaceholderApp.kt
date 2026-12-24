@@ -1,9 +1,13 @@
 package com.zerokoo.gallery.app
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.data.model.AlbumKey
+import com.zerokoo.gallery.data.model.AlbumKind
+import com.zerokoo.gallery.feature.grid.AlbumLinks
 import java.time.LocalDate
 
 /** 받지 않은 화면은 제목만 있는 앱. */
@@ -15,11 +19,26 @@ fun PlaceholderApp(
         TextButton({ onOpenDay(LocalDate.of(2026, 1, 14)) }) { Text("open 2026-01-14") }
     },
     favorites: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.favorites, onBack) },
+    albums: @Composable (onOpenAlbum: (AlbumKey, String?) -> Unit) -> Unit = { onOpenAlbum ->
+        PlaceholderScreen(R.string.albums)
+        TextButton({ onOpenAlbum(AlbumKey(AlbumKind.Manual, 7L), "여행") }) { Text("open the trip") }
+    },
+    album: @Composable (AlbumLinks) -> Unit = { links ->
+        Column {
+            TextButton(links.onBack) { Text("the trip") }
+            TextButton(links.onShowPhotos) { Text("show photos") }
+            TextButton(links.onPickCover) { Text("pick a cover") }
+        }
+    },
+    cover: @Composable (onBack: () -> Unit) -> Unit = { onBack -> TextButton(onBack) { Text("the cover") } },
     photos: @Composable () -> Unit = { PlaceholderScreen(R.string.photos) },
 ) = GalleryApp(
     photos = { _, _ -> photos() },
     calendar = calendar,
     day = { _, _, onBack -> day(onBack) },
     favorites = { _, _, onBack -> favorites(onBack) },
+    albums = albums,
+    album = { _, _, links -> album(links) },
+    cover = cover,
     viewer = { _, _ -> },
 )

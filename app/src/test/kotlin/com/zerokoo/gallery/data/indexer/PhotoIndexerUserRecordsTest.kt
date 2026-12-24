@@ -185,7 +185,7 @@ class PhotoIndexerUserRecordsTest {
 
     private suspend fun assertRecords(albumId: Long, ids: List<Long>, cover: Long?) {
         rule.db.favoriteDao().favoriteIdsFlow().first() shouldContainExactlyInAnyOrder ids
-        rule.db.albumDao().memberIdsFlow(albumId).first() shouldContainExactlyInAnyOrder ids
+        rule.db.albumDao().membersFlow(albumId).first().map { it.mediaStoreId } shouldContainExactlyInAnyOrder ids
         rule.db.albumDao().allAlbumsFlow().first().single().customCoverMediaStoreId shouldBe cover
     }
 

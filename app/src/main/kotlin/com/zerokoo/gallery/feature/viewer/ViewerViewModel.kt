@@ -7,10 +7,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.zerokoo.gallery.core.image.PhotoDecoder
+import com.zerokoo.gallery.data.model.AlbumKey
+import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.data.model.filter
+import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.HiddenPhotos
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,11 +37,22 @@ import javax.inject.Inject
 
 /** 전체 화면을 연 격자. 그 안에서만 넘어간다. 경로에 담겨 이름으로 되찾으므로, 줄이기에서 빠져야 한다. */
 @Keep
-enum class OpenedFrom { Photos, Day, Favorites }
+enum class OpenedFrom { Photos, Day, Favorites, SystemAlbum, ManualAlbum }
 
-/** [key] 는 [from] 안에서 어느 것인지다. 날은 「2026-01-14」이고 null 이면 「날짜 모름」이다. */
+/** [key] 는 [from] 안에서 어느 것인지다. 날은 「2026-01-14」이고 null 이면 「날짜 모름」이다. 앨범은 id 다. */
 @Serializable
-data class ViewerRoute(val photoId: Long, val from: OpenedFrom = OpenedFrom.Photos, val key: String? = null)
+data class ViewerRoute(val photoId: Long, val from: OpenedFrom = OpenedFrom.Photos, val key: String? = null) {
+    companion object {
+        fun ofAlbum(photoId: Long, kind: AlbumKind, id: Long) = ViewerRoute(
+            photoId,
+            when (kind) {
+                AlbumKind.System -> OpenedFrom.SystemAlbum
+                AlbumKind.Manual -> OpenedFrom.ManualAlbum
+            },
+            "$id",
+        )
+    }
+}
 
 data class ViewerUiState(val pages: ViewerPages, val favoriteIds: Set<Long> = emptySet())
 
@@ -47,6 +62,7 @@ class ViewerViewModel @Inject constructor(
     private val photos: PhotoRepository,
     private val favorites: FavoritesRepository,
     calendar: CalendarRepository,
+    albums: AlbumRepository,
     private val hidden: HiddenPhotos,
     val decoder: PhotoDecoder,
 ) : ViewModel() {
@@ -59,12 +75,15 @@ class ViewerViewModel @Inject constructor(
 
     /** 들어온 격자의 사진. */
     private val inGrid: Flow<PhotosByMonth> = saved.toRoute<ViewerRoute>().run {
+        fun album(kind: AlbumKind) = albums.photosFlow(AlbumKey(kind, key!!.toLong())).map { it.photos }
         when (from) {
             OpenedFrom.Photos -> photos.photosByMonthFlow()
             OpenedFrom.Day -> calendar.photosFlow(key?.let(LocalDate::parse))
             OpenedFrom.Favorites -> combine(photos.photosByMonthFlow(), favorites.favoriteIdsFlow(), unstarred) { all, starred, unstarred ->
                 all.filter { it.mediaStoreId in starred || it.mediaStoreId in unstarred }
             }
+            OpenedFrom.SystemAlbum -> album(AlbumKind.System)
+            OpenedFrom.ManualAlbum -> album(AlbumKind.Manual)
         }
     }
 
@@ -93,7 +112,7 @@ class ViewerViewModel @Inject constructor(
             // 함께 온 값은 askingId 보다 늦을 수 있다.
             val gone = hidden.ids.value
             val left = byMonth.months.flatMap { month -> month.photos.filter { it.mediaStoreId !in gone } }
-            // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 간 것이면 없어진 것이 아니다.
+            // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
             val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
             val pages = when {
                 moved != null -> ViewerPages.of(byMonth.zone, listOf(moved), seen, last)

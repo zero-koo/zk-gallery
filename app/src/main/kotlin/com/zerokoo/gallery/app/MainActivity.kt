@@ -6,7 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
+import com.zerokoo.gallery.feature.albums.AlbumsScreen
 import com.zerokoo.gallery.feature.calendar.CalendarScreen
+import com.zerokoo.gallery.feature.grid.AlbumScreen
+import com.zerokoo.gallery.feature.grid.CoverScreen
 import com.zerokoo.gallery.feature.grid.DayScreen
 import com.zerokoo.gallery.feature.grid.FavoritesScreen
 import com.zerokoo.gallery.feature.grid.GridScreen
@@ -31,6 +34,9 @@ class MainActivity : ComponentActivity() {
                         calendar = { onOpenDay -> CalendarScreen(onOpenDay) },
                         day = { viewedId, onOpen, onBack -> DayScreen(viewedId, onOpen, onBack) },
                         favorites = { viewedId, onOpen, onBack -> FavoritesScreen(viewedId, onOpen, onBack) },
+                        albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum) },
+                        album = { viewedId, onOpen, links -> AlbumScreen(viewedId, onOpen, links) },
+                        cover = { onBack -> CoverScreen(onBack) },
                         viewer = { onShow, onBack -> ViewerScreen(onShow, onBack) },
                     )
                 }

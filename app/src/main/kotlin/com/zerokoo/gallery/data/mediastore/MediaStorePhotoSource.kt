@@ -38,9 +38,6 @@ interface MediaStorePhotoSource {
     /** 보이는 사진이 바뀌었다고 알린다. [revision] 이 오르고, 지금까지 준 PagingSource 는 모두 새로 읽는다. */
     fun markChanged()
 
-    /** Album detail filtered by bucket. */
-    fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo>
-
     /** Trashed-only paging source for the Trash screen. */
     fun pagingSourceTrashed(): PagingSource<Int, Photo>
 

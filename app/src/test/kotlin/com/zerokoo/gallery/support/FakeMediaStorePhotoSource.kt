@@ -73,10 +73,6 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     override suspend fun queryTrashedIds(): List<Long>? =
         if (failsToAnswer) null else visible().filter { it.isTrashed }.map { it.mediaStoreId }
 
-    override fun pagingSourceForBucket(bucketId: Long): PagingSource<Int, Photo> = paged {
-        visible().filter { !it.isTrashed && it.bucketId == bucketId }.sortedWith(newestFirst())
-    }
-
     override fun pagingSourceTrashed(): PagingSource<Int, Photo> = paged {
         visible().filter { it.isTrashed }.sortedWith(newestFirst())
     }

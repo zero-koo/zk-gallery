@@ -36,7 +36,7 @@ class AlbumDaoTest {
             AlbumMemberEntity(albumId = id, mediaStoreId = 10L, addedAt = 1L),
             AlbumMemberEntity(albumId = id, mediaStoreId = 20L, addedAt = 2L),
         ))
-        val members = dao.memberIdsFlow(id).first()
+        val members = dao.membersFlow(id).first().map { it.mediaStoreId }
         members shouldContainExactlyInAnyOrder listOf(10L, 20L)
     }
 
@@ -44,7 +44,7 @@ class AlbumDaoTest {
         val id = dao.createAlbum("Album", 1L)
         dao.addMembers(listOf(AlbumMemberEntity(id, 10L, 1L)))
         dao.deleteAlbum(id)
-        dao.memberIdsFlow(id).first() shouldBe emptyList()
+        dao.membersFlow(id).first().map { it.mediaStoreId } shouldBe emptyList()
     }
 
     @Test fun `removeFromAllAlbums removes only the given photos`() = runTest {
@@ -55,7 +55,7 @@ class AlbumDaoTest {
             AlbumMemberEntity(id, 3L, 1L),
         ))
         dao.removeFromAllAlbums(listOf(2L))
-        dao.memberIdsFlow(id).first() shouldContainExactlyInAnyOrder listOf(1L, 3L)
+        dao.membersFlow(id).first().map { it.mediaStoreId } shouldContainExactlyInAnyOrder listOf(1L, 3L)
     }
 
     @Test fun `referencedIds covers members and custom covers`() = runTest {

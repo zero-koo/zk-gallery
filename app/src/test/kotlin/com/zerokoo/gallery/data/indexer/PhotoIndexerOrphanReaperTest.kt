@@ -58,7 +58,7 @@ class PhotoIndexerOrphanReaperTest {
         source.delete(2L)
         indexer.incrementalSync()
 
-        rule.db.albumDao().memberIdsFlow(albumId).first() shouldContainExactlyInAnyOrder listOf(1L, 3L)
+        rule.db.albumDao().membersFlow(albumId).first().map { it.mediaStoreId } shouldContainExactlyInAnyOrder listOf(1L, 3L)
     }
 
     @Test fun `incrementalSync nulls a custom cover that points to a deleted photo`() = runTest {

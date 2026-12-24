@@ -65,10 +65,11 @@ object RepositoryModule {
 
     @Provides @Singleton
     fun provideAlbumRepository(
+        @ApplicationContext ctx: Context,
         source: MediaStorePhotoSource,
         albumDao: AlbumDao,
         time: TimeProvider,
-    ): AlbumRepository = AlbumRepositoryImpl(source, albumDao, time)
+    ): AlbumRepository = AlbumRepositoryImpl(source, albumDao, time, deviceZoneFlow(ctx))
 
     @Provides @Singleton
     fun provideTrashRepository(

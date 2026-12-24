@@ -15,6 +15,9 @@ sealed interface Route
 /** 달력과 거기서 연 그날의 격자. 메뉴는 이 안에 있는 동안 달력을 고른 것으로 보인다. */
 @Serializable data object CalendarRoutes : Route
 @Serializable data object CalendarRoute : Route
+
+/** 앨범 목록과 거기서 연 앨범. 메뉴는 이 안에 있는 동안 앨범을 고른 것으로 보인다. */
+@Serializable data object AlbumRoutes : Route
 @Serializable data object AlbumsRoute : Route
 
 /** 더보기에서 여는 화면을 모두 담는 묶음. 메뉴는 이 안에 있는 동안 더보기를 고른 것으로 보인다. */
@@ -33,7 +36,7 @@ enum class Tab(
 ) {
     Photos(PhotosRoute, R.string.photos, R.drawable.ic_photos, R.drawable.ic_photos_selected),
     Calendar(CalendarRoutes, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_selected),
-    Albums(AlbumsRoute, R.string.albums, R.drawable.ic_albums, R.drawable.ic_albums_selected),
+    Albums(AlbumRoutes, R.string.albums, R.drawable.ic_albums, R.drawable.ic_albums_selected),
 }
 
 enum class MoreItem(
