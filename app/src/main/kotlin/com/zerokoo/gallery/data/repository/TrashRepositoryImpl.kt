@@ -23,12 +23,14 @@ class TrashRepositoryImpl(
     override suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender =
         requireMutations().buildDeletePermanentlyRequest(ids)
 
-    override suspend fun buildEmptyTrashRequest(): IntentSender {
-        val trashedIds = source.queryTrashedIds()
-        require(trashedIds.isNotEmpty()) { "Trash is empty" }
-        return requireMutations().buildDeletePermanentlyRequest(trashedIds)
-    }
+    override suspend fun buildEmptyTrashRequests(): List<IntentSender> =
+        source.queryTrashedIds().chunked(MAX_URIS_PER_REQUEST).map { requireMutations().buildDeletePermanentlyRequest(it) }
 
     private fun requireMutations(): AndroidPhotoMutations = mutations
         ?: throw UnsupportedOperationException("Unit tests use mutations=null; instrumented tests provide it")
+
+    private companion object {
+        /** targetSdk 36 부터 MediaStore 가 이보다 많은 사진을 한 번에 받지 않는다. */
+        const val MAX_URIS_PER_REQUEST = 2_000
+    }
 }

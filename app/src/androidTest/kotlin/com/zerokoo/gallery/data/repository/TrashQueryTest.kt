@@ -7,6 +7,7 @@ import com.zerokoo.gallery.data.mediastore.AndroidMediaStorePhotoSource
 import com.zerokoo.gallery.support.MediaStoreTestHelper
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -48,7 +49,7 @@ class TrashQueryTest {
     fun empty_trash_covers_every_trashed_photo() = runBlocking {
         source.queryTrashedIds() shouldContainAll trashed
         source.queryTrashedIds() shouldNotContain kept
-        trash.buildEmptyTrashRequest().shouldNotBeNull()
+        trash.buildEmptyTrashRequests() shouldHaveSize 1
         Unit
     }
 }

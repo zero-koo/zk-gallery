@@ -10,5 +10,7 @@ interface TrashRepository {
 
     suspend fun buildRestoreRequest(ids: List<Long>): IntentSender
     suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender
-    suspend fun buildEmptyTrashRequest(): IntentSender
+
+    /** 휴지통의 모든 사진을 완전히 지우는 요청들. 요청마다 시스템이 확인을 받는다. 비어 있으면 요청도 없다. */
+    suspend fun buildEmptyTrashRequests(): List<IntentSender>
 }
