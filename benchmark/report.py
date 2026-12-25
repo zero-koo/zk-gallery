@@ -42,8 +42,12 @@ def show(folder):
         limits = {(m, "maximum"): (goal, limit) for m in ("firstIndexSumMs", "firstIndexSinceLaunchMs")}
     for file in folder.rglob("*benchmarkData.json"):
         for benchmark in json.loads(file.read_text())["benchmarks"]:
+            lost = []
             for metric, data in sorted(benchmark["metrics"].items()):
-                hows = {"median", *(h for m, h in limits if m == metric)}
+                if metric == "traceLost":
+                    lost = data["runs"]
+                    continue
+                hows = {"maximum"} if metric == "longestFrameMs" else {"median", *(h for m, h in limits if m == metric)}
                 for how in sorted(hows):
                     goal, limit = limits.get((metric, how), ("", None))
                     row(goal, metric, how, data[how], data["runs"], limit)
@@ -52,6 +56,8 @@ def show(folder):
                     goal, limit = limits.get((metric, f"P{wanted}"), ("", None))
                     each = [percentile(run, wanted) for run in data["runs"] if run]
                     row(goal, metric, f"P{wanted}", percentile([v for run in data["runs"] for v in run], wanted), each, limit)
+            if any(lost):
+                print(f"\n기록을 잃은 추적이 {len(lost)}번 가운데 {sum(lost):.0f}번이다. 그 되풀이의 frame 수치에는 실제보다 긴 프레임이 섞인다.")
 
     for file in folder.rglob("memory.csv"):
         rows = [[int(v) for v in line.split(",")] for line in file.read_text().splitlines()[1:]]

@@ -1,14 +1,19 @@
 package com.zerokoo.gallery.core.image
 
 import android.net.Uri
+import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import coil3.EventListener
 import coil3.ImageLoader
 import coil3.decode.DataSource
 import coil3.disk.DiskCache
+import coil3.fetch.FetchResult
+import coil3.fetch.Fetcher
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
+import coil3.request.Options
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
@@ -78,6 +83,8 @@ class ThumbnailTest {
         return loader.execute(ImageRequest.Builder(context).data(Thumbnail(uri, modifiedUtc = 1L, size)).build())
     }
 
+    private fun requestOf(uri: Uri) = ImageRequest.Builder(context).data(Thumbnail(uri, modifiedUtc = 1L, ThumbnailSize.Medium)).build()
+
     private fun ImageResult.sides() = shouldBeInstanceOf<SuccessResult>().image.let { it.width to it.height }
 
     @Test fun photos_of_any_shape_become_squares_as_big_as_asked() =
@@ -124,6 +131,68 @@ class ThumbnailTest {
             val sources = List(2) { loader.execute(request).shouldBeInstanceOf<SuccessResult>().dataSource }
 
             sources.last() shouldBe DataSource.MEMORY_CACHE
+        }
+
+    @Test fun a_broken_thumbnail_on_disk_is_made_again() =
+        runBlocking<Unit> {
+            val thumbnails = cache()
+            val loader = ImageModule.provideImageLoader(context, disks.last(), thumbnails)
+            val request = requestOf(insert(1600, 1200))
+            loader.execute(request).shouldBeInstanceOf<SuccessResult>()
+
+            val file = directory.listFiles()!!.single()
+            val whole = file.readBytes()
+            val end = whole.copyOfRange(whole.size - 8, whole.size)
+            // 비었거나, 0 으로 찼거나, 잘렸거나, 뒤쪽만 0 이거나, 끝은 맞는데 그림이 아닌 것.
+            val broken =
+                listOf(
+                    ByteArray(0),
+                    ByteArray(4_096),
+                    whole.copyOf(whole.size / 2),
+                    whole.copyOf(whole.size / 2).copyOf(whole.size),
+                    ByteArray(4_096) + end,
+                )
+            for (bytes in broken) {
+                file.writeBytes(bytes)
+                loader.memoryCache!!.clear()
+                loader.execute(request).sides() shouldBe (384 to 384)
+                file.readBytes() shouldBe whole
+            }
+        }
+
+    @Test fun a_thumbnail_with_transparency_is_read_back_from_disk() =
+        runBlocking<Unit> {
+            val cache = cache()
+            val uri = insert(1600, 1200)
+            val key = Thumbnail(uri, modifiedUtc = 1L, ThumbnailSize.Medium).key
+            cache.write(key, createBitmap(384, 384).apply { eraseColor(0x400000FF) })
+            MediaStoreTestHelper.delete(uri)
+            load(uri, ThumbnailSize.Medium, cache).sides() shouldBe (384 to 384)
+        }
+
+    @Test fun a_thumbnail_removed_while_it_is_opened_is_made_again() =
+        runBlocking<Unit> {
+            val thumbnails = cache()
+            var removals = 0
+            val removeOnce =
+                object : EventListener() {
+                    override fun fetchEnd(
+                        request: ImageRequest,
+                        fetcher: Fetcher,
+                        options: Options,
+                        result: FetchResult?,
+                    ) {
+                        if (removals++ == 0) directory.listFiles()!!.single().delete()
+                    }
+                }
+            val loader = ImageModule.provideImageLoader(context, disks.last(), thumbnails)
+            val request = requestOf(insert(1600, 1200))
+            loader.execute(request).shouldBeInstanceOf<SuccessResult>()
+            loader.memoryCache!!.clear()
+
+            val removing = loader.newBuilder().eventListener(removeOnce).build()
+            removing.execute(request).sides() shouldBe (384 to 384)
+            removals shouldBe 2
         }
 
     @Test fun a_full_disk_still_shows_photos_and_is_told_once() =

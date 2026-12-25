@@ -2,6 +2,7 @@ package com.zerokoo.gallery.core.image
 
 import androidx.core.graphics.createBitmap
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -71,6 +72,23 @@ class ThumbnailCacheTest {
             cache.write("a", bitmap)
             cache.tellsFailure() shouldBe true
         }
+
+    @Test fun `다 적히지 않은 썸네일은 지우고 없는 것으로 친다`() {
+        val cache = cache()
+        cache.write("a", bitmap)
+        val file = folder.root.listFiles()!!.single()
+        val whole = file.readBytes()
+
+        val halfZeros = whole.copyOf(whole.size / 2).copyOf(whole.size)
+        for (broken in listOf(ByteArray(0), whole.copyOf(3), whole.copyOf(whole.size - 1), halfZeros)) {
+            file.writeBytes(broken)
+            cache.open("a") shouldBe null
+            file.exists() shouldBe false
+        }
+
+        cache.write("a", bitmap)
+        cache.open("a") shouldNotBe null
+    }
 
     @Test fun `다른 칸이 읽고 있는 썸네일을 다시 쓰는 것은 실패가 아니다`() =
         runTest {
