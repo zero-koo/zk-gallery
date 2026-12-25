@@ -1,12 +1,10 @@
 package com.zerokoo.gallery.feature.settings
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -18,6 +16,7 @@ import com.zerokoo.gallery.data.model.CrashLog
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.Library
 import com.zerokoo.gallery.data.model.ThemeChoice
+import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -35,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36])
 class SettingsScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val page: SettingsPage) {
 
-    private val compose = createAndroidComposeRule<ComponentActivity>()
+    private val compose = screenRule()
 
     @get:Rule
     val rules: RuleChain = RuleChain

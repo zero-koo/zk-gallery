@@ -1,6 +1,5 @@
 package com.zerokoo.gallery.feature.grid
 
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -17,7 +16,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -34,6 +32,7 @@ import com.zerokoo.gallery.data.model.PhotoMonth
 import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.screenRule
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -50,7 +49,7 @@ import java.time.YearMonth
 class PhotoGridTest {
 
     @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 1) val compose = screenRule()
 
     private lateinit var state: LazyGridState
     private var photos by mutableStateOf(photosByMonth(YearMonth.of(2026, 6) to 90, YearMonth.of(2026, 5) to 90, YearMonth.of(2026, 4) to 90))

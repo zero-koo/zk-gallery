@@ -1,9 +1,7 @@
 package com.zerokoo.gallery.feature.viewer
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -16,6 +14,7 @@ import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -38,7 +37,7 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
         Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100), Info(8), InMyAlbum(9),
     }
 
-    private val compose = createAndroidComposeRule<ComponentActivity>()
+    private val compose = screenRule()
 
     @get:Rule
     val rules: RuleChain = RuleChain

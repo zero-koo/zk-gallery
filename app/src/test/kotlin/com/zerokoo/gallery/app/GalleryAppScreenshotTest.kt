@@ -1,15 +1,14 @@
 package com.zerokoo.gallery.app
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -27,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36])
 class GalleryAppScreenshotTest(private val name: String, private val qualifiers: String) {
 
-    private val compose = createAndroidComposeRule<ComponentActivity>()
+    private val compose = screenRule()
 
     // 크기와 테마는 액티비티가 뜨기 전에 정해야 한다.
     @get:Rule

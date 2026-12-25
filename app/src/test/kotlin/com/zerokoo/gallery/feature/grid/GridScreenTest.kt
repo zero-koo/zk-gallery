@@ -2,7 +2,6 @@ package com.zerokoo.gallery.feature.grid
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -11,7 +10,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,6 +36,7 @@ import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import java.io.File
 import java.io.IOException
@@ -64,7 +63,7 @@ class GridScreenTest {
     @get:Rule(order = 0) val room = InMemoryRoomRule()
 
     @get:Rule(order = 1)
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = screenRule()
 
     private var picks = 0
     private var cameras = 0

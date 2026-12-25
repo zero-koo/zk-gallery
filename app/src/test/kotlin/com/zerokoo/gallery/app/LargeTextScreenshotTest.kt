@@ -1,10 +1,9 @@
 package com.zerokoo.gallery.app
 
-import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 class LargeTextScreenshotTest {
 
     @get:Rule
-    val compose = createAndroidComposeRule<ComponentActivity>()
+    val compose = screenRule()
 
     @Test
     fun `menu labels stay on one line`() {

@@ -1,6 +1,5 @@
 package com.zerokoo.gallery.app
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -9,7 +8,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -51,6 +49,7 @@ import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoTrash
+import com.zerokoo.gallery.support.screenRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
@@ -72,7 +71,7 @@ class AlbumFlowTest {
 
     @get:Rule(order = 0) val drawn = DrawnPhotos()
     @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 1) val compose = screenRule()
 
     private val source = FakeMediaStorePhotoSource().apply {
         setPhotos((1L..5L).map {

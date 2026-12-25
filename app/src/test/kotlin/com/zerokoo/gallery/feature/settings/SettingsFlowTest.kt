@@ -1,7 +1,6 @@
 package com.zerokoo.gallery.feature.settings
 
 import android.content.Intent
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -9,7 +8,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,6 +22,7 @@ import com.zerokoo.gallery.data.repository.CrashLogRepository
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.ThemeRepository
 import com.zerokoo.gallery.support.FakeGridSettings
+import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +39,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class SettingsFlowTest {
 
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = screenRule()
 
     private val themes = object : ThemeRepository {
         override val theme = MutableStateFlow(ThemeChoice.Device)

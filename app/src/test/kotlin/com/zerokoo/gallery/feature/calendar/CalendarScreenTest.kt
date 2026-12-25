@@ -1,6 +1,5 @@
 package com.zerokoo.gallery.feature.calendar
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -14,7 +13,6 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,6 +31,7 @@ import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeLessThan
@@ -62,7 +61,7 @@ class CalendarScreenTest {
 
     @get:Rule(order = 0) val drawn = DrawnPhotos()
     @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 1) val compose = screenRule()
 
     private val zones = MutableStateFlow<ZoneId>(ZoneId.of("Asia/Seoul"))
     private val monthsRead: MutableSet<YearMonth> = Collections.synchronizedSet(HashSet())

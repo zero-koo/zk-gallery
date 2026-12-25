@@ -1,10 +1,9 @@
 package com.zerokoo.gallery.feature.grid
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +16,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36])
 class DeleteDialogScreenshotTest {
 
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = screenRule()
 
     private fun capture(name: String, all: Boolean, count: Int) {
         compose.setContent { GalleryTheme { DeleteDialog(all, count, onDelete = {}, onDismiss = {}) } }

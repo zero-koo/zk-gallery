@@ -1,13 +1,11 @@
 package com.zerokoo.gallery.feature.albums
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -32,6 +30,7 @@ import com.zerokoo.gallery.feature.grid.PhotoActions
 import com.zerokoo.gallery.feature.grid.GridSelection
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -52,7 +51,7 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
 
     enum class Case { List, NoAlbums, Choosing, Naming, Album, Selecting, Removing, Empty, Deleting, Cover }
 
-    private val compose = createAndroidComposeRule<ComponentActivity>()
+    private val compose = screenRule()
 
     @get:Rule
     val rules: RuleChain = RuleChain

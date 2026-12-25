@@ -1,12 +1,10 @@
 package com.zerokoo.gallery.feature.grid
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
@@ -19,6 +17,7 @@ import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -66,7 +65,7 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
         FavoritesEmpty(GridUiState(GridItems(photosByMonth())), screen = Screen.Favorites),
     }
 
-    private val compose = createAndroidComposeRule<ComponentActivity>()
+    private val compose = screenRule()
 
     @get:Rule
     val rules: RuleChain = RuleChain

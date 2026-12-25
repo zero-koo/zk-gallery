@@ -1,8 +1,6 @@
 package com.zerokoo.gallery.app
 
-import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
@@ -13,6 +11,7 @@ import com.zerokoo.gallery.feature.grid.GridUiState
 import com.zerokoo.gallery.feature.permission.PermissionScreen
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -35,7 +34,7 @@ class PhotoAccessScreenshotTest(
     private val fontScale: Float,
     private val screen: Screen,
 ) {
-    private val compose = createAndroidComposeRule<ComponentActivity>()
+    private val compose = screenRule()
 
     @get:Rule
     val rules: RuleChain = RuleChain

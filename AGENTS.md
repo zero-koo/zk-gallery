@@ -52,6 +52,7 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 - 단위 테스트는 `GalleryApplication` 대신 빈 `Application` 으로 돈다(`robolectric.properties`). Robolectric 의 시스템 컨텍스트가 위의 StrictMode 를 어겨 테스트 프로세스가 죽기 때문이다. Hilt 가 필요한 테스트는 `@Config(application = HiltTestApplication::class)` 를 단다.
 - 단위 테스트의 안드로이드 버전은 `app/build.gradle.kts` 의 `robolectricAndroid` 에 있는 것뿐이다. `@Config(sdk)` 나 `targetSdk` 에 새 버전을 쓰거나 Robolectric 을 올리면 함께 고친다. 빠지면 `no artifacts found for` 로 실패한다.
 - 단위 테스트는 디버그에서만 돈다. 릴리스에는 Compose 테스트용 액티비티가 없다.
+- 화면 테스트의 규칙은 `screenRule()` 로 만든다. Compose 의 `createAndroidComposeRule()` 은 상태를 바꾼 작업 스레드에서 코루틴을 이어 가서, 때가 겹치면 화면도 거기서 그려 `CalledFromWrongThreadException` 으로 실패한다. `:konsist:test` 가 막는다.
 - 판이나 대화 상자는 `captureScreenRoboImage` 로 찍지 않는다. 맥에서 두 창을 겹칠 때 빈 픽셀이 생겨 CI 와 어긋난다. `onNode(isDialog()).captureRoboImage(...)` 로 그 창만 찍는다.
 - 화면을 찍기 전에 무엇을 누를 때는 `performClick` 대신 `performSemanticsAction(SemanticsActions.OnClick)` 을 쓴다. 손가락으로 누르면 맥에서 누른 곳에 빈 픽셀이 하나 남아 CI 와 어긋난다. 한 점만 바뀐 그림은 다시 찍어도 덮어쓰이지 않으니 지우고 찍는다.
 - 대화 상자에 글 칸을 둘 때는 `TextFieldState` 를 받는 것을 쓴다. `value` 를 받는 옛 글 칸은 초점이 가면 Robolectric 에서 테스트가 끝나지 않는다.
