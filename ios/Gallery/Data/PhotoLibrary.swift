@@ -24,4 +24,61 @@ protocol PhotoLibrary {
     func photos() async -> [Photo]
     /// 한 변이 [side] 픽셀인 칸을 채우는 그림. 흐린 것부터 온다. iCloud 에서 받지 않으므로 흐린 것만 오거나 아무것도 오지 않을 수 있다.
     func thumbnails(of photo: Photo.ID, side: Int) -> AsyncStream<UIImage>
+
+    /// 전체 화면의 그림. 흐린 것부터 온다.
+    func image(of photo: Photo.ID, _ wanted: LargeImage) -> AsyncStream<ImageStep>
+    /// 공유할 원본을 임시 폴더에 꺼낸다. 다 쓰면 [FileStep.file] 의 폴더를 지운다.
+    func original(of photo: Photo.ID) -> AsyncStream<FileStep>
+    /// 없는 사진이면 nil 이다.
+    func details(of photo: Photo.ID) async -> PhotoDetails?
+    func abilities(for photo: Photo.ID) async -> PhotoAbilities
+    /// 바꾸지 못하면 거짓이다.
+    func setFavorite(_ isFavorite: Bool, of photo: Photo.ID) async -> Bool
+    /// iOS 가 먼저 확인을 묻는다. 답이 오지 않을 수 있으므로 사진이 목록에서 없어지는 것도 함께 본다.
+    func delete(_ photo: Photo.ID) async -> DeleteResult
+}
+
+/// 전체 화면이 청하는 그림.
+nonisolated struct LargeImage: Equatable, Sendable {
+    /// 이 안에 다 들어가는 픽셀 크기.
+    let size: CGSize
+    /// 사진에서 볼 곳. 너비와 높이가 1 이다. nil 이면 전체다.
+    var part: CGRect?
+    /// 원본이 iCloud 에만 있으면 받는다. 보고 있는 사진 한 장만 참이다.
+    let mayDownload: Bool
+}
+
+nonisolated enum ImageStep: Sendable {
+    case image(UIImage)
+    /// iCloud 에서 받은 만큼. 0 부터 1 까지다.
+    case receiving(Double)
+    /// 원본을 iCloud 에서 받지 못했다.
+    case notReceived
+    /// 기기에 있는데 읽지 못했다.
+    case broken
+}
+
+nonisolated enum FileStep: Equatable, Sendable {
+    case receiving(Double)
+    case file(URL)
+    case failed
+}
+
+nonisolated struct PhotoDetails: Equatable, Sendable {
+    let taken: Date
+    let name: String?
+    let size: CGSize
+    /// 원본이 기기에 있을 때만 안다.
+    let bytes: Int64?
+    let albums: [String]
+}
+
+/// 컴퓨터에서 옮겨 온 사진이나 공유 앨범의 사진은 고칠 수 없다.
+nonisolated struct PhotoAbilities: Equatable, Sendable {
+    var canFavorite = false
+    var canDelete = false
+}
+
+nonisolated enum DeleteResult: Sendable {
+    case deleted, cancelled, failed
 }

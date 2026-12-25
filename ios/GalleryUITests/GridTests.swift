@@ -11,8 +11,8 @@ import XCTest
         launch(photos: 100, language: "en")
         let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
         let date = yesterday.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: "en_US")))
-        XCTAssertTrue(app.images["Photo, \(date)"].firstMatch.exists)
-        XCTAssertTrue(app.images["Photo, \(date), favorite"].exists)
+        XCTAssertTrue(app.buttons["Photo, \(date)"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["Photo, \(date), favorite"].exists)
     }
 
     func testFastScrollerReachesTheOldestPhoto() throws {
@@ -115,15 +115,15 @@ import XCTest
 }
 
 extension XCUIApplication {
-    /// 격자의 사진. 아이콘도 그림이라 읽는 글로 가린다.
+    /// 격자의 사진. 다른 단추도 있어 읽는 글로 가린다.
     var photos: XCUIElementQuery {
-        images.matching(NSPredicate(format: "label CONTAINS '일 사진' OR label BEGINSWITH 'Photo, '"))
+        buttons.matching(NSPredicate(format: "label CONTAINS '일 사진' OR label BEGINSWITH 'Photo, '"))
     }
 
     /// 놓인 사진의 자리. 화면을 한 번에 읽는다. 사진마다 물으면 느린 기기에서 화면 하나에 십여 초가 걸린다.
     func photoFrames() throws -> [String: [CGRect]] {
         func images(_ element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
-            (element.elementType == .image ? [element] : []) + element.children.flatMap(images)
+            (element.elementType == .button ? [element] : []) + element.children.flatMap(images)
         }
         let photos = try images(snapshot()).filter { $0.label.contains("일 사진") || $0.label.hasPrefix("Photo, ") }
         return Dictionary(grouping: photos, by: \.label).mapValues { $0.map(\.frame) }

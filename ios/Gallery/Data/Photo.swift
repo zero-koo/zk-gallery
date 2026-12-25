@@ -8,6 +8,8 @@ nonisolated struct Photo: Identifiable, Equatable, Sendable {
     /// 사진이 바뀌면 그림도 다시 받아야 한다. 별만 바뀌어도 달라진다.
     let modified: Date?
     let isFavorite: Bool
+    /// 바로 세운 너비와 높이. 픽셀이다.
+    let size: CGSize
 }
 
 /// 같은 날의 사진. [photos] 는 `PhotosByDay.photos` 의 자리다.
