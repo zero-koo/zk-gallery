@@ -64,7 +64,7 @@ components:
 
 # zk-gallery 의 모양
 
-위의 값은 라이트이고 `dark-` 가 붙은 것은 다크다. 이름은 Material 의 역할이고, 원본은 `app/src/main/kotlin/com/zerokoo/gallery/core/theme/` 와 `core/ui/glass/GlassStyle.kt` 이다. 화면에서는 `MaterialTheme` 의 역할로만 쓰고 색 값을 직접 적지 않는다. 값을 바꾸면 이 문서도 함께 고친다.
+위의 값은 라이트이고 `dark-` 가 붙은 것은 다크다. 이름은 Material 의 역할이고, 원본은 `app/src/main/kotlin/com/zerokoo/gallery/core/theme/` 와 `core/ui/glass/GlassStyle.kt` 이다. 화면에서는 `MaterialTheme` 의 역할로만 쓰고 색 값을 직접 적지 않는다. 값을 바꾸면 이 문서와 iOS 의 `ios/Gallery/Resources/Colors.xcassets` 도 함께 고친다.
 
 새 디자인(zk-gallery#28)으로 바꾸는 중이다. 색, 글자, 모서리, 메뉴와 더보기 판, 달력, 앨범은 바꿨다. 격자(#31), 전체 화면(#32), 나머지 화면(#33)의 모양은 아직 예전 것이고, 아래에 「아직」이라고 적었다.
 
@@ -192,14 +192,15 @@ components:
 - 파랑을 꾸미는 데 쓰지 않는다. 화면에 파랑이 보이면 오늘이거나, 고른 것이거나, 주된 단추다.
 - 유리를 글이나 목록의 바탕으로 쓰지 않는다. 유리의 수가 늘면 사진을 넘기는 속도를 다시 잰다.
 - 아이콘만 있는 단추에는 읽어 줄 이름을 준다. 옆에 글이 있으면 아이콘의 설명은 비운다.
-- 새 색이나 역할이 필요하면 `Color.kt` 와 이 문서를 함께 고친다.
+- 새 색이나 역할이 필요하면 `Color.kt`, `Colors.xcassets`, 이 문서를 함께 고친다.
 
 ## iOS
 
 이 문서는 안드로이드의 모양이고, iOS 도 색의 값과 역할, 구성, 여백, 모서리를 그대로 따른다. dp 와 sp 는 pt 로 읽는다. 다른 것은 아래와 같다. 까닭은 [iOS 스펙](docs/specs/ios-v1.md#메뉴와-테마-55)에 있다.
 
 - **유리와 움직임.** 시스템의 Liquid Glass 와 화면 전환을 쓴다. 위의 `glass` 값과 `GlassKind` 는 안드로이드의 것이다.
-- **글자.** 시스템 글꼴이고 크기는 Dynamic Type 을 따른다. 날짜의 숫자는 같은 Barlow Semi Condensed 다.
-- **아이콘과 부품.** SF Symbols 와 시스템의 부품을 쓴다. Material 의 이름은 역할로만 읽는다.
+- **글자.** 시스템 글꼴이고 크기는 Dynamic Type 을 따른다. 줄 높이도 시스템을 따른다. 화면의 제목은 시스템의 큰 제목과 막대를 그대로 쓴다. 날짜의 숫자는 같은 Barlow Semi Condensed 다.
+- **아이콘과 부품.** SF Symbols 와 시스템의 부품을 쓴다. 달력은 채운 모양이 없어 색과 판으로 고른 것을 알린다. 판에는 흰 바탕에서도 보이게 옅은 그림자를 준다. Material 의 이름은 역할로만 읽는다.
 - **지도.** 바탕은 애플 지도의 라이트와 다크이고, 그 위에서도 비치는 유리를 쓴다.
-- **메뉴.** 메뉴의 자리에서 뒤로 가면 사진으로 가는 규칙이 없다. 더보기의 휴지통에는 장수를 적지 않는다.
+- **메뉴.** 메뉴의 자리에서 뒤로 가면 사진으로 가는 규칙이 없다. 더보기의 휴지통에는 장수를 적지 않는다. 이름은 18pt 까지만 커진다.
+- **앱 아이콘.** 이은 사진 네 장 위에 물방울 유리를 얹었다. 원본은 `ios/Gallery/AppIcon.icon` 이고 Icon Composer 로 연다. 다크와 색을 입힌 모양은 시스템이 이것으로 만든다.

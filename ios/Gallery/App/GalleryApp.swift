@@ -4,7 +4,7 @@ import SwiftUI
 struct GalleryApp: App {
     var body: some Scene {
         WindowGroup {
-            PhotosScreen()
+            RootView()
         }
     }
 }
