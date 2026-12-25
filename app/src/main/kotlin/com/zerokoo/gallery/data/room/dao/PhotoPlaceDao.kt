@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.data.room.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -11,8 +12,20 @@ import kotlinx.coroutines.flow.Flow
 /** 읽지 못한 사진은 사진이 바뀌거나 색인을 다시 만들기 전까지 이만큼만 다시 읽는다. */
 const val MAX_FAILED_READS = 3
 
+/** 사진의 판. 사진을 고치면 [dateModified] 가 달라진다. */
+data class PhotoVersion(val mediaStoreId: Long, val dateModified: Long)
+
 /** 찍은 곳을 읽을 사진. [failedReads] 는 이 판을 읽지 못한 횟수다. */
-data class UnreadPhoto(val mediaStoreId: Long, val dateModified: Long, val failedReads: Int)
+data class UnreadPhoto(@Embedded val version: PhotoVersion, val failedReads: Int)
+
+/** `west` 가 `east` 보다 크면 날짜 변경선을 걸친 영역이다. */
+const val PHOTOS_IN_AREA = """
+    SELECT p.mediaStoreId, p.latitude, p.longitude, i.dateTakenUtc
+    FROM photo_place p JOIN photo_index i ON i.mediaStoreId = p.mediaStoreId
+    WHERE p.latitude BETWEEN :south AND :north AND CASE WHEN :west <= :east
+        THEN p.longitude BETWEEN :west AND :east
+        ELSE p.longitude >= :west OR p.longitude <= :east END
+"""
 
 @Dao
 interface PhotoPlaceDao {
@@ -26,9 +39,9 @@ interface PhotoPlaceDao {
     """)
     suspend fun unread(): List<UnreadPhoto>
 
-    /** [ids] 가운데 색인에 있는 사진과 그 판. */
-    @Query("SELECT mediaStoreId, dateModified, 0 AS failedReads FROM photo_index WHERE mediaStoreId IN (:ids)")
-    suspend fun indexed(ids: List<Long>): List<UnreadPhoto>
+    /** [ids] 가운데 색인에 있는 사진의 지금 판. */
+    @Query("SELECT mediaStoreId, dateModified FROM photo_index WHERE mediaStoreId IN (:ids)")
+    suspend fun indexed(ids: List<Long>): List<PhotoVersion>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(rows: List<PhotoPlaceEntity>)
@@ -43,13 +56,6 @@ interface PhotoPlaceDao {
     @Query("DELETE FROM photo_place")
     suspend fun deleteAll()
 
-    /** [west] 가 [east] 보다 크면 날짜 변경선을 걸친 영역이다. */
-    @Query("""
-        SELECT p.mediaStoreId, p.latitude, p.longitude, i.dateTakenUtc
-        FROM photo_place p JOIN photo_index i ON i.mediaStoreId = p.mediaStoreId
-        WHERE p.latitude BETWEEN :south AND :north AND CASE WHEN :west <= :east
-            THEN p.longitude BETWEEN :west AND :east
-            ELSE p.longitude >= :west OR p.longitude <= :east END
-    """)
+    @Query(PHOTOS_IN_AREA)
     fun photosIn(south: Double, west: Double, north: Double, east: Double): Flow<List<PlacedPhoto>>
 }

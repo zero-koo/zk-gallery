@@ -44,11 +44,17 @@ class PlaceIndexerTest {
     private val photos by lazy {
         room.db.run { PhotoIndexer(source, this, photoIndexDao(), favoriteDao(), albumDao(), GenerationToken(store())) }
     }
-    private val places by lazy { PlaceIndexer(reader, room.db, store(), startReading = { starts++ }, batchSize = 2) }
+    private val settings by lazy { store() }
+    private val places by lazy { PlaceIndexer(reader, room.db, settings, startReading = { starts++ }, batchSize = 2) }
     private val repository by lazy { PlaceRepositoryImpl(places, room.db.photoPlaceDao()) }
 
     private suspend fun placed(area: MapArea = WORLD) = repository.photosIn(area).first().map { it.mediaStoreId }
-    private suspend fun unread() = room.db.photoPlaceDao().unread().map { it.mediaStoreId }
+    private suspend fun unread() = room.db.photoPlaceDao().unread().map { it.version.mediaStoreId }
+
+    /** 담긴 줄 모두. [placed] 는 색인에 없는 사진의 줄을 보여 주지 않는다. */
+    private fun rows() = room.db.query("SELECT mediaStoreId FROM photo_place ORDER BY 1", null).use { c ->
+        generateSequence { if (c.moveToNext()) c.getLong(0) else null }.toList()
+    }
 
     /** 사진 [ids] 를 색인에 넣는다. 번호가 클수록 최근 사진이다. */
     private suspend fun index(vararg ids: Long) {
@@ -66,7 +72,7 @@ class PlaceIndexerTest {
 
     @Test fun `권한이 없으면 켜지지 않는다`() = runTest {
         reader.permitted = false
-        repository.turnOn() shouldBe false
+        repository.turnOn()
         repository.isOn.first() shouldBe false
         starts shouldBe 0
     }
@@ -75,7 +81,8 @@ class PlaceIndexerTest {
         index(1L, 2L, 3L)
         reader.place(1L, 10.0, 20.0)
         reader.answers[3L] = PlaceReading.Unreadable
-        repository.turnOn() shouldBe true
+        repository.turnOn()
+        repository.isOn.first() shouldBe true
         starts shouldBe 1
         places.readUnread()
         placed() shouldContainExactly listOf(1L)
@@ -133,6 +140,7 @@ class PlaceIndexerTest {
         reader.answers[2L] = PlaceReading.NoPlace
         photos.incrementalSync()
         placed() shouldContainExactlyInAnyOrder listOf(1L, 2L)
+        rows() shouldContainExactly listOf(1L, 2L)
         places.readUnread()
 
         reader.asked shouldContainExactly listOf(4L, 2L)
@@ -157,6 +165,7 @@ class PlaceIndexerTest {
         reader.beforeRead = { if (it == 1L) index(2L, 3L) }
         places.readUnread()
         placed() shouldContainExactlyInAnyOrder listOf(2L, 3L)
+        rows() shouldContainExactly listOf(2L, 3L)
     }
 
     @Test fun `끄면 읽어 둔 곳이 모두 지워지고, 읽던 묶음도 담지 않는다`() = runTest {
@@ -166,8 +175,24 @@ class PlaceIndexerTest {
         reader.beforeRead = { if (it == 1L) repository.turnOff() }
         places.readUnread()
         repository.isOn.first() shouldBe false
-        placed().shouldBeEmpty()
+        rows().shouldBeEmpty()
         unread().size shouldBe 4
+    }
+
+    @Test fun `끄다가 앱이 죽어도 켜진 채로 돌아오지 않고, 다음에 마저 지운다`() = runTest {
+        index(1L)
+        reader.place(1L, 10.0, 20.0)
+        places.turnOn()
+        places.readUnread()
+        room.db.query("CREATE TEMP TRIGGER dies BEFORE DELETE ON photo_place BEGIN SELECT RAISE(ABORT, 'dies'); END", null).use { it.moveToFirst() }
+        shouldThrow<Exception> { repository.turnOff() }
+        rows() shouldContainExactly listOf(1L)
+        repository.isOn.first() shouldBe false
+
+        room.db.query("DROP TRIGGER dies", null).use { it.moveToFirst() }
+        places.catchUp()
+        rows().shouldBeEmpty()
+        starts shouldBe 1
     }
 
     @Test fun `권한이 꺼지면 지우고, 돌아와도 다시 켜기 전에는 읽지 않는다`() = runTest {
@@ -176,8 +201,8 @@ class PlaceIndexerTest {
         places.turnOn()
         places.readUnread()
         reader.permitted = false
-        places.forgetIfNotPermitted()
-        placed().shouldBeEmpty()
+        places.forgetIfOff()
+        rows().shouldBeEmpty()
 
         reader.permitted = true
         reader.asked.clear()

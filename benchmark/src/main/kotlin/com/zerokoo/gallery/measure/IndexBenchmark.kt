@@ -38,7 +38,7 @@ class IndexBenchmark {
     @Test
     fun syncWithPlaces() = syncAfterChange { readPlacesAgain(); waitForPlaces(); openGallery() }
 
-    /** 2만 장의 찍은 곳을 모두 읽는 데 걸리는 시간. */
+    /** 모든 사진의 파일에서 찍은 곳을 읽는 데 든 시간. 데이터베이스에 담는 시간은 빠진다. */
     @Test
     fun readPlaces() = benchmark.measureRepeated(
         packageName = GALLERY,

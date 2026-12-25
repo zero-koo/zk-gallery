@@ -61,7 +61,7 @@ object IndexerModule {
         reader: PlaceReader,
         db: AppDatabase,
         dataStore: DataStore<Preferences>,
-    ): PlaceIndexer = PlaceIndexer(reader, db, dataStore, startReading = { PlaceIndexWorker.start(WorkManager.getInstance(ctx)) })
+    ): PlaceIndexer = PlaceIndexer(reader, db, dataStore, startReading = { anew -> PlaceIndexWorker.start(WorkManager.getInstance(ctx), anew) })
 
     @Provides @Singleton
     fun provideMediaStoreContentObserver(

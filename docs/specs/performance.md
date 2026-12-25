@@ -158,7 +158,8 @@ benchmark/measure.sh photos 5000  && benchmark/measure.sh run index
 benchmark/measure.sh photos 20000 && benchmark/measure.sh run index
 benchmark/measure.sh run start grid grid-again calendar viewer memory   # 접고
 benchmark/measure.sh run start grid grid-again calendar viewer memory   # 펴고
-benchmark/measure.sh rows 30000   && benchmark/measure.sh run sync
+benchmark/measure.sh run grid-places places                             # 찍은 곳을 읽는 동안
+benchmark/measure.sh rows 30000   && benchmark/measure.sh run sync sync-places
 benchmark/measure.sh report
 benchmark/measure.sh clean
 ```

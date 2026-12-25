@@ -62,6 +62,7 @@ AAB=app/build/outputs/bundle/release/app-release.aab
 
 ### 판마다
 
+- 지도 화면과 찍은 곳을 끄는 단추가 없으면 올리지 않는다. 쓰는 곳 없이 `ACCESS_MEDIA_LOCATION` 만 선언한 앱이 된다([ADR 0022](../adr/0022-places-are-read-only-while-turned-on.md)). 지도 없이 내야 하면 매니페스트의 권한과 개인정보 안내의 찍은 곳을 함께 뺀다.
 - `app/build.gradle.kts` 의 `versionCode` 를 하나 올린다. 한 번 올린 번호는 다시 쓸 수 없다. 처음은 1 이다. `versionName` 은 지금 `0.1.0` 이다.
 - 올린 커밋을 적고 `app/build/outputs/mapping/release/mapping.txt` 를 남겨 둔다. R8 이 줄 번호를 바꾸므로 이것이 있어야 사용자가 보낸 오류 기록에서 원래 줄을 찾는다. Play 는 번들에 든 것을 [스스로 쓴다](https://support.google.com/googleplay/android-developer/answer/9848633?hl=en).
 - Play 에서 깐 앱에도 인터넷 권한이 없는지 본다(확인 목록의 4번).

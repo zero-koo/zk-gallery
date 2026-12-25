@@ -55,7 +55,7 @@ class MediaStoreContentObserver(
      * ProcessLifecycleOwner 는 0.7초 안에 돌아오면 onResume 을 부르지 않아, 권한의 답을 받은 쪽도 [schedule] 을 부른다.
      */
     override fun onResume(owner: LifecycleOwner) {
-        owner.lifecycle.coroutineScope.launch { places.forgetIfNotPermitted() }
+        owner.lifecycle.coroutineScope.launch { places.forgetIfOff() }
         schedule()
     }
 

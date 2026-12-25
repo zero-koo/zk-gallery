@@ -19,7 +19,7 @@ class PlaceRepositoryImpl(
 
     override fun isPermitted(): Boolean = indexer.isPermitted()
 
-    override suspend fun turnOn(): Boolean = indexer.turnOn()
+    override suspend fun turnOn() = indexer.turnOn()
 
     override suspend fun turnOff() = withContext(NonCancellable) { indexer.turnOff() }
 

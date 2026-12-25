@@ -25,10 +25,8 @@ class AndroidPlaceReader(private val context: Context) : PlaceReader {
             PlaceReading.NotPermitted
         } catch (_: IOException) {
             PlaceReading.Unreadable
-        } catch (_: SecurityException) {
-            PlaceReading.Unreadable // 일부 허용에서 빠진 사진.
-        } catch (_: IllegalArgumentException) {
-            PlaceReading.Unreadable // 빠진 저장소의 사진.
+        } catch (_: RuntimeException) {
+            PlaceReading.Unreadable // 일부 허용에서 빠진 사진, 빠진 저장소의 사진. 하나가 던져도 나머지는 읽는다.
         }
     }
 

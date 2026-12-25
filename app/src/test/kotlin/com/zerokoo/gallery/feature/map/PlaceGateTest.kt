@@ -40,7 +40,7 @@ class PlaceGateTest {
         override val isOn = MutableStateFlow(false)
         override val percent = flowOf(null)
         override fun isPermitted() = permitted
-        override suspend fun turnOn(): Boolean { isOn.value = permitted; return permitted }
+        override suspend fun turnOn() { isOn.value = permitted }
         override suspend fun turnOff() { isOn.value = false }
         override fun photosIn(area: MapArea) = flowOf(emptyList<PlacedPhoto>())
     }

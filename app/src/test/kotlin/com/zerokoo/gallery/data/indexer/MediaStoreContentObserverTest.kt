@@ -71,7 +71,7 @@ class MediaStoreContentObserverTest {
         reader.permitted = false
         process.lifecycle.currentState = Lifecycle.State.RESUMED
         await { runBlocking { !places.isOn.first() } }
-        runBlocking { rule.db.photoPlaceDao().unread().map { it.mediaStoreId } } shouldBe listOf(1L)
+        runBlocking { rule.db.photoPlaceDao().unread().map { it.version.mediaStoreId } } shouldBe listOf(1L)
     }
 
     private fun await(condition: () -> Boolean) {

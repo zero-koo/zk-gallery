@@ -34,11 +34,12 @@ class PlaceIndexWorker @AssistedInject constructor(
         private const val UNIQUE_NAME = "photo_places"
         const val MAX_ATTEMPTS = 3
 
-        fun start(workManager: WorkManager) {
+        /** 앞의 것이 실패해 기다리는 중이어도 [anew] 면 바로 시작한다. */
+        fun start(workManager: WorkManager, anew: Boolean) {
             val request = OneTimeWorkRequestBuilder<PlaceIndexWorker>()
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30L, TimeUnit.SECONDS)
                 .build()
-            workManager.enqueueUniqueWork(UNIQUE_NAME, ExistingWorkPolicy.KEEP, request)
+            workManager.enqueueUniqueWork(UNIQUE_NAME, if (anew) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, request)
         }
     }
 }

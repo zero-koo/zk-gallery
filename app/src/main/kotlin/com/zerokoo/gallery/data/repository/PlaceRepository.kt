@@ -14,8 +14,8 @@ interface PlaceRepository {
     /** 안드로이드는 권한이 바뀐 것을 알려 주지 않으니 화면이 앞으로 올 때마다 묻는다. */
     fun isPermitted(): Boolean
 
-    /** 켜고 뒤에서 읽기 시작한다. 권한이 없으면 거짓이다. */
-    suspend fun turnOn(): Boolean
+    /** 켜고 뒤에서 읽기 시작한다. 권한이 없으면 켜지지 않는다. */
+    suspend fun turnOn()
 
     /** 읽기를 멈추고 읽어 둔 곳을 모두 지운다. */
     suspend fun turnOff()

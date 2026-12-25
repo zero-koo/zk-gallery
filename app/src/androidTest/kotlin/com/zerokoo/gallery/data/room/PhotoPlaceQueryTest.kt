@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zerokoo.gallery.data.model.MapArea
+import com.zerokoo.gallery.data.room.dao.PHOTOS_IN_AREA
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.data.room.entity.PhotoPlaceEntity
 import io.kotest.matchers.shouldBe
@@ -43,8 +44,9 @@ class PhotoPlaceQueryTest {
         found("city", MapArea(10.0, 20.0, 10.2, 20.2)) shouldBe places.count { it.latitude!! in 10.0..10.2 && it.longitude!! in 20.0..20.2 }
         found("street", MapArea(10.1, 20.1, 10.11, 20.11)) shouldBe places.count { it.latitude!! in 10.1..10.11 && it.longitude!! in 20.1..20.11 }
 
-        val plan = db.query("EXPLAIN QUERY PLAN SELECT mediaStoreId, latitude, longitude FROM photo_place WHERE latitude BETWEEN 1 AND 2", null)
-            .use { it.moveToFirst(); it.getString(it.getColumnIndexOrThrow("detail")) }
+        val plan = db.query("EXPLAIN QUERY PLAN $PHOTOS_IN_AREA", arrayOf(10.0, 10.2, 20.0, 20.2)).use { c ->
+            generateSequence { if (c.moveToNext()) c.getString(c.getColumnIndexOrThrow("detail")) else null }.joinToString()
+        }
         plan shouldContain "COVERING INDEX index_photo_place_latitude_longitude"
     }
 
