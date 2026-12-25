@@ -138,23 +138,37 @@ private fun mapOptions(
     .rotateGesturesEnabled(false)
     .tiltGesturesEnabled(false)
 
+/** 메뉴와 판이 바뀌어도 보이는 곳의 가운데에 둘 것. */
+private sealed interface Aim {
+    /** 아직 사용자가 움직이지 않았다. 모든 핀을 보인다. */
+    data object Everywhere : Aim
+
+    /** 전에 보던 자리에서 이어 본다. 판이 조금 늦게 열려도 이 자리를 지킨다. */
+    data class Resumed(
+        val place: LatLng,
+    ) : Aim
+
+    /** 방금 고른 핀. 판이 열려 보이는 자리가 줄면 그 가운데로 옮긴다. */
+    data class Picked(
+        val cluster: PlaceCluster,
+    ) : Aim
+
+    /** 사용자가 지도를 움직였다. 보던 그림을 그대로 둔다. */
+    data object Free : Aim
+}
+
 private class MapOnScreen(
     private val view: MapView,
     private val map: GoogleMap,
     private val direction: LayoutDirection,
     private val now: () -> MapDrawing,
-    /** 전에 보던 자리. 여기서 이어 보는 동안은 판이 조금 늦게 열려도 이 자리를 보이는 곳의 가운데에 둔다. */
-    private var resumedAt: LatLng?,
+    resumedAt: LatLng?,
     private val onTouched: (CameraPosition) -> Unit,
 ) {
     private val density = Density(view.context)
     private val stops = Channel<Unit>(Channel.CONFLATED)
 
-    /** 방금 고른 핀. 판이 열려 보이는 자리가 줄면 이 핀을 그 가운데로 옮긴다. */
-    private var picked: PlaceCluster? = null
-
-    /** 사용자가 지도를 움직였거나 핀을 골랐는지. */
-    private var touched = resumedAt != null
+    private var aim = resumedAt?.let(Aim::Resumed) ?: Aim.Everywhere
     private var hadPick = false
     private var lastCovered = Rect()
 
@@ -163,7 +177,7 @@ private class MapOnScreen(
             map.isIndoorEnabled = false
             listen()
             launch { snapshotFlow { now().covered.toRect() }.collect(::makeRoom) }
-            launch { snapshotFlow { now().start }.collect { if (!touched) showAll(it) } }
+            launch { snapshotFlow { now().start }.collect { if (aim == Aim.Everywhere) showAll(it) } }
             // 인터넷이 없으면 한 번도 멈췄다고 알리지 않을 수 있어, 열자마자 한 번 본다.
             stops.trySend(Unit)
             launch { stops.receiveAsFlow().collectLatest { watchDrawing() } }
@@ -181,17 +195,13 @@ private class MapOnScreen(
 
     private fun listen() {
         map.setOnCameraMoveStartedListener { reason ->
-            if (reason == REASON_GESTURE) {
-                touched = true
-                resumedAt = null
-                picked = null
-            }
+            if (reason == REASON_GESTURE) aim = Aim.Free
         }
         map.setOnCameraMoveListener { tellMove() }
         map.setOnCameraIdleListener {
             tellMove()
-            if (touched) {
-                val center = resumedAt ?: map.projection.fromScreenLocation(centerOf(lastCovered))
+            if (aim != Aim.Everywhere) {
+                val center = (aim as? Aim.Resumed)?.place ?: map.projection.fromScreenLocation(centerOf(lastCovered))
                 onTouched(CameraPosition.fromLatLngZoom(center, map.cameraPosition.zoom))
             }
             stops.trySend(Unit)
@@ -200,9 +210,7 @@ private class MapOnScreen(
     }
 
     private fun pick(cluster: PlaceCluster) {
-        touched = true
-        resumedAt = null
-        picked = cluster
+        aim = Aim.Picked(cluster)
         now().events.onPick(cluster)
         // 판이 이미 열려 있으면 보이는 자리가 바뀌지 않는다.
         if (now().selectedPhotoId != null) goTo(cluster)
@@ -244,21 +252,25 @@ private class MapOnScreen(
 
     private fun goTo(cluster: PlaceCluster) = map.animateCamera(CameraUpdateFactory.newLatLng(cluster.position))
 
-    /** 메뉴와 판이 바뀔 때. 이어 보던 자리나 방금 고른 핀이 있으면 그것을 보이는 곳의 가운데에 둔다. */
+    /** 메뉴와 판이 바뀔 때. */
     private fun makeRoom(covered: Rect) {
         val hasPick = now().selectedPhotoId != null
-        if (hadPick && !hasPick) {
-            resumedAt = null
-            picked = null
-        }
+        if (hadPick && !hasPick) aim = Aim.Free
         hadPick = hasPick
-        val resumed = resumedAt
-        if (resumed != null) {
-            cover(covered)
-            moveToCenter(resumed)
-        } else {
-            coverInPlace(covered)
-            picked?.let(::goTo)
+        when (val aim = aim) {
+            is Aim.Resumed -> {
+                cover(covered)
+                moveToCenter(aim.place)
+            }
+
+            is Aim.Picked -> {
+                coverInPlace(covered)
+                goTo(aim.cluster)
+            }
+
+            Aim.Everywhere, Aim.Free -> {
+                coverInPlace(covered)
+            }
         }
     }
 
