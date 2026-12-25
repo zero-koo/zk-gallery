@@ -20,7 +20,8 @@ private const val SWIPE_MARGIN = 10
 
 /** 기기에 지금 보이는 것. 앱의 것도 시스템의 창도 같은 길로 찾고 누른다. */
 object Screen {
-    private val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device: UiDevice = UiDevice.getInstance(instrumentation)
 
     fun waitFor(what: BySelector) {
         waitUntil("$what 이 보인다") { device.findObject(what) }
@@ -48,14 +49,19 @@ object Screen {
         waitUntil("$what 에 글을 쓴다") { device.findObject(what)?.also { it.text = text } }
     }
 
-    /** 움직이는 것을 누르면 손가락이 닿을 때는 다른 것이 그 자리에 있다. 두 번 이어 본 자리가 같아야 멈춘 것이다. */
+    /**
+     * 움직이는 것을 누르면 손가락이 닿을 때는 다른 것이 그 자리에 있다. 두 번 이어 본 자리가 같아야 멈춘 것이다.
+     * 막 뜬 창은 단추가 보여도 초점을 받기 전에는 누른 것을 버릴 때가 있다.
+     */
     private fun placeOf(what: BySelector): Rect {
         var last: Rect? = null
         return waitUntil("$what 이 멈춘다") {
-            val seen = device.findObject(what)?.takeIf { it.isEnabled }?.visibleBounds
+            val seen = device.findObject(what)?.takeIf { it.isEnabled && hasFocus(it.applicationPackage) }?.visibleBounds
             seen.takeIf { it == last }.also { last = seen }
         }
     }
+
+    private fun hasFocus(app: String) = instrumentation.uiAutomation.windows.any { it.isFocused && it.root?.packageName == app }
 
     private fun <T : Any> waitUntil(
         what: String,
