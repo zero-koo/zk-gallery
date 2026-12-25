@@ -8,6 +8,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.feature.grid.AlbumLinks
+import com.zerokoo.gallery.feature.settings.SettingsPage
 import java.time.LocalDate
 
 /** 받지 않은 화면은 제목만 있는 앱. */
@@ -32,6 +33,9 @@ fun PlaceholderApp(
         }
     },
     cover: @Composable (onBack: () -> Unit) -> Unit = { onBack -> TextButton(onBack) { Text("the cover") } },
+    settings: @Composable (SettingsPage, (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit = { page, _, onBack ->
+        PlaceholderScreen(if (page == SettingsPage.About) R.string.about else R.string.settings, onBack)
+    },
     photos: @Composable () -> Unit = { PlaceholderScreen(R.string.photos) },
 ) = GalleryApp(
     photos = { _, _ -> photos() },
@@ -42,5 +46,6 @@ fun PlaceholderApp(
     albums = albums,
     album = { _, _, links -> album(links) },
     cover = cover,
+    settings = settings,
     viewer = { _, _ -> },
 )

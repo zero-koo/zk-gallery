@@ -201,6 +201,7 @@ class ViewerScreenTest {
                     albums = {},
                     album = { _, _, _ -> },
                     cover = {},
+                    settings = { _, _, _ -> },
                     viewer = { onShow, onBack ->
                         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
                             ViewerScreen(onShow, onBack, NoAlbumPicker, viewModel { ViewerViewModel(createSavedStateHandle(), repository, favorites, calendar, albums, hidden, decoder) })

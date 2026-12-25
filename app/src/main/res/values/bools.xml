@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 30 의 시스템은 앱에서 고른 테마를 몰라, 앱이 뜨기 전에 기기의 테마로 빈 화면을 그린다(docs/adr/0019). -->
+    <bool name="hide_starting_window">true</bool>
+</resources>

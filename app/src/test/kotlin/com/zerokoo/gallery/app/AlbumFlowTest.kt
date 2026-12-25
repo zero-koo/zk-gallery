@@ -122,6 +122,7 @@ class AlbumFlowTest {
                     },
                     cover = { onBack -> CoverScreen(onBack, viewModel { CoverViewModel(createSavedStateHandle(), albums, settings) }) },
                     trash = {},
+                    settings = { _, _, _ -> },
                     viewer = { onShow, onBack ->
                         ViewerScreen(onShow, onBack, pickAlbum, viewModel { ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder) })
                     },

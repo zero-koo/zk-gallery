@@ -55,5 +55,6 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 - 화면을 찍기 전에 무엇을 누를 때는 `performClick` 대신 `performSemanticsAction(SemanticsActions.OnClick)` 을 쓴다. 손가락으로 누르면 맥에서 누른 곳에 빈 픽셀이 하나 남아 CI 와 어긋난다. 한 점만 바뀐 그림은 다시 찍어도 덮어쓰이지 않으니 지우고 찍는다.
 - 대화 상자에 글 칸을 둘 때는 `TextFieldState` 를 받는 것을 쓴다. `value` 를 받는 옛 글 칸은 초점이 가면 Robolectric 에서 테스트가 끝나지 않는다.
 - 전체 화면은 캡처를 막아 스크린샷이 검다. 에뮬레이터에서는 `adb shell settings put secure disable_secure_windows 1` 로 풀고 본다. 디버그 시스템에서만 듣는다.
+- 새 의존성의 라이선스가 Apache 2.0 이 아니면 `licensee` 가 실패한다. `app/build.gradle.kts` 에서 허락하고, 라이선스 화면에 그 전문도 보인다. `licensee` 는 POM 만 보므로 다른 라이브러리를 이름만 바꿔 품은 것은 잡지 못한다. jar 의 패키지를 보고 `assets/licenses` 에 전문을 더한다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.
 - AndroidX 의 새 버전은 더 높은 compileSdk 나 AGP 를 요구할 수 있다. 라이브러리를 더하거나 올리면 `assembleDebug` 로 먼저 확인한다.
