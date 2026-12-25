@@ -2,31 +2,41 @@ package com.zerokoo.gallery.feature.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -36,38 +46,72 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
+import com.zerokoo.gallery.core.theme.DateNumber
 import com.zerokoo.gallery.core.ui.FastScroller
 import com.zerokoo.gallery.core.ui.IndexingNotice
-import com.zerokoo.gallery.core.ui.MonthHeader
 import com.zerokoo.gallery.core.ui.SmallText
-import com.zerokoo.gallery.core.ui.SmallTextOnPhoto
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.TitledScreen
+import com.zerokoo.gallery.core.ui.currentScreenWidth
+import com.zerokoo.gallery.core.ui.glass.Glass
+import com.zerokoo.gallery.core.ui.glass.GlassKind
+import com.zerokoo.gallery.core.ui.glass.backdropSource
+import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.core.ui.localNumber
 import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.core.ui.rememberMonthNames
+import com.zerokoo.gallery.core.ui.rememberMonthOnlyNames
+import com.zerokoo.gallery.core.ui.rememberYearNames
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
 import kotlinx.coroutines.flow.StateFlow
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.Year
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
-import kotlin.math.ceil
+import kotlin.math.roundToInt
 
-private val CellGap = 2.dp
+private val SideMargin = 12.dp
+
+/** 첫 주에 있는 오늘의 물방울이 목록의 위에서 잘리지 않게 비운다. */
+private val TopRoom = 4.dp
+private val CellMargin = 3.dp
+private val CellShape = RoundedCornerShape(20.dp)
+
+/** 오늘의 물방울이 칸 밖으로 나온 만큼. */
+private val DropletOverhang = 5.dp
+
+/** 칸의 너비를 높이로 나눈 것. 펼친 화면에서는 한 달이 화면에 들어오게 낮춘다. */
+private val cellRatio @Composable get() = if (currentScreenWidth() == ScreenWidth.Narrow) 0.94f else 1.3f
+
+/** 달 머리글의 높이. 빠른 넘기기가 놓아 보지 않고 세므로 기기의 글자 크기로 정한다. */
+private val headerHeight @Composable get() = 28.dp + with(LocalDensity.current) { 28.sp.toDp() }
+
+/** 「날짜 모름」의 높이. 주와 같고, 기기의 글자가 커서 두 줄이 넘치면 그만큼 높다. */
+@Composable
+private fun unknownHeight(weekHeight: Dp) = maxOf(weekHeight, 12.dp + with(LocalDensity.current) { 24.sp.toDp() + 20.sp.toDp() })
 
 /** 다시 쓰는 줄이 머리글과 주 사이에서 섞이지 않게 나눈다. */
 internal enum class RowType { Unknown, Header, Week }
@@ -91,29 +135,35 @@ fun CalendarContent(
     val rows = state?.run { remember(months, unknown != null, firstDayOfWeek) { CalendarRows(months, unknown != null, firstDayOfWeek) } }
     val list = rows?.let { rememberLazyListState() }
     val scrolled by remember(list) { derivedStateOf { list?.canScrollBackward == true } }
-    TitledScreen(stringResource(R.string.calendar), scrolled) { barColor, listPadding ->
+    val top by remember(rows, list) { derivedStateOf { if (list == null) null else rows.monthOf(list.firstVisibleItemIndex)?.let(rows.months::get) } }
+    // 글자가 크면 긴 달 이름이 들어가게 해를 뺀다. 빠른 넘기기의 표에는 해가 있다.
+    val showsYear = LocalDensity.current.fontScale <= 1.3f || currentScreenWidth() == ScreenWidth.Wide
+    TitledScreen(
+        title = top?.format(rememberMonthOnlyNames()) ?: stringResource(R.string.calendar),
+        scrolled = scrolled,
+        actions = { top?.let { MonthCount(daysIn(it), Year.from(it).takeIf { showsYear }, Modifier.padding(start = 8.dp, end = 12.dp)) } },
+    ) { barColor, listPadding ->
         if (state != null && rows != null && list != null) {
             Column(Modifier.background(barColor)) {
                 state.indexPercent?.let { IndexingNotice(it) }
                 WeekdayNames(firstDayOfWeek)
             }
             BoxWithConstraints {
-                with(LocalDensity.current) {
-                    val gap = CellGap.roundToPx()
-                    val weekHeight = if (constraints.maxWidth == 0) 0 else ceil((constraints.maxWidth - 6 * gap) / 7f).toInt() + gap
-                    KeepPlace(list, rows, weekHeight, bottom = constraints.maxHeight - listPadding.calculateBottomPadding().roundToPx())
-                }
-                MonthList(rows, state.unknown, daysIn, onOpenDay, list, barColor, listPadding)
-                CalendarFastScroller(rows, list)
+                val weekHeight = with(LocalDensity.current) { ((constraints.maxWidth - 2 * SideMargin.roundToPx()).coerceAtLeast(0) / 7 / cellRatio).roundToInt() }
+                val headerPx = with(LocalDensity.current) { headerHeight.roundToPx() }
+                val unknownPx = with(LocalDensity.current) { unknownHeight(weekHeight.toDp()).roundToPx() }
+                val bottom = constraints.maxHeight - with(LocalDensity.current) { (TopRoom + listPadding.calculateBottomPadding()).roundToPx() }
+                KeepPlace(list, rows, weekHeight, bottom)
+                MonthList(rows, state, daysIn, onOpenDay, list, PaddingValues(top = TopRoom, bottom = listPadding.calculateBottomPadding()), with(LocalDensity.current) { weekHeight.toDp() })
+                if (weekHeight > 0) CalendarFastScroller(rows, list, CalendarMeasure(bottom, unknownPx, headerPx, weekHeight))
             }
         }
     }
 }
 
 @Composable
-private fun BoxScope.CalendarFastScroller(rows: CalendarRows, list: LazyListState) {
-    val measure by remember(list) { derivedStateOf { list.measured() } }
-    val heights = measure?.let { remember(rows, it) { CalendarHeights(rows, it) } } ?: return
+private fun BoxScope.CalendarFastScroller(rows: CalendarRows, list: LazyListState, measure: CalendarMeasure) {
+    val heights = remember(rows, measure) { CalendarHeights(rows, measure) }
     val month by remember(rows) { derivedStateOf { rows.monthOf(list.firstVisibleItemIndex) } }
     val monthNames = rememberMonthNames()
     FastScroller(
@@ -125,24 +175,11 @@ private fun BoxScope.CalendarFastScroller(rows: CalendarRows, list: LazyListStat
     )
 }
 
-/** 놓인 머리글과 주가 하나씩은 있어야 크기를 안다. 「날짜 모름」은 보이지 않으면 한 주의 높이로 본다. */
-private fun LazyListState.measured(): CalendarMeasure? {
-    val sizes = layoutInfo.visibleItemsInfo.associate { it.contentType to it.size }
-    val header = sizes[RowType.Header] ?: return null
-    val week = sizes[RowType.Week] ?: return null
-    return CalendarMeasure(
-        viewport = layoutInfo.viewportSize.height - layoutInfo.afterContentPadding,
-        unknown = sizes[RowType.Unknown] ?: week,
-        header = header,
-        week = week,
-    )
-}
-
 /** 날짜마다 요일까지 읽으므로 낭독기는 여기에 멈추지 않는다. */
 @Composable
 private fun WeekdayNames(first: DayOfWeek) {
     val locale = LocalConfiguration.current.locales[0]
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(CellGap)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = SideMargin, vertical = 6.dp)) {
         repeat(7) {
             SmallText(
                 text = first.plus(it.toLong()).getDisplayName(TextStyle.SHORT, locale),
@@ -156,44 +193,40 @@ private fun WeekdayNames(first: DayOfWeek) {
 @Composable
 private fun MonthList(
     rows: CalendarRows,
-    unknown: DayBucket?,
+    state: CalendarUiState,
     daysIn: (YearMonth) -> StateFlow<Map<LocalDate, DayBucket>?>,
     onOpenDay: (LocalDate?) -> Unit,
     list: LazyListState,
-    barColor: Color,
     contentPadding: PaddingValues,
+    weekHeight: Dp,
 ) {
-    val monthNames = rememberMonthNames()
     val dates = rememberDateNames(FormatStyle.FULL)
     val coverSize = ThumbnailSize.forCell(LocalWindowInfo.current.containerSize.width / 7)
     LazyColumn(state = list, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
-        if (unknown != null) {
-            item(key = "unknown", contentType = RowType.Unknown) { UnknownRow(unknown, coverSize) { onOpenDay(null) } }
+        if (state.unknown != null) {
+            item(key = "unknown", contentType = RowType.Unknown) { UnknownRow(state.unknown, coverSize, unknownHeight(weekHeight)) { onOpenDay(null) } }
         }
         rows.months.forEachIndexed { index, month ->
             val weeks = rows.weeks[index]
-            stickyHeader(key = "$month", contentType = RowType.Header) {
-                val days by daysIn(month).collectAsStateWithLifecycle()
-                val pinned by remember(rows) { derivedStateOf { rows.monthOf(list.firstVisibleItemIndex) == index } }
-                MonthHeader(
-                    name = month.format(monthNames),
-                    background = if (pinned) barColor else MaterialTheme.colorScheme.surface,
-                    color = emptyDayColor(days),
-                )
+            if (rows.hasHeader(index)) item(key = "$month", contentType = RowType.Header) {
+                MonthHeader(month, daysIn(month), Year.from(month).takeIf { index == 0 || rows.months[index - 1].year != month.year })
             }
             items(weeks.count, key = { "$month $it" }, contentType = { RowType.Week }) { week ->
                 val days by daysIn(month).collectAsStateWithLifecycle()
-                Row(Modifier.padding(bottom = CellGap), horizontalArrangement = Arrangement.spacedBy(CellGap)) {
-                    weeks.days(week).forEach { date ->
-                        val cell = Modifier.weight(1f).aspectRatio(1f)
+                val inWeek = weeks.days(week)
+                // 물방울이 아래 주의 사진에 덮이지 않게 한다.
+                Row(Modifier.zIndex(if (state.today in inWeek) 1f else 0f).height(weekHeight).padding(horizontal = SideMargin)) {
+                    inWeek.forEach { date ->
+                        val isToday = date == state.today
+                        val cell = Modifier.zIndex(if (isToday) 1f else 0f).weight(1f).fillMaxHeight().padding(CellMargin)
                         val day = days?.get(date)
                         when {
                             date == null -> Spacer(cell)
-                            day != null -> DayCell(date, day, dates, coverSize, cell) { onOpenDay(date) }
+                            day != null -> DayCell(date, day, dates, coverSize, isToday, cell) { onOpenDay(date) }
                             else -> {
                                 val name = date.format(dates)
                                 val description = if (days == null) name else stringResource(R.string.day_without_photos, name)
-                                EmptyDay(date.dayOfMonth, description, emptyDayColor(days), cell)
+                                EmptyDay(date.dayOfMonth, description, isToday, cell)
                             }
                         }
                     }
@@ -203,20 +236,56 @@ private fun MonthList(
     }
 }
 
+/** 낭독기는 「5월, 132장」으로 한 번에 읽는다. [year] 는 바로 위의 달과 해가 다를 때만 있다. */
+@Composable
+private fun MonthHeader(month: YearMonth, days: StateFlow<Map<LocalDate, DayBucket>?>, year: Year?) {
+    val shown by days.collectAsStateWithLifecycle()
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        modifier = Modifier.fillMaxWidth().height(headerHeight).padding(start = 16.dp, end = 16.dp, bottom = 6.dp).semantics(mergeDescendants = true) { heading() },
+    ) {
+        Text(
+            text = month.format(rememberMonthOnlyNames()),
+            style = MaterialTheme.typography.headlineSmall,
+            color = emptyDayColor(shown),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        MonthCount(days, year)
+    }
+}
+
+/** 「2026년 · 132장」. [year] 가 null 이면 장수만 적는다. */
+@Composable
+private fun MonthCount(days: StateFlow<Map<LocalDate, DayBucket>?>, year: Year?, modifier: Modifier = Modifier) {
+    val shown by days.collectAsStateWithLifecycle()
+    val count = shown?.values?.sumOf { it.count } ?: 0
+    Text(
+        text = listOfNotNull(
+            year?.format(rememberYearNames()),
+            if (count > 0) pluralStringResource(R.plurals.photo_count, count, count) else null,
+        ).joinToString(" · "),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = modifier,
+    )
+}
+
 @Composable
 private fun emptyDayColor(days: Map<LocalDate, DayBucket>?): Color =
     MaterialTheme.colorScheme.run { if (days?.isEmpty() == true) onSurfaceVariant else onSurface }
 
 @Composable
-private fun UnknownRow(unknown: DayBucket, coverSize: ThumbnailSize, onClick: () -> Unit) {
+private fun UnknownRow(unknown: DayBucket, coverSize: ThumbnailSize, height: Dp, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CellGap),
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
+        modifier = Modifier.fillMaxWidth().height(height).clickable(role = Role.Button, onClick = onClick).padding(horizontal = SideMargin),
     ) {
-        Cover(unknown.cover, coverSize, Modifier.weight(1f).aspectRatio(1f))
-        Column(Modifier.weight(6f).padding(horizontal = 16.dp, vertical = 4.dp)) {
-            Text(stringResource(R.string.date_unknown), style = MaterialTheme.typography.bodyLarge)
+        Cover(unknown.cover, coverSize, Modifier.weight(1f).aspectRatio(cellRatio).padding(CellMargin).clip(CellShape))
+        Column(Modifier.weight(6f).padding(horizontal = 12.dp)) {
+            Text(stringResource(R.string.date_unknown), style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Text(
                 text = pluralStringResource(R.plurals.photo_count, unknown.count, unknown.count),
                 style = MaterialTheme.typography.bodyMedium,
@@ -227,36 +296,83 @@ private fun UnknownRow(unknown: DayBucket, coverSize: ThumbnailSize, onClick: ()
 }
 
 @Composable
-private fun EmptyDay(number: Int, description: String, color: Color, modifier: Modifier) {
-    Box(modifier.semantics { contentDescription = description }) {
-        SmallText(localNumber(number), color, Modifier.clearAndSetSemantics {}.padding(horizontal = 4.dp))
+private fun EmptyDay(number: Int, description: String, isToday: Boolean, modifier: Modifier) {
+    val today = stringResource(R.string.today)
+    Box(modifier.semantics { contentDescription = description; if (isToday) stateDescription = today }) {
+        if (isToday) Today { Box(it.background(MaterialTheme.colorScheme.surface)) }
+        DayNumber(number, MaterialTheme.colorScheme.run { if (isToday) primary else onSurfaceVariant })
     }
 }
 
 @Composable
-private fun DayCell(date: LocalDate, day: DayBucket, dates: DateTimeFormatter, coverSize: ThumbnailSize, modifier: Modifier, onClick: () -> Unit) {
+private fun DayCell(date: LocalDate, day: DayBucket, dates: DateTimeFormatter, coverSize: ThumbnailSize, isToday: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val resources = LocalResources.current
+    val today = stringResource(R.string.today)
+    val touches = remember { MutableInteractionSource() }
     Box(
         modifier
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = resources.getQuantityString(R.plurals.day_with_photos, day.count, date.format(dates), day.count) },
+            .then(if (isToday) Modifier else Modifier.clip(CellShape).indication(touches, ripple()))
+            .clickable(touches, indication = null, role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = resources.getQuantityString(R.plurals.day_with_photos, day.count, date.format(dates), day.count)
+                if (isToday) stateDescription = today
+            },
     ) {
-        Cover(day.cover, coverSize, Modifier.fillMaxSize())
-        // 글자를 크게 해도 날짜와 장수가 겹치지 않게 반씩 나눠 쓴다.
-        Column(Modifier.fillMaxSize()) {
-            OnCover(localNumber(date.dayOfMonth), Alignment.TopStart)
-            if (day.count > 1) OnCover(localNumber(day.count), Alignment.BottomEnd)
-        }
+        if (isToday) Today(Modifier.indication(touches, ripple())) { Cover(day.cover, coverSize, it.numberShade(below = DropletOverhang)) }
+        else Cover(day.cover, coverSize, Modifier.fillMaxSize().numberShade())
+        DayNumber(date.dayOfMonth, Color.White)
     }
+}
+
+/** 사진의 밝기를 알 수 없으므로 숫자가 놓이는 높이까지 어둡게 하고 그 위에서 옅어진다. [below] 는 그림이 칸 아래로 나온 만큼이다. */
+@Composable
+private fun Modifier.numberShade(below: Dp = 0.dp): Modifier {
+    val scrim = MaterialTheme.colorScheme.scrim
+    val number = with(LocalDensity.current) { (below + NumberMargin + NumberSize.toDp()).toPx() }
+    return drawWithContent {
+        drawContent()
+        val top = size.height - number
+        drawRect(
+            Brush.verticalGradient(
+                0f to scrim.copy(alpha = 0f), 0.3f to scrim.copy(alpha = 0.6f), 1f to scrim.copy(alpha = 0.7f),
+                startY = top - number * 0.42f,
+                endY = size.height,
+            ),
+        )
+    }
+}
+
+private val NumberSize = 18.sp
+private val NumberMargin = 3.dp
+
+/** 오늘은 볼록한 물방울 안에 있다. 물방울이 칸보다 커서 사진도 그만큼 크게 깔고 그 안에서만 휜다. */
+@Composable
+private fun BoxScope.Today(modifier: Modifier = Modifier, photo: @Composable (Modifier) -> Unit) {
+    val backdrop = rememberBackdrop()
+    val bounds = Modifier.matchParentSize().layout { measurable, constraints ->
+        val over = DropletOverhang.roundToPx()
+        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth + 2 * over, constraints.maxHeight + 2 * over))
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-over, -over) }
+    }
+    photo(bounds.clip(RoundedCornerShape(DropletRadius)).backdropSource(backdrop))
+    Glass(backdrop, DropletRadius, bounds, GlassKind.Droplet) {}
+    Box(bounds.clip(RoundedCornerShape(DropletRadius)).then(modifier))
+}
+
+private val DropletRadius = 26.dp
+
+/** 칸은 글자 크기를 따라 커지지 않으므로, 넘치면 들어갈 때까지만 줄인다. */
+@Composable
+private fun BoxScope.DayNumber(number: Int, color: Color) {
+    BasicText(
+        text = localNumber(number),
+        style = DateNumber.copy(color = color, textAlign = TextAlign.Center),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = NumberSize),
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = NumberMargin).clearAndSetSemantics {},
+    )
 }
 
 @Composable
 private fun Cover(photo: GridPhoto, size: ThumbnailSize, modifier: Modifier) =
     ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, modifier)
-
-@Composable
-private fun ColumnScope.OnCover(text: String, alignment: Alignment) {
-    Box(Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics {}, contentAlignment = alignment) {
-        SmallTextOnPhoto(text)
-    }
-}

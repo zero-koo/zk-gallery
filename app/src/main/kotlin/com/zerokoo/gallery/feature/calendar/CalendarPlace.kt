@@ -9,8 +9,8 @@ import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** 달력의 위에서 [y] 만큼 내려온 곳에 보이는 주. [line] 은 그 달의 줄이고 머리글이 0이다. [part] 는 그 주에서 [y] 보다 위에 있는 만큼이고, 주의 높이가 1이다. */
-private data class HeldWeek(val month: YearMonth, val line: Int, val y: Int, val part: Float)
+/** 달력의 위에서 [y] 만큼 내려온 곳에 보이는 주. [week] 는 그 달의 몇 번째 주인지이고 0부터다. [part] 는 그 주에서 [y] 보다 위에 있는 만큼이고, 주의 높이가 1이다. */
+private data class HeldWeek(val month: YearMonth, val week: Int, val y: Int, val part: Float)
 
 /** 화면에 놓인 것. [placed] 는 주의 높이가 바뀌었을 때 화면 맨 위에 두려 한 주이다. */
 private class Shown(var placed: HeldWeek? = null) {
@@ -28,20 +28,18 @@ private class Shown(var placed: HeldWeek? = null) {
 
 /** 두려 한 곳에 있는지. 아래에 남은 주가 모자라면 달력이 그보다 아래에 둔다. */
 private fun HeldWeek.isStill(list: LazyListState, rows: CalendarRows): Boolean {
-    val row = rows.rowOf(month, line)
+    val row = rows.rowOf(month, week)
     val item = list.layoutInfo.visibleItemsInfo.find { it.index == row } ?: return false
     val below = item.offset + part * item.size - y
     return abs(below) <= 1f || below > 0 && !list.canScrollForward
 }
 
-/** 맨 위에 붙은 달 머리글에 다 가리지 않은 첫 주. */
+/** 위로 다 지나가지 않은 첫 주. */
 private fun topSeen(list: LazyListState, rows: CalendarRows): HeldWeek? {
-    val items = list.layoutInfo.visibleItemsInfo
-    val header = items.firstOrNull { it.contentType == RowType.Header && it.offset <= 0 }?.size ?: 0
-    val week = items.firstOrNull { it.contentType == RowType.Week && it.offset + it.size > header } ?: return null
+    val week = list.layoutInfo.visibleItemsInfo.firstOrNull { it.contentType == RowType.Week && it.offset + it.size > 0 } ?: return null
     val month = rows.monthOf(week.index) ?: return null
-    val y = week.offset.coerceAtLeast(header)
-    return HeldWeek(rows.months[month], week.index - rows.startOf(month), y, (y - week.offset).toFloat() / week.size)
+    val y = week.offset.coerceAtLeast(0)
+    return HeldWeek(rows.months[month], week.index - rows.firstWeekOf(month), y, (y - week.offset).toFloat() / week.size)
 }
 
 internal val LazyListState.atTop get() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
@@ -54,8 +52,8 @@ internal val LazyListState.atTop get() = firstVisibleItemIndex == 0 && firstVisi
 internal fun KeepPlace(list: LazyListState, rows: CalendarRows, weekHeight: Int, bottom: Int) {
     val shown = rememberSaveable(
         saver = listSaver<Shown, Any>(
-            save = { shown -> shown.top(list, rows)?.run { listOf("$month", line, y, part) } ?: emptyList() },
-            restore = { (month, line, y, part) -> Shown(HeldWeek(YearMonth.parse(month as String), line as Int, y as Int, part as Float)) },
+            save = { shown -> shown.top(list, rows)?.run { listOf("$month", week, y, part) } ?: emptyList() },
+            restore = { (month, week, y, part) -> Shown(HeldWeek(YearMonth.parse(month as String), week as Int, y as Int, part as Float)) },
         ),
     ) { Shown() }
     SideEffect {
@@ -66,7 +64,7 @@ internal fun KeepPlace(list: LazyListState, rows: CalendarRows, weekHeight: Int,
         shown.bottom = bottom
         val held = if (replace) shown.top(list, rows).also { shown.placed = it } else null
         when {
-            held != null -> if (weekHeight > 0) list.requestScrollToItem(rows.rowOf(held.month, held.line), (held.part * weekHeight - held.y).roundToInt())
+            held != null -> if (weekHeight > 0) list.requestScrollToItem(rows.rowOf(held.month, held.week), (held.part * weekHeight - held.y).roundToInt())
             // LazyColumn 은 위에 새로 생긴 것을 두고 보던 달에 남는다.
             list.atTop -> list.requestScrollToItem(0)
         }

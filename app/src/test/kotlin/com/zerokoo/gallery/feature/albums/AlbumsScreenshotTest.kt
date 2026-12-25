@@ -1,14 +1,16 @@
 package com.zerokoo.gallery.feature.albums
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -20,18 +22,20 @@ import com.zerokoo.gallery.data.model.Album
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.data.model.STRIP_PHOTOS
 import com.zerokoo.gallery.feature.grid.AlbumContent
 import com.zerokoo.gallery.feature.grid.AlbumRoute
 import com.zerokoo.gallery.feature.grid.AlbumUiState
 import com.zerokoo.gallery.feature.grid.CoverContent
 import com.zerokoo.gallery.feature.grid.GridItems
+import com.zerokoo.gallery.feature.grid.GridSelection
 import com.zerokoo.gallery.feature.grid.GridUiState
 import com.zerokoo.gallery.feature.grid.PhotoActions
-import com.zerokoo.gallery.feature.grid.GridSelection
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
+import com.zerokoo.gallery.support.inRtl
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
@@ -52,7 +56,7 @@ import java.time.YearMonth
 @Config(sdk = [36])
 class AlbumsScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val case: Case) {
 
-    enum class Case { List, NoAlbums, Choosing, Naming, Album, Selecting, Removing, Empty, Deleting, Cover }
+    enum class Case { List, Scrolled, NoAlbums, Choosing, Naming, Album, Selecting, Removing, Empty, Deleting, Cover }
 
     private val compose = screenRule()
 
@@ -97,9 +101,11 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
                 )
             }
         }
-        val english = qualifiers.startsWith("en")
+        // 아랍어의 글은 없어서 영어로 나온다.
+        val english = !qualifiers.startsWith("ko")
         press(if (english) "Albums" else "앨범", inMenu = true)
-        if (case == Case.Naming) press("새 앨범")
+        if (case == Case.Scrolled) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
+        if (case == Case.Naming) compose.onNodeWithContentDescription("새 앨범").performSemanticsAction(SemanticsActions.OnClick)
         if (case >= Case.Album) press(TRIP.name!!)
         if (case >= Case.Deleting) compose.onNodeWithContentDescription("앨범 관리").performSemanticsAction(SemanticsActions.OnClick)
         if (case == Case.Deleting) press("앨범 지우기")
@@ -123,7 +129,11 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
     companion object {
         private val PHOTOS = photosByMonth(YearMonth.of(2026, 6) to 8, YearMonth.of(2026, 5) to 12)
         private fun album(kind: AlbumKind, id: Long, name: String?, count: Int) =
-            Album(AlbumKey(kind, id), name, GridPhoto(id, 0L, 0L).takeIf { count > 0 }, count, hasChosenCover = kind == AlbumKind.Manual && count > 0)
+            Album(
+                AlbumKey(kind, id), name, GridPhoto(id, 0L, 0L).takeIf { count > 0 }, count,
+                hasChosenCover = kind == AlbumKind.Manual && count > 0,
+                strip = List(minOf(count, STRIP_PHOTOS)) { GridPhoto(id + it * 100L, 0L, 0L) },
+            )
 
         private val SELECTION = GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onEnd = {}) {
             PhotoActions(areFavorites = false, onShare = {}, onSetFavorite = {}, onTrash = {}, onAddToAlbum = {}, onRemove = {})
@@ -150,6 +160,9 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.List),
             arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.List),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.List),
+            arrayOf("scrolled-dark", "$PHONE-night-420dpi", 1f, Case.Scrolled),
+            arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.List),
+            arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, Case.List),
             arrayOf("none", "$PHONE-notnight-420dpi", 1f, Case.NoAlbums),
             arrayOf("choosing", "$PHONE-notnight-420dpi", 1f, Case.Choosing),
             arrayOf("choosing-folded", "$FOLDED-notnight-420dpi", 1f, Case.Choosing),

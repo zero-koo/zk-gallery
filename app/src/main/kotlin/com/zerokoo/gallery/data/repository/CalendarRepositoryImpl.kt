@@ -28,9 +28,14 @@ class CalendarRepositoryImpl(
     private val hidden: Flow<Set<Long>>,
 ) : CalendarRepository {
 
+    /** 시간대와 그곳의 오늘. 둘을 따로 흘리면 바뀌는 사이에 새 시간대와 옛 오늘이 짝지어진다. */
+    private val local = combine(zones, dateChanges) { zone, _ -> zone to time.nowInstant().atZone(zone).toLocalDate() }
+
+    override fun todayFlow(): Flow<LocalDate> = local.map { (_, today) -> today }.distinctUntilChanged()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun monthsFlow(): Flow<List<YearMonth>> =
-        combine(zones, dateChanges) { zone, _ -> zone to YearMonth.from(time.nowInstant().atZone(zone)) }
+        local.map { (zone, today) -> zone to YearMonth.from(today) }
             .distinctUntilChanged()
             .flatMapLatest { (zone, thisMonth) -> monthsFlow(zone, thisMonth) }
             .distinctUntilChanged()

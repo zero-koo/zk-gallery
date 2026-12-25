@@ -20,6 +20,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
+import com.zerokoo.gallery.support.inRtl
 import com.zerokoo.gallery.support.screenRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
@@ -56,11 +57,19 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
 
     @Test
     fun calendar() {
-        val state = if (name.startsWith("indexing")) STATE.copy(indexPercent = 42) else STATE
+        val state = when (name) {
+            "indexing-phone-dark", "indexing-unfolded-light" -> STATE.copy(indexPercent = 42)
+            // 15일에는 사진이 없다.
+            "today-without-photos" -> STATE.copy(today = JUNE.atDay(15))
+            "first-week" -> STATE.copy(today = JUNE.atDay(2), unknown = null)
+            "large-text-long-month" -> STATE.copy(months = STATE.months.map { it.plusMonths(3) }, unknown = null)
+            else -> STATE
+        }
         compose.setContent {
             GalleryTheme { PlaceholderApp(calendar = { CalendarContent(state, { MutableStateFlow(daysIn(it)) }, onOpenDay = {}) }) }
         }
-        val calendar = if (qualifiers.startsWith("en")) "Calendar" else "달력"
+        // 아랍어의 글은 없어서 영어로 나온다.
+        val calendar = if (!qualifiers.startsWith("ko")) "Calendar" else "달력"
         compose.onNode(hasText(calendar) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         if (scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(scrollTo)
         compose.waitForIdle()
@@ -81,6 +90,7 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
         private val EMPTY = YearMonth.of(2026, 5)
         private const val BROKEN = 607L
         private val STATE = CalendarUiState(
+            today = JUNE.atDay(17),
             months = (0L..23L).map(JUNE::minusMonths),
             unknown = DayBucket(2, GridPhoto(3L, null, 0L)),
             indexPercent = null,
@@ -107,6 +117,11 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
             arrayOf("fast-scroll-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
             arrayOf("indexing-phone-dark", "$PHONE-night-420dpi", 1f, 0),
             arrayOf("indexing-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 0),
+            arrayOf("today-without-photos", "$PHONE-notnight-420dpi", 1f, 0),
+            arrayOf("first-week", "$PHONE-night-420dpi", 1f, 0),
+            arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, 1),
+            arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, 1),
+            arrayOf("large-text-long-month", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
         )
     }

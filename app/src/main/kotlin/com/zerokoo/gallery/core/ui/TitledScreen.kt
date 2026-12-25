@@ -9,11 +9,12 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
@@ -27,7 +28,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import com.zerokoo.gallery.R
 
 /**
@@ -51,7 +55,12 @@ fun TitledScreen(
     Scaffold(
         topBar = {
             if (bar != null) bar(barColor) else TopAppBar(
-                title = { Text(title, style = if (onBack == null) MaterialTheme.typography.headlineLarge else LocalTextStyle.current, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    val style = if (onBack == null) bigTitleStyle() else LocalTextStyle.current
+                    // 큰 제목은 옆의 글에 밀리면 줄어들고, 그래도 모자라면 끝을 줄인다.
+                    val shrinking = if (onBack == null) TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = style.fontSize) else null
+                    Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinking)
+                },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
@@ -76,4 +85,10 @@ fun TitledScreen(
             content(barColor, PaddingValues(bottom = padding.calculateBottomPadding()))
         }
     }
+}
+
+/** 아랍어처럼 이어 쓰는 글자는 자간을 좁히면 넓이를 모자라게 재어 끝 글자가 잘린다. */
+@Composable
+private fun bigTitleStyle(): TextStyle = MaterialTheme.typography.headlineLarge.run {
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) copy(letterSpacing = 0.sp) else this
 }
