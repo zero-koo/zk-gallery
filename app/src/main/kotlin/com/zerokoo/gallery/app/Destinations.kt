@@ -33,16 +33,17 @@ sealed interface Route
 @Serializable data object LibrariesRoute : Route
 @Serializable data object LicenseRoute : Route
 
-/** 메뉴에서 바로 가는 자리. 더보기는 화면이 아니라 판이라서 여기에 없다. */
+/** 메뉴에서 바로 가는 자리. [start] 는 그 자리의 첫 화면이다. 더보기는 화면이 아니라 판이라서 여기에 없다. */
 enum class Tab(
     val route: Route,
+    val start: Route,
     @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
     @param:DrawableRes val selectedIcon: Int,
 ) {
-    Photos(PhotosRoute, R.string.photos, R.drawable.ic_photos, R.drawable.ic_photos_selected),
-    Calendar(CalendarRoutes, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_selected),
-    Albums(AlbumRoutes, R.string.albums, R.drawable.ic_albums, R.drawable.ic_albums_selected),
+    Photos(PhotosRoute, PhotosRoute, R.string.photos, R.drawable.ic_photos, R.drawable.ic_photos_selected),
+    Calendar(CalendarRoutes, CalendarRoute, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_selected),
+    Albums(AlbumRoutes, AlbumsRoute, R.string.albums, R.drawable.ic_albums, R.drawable.ic_albums_selected),
 }
 
 enum class MoreItem(

@@ -38,4 +38,15 @@ class DeviceZoneTest {
         }
         shadowOf(app).registeredReceivers.size shouldBe receivers
     }
+
+    @Test fun `자정이 지나거나 시계를 고치면 알린다`() = runTest {
+        dateChangeFlow(app).test {
+            awaitItem()
+            listOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED).forEach {
+                app.sendBroadcast(Intent(it))
+                shadowOf(app.mainLooper).idle()
+                awaitItem()
+            }
+        }
+    }
 }

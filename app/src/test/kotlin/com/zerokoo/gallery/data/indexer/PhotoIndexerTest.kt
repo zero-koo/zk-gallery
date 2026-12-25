@@ -110,7 +110,9 @@ class PhotoIndexerTest {
 
         indexer.incrementalSync() shouldBe true
 
-        val days = CalendarRepositoryImpl(rule.db.photoIndexDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
+        val days = CalendarRepositoryImpl(
+            rule.db.photoIndexDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC), flowOf(Unit), flowOf(emptySet()),
+        )
         days.daysFlow(YearMonth.of(1970, 1)).first() shouldBe emptyMap()
         days.daysFlow(YearMonth.of(2023, 11)).first().values.map { it.count } shouldBe listOf(1)
     }

@@ -58,7 +58,9 @@ class DayScreenTest {
     }
 
     private fun show(day: String?) {
-        val calendar = CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
+        val calendar = CalendarRepositoryImpl(
+            room.db.photoIndexDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")), flowOf(Unit), flowOf(emptySet()),
+        )
         val photos = PhotoRepositoryImpl(FakeMediaStorePhotoSource(), room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
         val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, hidden)
         val viewModel = DayViewModel(SavedStateHandle(mapOf("day" to day)), calendar, favorites, settings)

@@ -3,22 +3,33 @@ package com.zerokoo.gallery.feature.calendar
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.zerokoo.gallery.core.common.FixedTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
+import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.InMemoryRoomRule
@@ -29,6 +40,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -64,16 +76,46 @@ class CalendarScreenTest {
         )
     }
 
-    private fun show(waitFor: String = "2026년 1월 20일 화요일, 사진 없음") {
+    private val index = object : IndexRepository {
+        override val firstIndexPercent = MutableStateFlow<Int?>(null)
+        override val rebuildPercent = flowOf(null)
+        override suspend fun startFirstIndex() = Unit
+        override suspend fun rebuild() = true
+    }
+
+    private fun newViewModel(): CalendarViewModel {
         val now = FixedTimeProvider(Clock.fixed(Instant.parse("2026-01-20T00:00:00Z"), ZoneOffset.UTC))
-        val repository = CalendarRepositoryImpl(room.db.photoIndexDao(), now, zones)
-        val viewModel = CalendarViewModel(object : CalendarRepository by repository {
-            override fun daysFlow(month: YearMonth): Flow<Map<LocalDate, DayBucket>> =
-                repository.daysFlow(month).onStart { monthsRead += month; if (readsHang) awaitCancellation() }
-        })
-        compose.setContent { GalleryTheme { if (shown) CalendarScreen({ opened += it }, viewModel) } }
+        val repository = CalendarRepositoryImpl(room.db.photoIndexDao(), now, zones, flowOf(Unit), flowOf(emptySet()))
+        return CalendarViewModel(
+            object : CalendarRepository by repository {
+                override fun daysFlow(month: YearMonth): Flow<Map<LocalDate, DayBucket>> =
+                    repository.daysFlow(month).onStart { monthsRead += month; if (readsHang) awaitCancellation() }
+            },
+            index,
+        )
+    }
+
+    private var viewModel by mutableStateOf<CalendarViewModel?>(null)
+
+    private fun show(waitFor: String = "2026년 1월 20일 화요일, 사진 없음") {
+        viewModel = newViewModel()
+        compose.setContent {
+            val places = rememberSaveableStateHolder()
+            GalleryTheme { if (shown) places.SaveableStateProvider("calendar") { CalendarScreen({ opened += it }, viewModel!!) } }
+        }
         waitFor(waitFor)
     }
+
+    /** 앱이 끝났다 다시 켜진 것처럼, 남겨 둔 자리만 갖고 처음부터 다시 읽는다. [meanwhile] 은 그 사이에 일어난 일이다. */
+    private fun reopen(meanwhile: () -> Unit) {
+        shown = false
+        compose.waitForIdle()
+        meanwhile()
+        viewModel = newViewModel()
+        shown = true
+    }
+
+    private fun topOf(description: String) = compose.onNodeWithContentDescription(description).getBoundsInRoot().top
 
     private fun waitFor(description: String) =
         compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty() }
@@ -129,6 +171,62 @@ class CalendarScreenTest {
         waitFor("1986년 3월 2일 일요일, 사진 1장")
         monthsRead.size shouldBeLessThan 12
         monthsRead shouldNotContain YearMonth.of(2000, 1)
+    }
+
+    @Test
+    fun `dragging the handle to the end goes to a photo of decades ago, and names the month it reached`() {
+        add(1L to "1986-03-02T03:00:00Z")
+        show()
+
+        compose.mainClock.autoAdvance = false
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
+        compose.mainClock.advanceTimeBy(500L)
+        val handle = compose.onNodeWithTag("fast-scroller")
+        handle.performTouchInput { down(center); moveBy(Offset(0f, 5_000f)) }
+        compose.mainClock.advanceTimeBy(100L)
+        val pinned = compose.onAllNodes(hasText("1986년", substring = true) and !hasTestTag("fast-scroller-month")).fetchSemanticsNodes()
+            .minBy { it.positionInRoot.y }.config[SemanticsProperties.Text].single().text
+        compose.onNodeWithTag("fast-scroller-month").assertTextEquals(pinned)
+        handle.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+
+        waitFor("1986년 3월 2일 일요일, 사진 1장")
+        monthsRead shouldNotContain YearMonth.of(2000, 1)
+    }
+
+    @Test
+    fun `the month that was seen comes back even when newer months and photos without a date appeared meanwhile`() {
+        add(1L to "2020-03-02T03:00:00Z")
+        show()
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("2022-05 2")
+        waitFor("2022년 5월 18일 수요일, 사진 없음")
+        val top = topOf("2022년 5월 18일 수요일, 사진 없음")
+
+        reopen { add(2L to null, 3L to "2027-02-01T03:00:00Z") }
+
+        waitFor("2022년 5월 18일 수요일, 사진 없음")
+        topOf("2022년 5월 18일 수요일, 사진 없음") shouldBe top
+    }
+
+    @Test
+    fun `the top stays the top when something appeared above it meanwhile`() {
+        add(1L to "2020-03-02T03:00:00Z")
+        show()
+
+        reopen { add(2L to "2027-02-01T03:00:00Z") }
+
+        waitFor("2027년 2월 1일 월요일, 사진 1장")
+    }
+
+    @Test
+    fun `the first indexing is told until it ends`() {
+        index.firstIndexPercent.value = 42
+        show()
+        compose.waitUntil(5_000L) { compose.onAllNodesWithText("42%", substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+        index.firstIndexPercent.value = null
+
+        compose.waitUntil(5_000L) { compose.onAllNodesWithText("%", substring = true).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

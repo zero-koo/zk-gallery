@@ -149,7 +149,7 @@ private fun MenuScreens(
                     selected = selected,
                     label = tab.label,
                     icon = if (selected) tab.selectedIcon else tab.icon,
-                    onClick = { navController.switchTo(tab) },
+                    onClick = { if (selected) navController.returnToStart(tab) else navController.switchTo(tab) },
                 )
             }
             MenuItem(
@@ -275,6 +275,10 @@ private fun NavHostController.switchTo(tab: Tab) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+private fun NavHostController.returnToStart(tab: Tab) {
+    popBackStack(tab.start, inclusive = false)
 }
 
 /** 더보기의 화면은 한 번에 하나만 쌓인다. 뒤로 가면 더보기를 열었던 자리다. */

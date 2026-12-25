@@ -155,7 +155,7 @@ class ViewerScreenTest {
     }
     private val settings = FakeGridSettings()
     private val zones = MutableStateFlow<ZoneId>(ZoneOffset.UTC)
-    private val calendar by lazy { CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones) }
+    private val calendar by lazy { CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones, flowOf(Unit), flowOf(emptySet())) }
     private val albums by lazy { AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, zones) }
     private var decoder = DrawnDecoder()
 
