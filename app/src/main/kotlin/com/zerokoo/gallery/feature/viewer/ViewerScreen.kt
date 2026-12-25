@@ -392,14 +392,15 @@ private fun Modifier.systemBarShades(): Modifier {
     val top = WindowInsets.statusBarsIgnoringVisibility
     val bottom = WindowInsets.tappableElementIgnoringVisibility
     return drawBehind {
-        val fading = arrayOf(0f to shade, 1 / SHADE_REACH to shade, 1f to Color.Transparent)
+        fun fading(
+            from: Float,
+            to: Float,
+        ) = Brush.verticalGradient(0f to shade, 1 / SHADE_REACH to shade, 1f to Color.Transparent, startY = from, endY = to)
+
         val fromTop = top.getTop(this) * SHADE_REACH
         val fromBottom = bottom.getBottom(this) * SHADE_REACH
-        if (fromTop > 0) drawRect(Brush.verticalGradient(*fading, endY = fromTop), size = Size(size.width, fromTop))
-        if (fromBottom > 0) {
-            val start = size.height - fromBottom
-            drawRect(Brush.verticalGradient(*fading, startY = size.height, endY = start), topLeft = Offset(0f, start))
-        }
+        if (fromTop > 0) drawRect(fading(0f, fromTop), size = Size(size.width, fromTop))
+        if (fromBottom > 0) drawRect(fading(size.height, size.height - fromBottom), topLeft = Offset(0f, size.height - fromBottom))
     }
 }
 
