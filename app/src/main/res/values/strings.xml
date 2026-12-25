@@ -115,6 +115,9 @@
     <string name="move_to_trash">Move to trash</string>
     <string name="not_trashed">Not moved to trash</string>
     <string name="photo_gone">This photo is no longer here</string>
+    <string name="borrowed_photo">Photo from another app</string>
+    <string name="photo_not_openable">This photo can’t be opened</string>
+    <string name="borrowed_not_shared">Couldn’t share. Try sharing it from the app it came from.</string>
 
     <plurals name="selected_count">
         <item quantity="one">%,d selected</item>

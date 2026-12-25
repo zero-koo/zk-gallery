@@ -108,6 +108,9 @@
     <string name="move_to_trash">휴지통으로 보내기</string>
     <string name="not_trashed">휴지통으로 보내지 않았어요</string>
     <string name="photo_gone">더 이상 없는 사진이에요</string>
+    <string name="borrowed_photo">다른 앱에서 연 사진</string>
+    <string name="photo_not_openable">열 수 없는 사진이에요</string>
+    <string name="borrowed_not_shared">공유하지 못했어요. 사진을 보낸 앱에서 공유해 주세요.</string>
 
     <plurals name="selected_count">
         <item quantity="other">%,d장 고름</item>

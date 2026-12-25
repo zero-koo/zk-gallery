@@ -5,13 +5,14 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.media.ExifInterface
-import android.net.Uri
+import android.provider.MediaStore
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.zerokoo.gallery.support.MediaStoreTestHelper
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeInRange
@@ -32,11 +33,15 @@ import kotlin.math.abs
 class PhotoDecoderTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val decoder = AndroidPhotoDecoder(context.contentResolver)
-    private val file = File(context.cacheDir, "decoder-${System.nanoTime()}.jpg")
-    private val uri = Uri.fromFile(file)
+    private val uri = MediaStoreTestHelper.insertTestJpeg()
+    private val file =
+        MediaStoreTestHelper.resolver.query(uri, arrayOf(MediaStore.Images.Media.DATA), null, null)!!.use { rows ->
+            rows.moveToFirst()
+            File(rows.getString(0))
+        }
 
     @After fun cleanup() {
-        file.delete()
+        MediaStoreTestHelper.delete(uri)
     }
 
     /** 가로 넷, 세로 셋으로 나눈 칸마다 색이 다르다. */

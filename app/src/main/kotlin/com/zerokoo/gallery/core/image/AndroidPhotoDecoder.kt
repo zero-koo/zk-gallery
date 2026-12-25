@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.core.image
 
+import android.content.ContentProviderClient
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -9,6 +10,8 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.os.RemoteException
+import android.provider.MediaStore
 import android.util.Size
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
@@ -35,10 +38,13 @@ class AndroidPhotoDecoder(
     /** 한 장을 읽는 동안 푼 그림이 수십 MB 를 쓴다. 넘길 때 세 장을 함께 읽으면 그만큼 겹친다. */
     private val oneByOne = Dispatchers.IO.limitedParallelism(1)
 
+    private val Uri.isOnDevice get() = authority == MediaStore.AUTHORITY
+
     override suspend fun preview(uri: Uri): Bitmap? =
         readApart(Dispatchers.IO) {
             try {
-                resolver.loadThumbnail(uri, Size(PREVIEW_PX, PREVIEW_PX), null)
+                // 다른 앱의 주소에는 만들어 둔 것이 없어 원본을 두 번 읽게 된다.
+                if (uri.isOnDevice) resolver.loadThumbnail(uri, Size(PREVIEW_PX, PREVIEW_PX), null) else null
             } catch (_: IOException) {
                 null
             } catch (_: SecurityException) {
@@ -51,16 +57,16 @@ class AndroidPhotoDecoder(
         bounds: IntSize,
     ): WholePhoto =
         readApart(oneByOne) {
-            open(uri).use { if (it.statSize > MAX_BYTES) throw IOException("너무 큰 파일") }
+            val file = open(uri) { openAssetFile(uri, "r") }
             var source = IntSize.Zero
             val bitmap =
-                try {
-                    ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+                file.use {
+                    if (file.parcelFileDescriptor.statSize > MAX_BYTES) throw IOException("너무 큰 파일")
+                    ImageDecoder.decodeBitmap(ImageDecoder.createSource { file }) { decoder, info, _ ->
                         source = IntSize(info.size.width, info.size.height)
+                        if (!uri.isOnDevice && source.width.toLong() * source.height > MAX_LENT_PIXELS) throw IOException("너무 큰 그림")
                         decoder.shrink(source, bounds)
                     }
-                } catch (e: SecurityException) {
-                    throw IOException(e)
                 }
             // 빠르게 넘기면 다 읽기 전에 지나간다. 아무도 받지 않는 그림이 GC 를 기다리지 않게 한다.
             if (!currentCoroutineContext().isActive) bitmap.recycle()
@@ -95,7 +101,7 @@ class AndroidPhotoDecoder(
         visible: Flow<VisiblePart>,
     ): Flow<PhotoPart> =
         flow {
-            open(uri).use { file ->
+            open(uri) { openFile(uri, "r") }.use { file ->
                 val turn = turnOf(file)
                 val decoder = regionDecoder(file)
                 try {
@@ -112,10 +118,21 @@ class AndroidPhotoDecoder(
             }
         }.catch { if (it !is IOException) throw it }.readApart(Dispatchers.IO)
 
-    private fun open(uri: Uri): ParcelFileDescriptor =
+    /**
+     * 주소는 다른 앱의 것일 수 있다. [ContentResolver] 로 열면 읽는 동안 그 앱이 죽을 때 안드로이드가 이 앱도 죽인다. 파일만 받고 연결을 놓는다.
+     * 그 앱이 던진 예외도 그대로 온다. 권한이 끝난 것도, 그 앱의 버그도 읽지 못한 것으로 본다.
+     */
+    private fun <T> open(
+        uri: Uri,
+        read: ContentProviderClient.() -> T?,
+    ): T =
         try {
-            resolver.openFileDescriptor(uri, "r") ?: throw FileNotFoundException()
-        } catch (e: SecurityException) {
+            resolver.acquireUnstableContentProviderClient(uri)?.use(read) ?: throw FileNotFoundException()
+        } catch (e: RemoteException) {
+            throw IOException(e)
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: RuntimeException, // 무엇이 올지 그 앱이 정한다.
+        ) {
             throw IOException(e)
         }
 
@@ -201,6 +218,12 @@ class AndroidPhotoDecoder(
         /** 화면 캡처처럼 글이 든 작은 그림은 흐려지지 않게 그대로 읽는다. */
         const val BIG_PIXELS = 8_000_000
         const val MAX_BYTES = 4L * 1024 * 1024 * 1024
+
+        /**
+         * 다른 앱이 준 그림의 한도. 2억 화소 카메라의 사진은 열린다.
+         * 줄마다 읽을 수 없게 담은 PNG 는 줄여 보여도 통째로 푼다. 9억 화소 하나가 2.7GB 를 썼다.
+         */
+        const val MAX_LENT_PIXELS = 250_000_000L
         const val SETTLE_MILLIS = 100L
     }
 }

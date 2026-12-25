@@ -65,7 +65,25 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- DO NOT add other intent filters in v1. See docs/adr/0002. -->
+            <!-- 다른 앱이 부르는 것은 아래의 OpenPhotoActivity 만 받는다. 여기에 더하지 않는다. See docs/adr/0028. -->
+        </activity>
+
+        <!-- 다른 앱에서 누른 사진. REVIEW_SECURE 와 showWhenLocked 는 두지 않는다. 잠긴 채로 사진이 보이면 안 된다. See docs/adr/0028.
+             taskAffinity 를 비우고 singleTop 으로 두어야, 새 태스크로 불려도 뒤로 가면 부른 앱이다. -->
+        <activity
+            android:name=".app.OpenPhotoActivity"
+            android:autoRemoveFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ZkGallery.OpenPhoto">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.provider.action.REVIEW" />
+                <action android:name="com.android.camera.action.REVIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="image/*" />
+            </intent-filter>
         </activity>
 
         <!-- Disable WorkManager's default auto-init so GalleryApplication.workManagerConfiguration
