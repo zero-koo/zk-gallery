@@ -2,6 +2,7 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.filter
 import com.zerokoo.gallery.data.repository.FavoritesRepository
@@ -29,13 +30,13 @@ class FavoritesViewModel @Inject constructor(
      * 전체 화면에서 별을 풀고 돌아왔을 때 이미 빠져 있도록, 가려져 있는 동안에도 따라간다.
      */
     val state: StateFlow<GridUiState?> =
-        combine(photos.photosByMonthFlow(), favorites.favoriteIdsFlow(), settings.density) { all, ids, density ->
-            GridUiState(GridItems(all.filter { it.mediaStoreId in ids }), density, favoriteIds = ids)
+        combine(photos.photosByMonthFlow(), favorites.favoriteIdsFlow(), settings.densities) { all, ids, densities ->
+            GridUiState(GridItems(all.filter { it.mediaStoreId in ids }), densities, favoriteIds = ids)
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
-    fun choose(density: Density) {
-        viewModelScope.launch { settings.setDensity(density) }
+    fun choose(width: ScreenWidth, density: Density) {
+        viewModelScope.launch { settings.setDensity(width, density) }
     }
 }

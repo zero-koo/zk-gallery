@@ -10,6 +10,9 @@ import com.zerokoo.gallery.feature.grid.GridItems
 import com.zerokoo.gallery.feature.grid.GridUiState
 import com.zerokoo.gallery.feature.permission.PermissionScreen
 import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FOLDED
+import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
@@ -64,10 +67,8 @@ class PhotoAccessScreenshotTest(
     companion object {
         @Composable
         private fun Grid(photos: PhotosByMonth, partialAccess: Boolean) =
-            GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {})
+            GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> })
 
-        private const val PHONE = "ko-rKR-w411dp-h914dp"
-        private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
 
         @JvmStatic
         @Parameters(name = "{0}")
@@ -75,6 +76,7 @@ class PhotoAccessScreenshotTest(
             listOf("permission" to Screen.Ask, "picked" to Screen.Picked).forEach { (name, screen) ->
                 add(arrayOf("$name-phone-light", "$PHONE-notnight-420dpi", 1f, screen))
                 add(arrayOf("$name-phone-dark", "$PHONE-night-420dpi", 1f, screen))
+                add(arrayOf("$name-folded-light", "$FOLDED-notnight-420dpi", 1f, screen))
                 add(arrayOf("$name-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, screen))
                 add(arrayOf("$name-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, screen))
             }

@@ -2,11 +2,8 @@ package com.zerokoo.gallery.feature.viewer
 
 import android.app.Activity
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
 import androidx.annotation.DrawableRes
@@ -52,7 +49,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -131,21 +127,29 @@ class ViewerActions(
     val onRemoveFromAlbum: ((photoId: Long) -> Unit)? = null,
 )
 
-/** 이 화면에 있는 동안만 화면 캡처를 막고, 시스템 막대를 어두운 바탕에 맞춘다. */
+/**
+ * 이 화면에 있는 동안만 화면 캡처를 막고, 시스템 막대를 어두운 바탕에 맞춘다.
+ * enableEdgeToEdge 를 다시 부르면 안 된다. 창의 맨 앞에 뷰를 끼워 넣어, 접고 펴서 이 화면이 바로 다시 만들어질 때 앱의 뷰가 창에 두 번 붙고 액티비티가 샌다.
+ */
 @Composable
 private fun ViewerWindow(barsShown: Boolean) {
-    val activity = LocalActivity.current as ComponentActivity
-    DisposableEffect(activity) {
-        val transparent = SystemBarStyle.dark(Color.Transparent.toArgb())
-        activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        activity.enableEdgeToEdge(transparent, transparent)
+    val window = LocalActivity.current!!.window
+    val bars = remember(window) { WindowInsetsControllerCompat(window, window.decorView) }
+    DisposableEffect(window) {
+        val (darkStatusIcons, darkNavigationIcons) = bars.isAppearanceLightStatusBars to bars.isAppearanceLightNavigationBars
+        val contrast = window.isNavigationBarContrastEnforced
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
+        window.isNavigationBarContrastEnforced = false
         onDispose {
-            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            activity.enableEdgeToEdge()
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            bars.isAppearanceLightStatusBars = darkStatusIcons
+            bars.isAppearanceLightNavigationBars = darkNavigationIcons
+            window.isNavigationBarContrastEnforced = contrast
         }
     }
-    DisposableEffect(activity, barsShown) {
-        val bars = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
+    DisposableEffect(bars, barsShown) {
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (!barsShown) bars.hide(WindowInsetsCompat.Type.systemBars())
         onDispose { bars.show(WindowInsetsCompat.Type.systemBars()) }

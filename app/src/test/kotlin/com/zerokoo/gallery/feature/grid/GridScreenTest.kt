@@ -97,7 +97,7 @@ class GridScreenTest {
         GalleryTheme {
             GridContent(
                 GridUiState(GridItems(if (count == 0) photosByMonth() else photosByMonth(YearMonth.of(2026, 6) to count))), partialAccess,
-                onPickPhotos = { picks++ }, onOpenCamera = { cameras++ }, onChooseDensity = {},
+                onPickPhotos = { picks++ }, onOpenCamera = { cameras++ }, onChooseDensity = { _, _ -> },
             )
         }
     }
@@ -194,7 +194,7 @@ class GridScreenTest {
             pinch(center - Offset(0f, 200f), center - Offset(0f, 300f), center + Offset(0f, 200f), center + Offset(0f, 300f))
         }
 
-        compose.waitUntil(5_000L) { compose.waitForIdle(); settings.density.value == Density.Two }
+        compose.waitUntil(5_000L) { compose.waitForIdle(); settings.densities.value.narrow == Density.Two }
     }
 
     @Test

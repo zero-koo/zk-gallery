@@ -61,4 +61,21 @@ class ZoomStateTest {
         part.area.bottom shouldBe (2000f / 7500f plusOrMinus 0.0001f)
         part.screen shouldBe IntSize(1000, 2000)
     }
+
+    /** 화면 가운데에 놓인 곳. 사진의 너비와 높이를 1로 본다. */
+    private fun ZoomState.middle(photo: Size): Offset =
+        Offset(0.5f - offset.x / (photo.width * scale), 0.5f - offset.y / (photo.height * scale))
+
+    @Test
+    fun `folding or unfolding keeps the zoom and the place in the middle`() {
+        zoom.pinch(Offset(-300f, 200f), Offset.Zero, by = 4f)
+        val seen = zoom.middle(Size(1000f, 750f))
+
+        zoom.fit(Size(2400f, 1800f), IntSize(12_000, 9_000))
+
+        zoom.scale shouldBe 4f
+        val unfolded = zoom.middle(Size(2400f, 1800f))
+        unfolded.x shouldBe (seen.x plusOrMinus 0.001f)
+        unfolded.y shouldBe (seen.y plusOrMinus 0.001f)
+    }
 }

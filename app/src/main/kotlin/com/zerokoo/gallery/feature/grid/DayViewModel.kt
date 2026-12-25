@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepository
@@ -39,13 +40,13 @@ class DayViewModel @Inject constructor(
     val state: StateFlow<GridUiState?> =
         combine(
             calendar.photosFlow(date).map { GridItems(it, hasHeaders = false) },
-            settings.density,
+            settings.densities,
             favorites.favoriteIdsFlow(),
-        ) { items, density, favoriteIds -> GridUiState(items, density, favoriteIds = favoriteIds) }
+        ) { items, densities, favoriteIds -> GridUiState(items, densities, favoriteIds = favoriteIds) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
-    fun choose(density: Density) {
-        viewModelScope.launch { settings.setDensity(density) }
+    fun choose(width: ScreenWidth, density: Density) {
+        viewModelScope.launch { settings.setDensity(width, density) }
     }
 }

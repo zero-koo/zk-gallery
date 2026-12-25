@@ -8,6 +8,9 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.support.FOLDED
+import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -56,10 +59,12 @@ class GalleryAppScreenshotTest(private val name: String, private val qualifiers:
         @JvmStatic
         @Parameters(name = "{0}")
         fun devices(): List<Array<String>> = listOf(
-            arrayOf("phone-light", "ko-rKR-w411dp-h914dp-notnight-420dpi"),
-            arrayOf("phone-dark", "ko-rKR-w411dp-h914dp-night-420dpi"),
-            arrayOf("unfolded-light", "ko-rKR-w880dp-h960dp-notnight-420dpi"),
-            arrayOf("unfolded-dark", "ko-rKR-w880dp-h960dp-night-420dpi"),
+            arrayOf("phone-light", "$PHONE-notnight-420dpi"),
+            arrayOf("phone-dark", "$PHONE-night-420dpi"),
+            arrayOf("folded-light", "$FOLDED-notnight-420dpi"),
+            arrayOf("folded-dark", "$FOLDED-night-420dpi"),
+            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi"),
+            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi"),
         )
     }
 }

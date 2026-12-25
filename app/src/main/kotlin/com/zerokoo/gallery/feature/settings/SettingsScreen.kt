@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.ChoiceChips
+import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
 
@@ -67,7 +69,7 @@ fun SettingsScreen(onOpen: (SettingsPage) -> Unit, onBack: () -> Unit, viewModel
 fun SettingsContent(
     state: SettingsUiState?,
     onChooseTheme: (ThemeChoice) -> Unit,
-    onChooseDensity: (Density) -> Unit,
+    onChooseDensity: (ScreenWidth, Density) -> Unit,
     onRebuildIndex: () -> Unit,
     onSetCrashLogEnabled: (Boolean) -> Unit,
     onOpenCrashLog: () -> Unit,
@@ -81,7 +83,19 @@ fun SettingsContent(
         ChoiceChips(ThemeChoice.entries, state.theme, onChooseTheme) { stringResource(it.label) }
 
         GroupTitle(stringResource(R.string.grid_columns))
-        ChoiceChips(Density.entries, state.density, onChooseDensity) { stringResource(R.string.columns, it.columns) }
+        val width = currentScreenWidth()
+        ChoiceChips(Density.choices(width), state.densities[width], { onChooseDensity(width, it) }) { stringResource(R.string.columns, it.columns) }
+        Text(
+            text = stringResource(
+                when (width) {
+                    ScreenWidth.Narrow -> R.string.grid_columns_narrow
+                    ScreenWidth.Wide -> R.string.grid_columns_wide
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
 
         GroupTitle(stringResource(R.string.photos))
         ListItem(

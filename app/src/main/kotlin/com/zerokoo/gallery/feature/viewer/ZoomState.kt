@@ -7,6 +7,7 @@ import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -25,8 +26,16 @@ private const val SHARP_FROM = 2f
 private const val DOUBLE_TAP = 3f
 private const val AT_LEAST = 4f
 
-/** 한 장을 얼마나 크게, 어디를 보는지. 자리는 모두 화면 가운데에서 잰다. */
-class ZoomState {
+/** 사진의 어디를 보는지. [center] 는 화면의 가운데에 놓인 곳이 사진의 가운데에서 떨어진 거리이고, 커진 사진의 너비가 1이다. */
+private data class Seen(val scale: Float, val center: Offset)
+
+/**
+ * 한 장을 얼마나 크게, 어디를 보는지. 자리는 모두 화면 가운데에서 잰다.
+ * [restored] 는 화면이 다시 만들어지기 전에 보던 곳이다. 사진의 크기를 알고 나서 그리로 간다.
+ */
+class ZoomState private constructor(private var restored: Seen?) {
+
+    constructor() : this(restored = null)
 
     /** 1이면 사진 전체가 화면에 든다. */
     var scale by mutableFloatStateOf(1f)
@@ -43,11 +52,13 @@ class ZoomState {
     /** [source] 는 원본의 크기다. 원본의 한 점이 화면의 한 점이 될 때까지 키울 수 있다. */
     fun fit(screen: Size, source: IntSize) {
         val fit = minOf(screen.width / source.width, screen.height / source.height)
+        val seen = seen
+        restored = null
         this.screen = screen
         photo = Size(source.width * fit, source.height * fit)
         max = maxOf(AT_LEAST, 1f / fit)
-        scale = scale.coerceAtMost(max)
-        offset = offset.within(scale)
+        scale = seen.scale.coerceAtMost(max)
+        offset = (-seen.center * (photo.width * scale)).within(scale)
     }
 
     /** 두 손가락의 가운데 [center] 에 있던 곳이 손가락을 따라간다. 1보다 작아진 것은 손을 뗄 때 [settle] 이 되돌린다. */
@@ -76,7 +87,11 @@ class ZoomState {
         if (isZoomed) zoomTo(1f, Offset.Zero) else zoomTo(DOUBLE_TAP, (at - (at - offset) * (DOUBLE_TAP / scale)).within(DOUBLE_TAP))
     }
 
+    private val seen: Seen
+        get() = restored ?: Seen(scale, if (photo.isEmpty()) Offset.Zero else -offset / (photo.width * scale))
+
     fun reset() {
+        restored = null
         scale = 1f
         offset = Offset.Zero
     }
@@ -127,5 +142,12 @@ class ZoomState {
     private fun Offset.within(scale: Float): Offset {
         val room = room(scale)
         return Offset(x.coerceIn(-room.x, room.x), y.coerceIn(-room.y, room.y))
+    }
+
+    companion object {
+        val Saver = listSaver<ZoomState, Float>(
+            save = { it.seen.run { if (scale > 1f) listOf(scale, center.x, center.y) else emptyList() } },
+            restore = { (scale, x, y) -> ZoomState(Seen(scale, Offset(x, y))) },
+        )
     }
 }

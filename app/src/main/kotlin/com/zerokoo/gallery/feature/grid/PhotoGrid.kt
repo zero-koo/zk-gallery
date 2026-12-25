@@ -5,12 +5,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
@@ -36,7 +38,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -80,7 +81,7 @@ internal enum class ItemType { Header, Photo }
 
 /**
  * [barColor] 는 위쪽 막대의 색이다. 위에 붙은 머리글이 막대와 한 덩어리로 보이게 같은 색을 쓴다.
- * 벌리고 오므리면 [onChooseDensity] 로 알리고, [density] 가 바뀌어 올 때까지는 그리는 크기만 바뀌어 있다.
+ * 벌리고 오므리면 [choices] 가운데 고른 것을 [onChooseDensity] 로 알리고, [density] 가 바뀌어 올 때까지는 그리는 크기만 바뀌어 있다.
  * [viewedId] 는 마지막에 전체 화면으로 본 사진이다. 전체 화면에서 돌아왔을 때 보이지 않으면 그 자리로 간다.
  * [expiresUtc] 에 있는 사진에는 완전히 지워질 날을 적는다. [onOpen] 이 null 이면 누를 때 열지 않고 고른다.
  * 길게 누르거나 누른 채 끌면 [onSelect] 로 고른 것 모두를 알린다. [selectedIds] 가 있는 동안은 누르면 열지 않고 고른다.
@@ -90,6 +91,7 @@ internal enum class ItemType { Header, Photo }
 fun PhotoGrid(
     items: GridItems,
     density: Density,
+    choices: List<Density>,
     onChooseDensity: (Density) -> Unit,
     state: LazyGridState,
     barColor: Color,
@@ -100,10 +102,11 @@ fun PhotoGrid(
     selectedIds: Set<Long> = emptySet(),
     expiresUtc: Map<Long, Long> = emptyMap(),
     onSelect: ((Set<Long>) -> Unit)? = null,
-) {
+) = BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
+    val width = constraints.maxWidth
     val scope = rememberCoroutineScope()
     val pinch = remember { PinchState(scope) }
-    KeepPlace(state, items, density, pinch)
+    KeepPlace(state, items, density, width, pinch)
     val openPhoto = showViewedOnReturn(state, items, viewedId, onOpen ?: {})
 
     val latestItems by rememberUpdatedState(items)
@@ -117,49 +120,47 @@ fun PhotoGrid(
     val dates = rememberDateNames()
     val shortDates = rememberShortDateNames()
     val monthNames = rememberMonthNames()
-    val thumbnailSize = ThumbnailSize.forCell(LocalWindowInfo.current.containerSize.width / density.columns)
+    val thumbnailSize = ThumbnailSize.forCell(width / density.columns)
 
     val endPinch by rememberUpdatedState {
-        val next = density.afterPinch(pinch.fingers)
+        val next = density.afterPinch(pinch.fingers, choices)
         pinch.end(if (next == density) null else state.photoAt(pinch.center))
         if (next != density) onChooseDensity(next)
     }
 
-    Box(Modifier.fillMaxSize().clipToBounds()) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(density.columns),
-            state = state,
-            contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(PhotoGap),
-            verticalArrangement = Arrangement.spacedBy(PhotoGap),
-            modifier = Modifier.fillMaxSize().pinch(pinch) { endPinch() }.dragSelect(drag),
-        ) {
-            items.photos.months.forEachIndexed { index, (month, photos) ->
-                if (items.hasHeaders) stickyHeader(key = month?.toString() ?: "unknown", contentType = ItemType.Header) {
-                    val pinned by remember(items, index) {
-                        derivedStateOf { items.monthOf(state.firstVisibleItemIndex) == index }
-                    }
-                    MonthHeader(month.name(monthNames), if (pinned) barColor else MaterialTheme.colorScheme.surface)
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(density.columns),
+        state = state,
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(PhotoGap),
+        verticalArrangement = Arrangement.spacedBy(PhotoGap),
+        modifier = Modifier.fillMaxSize().pinch(pinch) { endPinch() }.dragSelect(drag),
+    ) {
+        items.photos.months.forEachIndexed { index, (month, photos) ->
+            if (items.hasHeaders) stickyHeader(key = month?.toString() ?: "unknown", contentType = ItemType.Header) {
+                val pinned by remember(items, index) {
+                    derivedStateOf { items.monthOf(state.firstVisibleItemIndex) == index }
                 }
-                items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) {
-                    val photo = photos[it]
-                    val id = photo.mediaStoreId
-                    PhotoCell(
-                        photo, items.photos.zone, dates, thumbnailSize,
-                        isFavorite = id in favoriteIds,
-                        isViewed = id == viewedId,
-                        isSelected = if (selecting) id in selectedIds else null,
-                        expires = expiresUtc[id]?.let { Instant.ofEpochMilli(it).atZone(items.photos.zone) },
-                        shortDates = shortDates,
-                        tapSelects = onOpen == null,
-                        onClick = { tap(id) },
-                        onLongClick = longPress?.let { { it(id) } },
-                    )
-                }
+                MonthHeader(month.name(monthNames), if (pinned) barColor else MaterialTheme.colorScheme.surface)
+            }
+            items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) {
+                val photo = photos[it]
+                val id = photo.mediaStoreId
+                PhotoCell(
+                    photo, items.photos.zone, dates, thumbnailSize,
+                    isFavorite = id in favoriteIds,
+                    isViewed = id == viewedId,
+                    isSelected = if (selecting) id in selectedIds else null,
+                    expires = expiresUtc[id]?.let { Instant.ofEpochMilli(it).atZone(items.photos.zone) },
+                    shortDates = shortDates,
+                    tapSelects = onOpen == null,
+                    onClick = { tap(id) },
+                    onLongClick = longPress?.let { { it(id) } },
+                )
             }
         }
-        GridFastScroller(items, density.columns, state) { items.photos.months[it].month.name(monthNames) }
     }
+    GridFastScroller(items, density.columns, state) { items.photos.months[it].month.name(monthNames) }
 }
 
 internal fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
@@ -174,28 +175,23 @@ internal fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
 /**
  * 목록이 바뀌어도 화면 맨 위에 보이던 사진을 같은 높이에 둔다. 앱이 끝났다 되살아날 때도 그렇다.
  * Compose 도 같은 열쇠를 찾아 자리를 옮기지만 앞뒤 [COMPOSE_KEEPS] 칸까지만 본다. 맨 위를 보고 있었으면 새 사진이 보이게 맨 위에 둔다.
- * 열 수가 바뀌면 두 손가락 사이에 있던 사진을 그 높이에 둔다.
+ * 벌리고 오므려 열 수가 바뀌면 두 손가락 사이에 있던 사진을 그 높이에 둔다. 접거나 펴서 칸의 크기가 바뀌면 맨 위에 보이던 곳을 맨 위에 둔다.
  */
 @Composable
-private fun KeepPlace(state: LazyGridState, items: GridItems, density: Density, pinch: PinchState) {
+private fun KeepPlace(state: LazyGridState, items: GridItems, density: Density, width: Int, pinch: PinchState) {
     val shown = rememberSaveable(state, saver = shownSaver(state)) { Shown() }
-    val gap = with(LocalDensity.current) { PhotoGap.toPx() }
+    val cell = cellSize(width, with(LocalDensity.current) { PhotoGap.toPx() }, density.columns)
     SideEffect {
         val old = shown.items
-        val oldDensity = shown.density
+        val oldCell = shown.cell
         shown.items = items
-        shown.density = density
-        val held = if (oldDensity == null || oldDensity == density) null else {
-            val width = state.layoutInfo.viewportSize.width
-            val cell = cellSize(width, gap, density.columns)
-            pinch.relaid(cellRatio = cellSize(width, gap, oldDensity.columns) / cell)
-                ?.let { photo -> items.itemOf(photo.id)?.let { it to photo.y - photo.part * cell } }
+        shown.cell = cell
+        if (oldCell != cell) {
+            val held = pinch.relaid(oldCell / cell) ?: shown.top(state).also { shown.top = it }
+            val item = held?.let { items.itemOf(it.id) }
+            if (item != null) return@SideEffect state.putAt(item, (held.y - held.part * cell).roundToInt())
         }
-        when {
-            held != null -> state.putAt(held.first, held.second.roundToInt())
-            old == null -> shown.restored?.let { (photoId, y) -> items.itemOf(photoId)?.let { state.putAt(it, y) } }
-            old !== items -> state.follow(old, items)
-        }
+        if (old != null && old !== items) state.follow(old, items)
     }
 }
 
@@ -236,15 +232,33 @@ private fun showViewedOnReturn(state: LazyGridState, items: GridItems, viewedId:
     }
 }
 
-/** 화면에 놓인 것. [restored] 는 되살아나기 전에 맨 위에 보이던 사진의 id 와 높이다. */
-private class Shown(val restored: Pair<Long, Int>? = null) {
+/** 화면에 놓인 것. [top] 은 칸의 크기가 바뀌었을 때 화면 맨 위에 둔 사진이다. */
+private class Shown(var top: HeldPhoto? = null) {
     var items: GridItems? = null
-    var density: Density? = null
+    var cell = 0f
+
+    /**
+     * 지금 맨 위에 보이는 사진. 맨 위를 보고 있으면 null 이다.
+     * [top] 을 둔 뒤로 넘기지 않았으면 그대로 준다. 줄의 첫 사진으로 바꾸면 접고 펼 때마다 조금씩 앞으로 간다.
+     */
+    fun top(state: LazyGridState): HeldPhoto? {
+        val seen = state.layoutInfo.visibleItemsInfo
+        val stayed = seen.isEmpty() || top?.let { top -> seen.any { it.key == top.id && abs(it.offset.y + top.part * it.size.height - top.y) <= 1f } } == true
+        return if (stayed) top else if (state.isAtTop) null else topSeen(seen)
+    }
 }
 
-private fun shownSaver(state: LazyGridState) = Saver<Shown, LongArray>(
-    save = { state.topPhoto?.takeUnless { state.isAtTop }?.let { longArrayOf(it.key as Long, it.offset.y.toLong()) } },
-    restore = { (photoId, y) -> Shown(photoId to y.toInt()) },
+/** 맨 위에 붙은 달 머리글에 다 가리지 않은 첫 사진. */
+private fun topSeen(items: List<LazyGridItemInfo>): HeldPhoto? {
+    val header = items.firstOrNull { it.contentType == ItemType.Header && it.offset.y <= 0 }?.size?.height ?: 0
+    val photo = items.firstOrNull { it.contentType == ItemType.Photo && it.offset.y + it.size.height > header } ?: return null
+    val y = photo.offset.y.coerceAtLeast(header).toFloat()
+    return HeldPhoto(photo.key as Long, y, (y - photo.offset.y) / photo.size.height)
+}
+
+private fun shownSaver(state: LazyGridState) = Saver<Shown, ArrayList<Any>>(
+    save = { shown -> shown.top(state)?.let { arrayListOf(it.id, it.y, it.part) } },
+    restore = { (id, y, part) -> Shown(HeldPhoto(id as Long, y as Float, part as Float)) },
 )
 
 private val LazyGridState.isAtTop get() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0

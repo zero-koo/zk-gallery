@@ -1,12 +1,15 @@
 package com.zerokoo.gallery.feature.grid
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsNode
@@ -25,6 +28,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.GridPhoto
@@ -35,6 +40,7 @@ import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -56,6 +62,7 @@ class PhotoGridTest {
     private var density by mutableStateOf(Density.Three)
     private var shown by mutableStateOf(true)
     private var viewedId by mutableStateOf<Long?>(null)
+    private var width by mutableStateOf(411.dp)
 
     private fun show() {
         compose.setContent {
@@ -64,7 +71,9 @@ class PhotoGridTest {
             GalleryTheme {
                 if (shown) holder.SaveableStateProvider("photos") {
                     state = rememberLazyGridState()
-                    PhotoGrid(GridItems(photos), density, { density = it }, state, Color.White, PaddingValues(), emptySet(), viewedId, { viewedId = it })
+                    Box(Modifier.width(width)) {
+                        PhotoGrid(GridItems(photos), density, Density.entries, { density = it }, state, Color.White, PaddingValues(), emptySet(), viewedId, { viewedId = it })
+                    }
                 }
             }
         }
@@ -176,6 +185,70 @@ class PhotoGridTest {
         compose.waitForIdle()
 
         top() shouldBe seen
+    }
+
+    private val narrow = 411.dp to Density.Three
+    private val wide = 852.dp to Density.Six
+
+    /** 위에 붙은 달 머리글 바로 아래에 보이는 줄의 id 와, 그 줄의 얼마가 위로 가려졌는지. */
+    private fun topRow(): Pair<List<Any>, Float> = compose.runOnIdle {
+        val header = state.layoutInfo.visibleItemsInfo.first { it.key !is Long }.size.height
+        val row = state.layoutInfo.visibleItemsInfo.filter { it.key is Long && it.offset.y <= header && it.offset.y + it.size.height > header }
+        row.map { it.key } to (header - row.first().offset.y).toFloat() / row.first().size.height
+    }
+
+    private fun resize(to: Pair<Dp, Density>) {
+        width = to.first
+        density = to.second
+    }
+
+    /** 접거나 펴서 화면이 다시 만들어지는 것과, 화면은 그대로 있고 크기만 바뀌는 것. */
+    private val ways = mapOf<String, (Pair<Dp, Density>) -> Unit>(
+        "다시 만들어짐" to {
+            shown = false
+            compose.waitForIdle()
+            resize(it)
+            shown = true
+        },
+        "크기만 바뀜" to ::resize,
+    )
+
+    @Test
+    @Config(qualifiers = "ko-rKR-w932dp-h704dp-land-420dpi")
+    fun `접고 펴도 맨 위에 보이던 곳이 맨 위에 남고, 여러 번 되풀이해도 밀리지 않는다`() {
+        show()
+        // -3 은 앞의 줄이 머리글에 막 가려지고 다음 줄이 머리글에 조금 걸친 자리다.
+        for ((name, fold) in ways) for (offset in listOf(200, -3)) withClue("$name, $offset") {
+            scrollTo(id = 137, offset)
+            val before = topRow()
+            repeat(4) {
+                fold(wide)
+                compose.waitForIdle()
+                topRow().let { (ids, hidden) ->
+                    ids shouldContain before.first.first()
+                    hidden shouldBe (before.second plusOrMinus 0.01f)
+                }
+                fold(narrow)
+                compose.waitForIdle()
+                topRow().let { (ids, hidden) ->
+                    ids shouldBe before.first
+                    hidden shouldBe (before.second plusOrMinus 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ko-rKR-w932dp-h704dp-land-420dpi")
+    fun `맨 위를 보다가 접고 펴면 맨 위에 남는다`() {
+        show()
+        for ((name, fold) in ways) withClue(name) {
+            for (size in listOf(wide, narrow)) {
+                fold(size)
+                compose.waitForIdle()
+                state.canScrollBackward shouldBe false
+            }
+        }
     }
 
     @Test fun `넘기는 동안 사진이 더해져도 멈추지 않는다`() {

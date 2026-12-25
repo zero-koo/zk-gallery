@@ -2,8 +2,10 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.common.longEnoughToTell
 import com.zerokoo.gallery.core.image.ThumbnailCache
+import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.GridSettingsRepository
@@ -24,7 +26,7 @@ import javax.inject.Inject
 /** [indexPercent] 는 첫 색인을 만드는 동안에만 있다. [expiresUtc] 는 휴지통의 사진이 완전히 지워질 때다. */
 data class GridUiState(
     val items: GridItems,
-    val density: Density = Density.Three,
+    val densities: Densities = Densities(),
     val indexPercent: Int? = null,
     val favoriteIds: Set<Long> = emptySet(),
     val expiresUtc: Map<Long, Long> = emptyMap(),
@@ -46,7 +48,7 @@ class GridViewModel @Inject constructor(
     val state: StateFlow<GridUiState?> =
         combine(
             photos.photosByMonthFlow().map(::GridItems),
-            settings.density,
+            settings.densities,
             longEnoughToTell(index.firstIndexPercent),
             favorites.favoriteIdsFlow(),
             ::GridUiState,
@@ -60,7 +62,7 @@ class GridViewModel @Inject constructor(
         viewModelScope.launch { index.startFirstIndex() }
     }
 
-    fun choose(density: Density) {
-        viewModelScope.launch { settings.setDensity(density) }
+    fun choose(width: ScreenWidth, density: Density) {
+        viewModelScope.launch { settings.setDensity(width, density) }
     }
 }

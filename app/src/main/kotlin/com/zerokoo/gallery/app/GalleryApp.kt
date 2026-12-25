@@ -25,10 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -41,8 +39,10 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import com.zerokoo.gallery.core.ui.PhotoTransition
+import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.feature.grid.AlbumLinks
 import com.zerokoo.gallery.feature.grid.AlbumRoute
@@ -52,9 +52,6 @@ import com.zerokoo.gallery.feature.viewer.OpenedFrom
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
 import com.zerokoo.gallery.feature.settings.SettingsPage
 import java.time.LocalDate
-
-/** Material 의 중간 너비. 여기부터 아래 메뉴가 옆 메뉴로 바뀐다. */
-private val RailMinWidth = 600.dp
 
 /**
  * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. 사진이 있는 화면은 밖에서 받는다.
@@ -134,10 +131,9 @@ private fun MenuScreens(
     val current = navController.currentBackStackEntryAsState().value?.destination
     var moreOpen by rememberSaveable { mutableStateOf(false) }
 
-    val menuType = if (LocalWindowInfo.current.containerDpSize.width < RailMinWidth) {
-        NavigationSuiteType.ShortNavigationBarCompact
-    } else {
-        NavigationSuiteType.NavigationRail
+    val menuType = when (currentScreenWidth()) {
+        ScreenWidth.Narrow -> NavigationSuiteType.ShortNavigationBarCompact
+        ScreenWidth.Wide -> NavigationSuiteType.NavigationRail
     }
 
     NavigationSuiteScaffold(

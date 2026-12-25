@@ -13,9 +13,12 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.CrashLog
-import com.zerokoo.gallery.data.model.Density
+import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Library
 import com.zerokoo.gallery.data.model.ThemeChoice
+import com.zerokoo.gallery.support.FOLDED
+import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -50,12 +53,12 @@ class SettingsScreenshotTest(private val name: String, private val qualifiers: S
     fun settings() {
         val dark = "-night" in qualifiers
         val log = CrashLog(enabled = true, text = LOG.takeIf { name != "crash-log-none" })
-        val state = SettingsUiState(if (dark) ThemeChoice.Dark else ThemeChoice.Device, Density.Three, log, rebuildPercent = 42.takeIf { name == "rebuilding" })
+        val state = SettingsUiState(if (dark) ThemeChoice.Dark else ThemeChoice.Device, Densities(), log, rebuildPercent = 42.takeIf { name == "rebuilding" })
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(settings = { shown, onOpen, onBack ->
                     when (shown) {
-                        SettingsPage.Settings -> SettingsContent(state, {}, {}, {}, {}, { onOpen(SettingsPage.CrashLog) }, onBack)
+                        SettingsPage.Settings -> SettingsContent(state, {}, { _, _ -> }, {}, {}, { onOpen(SettingsPage.CrashLog) }, onBack)
                         SettingsPage.CrashLog -> CrashLogContent(log, onShare = {}, onBack)
                         SettingsPage.About -> AboutContent("0.1.0", onOpen, onBack)
                         SettingsPage.Privacy -> PrivacyScreen(onBack)
@@ -111,33 +114,31 @@ class SettingsScreenshotTest(private val name: String, private val qualifiers: S
             Library("Room-Runtime", "androidx.room:room-runtime", "2.7.2"),
         )
 
-        private const val PHONE = "ko-rKR-w411dp-h914dp-notnight-420dpi"
-        private const val PHONE_DARK = "ko-rKR-w411dp-h914dp-night-420dpi"
-        private const val UNFOLDED = "ko-rKR-w880dp-h960dp-notnight-420dpi"
-        private const val UNFOLDED_DARK = "ko-rKR-w880dp-h960dp-night-420dpi"
 
         @JvmStatic
         @Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = listOf(
-            arrayOf("phone-light", PHONE, 1f, SettingsPage.Settings),
-            arrayOf("phone-dark", PHONE_DARK, 1f, SettingsPage.Settings),
-            arrayOf("unfolded-light", UNFOLDED, 1f, SettingsPage.Settings),
-            arrayOf("unfolded-dark", UNFOLDED_DARK, 1f, SettingsPage.Settings),
+            arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
+            arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.Settings),
+            arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.Settings),
+            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.Settings),
+            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Settings),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Settings),
-            arrayOf("rebuilding", PHONE, 1f, SettingsPage.Settings),
-            arrayOf("stop-crash-log", PHONE, 1f, SettingsPage.Settings),
-            arrayOf("crash-log-phone-light", PHONE, 1f, SettingsPage.CrashLog),
-            arrayOf("crash-log-unfolded-dark", UNFOLDED_DARK, 1f, SettingsPage.CrashLog),
-            arrayOf("crash-log-none", PHONE, 1f, SettingsPage.CrashLog),
-            arrayOf("about-phone-light", PHONE, 1f, SettingsPage.About),
-            arrayOf("about-unfolded-dark", UNFOLDED_DARK, 1f, SettingsPage.About),
-            arrayOf("privacy-phone-dark", PHONE_DARK, 1f, SettingsPage.Privacy),
-            arrayOf("privacy-unfolded-light", UNFOLDED, 1f, SettingsPage.Privacy),
+            arrayOf("rebuilding", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
+            arrayOf("stop-crash-log", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
+            arrayOf("crash-log-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),
+            arrayOf("crash-log-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.CrashLog),
+            arrayOf("crash-log-none", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),
+            arrayOf("about-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.About),
+            arrayOf("about-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.About),
+            arrayOf("about-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.About),
+            arrayOf("privacy-phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.Privacy),
+            arrayOf("privacy-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.Privacy),
             arrayOf("privacy-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Privacy),
-            arrayOf("libraries-phone-light", PHONE, 1f, SettingsPage.Libraries),
-            arrayOf("libraries-unfolded-dark", UNFOLDED_DARK, 1f, SettingsPage.Libraries),
-            arrayOf("license-phone-dark", PHONE_DARK, 1f, SettingsPage.License),
-            arrayOf("license-unfolded-light", UNFOLDED, 1f, SettingsPage.License),
+            arrayOf("libraries-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.Libraries),
+            arrayOf("libraries-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Libraries),
+            arrayOf("license-phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.License),
+            arrayOf("license-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.License),
         )
     }
 }

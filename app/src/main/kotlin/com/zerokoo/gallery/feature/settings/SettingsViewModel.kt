@@ -2,8 +2,10 @@ package com.zerokoo.gallery.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.common.longEnoughToTell
 import com.zerokoo.gallery.data.model.CrashLog
+import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
 import com.zerokoo.gallery.data.repository.CrashLogRepository
@@ -25,7 +27,7 @@ import javax.inject.Inject
 /** [rebuildPercent] 는 색인을 다시 만드는 동안에만 있다. */
 data class SettingsUiState(
     val theme: ThemeChoice,
-    val density: Density,
+    val densities: Densities,
     val crashLog: CrashLog,
     val rebuildPercent: Int? = null,
 )
@@ -40,7 +42,7 @@ class SettingsViewModel @Inject constructor(
 
     /** 아직 읽지 못했으면 null. */
     val state: StateFlow<SettingsUiState?> =
-        combine(themes.theme, grid.density, crashLogs.log, longEnoughToTell(index.rebuildPercent), ::SettingsUiState)
+        combine(themes.theme, grid.densities, crashLogs.log, longEnoughToTell(index.rebuildPercent), ::SettingsUiState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
     private val _rebuilt = Channel<Boolean>(Channel.CONFLATED)
@@ -54,8 +56,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { themes.choose(theme) }
     }
 
-    fun choose(density: Density) {
-        viewModelScope.launch { grid.setDensity(density) }
+    fun choose(width: ScreenWidth, density: Density) {
+        viewModelScope.launch { grid.setDensity(width, density) }
     }
 
     fun setCrashLogEnabled(enabled: Boolean) {

@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -79,7 +80,7 @@ fun PhotoPage(
     onClose: () -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
     val screen = IntSize(constraints.maxWidth, constraints.maxHeight)
-    val zoom = remember { ZoomState() }
+    val zoom = rememberSaveable(saver = ZoomState.Saver) { ZoomState() }
     var pulled by remember { mutableStateOf(Offset.Zero) }
     val scope = rememberCoroutineScope()
     val currentOnTap by rememberUpdatedState(onTap)

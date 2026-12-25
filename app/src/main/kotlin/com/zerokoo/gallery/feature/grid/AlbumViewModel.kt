@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.data.model.Album
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
@@ -47,14 +48,14 @@ class AlbumViewModel @Inject constructor(
     val state: StateFlow<AlbumUiState?> =
         combine(
             route.run { albums.photosFlow(AlbumKey(kind, id)) },
-            settings.density,
+            settings.densities,
             favorites.favoriteIdsFlow(),
-        ) { (album, photos), density, favoriteIds -> AlbumUiState(album, GridUiState(GridItems(photos), density, favoriteIds = favoriteIds)) }
+        ) { (album, photos), densities, favoriteIds -> AlbumUiState(album, GridUiState(GridItems(photos), densities, favoriteIds = favoriteIds)) }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
-    fun choose(density: Density) {
-        viewModelScope.launch { settings.setDensity(density) }
+    fun choose(width: ScreenWidth, density: Density) {
+        viewModelScope.launch { settings.setDensity(width, density) }
     }
 
     /** 경로의 이름도 바꾼다. 지운 뒤나 되살아난 직후에 옛 이름이 보이지 않는다. */
@@ -83,14 +84,14 @@ class CoverViewModel @Inject constructor(
 
     /** 아직 읽지 못했으면 null. */
     val state: StateFlow<AlbumUiState?> =
-        combine(albums.photosFlow(AlbumKey(AlbumKind.Manual, albumId)), settings.density) { (album, photos), density ->
-            AlbumUiState(album, GridUiState(GridItems(photos), density))
+        combine(albums.photosFlow(AlbumKey(AlbumKind.Manual, albumId)), settings.densities) { (album, photos), densities ->
+            AlbumUiState(album, GridUiState(GridItems(photos), densities))
         }
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
-    fun choose(density: Density) {
-        viewModelScope.launch { settings.setDensity(density) }
+    fun choose(width: ScreenWidth, density: Density) {
+        viewModelScope.launch { settings.setDensity(width, density) }
     }
 
     /** null 이면 저절로 정해지는 표지로 돌아간다. 화면을 떠나면 쓰던 것이 취소되므로 [onSaved] 를 받은 뒤에 떠난다. */

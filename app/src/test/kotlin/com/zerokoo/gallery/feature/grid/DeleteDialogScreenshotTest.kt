@@ -3,6 +3,7 @@ package com.zerokoo.gallery.feature.grid
 import androidx.compose.ui.test.isDialog
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +33,7 @@ class DeleteDialogScreenshotTest {
     fun all() = capture("all-dark", all = true, count = 2_332)
 
     @Test
-    @Config(qualifiers = "ko-rKR-w880dp-h960dp-notnight-420dpi")
+    @Config(qualifiers = "$UNFOLDED-notnight-420dpi")
     fun unfolded() = capture("all-unfolded", all = true, count = 2_332)
 
     @Test

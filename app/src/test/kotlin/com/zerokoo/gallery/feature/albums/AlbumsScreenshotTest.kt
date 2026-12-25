@@ -29,6 +29,9 @@ import com.zerokoo.gallery.feature.grid.GridUiState
 import com.zerokoo.gallery.feature.grid.PhotoActions
 import com.zerokoo.gallery.feature.grid.GridSelection
 import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FOLDED
+import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
@@ -85,12 +88,12 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
                     albums = { onOpenAlbum -> AlbumsContent(listed, onOpenAlbum, onCreate = {}) },
                     album = { links ->
                         AlbumContent(
-                            AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name), state, onChooseDensity = {},
+                            AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name), state, onChooseDensity = { _, _ -> },
                             links, onRename = {}, onDelete = {},
                             selection = if (case == Case.Selecting) SELECTION else GridSelection.None,
                         )
                     },
-                    cover = { onBack -> CoverContent(state, onChooseDensity = {}, onPick = {}, onBack) },
+                    cover = { onBack -> CoverContent(state, onChooseDensity = { _, _ -> }, onPick = {}, onBack) },
                 )
             }
         }
@@ -137,23 +140,26 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
             album(AlbumKind.System, 23L, null, 1),
         )
 
-        private const val PHONE = "ko-rKR-w411dp-h914dp"
-        private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
 
         @JvmStatic
         @Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = listOf(
             arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, Case.List),
             arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, Case.List),
+            arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, Case.List),
+            arrayOf("folded-dark", "$FOLDED-night-420dpi", 1f, Case.List),
             arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.List),
             arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.List),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.List),
             arrayOf("none", "$PHONE-notnight-420dpi", 1f, Case.NoAlbums),
             arrayOf("choosing", "$PHONE-notnight-420dpi", 1f, Case.Choosing),
+            arrayOf("choosing-folded", "$FOLDED-notnight-420dpi", 1f, Case.Choosing),
             arrayOf("choosing-unfolded", "$UNFOLDED-notnight-420dpi", 1f, Case.Choosing),
             arrayOf("choosing-dark-large-text", "en-w360dp-h800dp-night-420dpi", 2f, Case.Choosing),
             arrayOf("naming", "$PHONE-notnight-420dpi", 1f, Case.Naming),
+            arrayOf("naming-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Naming),
             arrayOf("album-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Album),
+            arrayOf("album-folded-light", "$FOLDED-notnight-420dpi", 1f, Case.Album),
             arrayOf("album-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Album),
             arrayOf("album-selecting", "$PHONE-notnight-420dpi", 1f, Case.Selecting),
             arrayOf("album-selecting-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Selecting),
@@ -162,6 +168,8 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("album-deleting", "$PHONE-notnight-420dpi", 1f, Case.Deleting),
             arrayOf("album-deleting-dark", "$PHONE-night-420dpi", 1f, Case.Deleting),
             arrayOf("album-cover", "$PHONE-notnight-420dpi", 1f, Case.Cover),
+            arrayOf("album-cover-folded", "$FOLDED-notnight-420dpi", 1f, Case.Cover),
+            arrayOf("album-cover-unfolded", "$UNFOLDED-notnight-420dpi", 1f, Case.Cover),
         )
     }
 }

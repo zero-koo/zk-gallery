@@ -25,10 +25,10 @@ import kotlin.math.sqrt
 /** 이보다 작게 움직인 것은 열 수를 바꾸려는 것이 아니다. */
 private const val MIN_CHANGE = 0.15f
 
-/** [scale] 배로 벌렸다 놓았을 때의 열 수. 손을 뗀 크기에 가장 가까운 것이고, 바꾸려는 쪽으로 적어도 한 단계는 간다. */
-fun Density.afterPinch(scale: Float): Density {
+/** [scale] 배로 벌렸다 놓았을 때 [choices] 가운데 고를 열 수. 손을 뗀 크기에 가장 가까운 것이고, 바꾸려는 쪽으로 적어도 한 단계는 간다. */
+fun Density.afterPinch(scale: Float, choices: List<Density>): Density {
     if (abs(scale - 1f) < MIN_CHANGE) return this
-    return Density.entries
+    return choices
         .filter { if (scale > 1f) it.columns < columns else it.columns > columns }
         .minByOrNull { abs(ln(it.columns * scale / columns)) }
         ?: this
@@ -81,8 +81,9 @@ class PinchState(private val scope: CoroutineScope) {
         if (photo == null) settle()
     }
 
-    /** 칸이 [cellRatio] 분의 1 이 되게 다시 놓였다. 보이던 크기에서 이어서 제 크기로 돌아간다. 들고 있던 사진을 준다. */
+    /** 칸이 [cellRatio] 분의 1 이 되게 다시 놓였다. 보이던 크기에서 이어서 제 크기로 돌아간다. 들고 있던 사진을 준다. 벌려서 바뀐 것이 아니면 null 이다. */
     fun relaid(cellRatio: Float): HeldPhoto? {
+        if (held == null) return null
         scale *= cellRatio
         startScale *= cellRatio
         if (!touching) settle()

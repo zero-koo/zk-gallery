@@ -145,6 +145,8 @@
     <string name="theme_dark">Dark</string>
     <string name="grid_columns">Grid columns</string>
     <string name="columns">%d</string>
+    <string name="grid_columns_narrow">For narrow screens like this one. Wide screens, such as an unfolded or sideways phone, remember their own.</string>
+    <string name="grid_columns_wide">For wide screens like this one. Narrow screens, such as a folded or upright phone, remember their own.</string>
     <string name="hidden_folders">Hidden folders</string>
     <string name="hidden_folders_detail">Android doesn\'t tell this app about photos in folders whose name starts with a dot or that hold a .nomedia file, so they can\'t be shown.</string>
     <string name="rebuild_index">Rebuild index</string>
