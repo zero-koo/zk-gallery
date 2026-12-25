@@ -2,7 +2,7 @@
 
 안드로이드의 [v1.md](v1.md) 를 기준으로 iOS 에서 다른 것만 적는다. 「같음」인 것은 v1.md 의 그 절을 따른다. 거기 적힌 안드로이드의 클래스 이름과 API 는 방법일 뿐 기준이 아니다. 모양은 [DESIGN.md](../../DESIGN.md), 용어는 [CONTEXT.md](../../CONTEXT.md) 에 있다. 할 일은 zk-note 의 zk-gallery#52 아래에 있다.
 
-지금은 메뉴와 권한, 사진의 격자가 있다. 전체 화면, 고르기, 설정은 안드로이드의 같은 화면(zk-gallery#31, #32, #33)이 새 디자인으로 정해진 뒤에 시작한다. 만들 때의 v1.md 와 DESIGN.md 를 따른다. 「날짜 띠」는 안드로이드의 새 격자(#31)의 말이다.
+지금은 메뉴와 권한, 사진의 격자가 있다. 전체 화면, 고르기, 설정은 안드로이드의 같은 화면(zk-gallery#31, #32, #33)이 새 디자인으로 정해진 뒤에 시작한다. 만들 때의 v1.md 와 DESIGN.md 를 따른다.
 
 「SDK」는 Xcode 26.6 에 든 iOS 26.5 SDK 의 헤더에서 본 것이다. 개발자 포럼의 글은 사이트가 자동으로 읽는 것을 막아 검색에 나온 내용으로만 보았다. 앱을 돌려서 본 것은 그 자리에 적었고, 돌려 봐야 아는 것은 [아래](#아직-확인하지-못한-것)에 모았다.
 
@@ -96,7 +96,7 @@
 ### 격자 (#57)
 
 - 사진만 읽는다. 동영상은 넣지 않고, Live Photo 는 멈춘 사진으로, 연속 촬영은 대표 한 장으로 보인다. 사진 앱에서 가린 사진은 기본 질의에 나오지 않는다(SDK 의 `includeHiddenAssets`). 컴퓨터에서 옮겨 온 사진도 기본 질의에 빠지므로 `includeAssetSourceTypes` 에 넣어 함께 읽는다.
-- 사진마다 id(`localIdentifier`), 날을 정하는 때, 별만 담은 얇은 목록을 화면 스레드 밖에서 한 번에 만든다. 격자, 달력, 지도, 즐겨찾기가 이 목록을 나눠 쓴다. 찍은 곳은 이 목록에 넣지 않는다([지도](#지도-62)). 색인은 없다([ADR 0026](../adr/0026-ios-keeps-photos-albums-and-trash-in-the-photo-library.md)).
+- 사진마다 id(`localIdentifier`), 날을 정하는 때, 고친 때, 별만 담은 얇은 목록을 화면 스레드 밖에서 한 번에 만든다. 격자, 달력, 지도, 즐겨찾기가 이 목록을 나눠 쓴다. 찍은 곳은 이 목록에 넣지 않는다([지도](#지도-62)). 색인은 없다([ADR 0026](../adr/0026-ios-keeps-photos-albums-and-trash-in-the-photo-library.md)).
 - **찍은 때(`creationDate`)가 없으면 고친 때가 아니라 라이브러리에 더한 때(`addedDate`)를 쓴다.** iOS 의 `modificationDate` 는 속성이 바뀌어도 바뀐다(SDK). 별만 눌러도 사진이 오늘로 옮겨 갈 수 있다. `addedDate` 는 iOS 26 부터 늘 있으므로 「날짜 모름」이 없다.
 - 줄은 앱이 세운다. `addedDate` 는 질의의 정렬에 쓸 수 있는 열쇠가 아니다([문서](https://developer.apple.com/documentation/photos/phfetchoptions)).
 - 썸네일은 `PHCachingImageManager` 에 맡긴다. 디스크에 따로 담지 않는다. 인터넷은 허락하지 않고(`isNetworkAccessAllowed = false`, 기본값), 여러 번 나눠 주는 방식(`.opportunistic`)으로 받는다. 원본이 iCloud 에만 있으면 먼저 온 흐린 그림을 그대로 둔다. 한 번만 주는 방식은 이때 그림이 없을 수 있다. 아무것도 없으면 빈 칸(`surfaceContainer`)이다. iCloud 표시는 붙이지 않는다.

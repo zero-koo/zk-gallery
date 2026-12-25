@@ -24,7 +24,9 @@ import XCTest
         handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: window.height)))
 
         XCTAssertNotEqual(app.navigationBars.firstMatch.identifier, newest)
-        XCTAssertLessThanOrEqual(app.lowestPhoto, app.buttons["사진"].frame.minY)
+        let menu = app.buttons["사진"].frame.minY
+        XCTAssertLessThanOrEqual(app.lowestPhoto, menu)
+        XCTAssertGreaterThan(app.lowestPhoto, menu - 40)
     }
 
     func testPinchingChangesTheColumnsAndKeepsThem() {
@@ -55,6 +57,22 @@ import XCTest
 
         XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.photos.matching(identifier: name).allElementsBoundByIndex.contains { abs($0.frame.minY - frame.minY) < 1 })
+    }
+
+    func testNewPhotosAppearWhenSeeingTheTop() {
+        launch(photos: 300, access: "partial")
+        // 맨 위에서 열 수를 바꾼 뒤에도 맨 위를 보는 것이다.
+        let before = app.photos.firstMatch.frame.width
+        app.photos.element(boundBy: 0).pinch(withScale: 0.5, velocity: -1)
+        XCTAssertTrue(wait { self.app.photos.firstMatch.frame.width < before * 0.8 })
+        let top = app.photos.firstMatch.frame.minY
+        app.buttons["고른 사진 바꾸기"].tap()
+
+        XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].waitForExistence(timeout: 10))
+        let today = Date.now.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: "ko_KR")))
+        let newest = app.photos.matching(NSPredicate(format: "label BEGINSWITH %@", today)).firstMatch
+        XCTAssertTrue(newest.waitForExistence(timeout: 5))
+        XCTAssertEqual(newest.frame.minY, top, accuracy: 1)
     }
 
     func testTurningTheScreenBackShowsTheSamePlace() {

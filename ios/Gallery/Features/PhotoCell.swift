@@ -10,7 +10,8 @@ struct PhotoCell: View, Equatable {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        Color(.surfaceContainer)
+        let request = Request(photo: photo.id, modified: photo.modified, side: Int((side * displayScale).rounded(.up)))
+        return Color(.surfaceContainer)
             .overlay {
                 if let thumbnail {
                     Image(uiImage: thumbnail).resizable().scaledToFill()
@@ -22,8 +23,8 @@ struct PhotoCell: View, Equatable {
             .accessibilityElement()
             .accessibilityLabel(Text(name))
             .accessibilityAddTraits(.isImage)
-            .task(id: Request(photo: photo.id, modified: photo.modified, side: Int((side * displayScale).rounded(.up)))) {
-                for await image in library.thumbnails(of: photo.id, side: Int((side * displayScale).rounded(.up))) {
+            .task(id: request) {
+                for await image in library.thumbnails(of: request.photo, side: request.side) {
                     thumbnail = image
                 }
             }

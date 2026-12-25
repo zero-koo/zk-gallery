@@ -25,7 +25,6 @@ struct RootView: View {
             .ignoresSafeArea(.container, edges: .bottom)
         }
         .task { await store.follow(library) }
-        .task { await store.followClock(library) }
     }
 
     /// 탭 막대는 감추고 자리마다 보던 상태를 지키는 데만 쓴다. 메뉴는 막대로 만들 수 없다(docs/specs/ios-v1.md 의 메뉴와 테마).

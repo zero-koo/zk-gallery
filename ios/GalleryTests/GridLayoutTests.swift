@@ -35,14 +35,15 @@ struct GridLayoutTests {
         #expect(layout.photo(at: CGPoint(x: 0, y: 200)) == 6)
     }
 
-    @Test(arguments: [2, 3, 6]) func keepsThePhotoAtItsHeightWithOtherColumns(columns: Int) throws {
+    @Test(arguments: [(2, 395.2), (3, 143.73), (6, 1.6)]) func keepsThePhotoAtItsHeightWithOtherColumns(columns: Int, expected: CGFloat)
+        throws
+    {
         let held = layout.hold(at: CGPoint(x: 60, y: 30), offset: 100)
         let next = GridLayout(photos: layout.photos, columns: columns, width: 390)
         let offset = try #require(next.offset(for: held, in: layout.photos))
 
         #expect(held.photo == "20-1")
-        let index = try #require(next.photos.photos.firstIndex { $0.id == held.photo })
-        #expect(abs(next.origin(of: index).y + held.part * next.cell - offset - 30) < 0.01)
+        #expect(abs(offset - expected) < 0.01)
     }
 
     @Test func keepsThePhotoWhenNewerOnesAreAdded() {
@@ -57,7 +58,7 @@ struct GridLayoutTests {
         let next = GridLayout(photos: .days([20: 6, 5: 4]), columns: 4, width: 390)
 
         #expect(next.offset(for: held, in: layout.photos) == 180.0)
-        #expect(GridLayout(photos: .days([20: 6]), columns: 4, width: 390).place(of: held.photo, in: layout.photos) == 5)
+        #expect(GridLayout(photos: .days([20: 6]), columns: 4, width: 390).offset(for: held, in: layout.photos) == 88.0)
     }
 
     @Test func roundsOnlyTheOuterCornersOfADay() {

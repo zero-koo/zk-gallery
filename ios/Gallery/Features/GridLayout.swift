@@ -1,6 +1,7 @@
 import CoreGraphics
 
 /// 격자에 놓인 사진의 자리. 칸과 틈의 높이가 정해져 있어 놓아 보지 않아도 셀 수 있다. 높이는 첫 줄의 위에서 잰다.
+/// 사진이 한 장은 있어야 한다.
 nonisolated struct GridLayout: Equatable {
     /// 날짜가 서는 너비.
     static let rail: CGFloat = 52
@@ -35,7 +36,7 @@ nonisolated struct GridLayout: Equatable {
         self.columns = columns
         self.cell = cell
         self.tops = tops
-        height = max(next - Self.dayGap, 0)
+        height = next - Self.dayGap
     }
 
     func top(ofDay day: Int) -> CGFloat { tops[day] }
@@ -67,7 +68,6 @@ nonisolated struct GridLayout: Equatable {
 
     /// 두 높이 사이에 조금이라도 걸친 사진.
     func photos(from top: CGFloat, to bottom: CGFloat) -> Range<Int> {
-        guard !photos.photos.isEmpty else { return 0..<0 }
         let last = firstPhoto(at: bottom)
         let end = min(last + columns, photos.days[photos.day(of: last)].photos.upperBound)
         return firstPhoto(at: top)..<end
@@ -99,14 +99,14 @@ extension GridLayout {
 
     /// 잡은 사진이 제 높이에 오게 넘길 만큼. 그 사이에 지워졌으면 [old] 에서 그다음에 있던 사진을 대신 둔다.
     nonisolated func offset(for held: HeldPhoto, in old: PhotosByDay) -> CGFloat? {
-        guard let photo = place(of: held.photo, in: old) else { return nil }
+        guard let photo = photos.place(of: held.photo) ?? successor(of: held.photo, in: old) else { return nil }
         return origin(of: photo).y + held.part * cell - held.y
     }
 
-    nonisolated func place(of id: Photo.ID, in old: PhotosByDay) -> Int? {
+    /// 지워진 사진의 다음에 있던 것 가운데 남은 첫 사진. 없으면 그 앞의 것이다.
+    nonisolated private func successor(of id: Photo.ID, in old: PhotosByDay) -> Int? {
+        guard let from = old.place(of: id) else { return nil }
         let new = photos.photos
-        if let same = new.firstIndex(where: { $0.id == id }) { return same }
-        guard let from = old.photos.firstIndex(where: { $0.id == id }) else { return nil }
         let places = Dictionary(uniqueKeysWithValues: zip(new.lazy.map(\.id), new.indices))
         return old.photos[from...].lazy.compactMap { places[$0.id] }.first
             ?? old.photos[..<from].reversed().lazy.compactMap { places[$0.id] }.first

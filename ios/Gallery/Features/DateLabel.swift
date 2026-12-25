@@ -48,24 +48,28 @@ nonisolated struct DateLabelSize: Equatable {
 
     static let margin: CGFloat = 2
     static let topMargin: CGFloat = 1
+    // 글자를 키우지 않은 크기.
+    private static let plainNumber: CGFloat = 30
+    private static let plainName: CGFloat = 12
+    private static let plainNameHeight: CGFloat = 17
 
     var height: CGFloat { Self.topMargin + number + gap + nameHeight }
 
     /// [widest] 는 글자를 키우지 않은 가장 넓은 글의 너비다.
     init(cell: CGFloat, textScale: CGFloat, widest: CGFloat) {
         let room = cell - Self.topMargin
-        let scale = min(textScale, room / (30 + 17), (GridLayout.rail - Self.margin * 2) / widest)
-        number = 30 * scale
-        name = 12 * scale
-        nameHeight = 17 * scale
+        let scale = min(textScale, room / (Self.plainNumber + Self.plainNameHeight), (GridLayout.rail - Self.margin * 2) / widest)
+        number = Self.plainNumber * scale
+        name = Self.plainName * scale
+        nameHeight = Self.plainNameHeight * scale
         // 칸이 작으면 여기부터 줄인다.
         gap = min(8 * scale, room - number - nameHeight)
     }
 
     @MainActor static let widestText: CGFloat = {
         // 이 글꼴의 숫자는 너비가 저마다 다르다.
-        let numbers = (1...31).map { width("\($0)", UIFont(name: Font.dateNumberName, size: 30)) }
-        let names = Calendar.current.shortWeekdaySymbols.map { width($0, .systemFont(ofSize: 12, weight: .semibold)) }
+        let numbers = (1...31).map { width("\($0)", UIFont(name: Font.dateNumberName, size: plainNumber)) }
+        let names = Calendar.current.shortWeekdaySymbols.map { width($0, .systemFont(ofSize: plainName, weight: .semibold)) }
         return (numbers + names).max() ?? 1
     }()
 

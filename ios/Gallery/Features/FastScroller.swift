@@ -65,6 +65,7 @@ private struct FastScrollHandle: View {
                 .contentShape(.rect)
                 .gesture(
                     DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                        .updating($isDragging) { _, isDragging, _ in isDragging = true }
                         .onChanged { drag in
                             let start = grabbed ?? top
                             grabbed = start
@@ -72,16 +73,20 @@ private struct FastScrollHandle: View {
                             dragged = next
                             onScroll(next / track * scrollable)
                         }
-                        .onEnded { _ in
-                            grabbed = nil
-                            dragged = nil
-                        }
                 )
         }
         .offset(y: top)
+        // 시스템이 손짓을 거두어 가면 onEnded 가 오지 않는다.
+        .onChange(of: isDragging) {
+            if !isDragging {
+                grabbed = nil
+                dragged = nil
+            }
+        }
         .onDisappear { dragged = nil }
     }
 
     /// 끌기 시작할 때 손잡이의 위.
     @State private var grabbed: CGFloat?
+    @GestureState private var isDragging = false
 }

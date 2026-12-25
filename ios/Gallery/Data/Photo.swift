@@ -41,6 +41,10 @@ nonisolated struct PhotosByDay: Equatable, Sendable {
         self.today = today
     }
 
+    func place(of id: Photo.ID) -> Int? {
+        photos.firstIndex { $0.id == id }
+    }
+
     func day(of photo: Int) -> Int {
         days.firstPlace { $0.photos.lowerBound > photo } - 1
     }

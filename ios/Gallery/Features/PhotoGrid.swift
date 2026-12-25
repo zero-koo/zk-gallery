@@ -5,18 +5,17 @@ struct PhotoGrid: View {
     let photos: PhotosByDay
     let library: any PhotoLibrary
     @Binding var seenMonth: Date?
-    @AppStorage("gridColumnsNarrow") private var narrowColumns = 4
-    @AppStorage("gridColumnsWide") private var wideColumns = 6
+    @Environment(Settings.self) private var settings
 
     var body: some View {
         GeometryReader { window in
             let isWide = window.size.width >= Columns.wideWindow
-            let columns = isWide ? $wideColumns : $narrowColumns
+            let columns = isWide ? \Settings.Values.wideColumns : \.narrowColumns
             LaidGrid(
-                layout: GridLayout(photos: photos, columns: columns.wrappedValue, width: window.size.width),
+                layout: GridLayout(photos: photos, columns: settings.values[keyPath: columns], width: window.size.width),
                 library: library,
                 choices: Columns.choices(isWide: isWide),
-                onChooseColumns: { columns.wrappedValue = $0 },
+                onChooseColumns: { settings.values[keyPath: columns] = $0 },
                 seenMonth: $seenMonth
             )
         }
@@ -37,6 +36,7 @@ private struct LaidGrid: View {
     @GestureState private var isPinching = false
     /// 넘긴 높이를 [step] 으로 끊은 것. 이것이 바뀔 때만 칸을 다시 놓는다.
     @State private var steps = 0
+    /// `scroll.place` 를 읽으면 넘길 때마다 칸을 다시 놓게 되어 높이만 따로 둔다.
     @State private var viewport: CGFloat = 0
     /// 맨 위에 보이는 사진과, 그것이 제 높이에 있는 동안의 넘긴 높이. 맨 위를 보고 있으면 nil 이다.
     /// 다시 놓은 뒤로 넘기지 않았으면 그대로 둔다. 다시 잡으면 화면을 돌릴 때마다 조금씩 밀린다.
@@ -75,7 +75,10 @@ private struct LaidGrid: View {
         .onChange(of: layout) { old, new in keepPlace(from: old, to: new) }
         .onChange(of: isPinching) {
             // 시스템이 손짓을 거두어 가면 onEnded 가 오지 않는다.
-            if !isPinching, pinch?.isTouching == true { settle() }
+            if !isPinching, pinch?.isTouching == true {
+                pinch?.isTouching = false
+                settle()
+            }
         }
         .overlay(alignment: .topTrailing) {
             FastScroller(layout: layout, scroll: scroll) { position.scrollTo(y: $0) }
@@ -125,8 +128,12 @@ private struct LaidGrid: View {
     // MARK: 보던 자리
 
     private func hold(at offset: CGFloat) {
+        guard offset > 0 else {
+            kept = nil
+            return
+        }
         if let kept, abs(kept.offset - offset) < 1 { return }
-        kept = offset <= 0 ? nil : (layout.hold(at: CGPoint(x: GridLayout.rail, y: 0), offset: offset), offset)
+        kept = (layout.hold(at: CGPoint(x: GridLayout.rail, y: 0), offset: offset), offset)
     }
 
     /// 사진이나 칸의 크기가 바뀌어도 맨 위에 보이던 사진을 같은 높이에 둔다. 맨 위를 보고 있었으면 새 사진이 보이게 맨 위에 둔다.
@@ -143,8 +150,8 @@ private struct LaidGrid: View {
     private func keep(_ held: HeldPhoto, in layout: GridLayout, from old: PhotosByDay) {
         guard let wanted = layout.offset(for: held, in: old) else { return follow(scroll.place.offset) }
         let offset = min(max(wanted, 0), max(layout.height - viewport, 0))
-        let isGone = layout.place(of: held.photo, in: layout.photos) == nil
-        kept = (isGone ? layout.hold(at: CGPoint(x: GridLayout.rail, y: 0), offset: offset) : held, offset)
+        let isGone = layout.photos.place(of: held.photo) == nil
+        kept = offset > 0 ? (isGone ? layout.hold(at: CGPoint(x: GridLayout.rail, y: 0), offset: offset) : held, offset) : nil
         if offset != scroll.place.offset { position.scrollTo(y: offset) }
         follow(offset)
     }
@@ -153,7 +160,7 @@ private struct LaidGrid: View {
 
     /// 잡은 사진은 크기를 바꿔도 움직이지 않는다.
     private var pinchAnchor: UnitPoint {
-        guard let pinch, let photo = layout.place(of: pinch.held.photo, in: layout.photos) else { return .center }
+        guard let pinch, let photo = layout.photos.place(of: pinch.held.photo) else { return .center }
         let y = layout.origin(of: photo).y + pinch.held.part * layout.cell
         return UnitPoint(x: pinch.x, y: y / layout.height)
     }
@@ -181,9 +188,9 @@ private struct LaidGrid: View {
     }
 
     private func settle() {
-        guard pinch?.isTouching != true || !isPinching else { return }
+        // 그 사이에 다시 잡았으면 그 손짓이 끝낼 때 한다.
+        guard pinch?.isTouching == false else { return }
         withAnimation(.smooth(duration: 0.25)) {
-            pinch?.isTouching = false
             pinch?.scale = 1
         } completion: {
             if pinch?.isTouching == false { pinch = nil }

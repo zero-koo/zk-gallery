@@ -28,10 +28,7 @@ struct PhotoKitLibrary: PhotoLibrary {
     }
 
     @concurrent func photos() async -> [Photo] {
-        let options = PHFetchOptions()
-        // 컴퓨터에서 옮겨 온 사진은 기본 질의에 빠진다.
-        options.includeAssetSourceTypes = [.typeUserLibrary, .typeiTunesSynced]
-        let assets = PHAsset.fetchAssets(with: .image, options: options)
+        let assets = PHAsset.fetchAssets(with: .image, options: .everySource)
         var photos: [Photo] = []
         photos.reserveCapacity(assets.count)
         assets.enumerateObjects { asset, _, _ in photos.append(Photo(asset)) }
@@ -68,12 +65,32 @@ extension Photo {
     }
 }
 
+extension PHFetchOptions {
+    /// 컴퓨터에서 옮겨 온 사진은 기본 질의에 빠진다.
+    fileprivate nonisolated static var everySource: PHFetchOptions {
+        let options = PHFetchOptions()
+        options.includeAssetSourceTypes = [.typeUserLibrary, .typeiTunesSynced]
+        return options
+    }
+}
+
 nonisolated final class PhotoKitThumbnails: Sendable {
-    private let manager = PHCachingImageManager()
+    private let manager: PHImageManager
+    private let find: @Sendable (Photo.ID) -> PHAsset?
     private let queue = DispatchQueue(label: "thumbnails", qos: .userInitiated)
 
+    init(
+        manager: PHImageManager = PHCachingImageManager(),
+        find: @escaping @Sendable (Photo.ID) -> PHAsset? = {
+            PHAsset.fetchAssets(withLocalIdentifiers: [$0], options: .everySource).firstObject
+        }
+    ) {
+        self.manager = manager
+        self.find = find
+    }
+
     /// 인터넷은 허락하지 않는다. 원본이 iCloud 에만 있으면 기기에 있는 흐린 그림만 온다.
-    static var options: PHImageRequestOptions {
+    private static var options: PHImageRequestOptions {
         let options = PHImageRequestOptions()
         options.deliveryMode = .opportunistic
         options.resizeMode = .fast
@@ -85,9 +102,9 @@ nonisolated final class PhotoKitThumbnails: Sendable {
             let isCancelled = Mutex(false)
             continuation.onTermination = { _ in isCancelled.withLock { $0 = true } }
             // 사진을 찾는 것은 끝날 때까지 멈춰 있으므로 화면 스레드에서 하지 않는다. 빨리 지나간 칸은 찾지도 않는다.
-            queue.async { [manager] in
+            queue.async { [manager, find] in
                 guard !isCancelled.withLock({ $0 }),
-                    let asset = PHAsset.fetchAssets(withLocalIdentifiers: [photo], options: nil).firstObject
+                    let asset = find(photo)
                 else { return continuation.finish() }
                 let request = manager.requestImage(
                     for: asset,
@@ -101,6 +118,8 @@ nonisolated final class PhotoKitThumbnails: Sendable {
                 continuation.onTermination = { [manager] ending in
                     if case .cancelled = ending { manager.cancelImageRequest(request) }
                 }
+                // 청하는 사이에 칸이 사라졌으면 위의 것은 불리지 않는다.
+                if isCancelled.withLock({ $0 }) { manager.cancelImageRequest(request) }
             }
         }
     }

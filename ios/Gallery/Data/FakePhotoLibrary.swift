@@ -12,9 +12,7 @@
 
         init?(arguments: UserDefaults) {
             guard let access = Self.access("fakePhotoAccess", in: arguments) else { return nil }
-            if !arguments.bool(forKey: "keepsSettings"), let app = Bundle.main.bundleIdentifier {
-                arguments.removePersistentDomain(forName: app)
-            }
+            if !arguments.bool(forKey: "keepsSettings") { try? FileManager.default.removeItem(at: Settings.appFolder) }
             self.access = access
             count = arguments.integer(forKey: "fakePhotos")
             (changes, change) = AsyncStream.makeStream()
