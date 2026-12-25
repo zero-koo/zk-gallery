@@ -70,12 +70,12 @@ class SettingsScreenshotTest(
                 log,
                 rebuildPercent = 42.takeIf { name == "rebuilding" },
             )
+        val place = PlaceAccessViewModel(FakePlaces())
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(settings = { shown, onOpen, onBack ->
                     when (shown) {
                         SettingsPage.Settings -> {
-                            val place = PlaceAccessViewModel(FakePlaces())
                             SettingsContent(
                                 state,
                                 onChooseTheme = {},

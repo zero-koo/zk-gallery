@@ -86,8 +86,6 @@ private fun StrictMode.VmPolicy.Builder.detectForThisVersion() =
  */
 private fun Violation.isFromGoogleMaps() =
     generateSequence<Throwable>(this) { it.cause }.flatMap { it.stackTrace.asSequence() }.any { frame ->
-        GOOGLE_MAPS_CODE.any(frame.className::startsWith)
+        // 받아 온 코드는 클래스의 이름이 m.ay 처럼 줄어 있어 파일의 이름으로 안다.
+        "mapsdynamite" in frame.fileName.orEmpty() || frame.className.startsWith("com.google.android.gms.maps.")
     }
-
-private val GOOGLE_MAPS_CODE =
-    listOf("com.google.android.gms.dynamite_mapsdynamite", "com.google.maps.api.android.lib6", "com.google.android.gms.maps")

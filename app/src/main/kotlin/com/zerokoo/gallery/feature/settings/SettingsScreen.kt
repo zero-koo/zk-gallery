@@ -47,8 +47,8 @@ private val ThemeChoice.label: Int
 fun SettingsScreen(
     onOpen: (SettingsPage) -> Unit,
     onBack: () -> Unit,
-    placeSwitch: @Composable () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    placeSwitch: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -81,8 +81,8 @@ fun SettingsContent(
     onSwitchCrashLog: (Boolean) -> Unit,
     onOpenCrashLog: () -> Unit,
     onBack: () -> Unit,
-    placeSwitch: @Composable () -> Unit,
     snackbar: SnackbarHostState? = null,
+    placeSwitch: @Composable () -> Unit,
 ) {
     ScrollingPage(stringResource(R.string.settings), onBack, snackbar) {
         if (state == null) return@ScrollingPage

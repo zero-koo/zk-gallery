@@ -34,7 +34,7 @@ fun SettingsPages(
     placeSwitch: @Composable () -> Unit,
 ) {
     when (page) {
-        SettingsPage.Settings -> SettingsScreen(onOpen, onBack, placeSwitch)
+        SettingsPage.Settings -> SettingsScreen(onOpen, onBack, placeSwitch = placeSwitch)
         SettingsPage.CrashLog -> CrashLogScreen(onBack)
         SettingsPage.About -> AboutScreen(onOpen, onBack)
         SettingsPage.Privacy -> PrivacyScreen(onBack)

@@ -164,6 +164,8 @@ private class MapOnScreen(
             listen()
             launch { snapshotFlow { now().covered.toRect() }.collect(::makeRoom) }
             launch { snapshotFlow { now().start }.collect { if (!touched) showAll(it) } }
+            // 인터넷이 없으면 한 번도 멈췄다고 알리지 않을 수 있어, 열자마자 한 번 본다.
+            stops.trySend(Unit)
             launch { stops.receiveAsFlow().collectLatest { watchDrawing() } }
 
             val words = now().words
