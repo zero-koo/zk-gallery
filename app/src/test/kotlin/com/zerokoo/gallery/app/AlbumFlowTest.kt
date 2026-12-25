@@ -58,6 +58,7 @@ import com.zerokoo.gallery.support.DrawnDecoder
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.FakePlaces
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
@@ -143,6 +144,8 @@ class AlbumFlowTest {
                         photos = { _, _ -> PlaceholderScreen(R.string.photos) },
                         calendar = {},
                         day = { _, _, _ -> },
+                        map = { _, _ -> },
+                        place = { _, _, _ -> },
                         favorites = { _, _, _ -> },
                         albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum, viewModel { AlbumsViewModel(albums) }) },
                         album = { viewedId, onOpen, links ->
@@ -167,7 +170,16 @@ class AlbumFlowTest {
                                 onBack,
                                 pickAlbum,
                                 viewModel {
-                                    ViewerViewModel(saved = createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder)
+                                    ViewerViewModel(
+                                        saved = createSavedStateHandle(),
+                                        photos,
+                                        favorites,
+                                        calendar,
+                                        albums,
+                                        places = FakePlaces(),
+                                        hidden,
+                                        decoder,
+                                    )
                                 },
                             )
                         },

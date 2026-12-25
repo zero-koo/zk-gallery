@@ -2,6 +2,7 @@ package com.zerokoo.gallery.feature.settings
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -16,7 +17,10 @@ import com.zerokoo.gallery.data.model.CrashLog
 import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Library
 import com.zerokoo.gallery.data.model.ThemeChoice
+import com.zerokoo.gallery.feature.map.PlaceAccessViewModel
+import com.zerokoo.gallery.feature.map.PlaceSwitch
 import com.zerokoo.gallery.support.FOLDED
+import com.zerokoo.gallery.support.FakePlaces
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
@@ -66,6 +70,7 @@ class SettingsScreenshotTest(
                 log,
                 rebuildPercent = 42.takeIf { name == "rebuilding" },
             )
+        val place = PlaceAccessViewModel(FakePlaces())
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(settings = { shown, onOpen, onBack ->
@@ -79,6 +84,7 @@ class SettingsScreenshotTest(
                                 onSwitchCrashLog = {},
                                 onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
                                 onBack,
+                                placeSwitch = { PlaceSwitch(partialAccess = false, onAnswer = {}, place) },
                             )
                         }
 
@@ -138,7 +144,7 @@ class SettingsScreenshotTest(
         }
         val file = "src/test/snapshots/settings-$name.png"
         if (name == "stop-crash-log") {
-            compose.onNode(isToggleable()).performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(isToggleable() and hasText("오류 기록", substring = true)).performSemanticsAction(SemanticsActions.OnClick)
             compose.onNode(isDialog()).captureRoboImage(file)
         } else {
             captureScreenRoboImage(file)
@@ -164,7 +170,7 @@ class SettingsScreenshotTest(
         private val LICENSE =
             List(12) {
                 "${it + 1}. Terms. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual license."
-            }.joinToString("\n\n")
+            }
 
         private val LIBRARIES =
             listOf(

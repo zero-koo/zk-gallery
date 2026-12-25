@@ -88,12 +88,12 @@ class SettingsFlowTest {
             GalleryTheme {
                 PlaceholderApp(settings = { page, onOpen, onBack ->
                     when (page) {
-                        SettingsPage.Settings -> SettingsScreen(onOpen, onBack, settings)
+                        SettingsPage.Settings -> SettingsScreen(onOpen, onBack, settings, placeSwitch = {})
                         SettingsPage.CrashLog -> CrashLogScreen(onBack, crashLog)
                         SettingsPage.About -> AboutContent("0.1.0", onOpen, onBack)
                         SettingsPage.Privacy -> PrivacyScreen(onBack)
                         SettingsPage.Libraries -> LibrariesContent(emptyList(), { onOpen(SettingsPage.License) }, onBack)
-                        SettingsPage.License -> LicenseContent("the license", onBack)
+                        SettingsPage.License -> LicenseContent(listOf("the license"), onBack)
                     }
                 })
             }
@@ -207,7 +207,7 @@ class SettingsFlowTest {
     fun `about leads to privacy and the licenses, and back returns one step`() {
         openFromMore("앱 정보")
         press("개인정보 안내")
-        compose.onNodeWithText("아무 자료도 모으지 않아요").assertExists()
+        compose.onNodeWithText("사진은 이 기기를 떠나지 않아요").assertExists()
         compose.onNodeWithContentDescription("뒤로").performClick()
 
         press("오픈소스 라이선스")

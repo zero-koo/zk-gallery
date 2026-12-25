@@ -48,7 +48,7 @@ class PlaceEraseTest {
             (traces() > 0) shouldBe true
 
             // 지도가 열려 있으면 지우는 순간에 질의가 다시 돈다.
-            val map = launch { db.photoPlaceDao().photosIn(-90.0, -180.0, 90.0, 180.0).collect {} }
+            val map = launch { db.photoPlaceDao().placed().collect {} }
             places.turnOff()
             places.forgetIfOff()
             map.cancel()

@@ -48,6 +48,7 @@ fun SettingsScreen(
     onOpen: (SettingsPage) -> Unit,
     onBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    placeSwitch: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = rememberScreenSnackbar()
@@ -66,6 +67,7 @@ fun SettingsScreen(
         onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
         onBack = onBack,
         snackbar = snackbar.host,
+        placeSwitch = placeSwitch,
     )
 }
 
@@ -80,6 +82,7 @@ fun SettingsContent(
     onOpenCrashLog: () -> Unit,
     onBack: () -> Unit,
     snackbar: SnackbarHostState? = null,
+    placeSwitch: @Composable () -> Unit,
 ) {
     ScrollingPage(stringResource(R.string.settings), onBack, snackbar) {
         if (state == null) return@ScrollingPage
@@ -111,6 +114,9 @@ fun SettingsContent(
             supportingContent = { Text(stringResource(R.string.hidden_folders_detail)) },
         )
         RebuildIndex(state.rebuildPercent, onRebuildIndex)
+
+        GroupTitle(stringResource(R.string.map))
+        placeSwitch()
 
         GroupTitle(stringResource(R.string.crash_log))
         CrashLogSwitch(state.crashLog.enabled, hasLog = state.crashLog.text != null, onSwitchCrashLog)

@@ -1,10 +1,10 @@
 # AGENTS.md
 
-기기 안의 사진만 보는 안드로이드 갤러리 앱이다. 인터넷 권한이 없는 것이 이 앱의 약속이다.
+기기 안의 사진만 보는 안드로이드 갤러리 앱이다. 사진은 기기를 떠나지 않고 인터넷은 지도를 볼 때만 쓴다는 것이 이 앱의 약속이다.
 
 ## 지킬 것
 
-- 인터넷 권한과 네트워크 코드를 넣지 않는다. 의존성이 끌어와도 안 된다. `check*NoInternetPermission` 은 합친 매니페스트의 권한을, lint `BannedNetworkApi` 는 import 문만 본다. `java.net.URL(...)` 처럼 전체 이름으로 쓴 것은 잡지 못한다.
+- 앱의 코드에 네트워크를 넣지 않는다. 인터넷은 구글 지도 SDK 만 쓰고, 지도 화면을 열기 전에는 SDK 를 만들지 않는다([ADR 0024](docs/adr/0024-only-the-map-uses-the-internet.md)). 권한은 `app/build.gradle.kts` 의 목록과 같아야 한다. `check*Permissions` 가 합친 매니페스트를 본다. lint `BannedNetworkApi` 는 import 문만 본다. `java.net.URL(...)` 처럼 전체 이름으로 쓴 것은 잡지 못한다.
 - 화면의 글은 문자열 리소스로 두고 한국어(`values-ko`)와 영어(`values`)를 함께 넣는다.
 - 화면은 휴대폰 크기와 펼친 폴드 크기에서 모두 본다.
 - `feature/*` 는 `core`, `data/repository`, `data/model`, `R` 만 쓰고 서로 부르지 않는다. `:konsist:test` 가 막는다.
@@ -66,7 +66,7 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 
 ## 함정
 
-- 디버그 앱은 `StrictMode.detectAll().penaltyDeath()` 로 돈다. 네트워크뿐 아니라 닫지 않은 자원이나 새는 액티비티에도 앱이 죽는다. 이유는 logcat 의 `StrictMode` 에 있다. 안드로이드 11 에서는 시스템이 스스로 새는 것이 있어 닫지 않은 자원을 보지 않는다.
+- 디버그 앱은 StrictMode 의 VM 규칙을 어기면 죽는다. 닫지 않은 자원이나 새는 액티비티가 그렇다. 구글 지도의 코드에서 난 것만 넘긴다(`GalleryApplication`). 이유는 logcat 의 `StrictMode` 에 있다. 안드로이드 11 에서는 시스템이 스스로 새는 것이 있어 닫지 않은 자원을 보지 않는다.
 - 단위 테스트는 `GalleryApplication` 대신 빈 `Application` 으로 돈다(`robolectric.properties`). Robolectric 의 시스템 컨텍스트가 위의 StrictMode 를 어겨 테스트 프로세스가 죽기 때문이다. Hilt 가 필요한 테스트는 `@Config(application = HiltTestApplication::class)` 를 단다.
 - 단위 테스트의 안드로이드 버전은 `app/build.gradle.kts` 의 `robolectricAndroid` 에 있는 것뿐이다. `@Config(sdk)` 나 `targetSdk` 에 새 버전을 쓰거나 Robolectric 을 올리면 함께 고친다. 빠지면 `no artifacts found for` 로 실패한다.
 - 단위 테스트는 디버그에서만 돈다. 릴리스에는 Compose 테스트용 액티비티가 없다.
@@ -81,5 +81,8 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 - 유리의 세기는 디버그 앱과 함께 깔리는 「유리 다듬기」에서 실제 사진 위에 움직여 본다. 이 화면(`app/src/tuning`)은 디버그와 속도를 재는 앱에만 있다. 유리(`Glass`)는 `backdropSource` 를 붙인 그림의 바깥에 둔다. 안에 두면 스스로를 비춘다.
 - 접고 펴는 것은 에뮬레이터에서 앱을 켠 채 `adb shell wm size 1248x1972` 와 `wm size reset` 으로 볼 수 있다. 폴더블 AVD 의 `adb emu fold` 만으로는 화면이 작아지지 않는 이미지가 있다.
 - 찍은 곳의 권한(`ACCESS_MEDIA_LOCATION`)은 `placePermissions` 로 사진 권한과 함께 요청한다. 일부 허용에서 혼자 요청하면 안드로이드가 창 없이 거절한다. 위도와 경도는 로그, 예외의 글, 테스트 이름에 적지 않는다.
+- 지도의 키는 `~/.config/zk-gallery/maps-api-key` 에 두면 빌드할 때 들어간다. 없으면 지도 화면이 안내를 보인다. 키가 든 매니페스트나 APK 를 올리거나 보여 주지 않는다. 키는 앱 이름과 서명으로 묶여 있어 이름이 다른 `benchmark` 앱에서는 지도가 나오지 않는다.
+- 구글 지도의 그림은 기기의 Play 서비스가 그려서, 오래된 Play 서비스에서는 다르게 움직인다. 안드로이드 15 의 구글 API 이미지가 옛 렌더러를 쓴다. 매니페스트의 `org.apache.http.legacy` 를 빼면 앱이 죽고, 여백(`setPadding`)은 다음에 카메라가 움직일 때 적용된다.
+- 화면 테스트는 구글 지도 대신 `FakeMap` 을 쓴다. 구글 지도(`GoogleMapCanvas`)는 구글 API 이미지의 에뮬레이터에서 눈으로 본다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.
 - AndroidX 의 새 버전은 더 높은 compileSdk 나 AGP 를 요구할 수 있다. 라이브러리를 더하거나 올리면 `assembleDebug` 로 먼저 확인한다.

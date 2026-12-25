@@ -14,9 +14,9 @@
 >
 > 시행일: [시행일]
 >
-> **아무 자료도 모으지 않습니다. 모든 자료는 기기에 남습니다.**
+> **사진은 기기를 떠나지 않습니다. 개발자는 아무 자료도 모으지 않습니다.**
 >
-> zk-gallery 는 개인 개발자 [개발자 이름]이 만든 안드로이드 갤러리 앱입니다. 앱에 인터넷 권한이 없어서 사진이나 기록을 인터넷으로 보낼 수 없습니다. 개발자는 사용자의 자료를 받거나 볼 수 없습니다. 계정과 광고, 사용 통계를 모으는 도구도 없습니다.
+> zk-gallery 는 개인 개발자 [개발자 이름]이 만든 안드로이드 갤러리 앱입니다. 사진과 기록을 인터넷으로 보내지 않습니다. 인터넷은 지도를 볼 때만 쓰고, 그때 구글이 받는 것은 [아래](#지도를-볼-때)에 있습니다. 개발자는 사용자의 자료를 받거나 볼 수 없습니다. 계정과 광고, 사용 통계를 모으는 도구도 없습니다.
 >
 > ## 앱이 보는 것
 >
@@ -33,19 +33,32 @@
 > - 테마와 열 수 같은 설정
 > - 작게 줄인 미리보기
 > - 찍은 곳 읽기를 켠 경우에만, 사진을 찍은 곳의 위도와 경도
+> - 지도를 본 경우에만, 구글의 SDK 가 받아 둔 지도의 그림. 찍은 곳 읽기를 꺼도 남을 수 있습니다. 앱의 저장 공간을 비우면 지워집니다.
 > - 켠 경우에만, 오류 기록
 >
 > 구글 백업과 새 기기로 옮기기에는 넣지 않습니다.
+>
+> ## 지도를 볼 때
+>
+> 지도 화면은 구글의 Maps SDK for Android 로 그립니다. 찍은 곳 읽기를 켜고 지도 화면을 열 때만 구글에 연결합니다.
+>
+> - 지도의 그림을 받으려고 보고 있는 지역을 구글에 요청합니다. 지도는 처음에 사진을 찍은 곳들이 보이게 열리므로, 구글은 어느 지역의 지도를 보는지 알 수 있습니다.
+> - 구글의 SDK 가 인터넷 주소, 기기 모델과 안드로이드 버전, 지도를 움직이고 키운 것, 지도에서 난 오류, 이 앱에서만 쓰는 가명 번호를 모읍니다.
+> - 사진, 찍은 곳의 목록, 지도에 놓인 핀의 자리는 보내지 않습니다.
+> - 「구글 지도」나 「구글 지도에서 열기」를 누르면 고른 핀 한 곳의 위도와 경도가 기기의 구글 지도 앱으로 나갑니다.
+>
+> 구글이 이 자료를 쓰는 방법은 [구글 개인정보처리방침](https://policies.google.com/privacy)에 있습니다. 지도를 열지 않으면 아무것도 나가지 않습니다.
 >
 > ## 쓰는 권한
 >
 > - 사진 보기(`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, 안드로이드 12 이하에서는 `READ_EXTERNAL_STORAGE`): 사진을 보여 줍니다.
 > - 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`): 찍은 곳 읽기를 켤 때만 씁니다. 안드로이드가 창 없이 허락하기도 하므로, 앱이 먼저 까닭을 보이고 사용자가 시작을 눌러야 읽습니다.
-> - 네트워크 연결 상태 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 포그라운드 서비스(`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): 색인을 만드는 라이브러리가 더한 것입니다. 인터넷에 연결하는 권한이 아닙니다.
+> - 인터넷에 연결하기(`INTERNET`): 지도의 그림을 받을 때만 씁니다.
+> - 네트워크 연결 상태 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 포그라운드 서비스(`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): 지도와 색인을 만드는 라이브러리가 더한 것입니다.
 >
 > ## 다른 앱으로 나가는 것
 >
-> 사용자가 공유를 누르고 받을 앱을 고를 때만 사진이 그 앱으로 나갑니다. 원본 그대로 나가므로 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있습니다. 받은 앱이 사진을 어떻게 쓰는지는 그 앱의 방침을 따릅니다. 아래의 오류 기록도 직접 공유할 때만 나갑니다. 이 둘 말고는 자료를 주는 곳이 없습니다.
+> 사용자가 공유를 누르고 받을 앱을 고를 때만 사진이 그 앱으로 나갑니다. 원본 그대로 나가므로 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있습니다. 받은 앱이 사진을 어떻게 쓰는지는 그 앱의 방침을 따릅니다. 아래의 오류 기록도 직접 공유할 때만 나갑니다. 이 둘과 위의 지도 말고는 자료를 주는 곳이 없습니다.
 >
 > ## 오류 기록
 >
@@ -62,7 +75,7 @@
 > - 사진 권한을 모두 끄면 다음에 앱을 열 때 미리보기를 지웁니다.
 > - 찍은 곳 읽기를 끄면 읽어 둔 위도와 경도를 바로 지웁니다. 안드로이드 설정에서 권한을 끄면 다음에 앱을 열 때 지웁니다. 사진 파일에 적힌 것은 바꾸지 않습니다.
 > - 오류 기록을 끄면 남아 있던 기록을 지웁니다.
-> - 개발자가 가진 자료가 없으므로 개발자에게 지워 달라고 할 것은 없습니다.
+> - 개발자가 가진 자료가 없으므로 개발자에게 지워 달라고 할 것은 없습니다. 지도를 보는 동안 구글이 받은 것은 구글의 방침을 따릅니다.
 >
 > ## 앱 밖의 일
 >
@@ -86,9 +99,9 @@
 >
 > Effective date: [시행일]
 >
-> **Nothing is collected. Everything stays on your device.**
+> **Your photos never leave your device. The developer collects nothing.**
 >
-> zk-gallery is an Android gallery app made by [개발자 이름], an individual developer. The app has no internet permission, so it can't send your photos or records over the internet. The developer can't receive or see your data. There are no accounts, no ads, and no analytics tools.
+> zk-gallery is an Android gallery app made by [개발자 이름], an individual developer. The app doesn't send your photos or records over the internet. The internet is used only when you view the map, and what Google receives then is [described below](#when-you-view-the-map). The developer can't receive or see your data. There are no accounts, no ads, and no analytics tools.
 >
 > ## What the app sees
 >
@@ -105,19 +118,32 @@
 > - Settings such as the theme and the number of columns
 > - Small previews
 > - The latitude and longitude of where photos were taken, only if you turn that on
+> - Only if you view the map, the map that Google's SDK downloaded. It may stay after you turn off reading where photos were taken. Clearing the app's storage removes it.
 > - A crash log, only if you turn it on
 >
 > These are left out of Google backup and transfers to a new device.
+>
+> ## When you view the map
+>
+> The map is drawn by Google's Maps SDK for Android. The app connects to Google only when you have turned on reading where photos were taken and you open the map.
+>
+> - To download the map, the app asks Google for the area you are looking at. The map opens on the area where your photos were taken, so Google can tell which area you are looking at.
+> - Google's SDK collects your internet address, device model and Android version, how you move and zoom the map, errors in the map, and a pseudonymous ID used only in this app.
+> - Your photos, the list of places, and the positions of the pins are not sent.
+> - If you tap Google Maps or Open in Google Maps, the latitude and longitude of the one pin you chose go to the Google Maps app on your device.
+>
+> How Google uses this data is covered by the [Google Privacy Policy](https://policies.google.com/privacy). If you don't open the map, nothing is sent.
 >
 > ## Permissions
 >
 > - Seeing photos (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, and `READ_EXTERNAL_STORAGE` on Android 12 and earlier): to show your photos.
 > - Reading where photos were taken (`ACCESS_MEDIA_LOCATION`): used only when you turn that on. Android may allow it without asking you, so the app first explains why and reads nothing until you tap Start.
-> - Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and foreground services (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): added by the library that builds the index. None of them can connect to the internet.
+> - Connecting to the internet (`INTERNET`): used only to download the map.
+> - Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and foreground services (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): added by the libraries for the map and the index.
 >
 > ## What goes to other apps
 >
-> A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How that app uses the photo is up to its own policy. The crash log below also leaves only when you share it. The app shares nothing else.
+> A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How that app uses the photo is up to its own policy. The crash log below also leaves only when you share it. Apart from these and the map above, the app shares nothing.
 >
 > ## Crash log
 >
@@ -134,7 +160,7 @@
 > - If you turn off all photo access, the previews are deleted the next time you open the app.
 > - Turning off reading where photos were taken deletes the latitudes and longitudes right away. If you take the permission away in Android settings, they are deleted the next time you open the app. What is saved in your photo files doesn't change.
 > - Turning off the crash log deletes the log.
-> - The developer holds no data, so there is nothing to ask the developer to delete.
+> - The developer holds no data, so there is nothing to ask the developer to delete. What Google received while you viewed the map is covered by Google's policy.
 >
 > ## Outside the app
 >

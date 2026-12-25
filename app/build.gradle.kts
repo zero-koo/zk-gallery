@@ -3,6 +3,8 @@ import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.SetProperty
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -163,6 +165,8 @@ android {
 // 새 라이선스를 허락하려면 그 전문도 res/raw 에 넣고 화면에 보인다.
 licensee {
     allow("Apache-2.0")
+    // 구글 지도와 거기 딸린 구글 플레이 서비스. 품고 있는 오픈소스의 전문은 assets/licenses/google-play-services.txt 에 있다.
+    allowUrl("https://developer.android.com/studio/terms.html")
     bundleAndroidAsset = true
 }
 
@@ -187,6 +191,7 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
+    implementation(libs.play.services.maps)
     implementation(libs.hilt.work)
     ksp(libs.hilt.work.compiler)
     testImplementation(libs.hilt.android.testing)
@@ -251,41 +256,71 @@ tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTes
     }
 }
 
-// Manifest integrity check: fail build if INTERNET permission appears in any merged manifest.
-// This code is embedded directly in the build file (rather than in the gradle/scripts file)
-// because AGP's variant API classes are not available in the classpath when external scripts
-// are compiled.
+// ── 권한은 허락한 것뿐이다 (docs/adr/0002, 0024) ──
+// 라이브러리가 권한을 하나 더 끌어오거나 우리가 하나를 빠뜨리면 빌드에서 멈춘다.
 
-abstract class CheckNoInternetPermissionTask : DefaultTask() {
+abstract class CheckPermissionsTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val mergedManifest: RegularFileProperty
 
+    @get:Input
+    abstract val allowed: SetProperty<String>
+
     @TaskAction
     fun check() {
         val xml = mergedManifest.get().asFile.readText()
-        // Look for the INTERNET permission declaration explicitly — must be a top-level
-        // <uses-permission> with the exact name. Substring match is intentional and
-        // sufficient here because the merger output is normalized.
-        val internetPattern =
-            Regex(
-                """<uses-permission[^>]*android:name\s*=\s*"android\.permission\.INTERNET"[^>]*/?>""",
-            )
-        check(!internetPattern.containsMatchIn(xml)) {
-            "Merged manifest contains INTERNET permission. This violates zk-gallery's " +
-                "no-network privacy guarantee. File: ${mergedManifest.get().asFile.path}"
+        val declared =
+            Regex("""<uses-permission[^>]*?android:name\s*=\s*"([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toSet()
+        val extra = declared - allowed.get()
+        val missing = allowed.get() - declared
+        check(extra.isEmpty() && missing.isEmpty()) {
+            "합친 매니페스트의 권한이 허락한 것과 다르다. 더 있는 것: $extra, 없는 것: $missing. 까닭은 docs/adr/0002 와 0024 을 본다."
         }
-        logger.lifecycle("✓ ${mergedManifest.get().asFile.parentFile.name}: no INTERNET permission")
     }
 }
 
-// Wire one task per variant. AGP's variant API gives us the merged-manifest path per variant.
+val allowedPermissions =
+    listOf(
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_MEDIA_LOCATION",
+        // 구글 지도의 그림을 받는다.
+        "android.permission.INTERNET",
+        // 구글 지도와 WorkManager 가 더한다.
+        "android.permission.ACCESS_NETWORK_STATE",
+        // WorkManager 가 더한다.
+        "android.permission.WAKE_LOCK",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.FOREGROUND_SERVICE",
+    )
+
+// 구글 지도의 키. 레포 밖의 파일에서 읽고, 파일이 없으면 비워 둔다. 그때 지도 화면은 안내를 보인다.
+// provider 로 넘겨야 설정 캐시에 값이 남지 않는다.
+val mapsApiKey: Provider<String> =
+    providers
+        .fileContents(
+            layout.projectDirectory.file(
+                providers.systemProperty("user.home").map { "$it/.config/zk-gallery/maps-api-key" },
+            ),
+        ).asText
+        .map { it.trim() }
+        .orElse("")
+
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
-    val taskName = "check${variant.name.replaceFirstChar { it.uppercaseChar() }}NoInternetPermission"
+    variant.manifestPlaceholders.put("mapsApiKey", mapsApiKey)
     val task =
-        tasks.register(taskName, CheckNoInternetPermissionTask::class.java) {
-            mergedManifest.set(
-                variant.artifacts.get(SingleArtifact.MERGED_MANIFEST),
+        tasks.register<CheckPermissionsTask>("check${variant.name.replaceFirstChar { it.uppercaseChar() }}Permissions") {
+            mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            allowed.set(
+                variant.applicationId.map { id ->
+                    // androidx.core 가 앱 이름으로 만든다. 앱 안에서만 쓰는 수신기를 다른 앱에게서 지킨다.
+                    val own = setOf("$id.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+                    // LeakCanary 가 디버그 앱에만 더한다.
+                    val debug = if (variant.name == "debug") setOf("android.permission.POST_NOTIFICATIONS") else emptySet()
+                    allowedPermissions + own + debug
+                },
             )
         }
     // Run as part of `check` (the standard Gradle verification lifecycle task).

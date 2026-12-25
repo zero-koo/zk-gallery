@@ -27,8 +27,8 @@ jobs:
           - name: build
             tasks: >-
               assembleDebug assembleRelease assembleDebugAndroidTest
-              checkDebugNoInternetPermission
-              checkReleaseNoInternetPermission
+              checkDebugPermissions
+              checkReleasePermissions
               :benchmark:check
           - name: unit-test
             tasks: test verifyRoborazziDebug

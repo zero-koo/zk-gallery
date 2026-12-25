@@ -1,7 +1,6 @@
 package com.zerokoo.gallery.data.room.entity
 
 import androidx.room.Entity
-import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
@@ -11,7 +10,7 @@ import androidx.room.PrimaryKey
  * -1 은 색인을 다시 만들어 다시 읽어야 하는 것이다. 그때까지 전에 읽은 곳은 보인다.
  * [failedReads] 가 0 이고 [latitude] 가 비어 있으면 찍은 곳이 없는 사진이고, 0 보다 크면 읽지 못한 사진이다.
  */
-@Entity(tableName = "photo_place", indices = [Index("latitude", "longitude")])
+@Entity(tableName = "photo_place")
 data class PhotoPlaceEntity(
     @PrimaryKey val mediaStoreId: Long,
     val dateModified: Long,

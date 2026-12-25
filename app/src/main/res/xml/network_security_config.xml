@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Empty trust-anchors plus a catch-all domain-config: ANY TLS handshake or
-  cleartext attempt fails closed. Combined with the absence of INTERNET in
-  the manifest, network code is a build error before it's a runtime error.
+  믿는 인증서를 비워 어디에도 연결하지 못하게 하고, 구글 지도가 그림을 받는 구글의 주소만 연다. 평문은 어디에도 허락하지 않는다.
+  See docs/adr/0024.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
@@ -10,4 +9,12 @@
             <!-- intentionally empty -->
         </trust-anchors>
     </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">gstatic.com</domain>
+        <domain includeSubdomains="true">google.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

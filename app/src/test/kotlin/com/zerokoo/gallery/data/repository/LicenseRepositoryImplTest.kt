@@ -30,7 +30,7 @@ class LicenseRepositoryImplTest {
 
     @Test fun `라이선스는 처음부터 끝까지 있다`() =
         runTest {
-            val text = licenses.licenseText()
+            val text = licenses.licenseText().joinToString("\n\n")
             text shouldContain "Version 2.0, January 2004"
             text shouldContain "9. Accepting Warranty or Additional Liability."
             text shouldContain "END OF TERMS AND CONDITIONS"
@@ -38,5 +38,8 @@ class LicenseRepositoryImplTest {
             text shouldContain "covered by the above license."
             text shouldContain "The Barlow Project Authors"
             text shouldContain "OTHER DEALINGS IN THE FONT SOFTWARE."
+            text shouldContain "https://developer.android.com/studio/terms.html"
+            text shouldContain "Copyright (c) 2008 Kohsuke Kawaguchi and codehaus.org."
+            text shouldContain "Copyright (c) 2007-2009, JSR305 expert group"
         }
 }

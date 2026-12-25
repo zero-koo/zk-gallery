@@ -5,8 +5,8 @@ Play Console 의 「스토어 등록정보」에 붙여 넣을 글이다. 앱에
 | 글 | 제한 | 한국어 | 영어 |
 |---|---|---|---|
 | 앱 이름 | 30자 | 10 | 10 |
-| 짧은 설명 | 80자 | 44 | 78 |
-| 자세한 설명 | 4,000자 | 1,031 | 1,982 |
+| 짧은 설명 | 80자 | 51 | 77 |
+| 자세한 설명 | 4,000자 | 1,192 | 2,311 |
 
 글자 수는 빈칸과 줄바꿈을 넣어 셌다. 한글도 한 글자로 센다. 고친 뒤에는 다시 센다.
 
@@ -27,13 +27,13 @@ zk-gallery
 짧은 설명
 
 ```text
-기기 안의 사진을 시간순 격자와 달력으로 보는 갤러리. 인터넷 권한이 없습니다.
+기기 안의 사진을 시간순 격자, 달력, 지도로 보는 갤러리. 사진은 기기를 떠나지 않습니다.
 ```
 
 자세한 설명
 
 ```text
-zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 인터넷 권한이 없어서 앱이 사진을 인터넷으로 보낼 수 없습니다. 계정도 광고도 없습니다.
+zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진을 인터넷으로 보내지 않습니다. 인터넷은 지도를 볼 때만 씁니다. 계정도 광고도 없습니다.
 
 사진 보기
 • 최근 사진부터 날마다 나눠 보여 줍니다.
@@ -44,6 +44,11 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 인터�
 달력
 • 날짜마다 그날의 사진 한 장을, 달마다 장수를 보여 줍니다.
 • 날짜를 누르면 그날 찍은 사진만 봅니다.
+
+지도
+• 사진을 찍은 곳에 놓아 보여 줍니다. 가까운 사진은 하나로 묶입니다.
+• 묶음을 누르면 그곳에서 찍은 사진만 봅니다.
+• 직접 켜야 쓸 수 있고, 구글 지도에 연결합니다.
 
 앨범과 즐겨찾기
 • 기기의 폴더가 그대로 앨범으로 보입니다.
@@ -65,6 +70,7 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 인터�
 개인정보
 • 사진을 보는 권한을 묻습니다. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있습니다.
 • 사진을 찍은 곳은 직접 켰을 때만 읽고, 끄면 지웁니다. 기기가 지금 있는 위치는 읽지 않습니다.
+• 지도를 열면 구글이 어느 지역의 지도를 보는지 알 수 있습니다. 사진과 찍은 곳의 목록은 보내지 않습니다.
 • 사진은 직접 공유할 때만 다른 앱으로 나갑니다. 원본 그대로 나가므로 찍은 곳이 들어 있을 수 있습니다.
 • 전체 화면으로 보는 동안에는 화면을 캡처할 수 없습니다.
 
@@ -87,13 +93,13 @@ zk-gallery
 짧은 설명
 
 ```text
-Browse the photos on your device by date or on a calendar. No internet access.
+Browse your photos by date, calendar, or map. Photos never leave your device.
 ```
 
 자세한 설명
 
 ```text
-zk-gallery is a gallery for the photos on your phone. It has no internet permission, so the app can't send your photos over the internet. There are no accounts and no ads.
+zk-gallery is a gallery for the photos on your phone. It doesn't send your photos over the internet. The internet is used only when you view the map. There are no accounts and no ads.
 
 Photos
 • See your photos day by day, newest first.
@@ -104,6 +110,11 @@ Photos
 Calendar
 • Each day shows one of its photos, and each month shows how many it has.
 • Tap a day to see only the photos from that day.
+
+Map
+• See your photos where they were taken. Photos taken close together are grouped.
+• Tap a group to see only the photos from that place.
+• The map is off until you turn it on, and it connects to Google Maps.
 
 Albums and favorites
 • Folders on your device show up as albums.
@@ -125,6 +136,7 @@ Foldable phones
 Privacy
 • The app asks to see your photos. From Android 14 you can show it just the photos you pick.
 • It reads where photos were taken only if you turn that on, and deletes it when you turn it off. It doesn't read where your device is now.
+• When you open the map, Google can tell which area you are looking at. Your photos and the list of places are not sent.
 • A photo goes to another app only when you share it. It is the original file, so it can include the place it was taken.
 • The screen can't be captured while a photo is open in full screen.
 

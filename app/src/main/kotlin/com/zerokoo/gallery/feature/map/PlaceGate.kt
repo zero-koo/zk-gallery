@@ -32,6 +32,32 @@ fun PlaceGate(
     content: @Composable () -> Unit,
 ) {
     val access by viewModel.access.collectAsStateWithLifecycle()
+    val start = rememberPlaceStart(viewModel, partialAccess, onAnswer)
+    when (access) {
+        null -> {}
+
+        PlaceAccess.On -> {
+            content()
+        }
+
+        PlaceAccess.Off -> {
+            PlaceReasonScreen(canAsk = true, partialAccess, start)
+        }
+
+        PlaceAccess.Refused -> {
+            PlaceReasonScreen(canAsk = false, partialAccess, start)
+        }
+    }
+}
+
+/** 까닭을 보고 「시작」을 누르면 할 일. 권한을 묻고 켠다. 더 물을 수 없으면 설정을 연다. */
+@Composable
+internal fun rememberPlaceStart(
+    viewModel: PlaceAccessViewModel,
+    partialAccess: Boolean,
+    onAnswer: () -> Unit,
+): () -> Unit {
+    val access by viewModel.access.collectAsStateWithLifecycle()
     val activity = checkNotNull(LocalActivity.current)
 
     LifecycleResumeEffect(viewModel) {
@@ -49,22 +75,11 @@ fun PlaceGate(
             }
             onAnswer()
         }
-
-    when (access) {
-        null -> {}
-
-        PlaceAccess.On -> {
-            content()
-        }
-
-        PlaceAccess.Off -> {
-            PlaceReasonScreen(canAsk = true, partialAccess) {
-                launcher.launch(placePermissions(Build.VERSION.SDK_INT).toTypedArray())
-            }
-        }
-
-        PlaceAccess.Refused -> {
-            PlaceReasonScreen(canAsk = false, partialAccess, onAction = activity::openAppSettings)
+    return {
+        if (access == PlaceAccess.Refused) {
+            activity.openAppSettings()
+        } else {
+            launcher.launch(placePermissions(Build.VERSION.SDK_INT).toTypedArray())
         }
     }
 }
@@ -76,19 +91,25 @@ fun PlaceReasonScreen(
     partialAccess: Boolean,
     onAction: () -> Unit,
 ) {
-    val promise = stringResource(R.string.place_promise)
-    val detail =
-        when {
-            !canAsk -> stringResource(R.string.permission_settings_hint)
-            partialAccess -> promise + "\n\n" + stringResource(R.string.place_partial_hint)
-            else -> promise
-        }
     Surface(color = MaterialTheme.colorScheme.surface) {
         Guide(
             message = stringResource(R.string.place_message),
-            detail = detail,
+            detail = placeReason(canAsk, partialAccess),
             action = stringResource(if (canAsk) R.string.place_start else R.string.open_settings),
             onAction = onAction,
         )
+    }
+}
+
+@Composable
+internal fun placeReason(
+    canAsk: Boolean,
+    partialAccess: Boolean,
+): String {
+    val promise = stringResource(R.string.place_promise)
+    return when {
+        !canAsk -> stringResource(R.string.permission_settings_hint)
+        partialAccess -> promise + "\n\n" + stringResource(R.string.place_partial_hint)
+        else -> promise
     }
 }

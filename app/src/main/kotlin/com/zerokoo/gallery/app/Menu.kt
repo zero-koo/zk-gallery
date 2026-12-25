@@ -2,6 +2,7 @@ package com.zerokoo.gallery.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -14,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -24,7 +26,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -38,7 +39,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,13 +62,15 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.MenuRoom
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
@@ -82,6 +85,16 @@ private val RoomyFrom = 320.dp
 /** 자리 하나의 너비. 자리가 넷이 되어도 360dp 의 화면에서 더보기 단추와 겹치지 않게 줄어든다. */
 private val TabWidth = 72.dp
 private val MenuPadding = 6.dp
+
+/** 이름과 자리의 끝 사이. */
+private val NamePadding = 2.dp
+
+/** 이름을 이보다 작게 적지 않는다. */
+private val SmallestName = 9.dp
+private val NameStep = 0.5.dp
+
+/** 오른쪽에 판이 열려 있을 때 메뉴와 더보기 단추 사이. */
+private val BesideTabs = 16.dp
 
 /** 아이콘 아래에 이름 한 줄이 들어가는 높이. 기기의 글자가 커지면 함께 커진다. */
 private val menuHeight: Dp @Composable get() = 48.dp + with(LocalDensity.current) { 16.sp.toDp() }
@@ -99,6 +112,7 @@ internal val menuSpace: Dp @Composable get() = bottomMargin + menuHeight + 12.dp
 @Composable
 internal fun GlassMenu(
     backdrop: Backdrop,
+    room: MenuRoom,
     selectedTab: Tab?,
     onTab: (Tab) -> Unit,
     selectedMore: MoreItem?,
@@ -107,12 +121,32 @@ internal fun GlassMenu(
     onMoreOpen: (Boolean) -> Unit,
     onMore: (MoreItem) -> Unit,
     counts: @Composable () -> Map<MoreItem, Int>,
-) = BoxWithConstraints(
-    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
+) = AnimatedVisibility(visible = room != MenuRoom.None, enter = fadeIn(), exit = fadeOut()) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
+    ) {
+        MenuGlasses(backdrop, room, selectedTab, onTab, selectedMore, isMoreSelected, moreOpen, onMoreOpen, onMore, counts)
+    }
+}
+
+@Composable
+private fun BoxWithConstraintsScope.MenuGlasses(
+    backdrop: Backdrop,
+    room: MenuRoom,
+    selectedTab: Tab?,
+    onTab: (Tab) -> Unit,
+    selectedMore: MoreItem?,
+    isMoreSelected: Boolean,
+    moreOpen: Boolean,
+    onMoreOpen: (Boolean) -> Unit,
+    onMore: (MoreItem) -> Unit,
+    counts: @Composable () -> Map<MoreItem, Int>,
 ) {
     val side = if (maxWidth < RoomyFrom) 8.dp else 20.dp
     val height = menuHeight
     val bottom = bottomMargin
+    val tabs = min(maxWidth - side * 2 - RoundButton - 8.dp, TabWidth * Tab.entries.size + MenuPadding * 2)
+    val afterMore = if (room == MenuRoom.BesidePanel) maxWidth - side - tabs - BesideTabs - RoundButton else side
     Glass(
         backdrop,
         radius = height / 2,
@@ -120,10 +154,11 @@ internal fun GlassMenu(
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(start = side, bottom = bottom)
-                .size(min(maxWidth - side * 2 - RoundButton - 8.dp, TabWidth * Tab.entries.size + MenuPadding * 2), height),
+                .size(tabs, height),
     ) {
+        val nameStyle = nameStyle((tabs - MenuPadding * 2) / Tab.entries.size - NamePadding * 2)
         Row(Modifier.fillMaxSize().padding(MenuPadding).selectableGroup()) {
-            Tab.entries.forEach { MenuTab(it, selected = it == selectedTab) { onTab(it) } }
+            Tab.entries.forEach { MenuTab(it, nameStyle, selected = it == selectedTab) { onTab(it) } }
         }
     }
 
@@ -144,8 +179,9 @@ internal fun GlassMenu(
         )
     }
 
+    val moreEnd by animateDpAsState(afterMore)
     val radius by animateDpAsState(if (moreOpen) 34.dp else RoundButton / 2)
-    val room = maxHeight - bottom - 8.dp
+    val tallest = maxHeight - bottom - 8.dp
     Glass(
         backdrop,
         radius = radius,
@@ -153,7 +189,7 @@ internal fun GlassMenu(
         modifier =
             Modifier
                 .align(Alignment.BottomEnd)
-                .padding(start = side, end = side, bottom = bottom + if (moreOpen) 0.dp else (height - RoundButton) / 2),
+                .padding(start = side, end = moreEnd, bottom = bottom + if (moreOpen) 0.dp else (height - RoundButton) / 2),
     ) {
         AnimatedContent(
             targetState = moreOpen,
@@ -171,7 +207,7 @@ internal fun GlassMenu(
                         onMoreOpen(false)
                         onMore(item)
                     },
-                    Modifier.heightIn(max = room),
+                    Modifier.heightIn(max = tallest),
                 )
             } else {
                 MoreButton(isMoreSelected) { onMoreOpen(true) }
@@ -180,9 +216,28 @@ internal fun GlassMenu(
     }
 }
 
+/** 가장 긴 이름도 [width] 에 들어가는 글자. 모든 자리가 같은 크기를 쓴다. 너무 작아야 들어가면 null 이다. */
+@Composable
+private fun nameStyle(width: Dp): TextStyle? {
+    val names = Tab.entries.map { stringResource(it.label) }
+    val largest = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(names, largest, measurer, density, width) {
+        with(density) {
+            generateSequence(largest.fontSize.toDp()) { it - NameStep }
+                .takeWhile { it >= SmallestName }
+                .map { largest.copy(fontSize = it.toSp()) }
+                .firstOrNull { style -> names.all { measurer.measure(it, style, softWrap = false).size.width <= width.toPx() } }
+        }
+    }
+}
+
+/** [nameStyle] 이 null 이면 이름을 적지 않고 낭독기에만 알린다. */
 @Composable
 private fun RowScope.MenuTab(
     tab: Tab,
+    nameStyle: TextStyle?,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -198,19 +253,13 @@ private fun RowScope.MenuTab(
                 .background(selectedPlate(selected))
                 .selectable(selected, role = Role.Tab, onClick = onClick),
     ) {
-        Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = color)
-        val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-        Text(
-            text = stringResource(tab.label),
-            color = color,
-            style = style,
-            maxLines = 1,
-            softWrap = false,
-            // 기기의 글자를 크게 하면 좁은 자리에서 낱말이 끊긴다. 들어갈 때까지만 줄인다. 셈이 1~2px 모자라 끝 글자가 잘리므로 넘친 만큼은 여백에 그린다.
-            overflow = TextOverflow.Visible,
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
-            modifier = Modifier.padding(horizontal = 4.dp),
+        val name = stringResource(tab.label)
+        Icon(
+            painterResource(if (selected) tab.selectedIcon else tab.icon),
+            contentDescription = if (nameStyle == null) name else null,
+            tint = color,
         )
+        if (nameStyle != null) Text(name, color = color, style = nameStyle, maxLines = 1, softWrap = false)
     }
 }
 

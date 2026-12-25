@@ -46,9 +46,7 @@ fun GlassButton(
                 .background(MaterialTheme.colorScheme.surface),
         )
         Glass(backdrop, Size / 2) {
-            Box(Modifier.size(Size).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-                Icon(painterResource(icon), name)
-            }
+            GlassButtonIcon(icon, name, onClick)
         }
     }
 }
@@ -74,5 +72,28 @@ fun GlassTextButton(
                     .wrapContentHeight()
                     .padding(horizontal = 20.dp),
         )
+    }
+}
+
+/** [backdrop] 위에 뜨는 둥근 유리 단추. */
+@Composable
+fun GlassButton(
+    backdrop: Backdrop,
+    @DrawableRes icon: Int,
+    name: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Glass(backdrop, Size / 2, modifier) { GlassButtonIcon(icon, name, onClick) }
+}
+
+@Composable
+private fun GlassButtonIcon(
+    @DrawableRes icon: Int,
+    name: String,
+    onClick: () -> Unit,
+) {
+    Box(Modifier.size(Size).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), name)
     }
 }
