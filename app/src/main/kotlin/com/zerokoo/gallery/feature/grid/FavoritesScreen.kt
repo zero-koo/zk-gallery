@@ -3,7 +3,6 @@ package com.zerokoo.gallery.feature.grid
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -11,6 +10,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.Density
 
 /** 별을 준 사진만 모은 격자. [viewedId] 는 마지막에 전체 화면으로 본 사진이다. */
@@ -24,14 +24,14 @@ fun FavoritesScreen(
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberScreenSnackbar()
     FavoritesContent(
         state,
         onChooseDensity = viewModel::choose,
         onBack,
         viewedId,
         onOpen,
-        snackbar,
+        snackbar = snackbar.host,
         selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
     )
 }

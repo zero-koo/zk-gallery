@@ -60,12 +60,12 @@ fun AddToAlbumSheet(
 
     val latestOnClose by rememberUpdatedState(onClose)
 
-    // 판이 닫히는 사이에 접고 펴면 판을 다시 열지 않고 알리기만 한다.
-    val recreatedWhileClosing = remember { adding is Adding.Added }
+    // 판이 닫히는 사이에 접고 펴거나 앱이 되살아나면 판을 다시 열지 않고 알리기만 한다.
+    val isAlreadySaved = remember { adding is Adding.Added }
     LaunchedEffect(adding) {
         val (name, count) = adding as? Adding.Added ?: return@LaunchedEffect
         // 닫히는 판을 손으로 잡으면 hide 만 취소된다. 따로 띄워 그때도 알린다.
-        if (!recreatedWhileClosing) launch { sheet.hide() }.join()
+        if (!isAlreadySaved) launch { sheet.hide() }.join()
         latestOnClose(
             if (count == 0) {
                 resources.getString(R.string.already_in_album, name)
@@ -74,7 +74,7 @@ fun AddToAlbumSheet(
             },
         )
     }
-    if (recreatedWhileClosing) return
+    if (isAlreadySaved) return
 
     ModalBottomSheet(onDismissRequest = { if (adding == Adding.Choosing) onClose(null) }, sheetState = sheet) {
         AlbumChoices(

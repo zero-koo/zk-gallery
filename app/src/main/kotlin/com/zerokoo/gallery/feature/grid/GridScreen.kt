@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,8 +30,8 @@ import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.IndexingNotice
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.Density
-import kotlinx.coroutines.launch
 
 /** 사진의 첫 화면. [viewedId] 는 마지막에 전체 화면으로 본 사진이다. */
 @Composable
@@ -48,13 +47,12 @@ fun GridScreen(
     // 고른 사진이 바뀌는 것은 앱이 멈춘 동안이라, 앞으로 올 때마다 다시 읽는다.
     val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
     ReportDrawnWhen { state != null }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val snackbar = rememberScreenSnackbar()
     val resources = LocalResources.current
     val context = LocalContext.current
 
     LaunchedEffect(viewModel) {
-        viewModel.thumbnailWriteFailure.collect { snackbar.showSnackbar(resources.getString(R.string.thumbnails_not_saved)) }
+        viewModel.thumbnailWriteFailure.collect { snackbar.show(resources.getString(R.string.thumbnails_not_saved)) }
     }
 
     GridContent(
@@ -66,12 +64,12 @@ fun GridScreen(
             try {
                 context.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
             } catch (_: ActivityNotFoundException) {
-                scope.launch { snackbar.showSnackbar(resources.getString(R.string.no_camera)) }
+                snackbar.show(resources.getString(R.string.no_camera))
             }
         },
         viewedId = viewedId,
         onOpen = onOpen,
-        snackbar = snackbar,
+        snackbar = snackbar.host,
         selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
     )
 }

@@ -16,7 +16,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -48,6 +47,7 @@ import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.MAX_SHARED
 import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
+import com.zerokoo.gallery.core.ui.ScreenSnackbar
 import com.zerokoo.gallery.core.ui.shareIntent
 import com.zerokoo.gallery.data.model.photoUri
 import com.zerokoo.gallery.data.repository.Hidden
@@ -75,7 +75,7 @@ class GridSelection(
 fun rememberSelection(
     viewModel: SelectionViewModel,
     state: GridUiState?,
-    snackbar: SnackbarHostState,
+    snackbar: ScreenSnackbar,
     hidden: (Hidden) -> Set<Long> = Hidden::inGrids,
     actions: @Composable RowScope.(ids: Set<Long>) -> Unit,
 ): GridSelection {
@@ -97,7 +97,7 @@ private enum class Asking { Album, Remove }
 fun rememberPhotoSelection(
     viewModel: SelectionViewModel,
     state: GridUiState?,
-    snackbar: SnackbarHostState,
+    snackbar: ScreenSnackbar,
     pickAlbum: AlbumPicker,
     onRemove: ((Set<Long>) -> Unit)? = null,
 ): GridSelection {
@@ -112,7 +112,7 @@ fun rememberPhotoSelection(
             onShare = {
                 scope.launch {
                     when {
-                        ids.size > MAX_SHARED -> snackbar.showSnackbar(tooMany)
+                        ids.size > MAX_SHARED -> snackbar.show(tooMany)
                         ids.size == 1 -> ids.single().let { context.startActivity(shareIntent(photoUri(it), viewModel.mimeType(it))) }
                         else -> context.startActivity(shareIntent(ids.map(::photoUri)))
                     }
@@ -128,7 +128,7 @@ fun rememberPhotoSelection(
             Asking.Album -> {
                 pickAlbum(ids) { added ->
                     done()
-                    if (added != null) scope.launch { snackbar.showSnackbar(added) }
+                    if (added != null) snackbar.show(added)
                 }
             }
 
@@ -151,7 +151,7 @@ fun rememberPhotoSelection(
 @Composable
 private fun SelectionEvents(
     viewModel: SelectionViewModel,
-    snackbar: SnackbarHostState,
+    snackbar: ScreenSnackbar,
 ) {
     val resources = LocalResources.current
     val askSystem =
@@ -164,23 +164,19 @@ private fun SelectionEvents(
                 }
 
                 is SelectionEvent.NotInTrash -> {
-                    launch {
-                        snackbar.showSnackbar(resources.getQuantityString(R.plurals.not_in_trash, event.count, event.count))
-                    }
+                    snackbar.show(resources.getQuantityString(R.plurals.not_in_trash, event.count, event.count))
                 }
 
                 is SelectionEvent.Refused -> {
-                    launch {
-                        val (none, partly) =
-                            when (event.change) {
-                                SystemChange.Trash -> R.string.not_trashed to R.string.partly_trashed
-                                SystemChange.Restore -> R.string.not_restored to R.string.partly_restored
-                                SystemChange.DeletePermanently, SystemChange.EmptyTrash -> R.string.not_deleted to R.string.partly_deleted
-                            }
-                        snackbar.showSnackbar(
-                            if (event.done == 0) resources.getString(none) else resources.getString(partly, event.done, event.left),
-                        )
-                    }
+                    val (none, partly) =
+                        when (event.change) {
+                            SystemChange.Trash -> R.string.not_trashed to R.string.partly_trashed
+                            SystemChange.Restore -> R.string.not_restored to R.string.partly_restored
+                            SystemChange.DeletePermanently, SystemChange.EmptyTrash -> R.string.not_deleted to R.string.partly_deleted
+                        }
+                    snackbar.show(
+                        if (event.done == 0) resources.getString(none) else resources.getString(partly, event.done, event.left),
+                    )
                 }
             }
         }
