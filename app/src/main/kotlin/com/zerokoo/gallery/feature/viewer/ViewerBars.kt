@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,15 +52,16 @@ import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.core.ui.rememberDayNames
+import com.zerokoo.gallery.core.ui.rememberTimeNames
 import com.zerokoo.gallery.data.model.GridPhoto
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 private val TopHeight = 52.dp
-private val BottomHeight = 64.dp
+
+/** 아래 단추의 높이. 이름이 아이콘 아래로 가고 글자가 크면 가운데의 알약만 더 높다. */
+val ViewerBottomHeight = 64.dp
 private val IconGap = 7.dp
 private val IconSize = 24.dp
 
@@ -98,7 +98,7 @@ private fun TakenAt(
 ) {
     val days = rememberDayNames()
     val dates = rememberDateNames()
-    val locale = LocalConfiguration.current.locales[0]
+    val times = rememberTimeNames()
     val taken = takenUtc?.let { Instant.ofEpochMilli(it).atZone(zone) }
     Glass(backdrop, TopHeight / 2) {
         Column(
@@ -109,7 +109,6 @@ private fun TakenAt(
             val names = if (taken?.year == today.year) days else dates
             FittingText(taken?.format(names) ?: stringResource(R.string.date_unknown), MaterialTheme.typography.titleMedium)
             if (taken != null) {
-                val times = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
                 FittingText(taken.format(times), MaterialTheme.typography.labelMedium)
             }
         }
@@ -161,15 +160,15 @@ fun ViewerBottomBar(
     val side = if (maxWidth < 360.dp) 12.dp else 20.dp
     val favorite = stringResource(R.string.favorites)
     val album = stringResource(R.string.album)
-    val room = maxWidth - side * 2 - BottomHeight * 2 - 16.dp
+    val room = maxWidth - side * 2 - ViewerBottomHeight * 2 - 16.dp
     val beside = widthOf(favorite, album) + (IconSize + IconGap + 36.dp) * 2 + 12.dp <= room
     Row(
         modifier = if (isWide) Modifier else Modifier.fillMaxWidth().padding(horizontal = side),
         horizontalArrangement = if (isWide) Arrangement.spacedBy(16.dp) else Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlassButton(backdrop, R.drawable.ic_share, stringResource(R.string.share), size = BottomHeight, onClick = onShare)
-        val height = if (beside) BottomHeight else 48.dp + with(LocalDensity.current) { 16.sp.toDp() }
+        GlassButton(backdrop, R.drawable.ic_share, stringResource(R.string.share), size = ViewerBottomHeight, onClick = onShare)
+        val height = if (beside) ViewerBottomHeight else 48.dp + with(LocalDensity.current) { 16.sp.toDp() }
         Glass(backdrop, height / 2) {
             Row(Modifier.padding(6.dp)) {
                 val each =
@@ -193,7 +192,7 @@ fun ViewerBottomBar(
                 )
             }
         }
-        GlassButton(backdrop, R.drawable.ic_trash, stringResource(R.string.move_to_trash), size = BottomHeight, onClick = onTrash)
+        GlassButton(backdrop, R.drawable.ic_trash, stringResource(R.string.move_to_trash), size = ViewerBottomHeight, onClick = onTrash)
     }
 }
 

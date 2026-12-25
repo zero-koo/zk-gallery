@@ -19,11 +19,14 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -60,10 +63,12 @@ import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
 private val PhotoHeight = 48.dp
 private val PhotoWidth = 33.dp
@@ -146,8 +151,8 @@ fun Filmstrip(
                         val seen = pager.currentPage.coerceAtMost(last)
                         stateDescription = describe(pages[seen].photo)
                         progressBarRangeInfo = ProgressBarRangeInfo(seen.toFloat(), 0f..last.toFloat(), steps = (last - 1).coerceAtLeast(0))
-                        setProgress { page ->
-                            scope.launch { pager.glideTo({ _ -> page }) }
+                        setProgress { to ->
+                            scope.launch { pager.glideTo({ _ -> to.atLeastOneFrom(pager.currentPage) }) }
                             true
                         }
                     },
@@ -210,19 +215,19 @@ private class StripDrag(
         dragPriority: MutatePriority,
         block: suspend DragScope.() -> Unit,
     ) = pager.scroll(dragPriority) {
-        var place = pager.place
         block(
             object : DragScope {
-                override fun dragBy(pixels: Float) {
-                    place = (place + pixels / step).coerceIn(0f, pager.lastPage)
-                    moveTo(pager, place)
-                }
+                // 끄는 동안 목록이 바뀌면 보던 사진의 번호도 바뀌므로 자리를 그때마다 읽는다.
+                override fun dragBy(pixels: Float) = moveTo(pager, (pager.place + pixels / step).coerceIn(0f, pager.lastPage))
             },
         )
     }
 
     override fun dispatchRawDelta(delta: Float) = Unit
 }
+
+/** 사진이 두 장이면 낭독기는 한 번에 0.05 장만 옮기려 한다. */
+private fun Float.atLeastOneFrom(page: Int): Float = if (this == page.toFloat() || abs(this - page) >= 1) this else page + sign(this - page)
 
 private val PagerState.lastPage get() = (pageCount - 1).coerceAtLeast(0).toFloat()
 
@@ -233,6 +238,21 @@ private fun ScrollScope.moveTo(
     val page = place.roundToInt()
     updateCurrentPage(page, place - page)
 }
+
+/**
+ * 넘기던 것이 끊겨 두 사진 사이에 남으면 가까운 사진으로 맞춘다.
+ * 띠를 끄는 도중 단추가 숨으면 띠가 사라져 손을 떼는 것을 보지 못한다. 그래서 띠보다 오래 남는 곳에서 부른다.
+ */
+@Composable
+fun SettleBetweenPhotos(pager: PagerState) =
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.isScrollInProgress }.collectLatest { scrolling ->
+            if (scrolling) return@collectLatest
+            // 손을 떼면 끌기가 끝나고 미끄러지기가 이어진다. 그 사이는 끊긴 것이 아니다.
+            repeat(2) { withFrameNanos {} }
+            if (abs(pager.currentPageOffsetFraction) > 0.001f) this@LaunchedEffect.launch { pager.glideTo({ it }) }
+        }
+    }
 
 /** 지금 자리에서 셈한 [target] 에 가장 가까운 사진까지 미끄러진다. [velocity] 는 1초에 지나는 사진의 수다. */
 private suspend fun PagerState.glideTo(

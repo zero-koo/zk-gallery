@@ -36,6 +36,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
@@ -100,6 +101,7 @@ import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
@@ -548,6 +550,94 @@ class ViewerScreenTest {
         strip.performSemanticsAction(SemanticsActions.SetProgress) { it(10f) }
         compose.waitForIdle()
         photoOf(18).assertIsDisplayed()
+    }
+
+    private fun stripOf(vararg days: Int): ViewerPages {
+        val photos =
+            grid.months
+                .single()
+                .photos
+                .filter { it.mediaStoreId in days.map(Int::toLong) }
+        return ViewerPages.of(ZoneOffset.UTC, photos, currentId = 20L, old = null)
+    }
+
+    @Test
+    fun `hiding the buttons while the strip is dragged does not leave the photo halfway`() {
+        var barsShown by mutableStateOf(true)
+        compose.setContent {
+            GalleryTheme {
+                ViewerContent(
+                    ViewerUiState(stripOf(21, 20, 19), today = LocalDate.of(2026, 6, 28)),
+                    decoder,
+                    barsShown,
+                    noViewerActions(),
+                    NoAlbumPicker,
+                )
+            }
+        }
+        strip.performTouchInput {
+            down(center)
+            moveBy(Offset(-viewConfiguration.touchSlop, 0f))
+            moveBy(Offset(-36.dp.toPx() * 0.4f, 0f))
+        }
+        compose.waitForIdle()
+        photoOf(20).getUnclippedBoundsInRoot().left shouldBeLessThan (-50).dp
+
+        barsShown = false
+        compose.waitForIdle()
+        strip.assertDoesNotExist()
+        photoOf(20).getUnclippedBoundsInRoot().left shouldBe 0.dp
+    }
+
+    @Test
+    fun `photos added while the strip is dragged do not move the seen photo`() {
+        var pages by mutableStateOf(stripOf(20, 19, 18, 17))
+        compose.setContent {
+            GalleryTheme {
+                ViewerContent(
+                    ViewerUiState(pages, today = LocalDate.of(2026, 6, 28)),
+                    decoder,
+                    barsShown = true,
+                    noViewerActions(),
+                    NoAlbumPicker,
+                )
+            }
+        }
+        strip.performTouchInput {
+            down(center)
+            moveBy(Offset(-viewConfiguration.touchSlop, 0f))
+            moveBy(Offset(-36.dp.toPx() * 0.9f, 0f))
+        }
+        pages = stripOf(24, 23, 22, 21, 20, 19, 18, 17)
+        compose.waitForIdle()
+        strip.performTouchInput {
+            moveBy(Offset(-36.dp.toPx() * 0.1f, 0f))
+            advanceEventTime(500L)
+            up()
+        }
+        compose.waitForIdle()
+        strip.assert(hasStateDescription("2026년 6월 19일 사진"))
+    }
+
+    /** 두 장이면 낭독기는 범위의 20분의 1 만큼만 올리고 내린다. */
+    @Test
+    fun `a screen reader moves between two photos`() {
+        compose.setContent {
+            GalleryTheme {
+                ViewerContent(
+                    ViewerUiState(stripOf(20, 19), today = LocalDate.of(2026, 6, 28)),
+                    decoder,
+                    barsShown = true,
+                    noViewerActions(),
+                    NoAlbumPicker,
+                )
+            }
+        }
+        for ((to, day) in listOf(0.05f to 19, 0.95f to 20)) {
+            strip.performSemanticsAction(SemanticsActions.SetProgress) { it(to) }
+            compose.waitForIdle()
+            strip.assert(hasStateDescription("2026년 6월 ${day}일 사진"))
+        }
     }
 
     /** 멈춘 뒤에 손을 떼어 미끄러지지 않는다. */

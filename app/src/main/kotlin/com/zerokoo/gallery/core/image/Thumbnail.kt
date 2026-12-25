@@ -33,7 +33,7 @@ data class Thumbnail(
     val key: String get() = "$uri $modifiedUtc ${size.px}"
 }
 
-/** 메모리에 있는 것 가운데 가장 작은 것. 없으면 기기가 만들어 둔 것으로 채울 수 있는 가장 작은 크기다. 작은 칸 하나 때문에 원본을 읽지 않는다. */
+/** 메모리에 있는 것 가운데 가장 작은 것. 없으면 기기가 만들어 둔 것으로 채울 수 있는 가장 작은 크기다. 기기의 썸네일이 있으면 원본을 읽지 않는다. */
 fun thumbnailAtHand(
     loader: ImageLoader,
     uri: Uri,

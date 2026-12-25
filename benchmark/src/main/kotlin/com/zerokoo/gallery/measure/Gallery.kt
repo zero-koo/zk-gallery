@@ -113,4 +113,4 @@ fun fling(direction: Direction) {
 }
 
 /** 한 걸음이 5ms 다. */
-private const val FLING_STEPS = 16
+const val FLING_STEPS = 16

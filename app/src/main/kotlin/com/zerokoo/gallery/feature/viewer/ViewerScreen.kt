@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
@@ -35,6 +36,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -50,7 +52,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -187,6 +191,8 @@ fun ViewerContent(
     var infoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var removingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // 띠와 아래 단추가 가리는 높이. 알림은 그 위에 뜬다.
+    var buttonsHeight by remember { mutableIntStateOf(0) }
     val showBars = barsShown && !closing
 
     val backdrop = rememberBackdrop()
@@ -211,7 +217,10 @@ fun ViewerContent(
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Column(
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = floatingBottomMargin),
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .onSizeChanged { buttonsHeight = it.height }
+                        .padding(bottom = floatingBottomMargin),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -219,24 +228,25 @@ fun ViewerContent(
                         val describe = photoNames(pages.zone)
                         Filmstrip(pages.pages, pager.state, backdrop, describe, Modifier.padding(horizontal = 12.dp))
                     }
-                    seen?.let { photo ->
-                        val id = photo.mediaStoreId
-                        ViewerBottomBar(
-                            backdrop = backdrop,
-                            isFavorite = state != null && id in state.favoriteIds,
-                            onShare = { actions.onShare(id) },
-                            onSetFavorite = { actions.onSetFavorite(id, it) },
-                            onAddToAlbum = { addingId = id },
-                            onTrash = { actions.onTrash(id) },
-                        )
+                    // 없어진 사진에서도 자리를 남긴다. 띠를 끌어 옆 사진으로 가는 도중에 띠가 움직이지 않는다.
+                    Box(Modifier.heightIn(min = ViewerBottomHeight)) {
+                        seen?.let { photo ->
+                            val id = photo.mediaStoreId
+                            ViewerBottomBar(
+                                backdrop = backdrop,
+                                isFavorite = state != null && id in state.favoriteIds,
+                                onShare = { actions.onShare(id) },
+                                onSetFavorite = { actions.onSetFavorite(id, it) },
+                                onAddToAlbum = { addingId = id },
+                                onTrash = { actions.onTrash(id) },
+                            )
+                        }
                     }
                 }
             }
         }
-        SnackbarHost(
-            snackbar.host,
-            Modifier.align(Alignment.BottomCenter).padding(bottom = if (showBars) barsHeight else floatingBottomMargin),
-        )
+        val covered = if (showBars) with(LocalDensity.current) { buttonsHeight.toDp() } else floatingBottomMargin
+        SnackbarHost(snackbar.host, Modifier.align(Alignment.BottomCenter).padding(bottom = covered))
     }
     if (state != null && state.pages.pages.isEmpty()) LaunchedEffect(Unit) { actions.onBack() }
     addingId?.let { id ->
@@ -282,6 +292,7 @@ private fun rememberViewerPager(
             PagerState(currentPage = if (place < 0) pages.current else place) { latest.pages.size }
         }
     val settledId = keepPage(pager, pages)
+    SettleBetweenPhotos(pager)
     LaunchedEffect(pager) {
         snapshotFlow { latest.pages.getOrNull(pager.currentPage) }.filterNotNull().collect { page ->
             seenId = page.id
@@ -365,9 +376,6 @@ private fun keepPage(
     return settledId
 }
 
-/** 띠와 아래 단추가 가리는 높이. 알림은 그 위에 뜬다. */
-private val barsHeight @Composable get() = floatingBottomMargin + 64.dp + 14.dp + 62.dp
-
 /** 단추를 숨기면 시스템 막대도 숨는다. 그 자리를 그대로 두어야 사라지는 동안 단추가 움직이지 않는다. */
 @OptIn(ExperimentalLayoutApi::class)
 private val viewerInsets
@@ -376,19 +384,24 @@ private val viewerInsets
             .union(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
 
-/** 흰 사진 위에서도 시각과 배터리, 화면 아래의 시스템 단추가 보이게 그 자리만 옅게 어둡게 한다. 손짓으로 다니는 기기의 아래에는 깔지 않는다. */
+/** 흰 사진 위에서도 시각과 배터리, 화면 아래의 시스템 단추의 대비가 4.5:1 을 넘게 그 자리를 어둡게 하고, 그 밖으로 옅어지게 한다. 손짓으로 다니는 기기의 아래에는 깔지 않는다. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Modifier.systemBarShades(): Modifier {
-    val shade = MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)
+    val shade = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f)
     val top = WindowInsets.statusBarsIgnoringVisibility
     val bottom = WindowInsets.tappableElementIgnoringVisibility
     return drawBehind {
-        val topEnd = top.getTop(this) * 1.5f
-        val bottomStart = size.height - bottom.getBottom(this) * 1.5f
-        if (topEnd > 0) drawRect(Brush.verticalGradient(listOf(shade, Color.Transparent), endY = topEnd), size = Size(size.width, topEnd))
-        if (bottomStart < size.height) {
-            drawRect(Brush.verticalGradient(listOf(Color.Transparent, shade), startY = bottomStart), topLeft = Offset(0f, bottomStart))
+        val fading = arrayOf(0f to shade, 1 / SHADE_REACH to shade, 1f to Color.Transparent)
+        val fromTop = top.getTop(this) * SHADE_REACH
+        val fromBottom = bottom.getBottom(this) * SHADE_REACH
+        if (fromTop > 0) drawRect(Brush.verticalGradient(*fading, endY = fromTop), size = Size(size.width, fromTop))
+        if (fromBottom > 0) {
+            val start = size.height - fromBottom
+            drawRect(Brush.verticalGradient(*fading, startY = size.height, endY = start), topLeft = Offset(0f, start))
         }
     }
 }
+
+/** 막대 밖으로 옅어지며 이어지는 곳까지가 막대 높이의 몇 배인가. */
+private const val SHADE_REACH = 1.75f
