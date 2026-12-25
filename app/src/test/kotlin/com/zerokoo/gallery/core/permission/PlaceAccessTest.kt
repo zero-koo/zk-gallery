@@ -4,7 +4,6 @@ import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class PlaceAccessTest {
-
     @Test fun `창 없이 권한이 생겨도 시작을 누르기 전에는 꺼져 있다`() {
         placeAccess(isOn = false, isPermitted = true, refused = false) shouldBe PlaceAccess.Off
     }

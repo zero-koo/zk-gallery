@@ -15,7 +15,13 @@ import androidx.compose.ui.unit.dp
 
 /** 하나를 고르는 칩의 줄. 고른 것만 바탕을 채운다. */
 @Composable
-fun <T> ChoiceChips(choices: List<T>, chosen: T, onChoose: (T) -> Unit, modifier: Modifier = Modifier, label: @Composable (T) -> String) {
+fun <T> ChoiceChips(
+    choices: List<T>,
+    chosen: T,
+    onChoose: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    label: @Composable (T) -> String,
+) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup(),

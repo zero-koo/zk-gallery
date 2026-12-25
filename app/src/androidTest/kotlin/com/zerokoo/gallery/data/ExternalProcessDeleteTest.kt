@@ -13,7 +13,6 @@ import java.io.InputStreamReader
 
 @RunWith(AndroidJUnit4::class)
 class ExternalProcessDeleteTest {
-
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val source = AndroidMediaStorePhotoSource(instr.targetContext)
 
@@ -24,9 +23,10 @@ class ExternalProcessDeleteTest {
             val id = uri.lastPathSegment!!.toLong()
 
             // Genuinely cross-process delete via shell.
-            val pfd = instr.uiAutomation.executeShellCommand(
-                "content delete --uri content://media/external/images/media/$id"
-            )
+            val pfd =
+                instr.uiAutomation.executeShellCommand(
+                    "content delete --uri content://media/external/images/media/$id",
+                )
             BufferedReader(InputStreamReader(java.io.FileInputStream(pfd.fileDescriptor))).use { it.readText() }
             pfd.close()
 

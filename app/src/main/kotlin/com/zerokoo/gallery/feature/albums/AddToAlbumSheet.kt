@@ -64,8 +64,11 @@ fun AddToAlbumSheet(
         // 닫히는 판을 손으로 잡으면 hide 만 취소된다. 따로 띄워 그때도 알린다.
         if (!recreatedWhileClosing) launch { sheet.hide() }.join()
         onClose(
-            if (count == 0) resources.getString(R.string.already_in_album, name)
-            else resources.getQuantityString(R.plurals.added_to_album, count, count, name),
+            if (count == 0) {
+                resources.getString(R.string.already_in_album, name)
+            } else {
+                resources.getQuantityString(R.plurals.added_to_album, count, count, name)
+            },
         )
     }
     if (recreatedWhileClosing) return
@@ -92,7 +95,11 @@ fun AddToAlbumSheet(
 
 /** [albums] 가 null 이면 아직 읽는 중이다. */
 @Composable
-fun AlbumChoices(albums: List<Album>?, onNew: () -> Unit, onChoose: (Album) -> Unit) {
+fun AlbumChoices(
+    albums: List<Album>?,
+    onNew: () -> Unit,
+    onChoose: (Album) -> Unit,
+) {
     val coverSize = ThumbnailSize.forCell(with(LocalDensity.current) { 56.dp.roundToPx() })
     LazyColumn(contentPadding = PaddingValues(bottom = 8.dp)) {
         item {
@@ -112,7 +119,12 @@ fun AlbumChoices(albums: List<Album>?, onNew: () -> Unit, onChoose: (Album) -> U
 }
 
 @Composable
-private fun Choice(name: String, count: Int?, onClick: () -> Unit, cover: @Composable () -> Unit) {
+private fun Choice(
+    name: String,
+    count: Int?,
+    onClick: () -> Unit,
+    cover: @Composable () -> Unit,
+) {
     ListItem(
         headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = count?.let { { Text(pluralStringResource(R.plurals.photo_count, it, it)) } },

@@ -37,7 +37,6 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
 
     private lateinit var themes: ThemeRepository
@@ -52,13 +51,19 @@ class MainActivity : ComponentActivity() {
     /** API 31 부터는 시스템이 한다([ThemeRepository.restore]). */
     private fun overrideNightMode() {
         val chosen = themes.theme.value
-        val night = when (chosen) {
-            ThemeChoice.Device -> Configuration.UI_MODE_NIGHT_UNDEFINED
-            ThemeChoice.Light -> Configuration.UI_MODE_NIGHT_NO
-            ThemeChoice.Dark -> Configuration.UI_MODE_NIGHT_YES
-        }
+        val night =
+            when (chosen) {
+                ThemeChoice.Device -> Configuration.UI_MODE_NIGHT_UNDEFINED
+                ThemeChoice.Light -> Configuration.UI_MODE_NIGHT_NO
+                ThemeChoice.Dark -> Configuration.UI_MODE_NIGHT_YES
+            }
         // 글자 크기의 처음 값은 1 이다. 0 이어야 기기의 것을 그대로 쓴다.
-        applyOverrideConfiguration(Configuration().apply { uiMode = night; fontScale = 0f })
+        applyOverrideConfiguration(
+            Configuration().apply {
+                uiMode = night
+                fontScale = 0f
+            },
+        )
         lifecycleScope.launch {
             themes.theme.first { it != chosen }
             recreate()

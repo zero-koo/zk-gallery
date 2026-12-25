@@ -20,26 +20,31 @@ import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 class PlaceIndexWorkerTest {
-
     private val places = mockk<PlaceIndexer>()
 
-    @Test fun `저장하지 못하면 세 번 더 하고 그만둔다`() = runBlocking<Unit> {
-        coEvery { places.readUnread() } throws IOException("저장 공간이 없다")
-        (0..3).map { worker(attempt = it).doWork() } shouldBe
-            listOf(Result.retry(), Result.retry(), Result.retry(), Result.failure())
-    }
+    @Test fun `저장하지 못하면 세 번 더 하고 그만둔다`() =
+        runBlocking<Unit> {
+            coEvery { places.readUnread() } throws IOException("저장 공간이 없다")
+            (0..3).map { worker(attempt = it).doWork() } shouldBe
+                listOf(Result.retry(), Result.retry(), Result.retry(), Result.failure())
+        }
 
-    @Test fun `멈추라고 하면 실패로 치지 않는다`() = runBlocking<Unit> {
-        coEvery { places.readUnread() } throws CancellationException("stopped")
-        shouldThrow<CancellationException> { worker(attempt = PlaceIndexWorker.MAX_ATTEMPTS).doWork() }
-    }
+    @Test fun `멈추라고 하면 실패로 치지 않는다`() =
+        runBlocking<Unit> {
+            coEvery { places.readUnread() } throws CancellationException("stopped")
+            shouldThrow<CancellationException> { worker(attempt = PlaceIndexWorker.MAX_ATTEMPTS).doWork() }
+        }
 
     private fun worker(attempt: Int): PlaceIndexWorker =
         TestListenableWorkerBuilder<PlaceIndexWorker>(ApplicationProvider.getApplicationContext())
             .setRunAttemptCount(attempt)
-            .setWorkerFactory(object : WorkerFactory() {
-                override fun createWorker(context: Context, name: String, params: WorkerParameters): ListenableWorker =
-                    PlaceIndexWorker(context, params, places)
-            })
-            .build()
+            .setWorkerFactory(
+                object : WorkerFactory() {
+                    override fun createWorker(
+                        context: Context,
+                        name: String,
+                        params: WorkerParameters,
+                    ): ListenableWorker = PlaceIndexWorker(context, params, places)
+                },
+            ).build()
 }

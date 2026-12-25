@@ -63,10 +63,11 @@ class PlaceIndexer(
     suspend fun turnOff() = mutex.withLock { forget() }
 
     /** 권한이 꺼졌으면 담은 곳을 지우고 끈다. 끄다가 만 것도 마저 지운다. 그 뒤에는 사용자가 다시 켜야 읽는다. */
-    suspend fun forgetIfOff() = mutex.withLock {
-        val on = state() ?: return@withLock
-        if (!on || !isPermitted()) forget()
-    }
+    suspend fun forgetIfOff() =
+        mutex.withLock {
+            val on = state() ?: return@withLock
+            if (!on || !isPermitted()) forget()
+        }
 
     /** 색인을 맞춘 뒤에 부른다. 새로 읽을 사진이 있으면 뒤에서 읽기 시작한다. */
     suspend fun catchUp() {
@@ -119,14 +120,15 @@ class PlaceIndexer(
     }
 
     /** 읽는 사이에 꺼졌으면 담지 않고 거짓을 준다. 색인에서 빠졌거나 바뀐 사진도 담지 않는다. */
-    private suspend fun save(rows: List<PhotoPlaceEntity>): Boolean = mutex.withLock {
-        if (!isOn.first()) return false
-        db.withTransaction {
-            val indexed = dao.indexed(rows.map { it.mediaStoreId }).toSet()
-            dao.upsertAll(rows.filter { it.version in indexed })
+    private suspend fun save(rows: List<PhotoPlaceEntity>): Boolean =
+        mutex.withLock {
+            if (!isOn.first()) return false
+            db.withTransaction {
+                val indexed = dao.indexed(rows.map { it.mediaStoreId }).toSet()
+                dao.upsertAll(rows.filter { it.version in indexed })
+            }
+            true
         }
-        true
-    }
 
     /** 켰으면 참, 끄는 중이면 거짓, 꺼져 있으면 null. */
     private suspend fun state(): Boolean? = dataStore.data.first()[ON]
@@ -141,8 +143,7 @@ class PlaceIndexer(
      * 지운 줄이 WAL 파일에 남지 않게 한다. 읽는 질의가 오래 붙들고 있으면 비우지 못하고 첫 열에 1 을 준다.
      * 그러면 끄는 중으로 남아 다음에 다시 한다.
      */
-    private fun emptyWal(): Boolean =
-        db.query("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() && it.getInt(0) == 0 }
+    private fun emptyWal(): Boolean = db.query("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() && it.getInt(0) == 0 }
 
     private val PhotoPlaceEntity.version get() = PhotoVersion(mediaStoreId, dateModified)
 

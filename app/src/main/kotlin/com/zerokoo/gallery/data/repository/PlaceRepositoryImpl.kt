@@ -12,7 +12,6 @@ class PlaceRepositoryImpl(
     private val indexer: PlaceIndexer,
     private val dao: PhotoPlaceDao,
 ) : PlaceRepository {
-
     override val isOn: Flow<Boolean> = indexer.isOn
 
     override val percent: Flow<Int?> = indexer.percent

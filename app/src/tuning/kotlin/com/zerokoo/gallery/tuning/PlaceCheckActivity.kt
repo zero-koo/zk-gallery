@@ -29,8 +29,8 @@ import javax.inject.Inject
 /** 지도 화면이 생기기 전에 찍은 곳을 켜고 끄고 몇 장을 읽었는지 보는 화면. 속도를 잴 때도 쓴다. 이름으로만 연다. */
 @AndroidEntryPoint
 class PlaceCheckActivity : ComponentActivity() {
-
     @Inject lateinit var places: PlaceRepository
+
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
 
     override fun onCreate(savedInstanceState: Bundle?) {

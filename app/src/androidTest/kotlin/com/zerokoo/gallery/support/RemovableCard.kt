@@ -4,8 +4,10 @@ import android.os.Build
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
 
 /** 에뮬레이터의 가상 SD 카드. */
-class RemovableCard private constructor(private val volumeId: String, private val name: String) {
-
+class RemovableCard private constructor(
+    private val volumeId: String,
+    private val name: String,
+) {
     val pictures = "/storage/$name/Pictures"
 
     fun unmount() {
@@ -47,12 +49,17 @@ class RemovableCard private constructor(private val volumeId: String, private va
         }
 
         /** `sm` 의 줄은 `public:7,337 mounted 6BED-0BFC` 꼴이다. */
-        private fun mountedVolumes(): List<Pair<String, String>> = shell("sm list-volumes public").lines()
-            .map { it.trim().split(" ") }
-            .filter { it.size == 3 && it[1] == "mounted" }
-            .map { it[0] to it[2] }
+        private fun mountedVolumes(): List<Pair<String, String>> =
+            shell("sm list-volumes public")
+                .lines()
+                .map { it.trim().split(" ") }
+                .filter { it.size == 3 && it[1] == "mounted" }
+                .map { it[0] to it[2] }
 
-        private fun waitUntil(what: String, condition: () -> Boolean) {
+        private fun waitUntil(
+            what: String,
+            condition: () -> Boolean,
+        ) {
             val deadline = System.nanoTime() + 30_000_000_000L
             while (!condition()) {
                 check(System.nanoTime() < deadline) { "30초 안에 되지 않았다: $what" }

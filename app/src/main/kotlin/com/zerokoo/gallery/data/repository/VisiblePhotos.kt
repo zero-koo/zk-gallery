@@ -18,15 +18,23 @@ import java.time.ZoneId
 internal fun MediaStorePhotoSource.visiblePhotos(): Flow<List<MediaStoreSyncRow>> = revision.mapLatest { untilAnswered(::queryRowsForSync) }
 
 /** 앞날의 사진은 줄을 세울 때 지금으로 보므로 이번 달에 넣는다. 그대로 나누면 같은 달이 여러 번 나올 수 있다. */
-internal fun List<GridPhoto>.byMonth(zone: ZoneId, nowUtcMillis: Long): PhotosByMonth {
+internal fun List<GridPhoto>.byMonth(
+    zone: ZoneId,
+    nowUtcMillis: Long,
+): PhotosByMonth {
     val calendar = Months(zone)
     val months = groupBy { photo -> photo.dateTakenUtc?.let { calendar.monthOf(minOf(it, nowUtcMillis)) } }
     return PhotosByMonth(zone, months.map { (month, photos) -> PhotoMonth(month, photos) })
 }
 
 /** 사진은 때의 순서로 오므로 앞 사진과 같은 달이면 날짜를 다시 셈하지 않는다. 사진마다 셈하면 버릴 객체가 다섯씩 생긴다. */
-private class Months(private val zone: ZoneId) {
-    private class Span(val month: YearMonth, val millis: LongRange)
+private class Months(
+    private val zone: ZoneId,
+) {
+    private class Span(
+        val month: YearMonth,
+        val millis: LongRange,
+    )
 
     private var last: Span? = null
 
@@ -34,7 +42,8 @@ private class Months(private val zone: ZoneId) {
         last?.let { if (utcMillis in it.millis) return it.month }
         val month = YearMonth.from(Instant.ofEpochMilli(utcMillis).atZone(zone))
         // 자정에 시계를 되돌리는 곳에서는 달이 바뀐 뒤에 앞 달이 다시 온다. 달이 바뀔 때쯤의 사진은 하나씩 셈한다.
-        last = Span(month, month.atDay(1).startMillis() + REPEATED_MILLIS until month.plusMonths(1).atDay(1).startMillis() - REPEATED_MILLIS)
+        last =
+            Span(month, month.atDay(1).startMillis() + REPEATED_MILLIS until month.plusMonths(1).atDay(1).startMillis() - REPEATED_MILLIS)
         return month
     }
 

@@ -24,12 +24,25 @@ private val Size = 52.dp
 
 /** 화면의 제목 옆에 뜨는 둥근 유리 단추. 뒤에는 화면의 바탕이 비친다. 그 바탕이 단추 밖으로 보이지 않게 둥글게 자른다. */
 @Composable
-fun GlassButton(@DrawableRes icon: Int, name: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun GlassButton(
+    @DrawableRes icon: Int,
+    name: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val backdrop = rememberBackdrop()
     Box(modifier.size(Size)) {
-        Box(Modifier.fillMaxSize().clip(CircleShape).backdropSource(backdrop).background(MaterialTheme.colorScheme.surface))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .backdropSource(backdrop)
+                .background(MaterialTheme.colorScheme.surface),
+        )
         Glass(backdrop, Size / 2) {
-            Box(Modifier.size(Size).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) { Icon(painterResource(icon), name) }
+            Box(Modifier.size(Size).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icon), name)
+            }
         }
     }
 }

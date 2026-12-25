@@ -58,22 +58,36 @@ suspend fun PointerInputScope.detectPhotoGestures(
                 moved += change
                 if (moved.getDistance() > viewConfiguration.touchSlop) {
                     val sideways = abs(moved.x) > abs(moved.y)
-                    drag = when {
-                        zoom.isZoomed -> if (sideways && !zoom.canPan(moved.x)) Drag.Turn else Drag.Pan
-                        !sideways && moved.y > 0 -> Drag.Close
-                        !sideways -> Drag.Nothing
-                        else -> Drag.Turn
-                    }
+                    drag =
+                        when {
+                            zoom.isZoomed -> if (sideways && !zoom.canPan(moved.x)) Drag.Turn else Drag.Pan
+                            !sideways && moved.y > 0 -> Drag.Close
+                            !sideways -> Drag.Nothing
+                            else -> Drag.Turn
+                        }
                     if (drag == Drag.Pan || drag == Drag.Close) onGrab()
                     step = moved
                 }
             }
             when (drag) {
-                Drag.Pan, Drag.Pinch -> { zoom.pan(step); finger.consume() }
-                Drag.Close -> { onClosing(step); finger.consume() }
+                Drag.Pan, Drag.Pinch -> {
+                    zoom.pan(step)
+                    finger.consume()
+                }
+
+                Drag.Close -> {
+                    onClosing(step)
+                    finger.consume()
+                }
+
                 // 써 버려야 누른 것으로 세지 않는다.
-                Drag.Nothing -> finger.consume()
-                Drag.Undecided, Drag.Turn -> Unit
+                Drag.Nothing -> {
+                    finger.consume()
+                }
+
+                Drag.Undecided, Drag.Turn -> {
+                    Unit
+                }
             }
         }
     } while (event.changes.any { it.pressed })

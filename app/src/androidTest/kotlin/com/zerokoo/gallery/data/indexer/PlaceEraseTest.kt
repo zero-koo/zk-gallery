@@ -23,14 +23,15 @@ import java.nio.ByteBuffer
 /** 끈 뒤에는 데이터베이스의 파일 어디에도 좌표가 남지 않는다. */
 @RunWith(AndroidJUnit4::class)
 class PlaceEraseTest {
-
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val db = Room.databaseBuilder(context, AppDatabase::class.java, NAME).build()
     private val settings = File(context.cacheDir, "place_erase_test.preferences_pb")
-    private val reader = object : PlaceReader {
-        override fun isPermitted() = true
-        override suspend fun read(mediaStoreId: Long) = PlaceReading.Found(checkNotNull(Place.of(LATITUDE, LONGITUDE)))
-    }
+    private val reader =
+        object : PlaceReader {
+            override fun isPermitted() = true
+
+            override suspend fun read(mediaStoreId: Long) = PlaceReading.Found(checkNotNull(Place.of(LATITUDE, LONGITUDE)))
+        }
 
     @After fun cleanup() {
         db.close()
@@ -38,21 +39,22 @@ class PlaceEraseTest {
         settings.delete()
     }
 
-    @Test fun turning_off_leaves_no_place_in_the_files() = runBlocking<Unit>(Dispatchers.IO) {
-        db.photoIndexDao().upsertAll((1L..PHOTOS).map { PhotoIndexEntity(it, it, 1L, 1L) })
-        val places = PlaceIndexer(reader, db, PreferenceDataStoreFactory.create { settings }, startReading = {})
-        places.turnOn()
-        places.readUnread()
-        (traces() > 0) shouldBe true
+    @Test fun turning_off_leaves_no_place_in_the_files() =
+        runBlocking<Unit>(Dispatchers.IO) {
+            db.photoIndexDao().upsertAll((1L..PHOTOS).map { PhotoIndexEntity(it, it, 1L, 1L) })
+            val places = PlaceIndexer(reader, db, PreferenceDataStoreFactory.create { settings }, startReading = {})
+            places.turnOn()
+            places.readUnread()
+            (traces() > 0) shouldBe true
 
-        // 지도가 열려 있으면 지우는 순간에 질의가 다시 돈다.
-        val map = launch { db.photoPlaceDao().photosIn(-90.0, -180.0, 90.0, 180.0).collect {} }
-        places.turnOff()
-        places.forgetIfOff()
-        map.cancel()
-        places.isOn.first() shouldBe false
-        traces() shouldBe 0
-    }
+            // 지도가 열려 있으면 지우는 순간에 질의가 다시 돈다.
+            val map = launch { db.photoPlaceDao().photosIn(-90.0, -180.0, 90.0, 180.0).collect {} }
+            places.turnOff()
+            places.forgetIfOff()
+            map.cancel()
+            places.isOn.first() shouldBe false
+            traces() shouldBe 0
+        }
 
     private fun traces(): Int {
         val wanted = ByteBuffer.allocate(Double.SIZE_BYTES).putDouble(LATITUDE).array()

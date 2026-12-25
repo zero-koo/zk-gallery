@@ -15,23 +15,30 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class PlaceAccessViewModel @Inject constructor(private val places: PlaceRepository) : ViewModel() {
+class PlaceAccessViewModel
+    @Inject
+    constructor(
+        private val places: PlaceRepository,
+    ) : ViewModel() {
+        private val permitted = MutableStateFlow(places.isPermitted())
+        private val refused = MutableStateFlow(false)
 
-    private val permitted = MutableStateFlow(places.isPermitted())
-    private val refused = MutableStateFlow(false)
+        /** 켰는지 아직 읽지 못했으면 null. */
+        val access: StateFlow<PlaceAccess?> =
+            combine(places.isOn, permitted, refused, ::placeAccess)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** 켰는지 아직 읽지 못했으면 null. */
-    val access: StateFlow<PlaceAccess?> = combine(places.isOn, permitted, refused, ::placeAccess)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        fun refresh() {
+            permitted.value = places.isPermitted()
+        }
 
-    fun refresh() {
-        permitted.value = places.isPermitted()
+        /** 권한을 물은 답. 허락했으면 켠다. */
+        fun onAnswer(
+            granted: Boolean,
+            canAskAgain: Boolean,
+        ) {
+            refresh()
+            refused.value = !granted && !canAskAgain
+            if (granted) viewModelScope.launch { places.turnOn() }
+        }
     }
-
-    /** 권한을 물은 답. 허락했으면 켠다. */
-    fun onAnswer(granted: Boolean, canAskAgain: Boolean) {
-        refresh()
-        refused.value = !granted && !canAskAgain
-        if (granted) viewModelScope.launch { places.turnOn() }
-    }
-}

@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /** 기록은 앱이 죽을 때만 늘어나므로, 앱이 떠 있는 동안에는 켜고 끌 때만 다시 읽는다. */
-class CrashLogRepositoryImpl(private val handler: CrashHandler) : CrashLogRepository {
-
+class CrashLogRepositoryImpl(
+    private val handler: CrashHandler,
+) : CrashLogRepository {
     private val changes = MutableStateFlow(0)
 
     override val log: Flow<CrashLog> = changes.map { CrashLog(handler.enabled, handler.read()) }.flowOn(Dispatchers.IO)

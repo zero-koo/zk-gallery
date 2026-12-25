@@ -16,12 +16,13 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ExternalProcessMutationTest {
-
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val source = AndroidMediaStorePhotoSource(context)
     private val inserted = mutableListOf<android.net.Uri>()
 
-    @After fun cleanup() { inserted.forEach(MediaStoreTestHelper::delete) }
+    @After fun cleanup() {
+        inserted.forEach(MediaStoreTestHelper::delete)
+    }
 
     @Test
     fun in_place_dateModified_change_is_detected_in_sync_rows() {
@@ -30,15 +31,20 @@ class ExternalProcessMutationTest {
             inserted.add(uri)
             val id = uri.lastPathSegment!!.toLong()
 
-            val before = source.queryRowsForSync()!!.single { it.mediaStoreId == id }.photo.dateModifiedUtc
+            val before =
+                source
+                    .queryRowsForSync()!!
+                    .single { it.mediaStoreId == id }
+                    .photo.dateModifiedUtc
 
             // Re-write content bytes. MediaStore updates DATE_MODIFIED whenever the file data changes.
             // Open the output stream to flip IS_PENDING back to 1, overwrite content, then flip to 0.
             val flipPending = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 1) }
             context.contentResolver.update(uri, flipPending, null, null)
-            val bmp = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply {
-                eraseColor(Color.BLUE)
-            }
+            val bmp =
+                Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply {
+                    eraseColor(Color.BLUE)
+                }
             // Ensure at least 1 wall-clock second passes so DATE_MODIFIED (stored in seconds) ticks.
             Thread.sleep(1200L)
             context.contentResolver.openOutputStream(uri)?.use { os ->
@@ -49,7 +55,11 @@ class ExternalProcessMutationTest {
             context.contentResolver.update(uri, flipReady, null, null)
             Thread.sleep(200L)
 
-            val after = source.queryRowsForSync()!!.single { it.mediaStoreId == id }.photo.dateModifiedUtc
+            val after =
+                source
+                    .queryRowsForSync()!!
+                    .single { it.mediaStoreId == id }
+                    .photo.dateModifiedUtc
             after shouldBeGreaterThan before
         }
     }

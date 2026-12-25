@@ -17,21 +17,29 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
 @HiltAndroidApp
-class GalleryApplication : Application(), Configuration.Provider, SingletonImageLoader.Factory {
-
+class GalleryApplication :
+    Application(),
+    Configuration.Provider,
+    SingletonImageLoader.Factory {
     @Inject lateinit var workerFactory: HiltWorkerFactory
+
     @Inject lateinit var crashHandler: CrashHandler
+
     @Inject lateinit var themes: ThemeRepository
+
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
+
     @Inject lateinit var imageLoader: Lazy<ImageLoader>
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader.get()
 
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
-            .setMinimumLoggingLevel(if (BuildConfig.DEBUG) android.util.Log.DEBUG else android.util.Log.WARN)
-            .build()
+        get() =
+            Configuration
+                .Builder()
+                .setWorkerFactory(workerFactory)
+                .setMinimumLoggingLevel(if (BuildConfig.DEBUG) android.util.Log.DEBUG else android.util.Log.WARN)
+                .build()
 
     override fun onCreate() {
         super.onCreate()
@@ -42,10 +50,11 @@ class GalleryApplication : Application(), Configuration.Provider, SingletonImage
         if (BuildConfig.DEBUG) {
             // Privacy guardrail: debug builds die immediately on any network attempt.
             StrictMode.setVmPolicy(
-                StrictMode.VmPolicy.Builder()
+                StrictMode.VmPolicy
+                    .Builder()
                     .detectForThisVersion()
                     .penaltyDeath()
-                    .build()
+                    .build(),
             )
         }
 

@@ -41,31 +41,43 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class SettingsFlowTest {
-
     @get:Rule val compose = screenRule()
 
-    private val themes = object : ThemeRepository {
-        override val theme = MutableStateFlow(ThemeChoice.Device)
-        override suspend fun choose(theme: ThemeChoice) { this.theme.value = theme }
-        override fun applyToSystem() = Unit
-    }
-    private val grid = FakeGridSettings()
-    private val crashLogs = object : CrashLogRepository {
-        override val log = MutableStateFlow(CrashLog(enabled = false, text = null))
-        override suspend fun setEnabled(enabled: Boolean) { log.value = CrashLog(enabled, text = null) }
-    }
-    private val index = object : IndexRepository {
-        override val firstIndexPercent = MutableStateFlow<Int?>(null)
-        override suspend fun startFirstIndex() = Unit
-        override val rebuildPercent = MutableStateFlow<Int?>(null)
-        var rebuilds = 0
-        var answer = CompletableDeferred<Boolean>()
-        override suspend fun rebuild(): Boolean {
-            rebuilds++
-            rebuildPercent.value = 0
-            return answer.await().also { rebuildPercent.value = null }
+    private val themes =
+        object : ThemeRepository {
+            override val theme = MutableStateFlow(ThemeChoice.Device)
+
+            override suspend fun choose(theme: ThemeChoice) {
+                this.theme.value = theme
+            }
+
+            override fun applyToSystem() = Unit
         }
-    }
+    private val grid = FakeGridSettings()
+    private val crashLogs =
+        object : CrashLogRepository {
+            override val log = MutableStateFlow(CrashLog(enabled = false, text = null))
+
+            override suspend fun setEnabled(enabled: Boolean) {
+                log.value = CrashLog(enabled, text = null)
+            }
+        }
+    private val index =
+        object : IndexRepository {
+            override val firstIndexPercent = MutableStateFlow<Int?>(null)
+
+            override suspend fun startFirstIndex() = Unit
+
+            override val rebuildPercent = MutableStateFlow<Int?>(null)
+            var rebuilds = 0
+            var answer = CompletableDeferred<Boolean>()
+
+            override suspend fun rebuild(): Boolean {
+                rebuilds++
+                rebuildPercent.value = 0
+                return answer.await().also { rebuildPercent.value = null }
+            }
+        }
 
     private val settings by lazy { SettingsViewModel(themes, grid, crashLogs, index) }
 
@@ -100,6 +112,7 @@ class SettingsFlowTest {
     }
 
     private fun chip(text: String) = compose.onNode(hasText(text) and isSelectable())
+
     private val crashLogSwitch get() = compose.onNode(isToggleable()).performScrollTo()
 
     @Test

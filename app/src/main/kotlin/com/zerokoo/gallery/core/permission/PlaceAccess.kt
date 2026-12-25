@@ -24,8 +24,13 @@ fun placePermissions(apiLevel: Int): List<String> = photoPermissions(apiLevel) +
  * 권한만으로는 켜지지 않는다. 안드로이드는 사진 권한이 있는 앱에 `ACCESS_MEDIA_LOCATION` 을 창 없이 주므로,
  * 사용자가 까닭을 보고 시작을 눌렀는지([isOn])를 따로 본다. [refused] 는 요청의 답을 받은 자리에서만 알 수 있다.
  */
-fun placeAccess(isOn: Boolean, isPermitted: Boolean, refused: Boolean): PlaceAccess = when {
-    isOn && isPermitted -> PlaceAccess.On
-    refused && !isPermitted -> PlaceAccess.Refused
-    else -> PlaceAccess.Off
-}
+fun placeAccess(
+    isOn: Boolean,
+    isPermitted: Boolean,
+    refused: Boolean,
+): PlaceAccess =
+    when {
+        isOn && isPermitted -> PlaceAccess.On
+        refused && !isPermitted -> PlaceAccess.Refused
+        else -> PlaceAccess.Off
+    }

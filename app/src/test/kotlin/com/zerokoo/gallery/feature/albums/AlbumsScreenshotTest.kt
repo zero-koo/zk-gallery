@@ -54,22 +54,28 @@ import java.time.YearMonth
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
-class AlbumsScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val case: Case) {
-
+class AlbumsScreenshotTest(
+    private val name: String,
+    private val qualifiers: String,
+    private val fontScale: Float,
+    private val case: Case,
+) {
     enum class Case { List, Scrolled, NoAlbums, Choosing, Naming, Album, Selecting, Removing, Empty, Deleting, Cover }
 
     private val compose = screenRule()
 
     @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(object : ExternalResource() {
-            override fun before() {
-                RuntimeEnvironment.setQualifiers(qualifiers)
-                RuntimeEnvironment.setFontScale(fontScale)
-            }
-        })
-        .around(DrawnPhotos())
-        .around(compose)
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(
+                object : ExternalResource() {
+                    override fun before() {
+                        RuntimeEnvironment.setQualifiers(qualifiers)
+                        RuntimeEnvironment.setFontScale(fontScale)
+                    }
+                },
+            ).around(DrawnPhotos())
+            .around(compose)
 
     @Test
     fun albums() {
@@ -82,7 +88,11 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
             return
         }
         if (case == Case.Choosing) {
-            compose.setContent { GalleryTheme { Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { AlbumChoices(MINE, onNew = {}, onChoose = {}) } } }
+            compose.setContent {
+                GalleryTheme {
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { AlbumChoices(MINE, onNew = {}, onChoose = {}) }
+                }
+            }
             compose.onRoot().captureRoboImage("src/test/snapshots/albums-$name.png")
             return
         }
@@ -92,8 +102,12 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
                     albums = { onOpenAlbum -> AlbumsContent(listed, onOpenAlbum, onCreate = {}) },
                     album = { links ->
                         AlbumContent(
-                            AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name), state, onChooseDensity = { _, _ -> },
-                            links, onRename = {}, onDelete = {},
+                            AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name),
+                            state,
+                            onChooseDensity = { _, _ -> },
+                            links,
+                            onRename = {},
+                            onDelete = {},
                             selection = if (case == Case.Selecting) SELECTION else GridSelection.None,
                         )
                     },
@@ -120,7 +134,10 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
         }
     }
 
-    private fun press(text: String, inMenu: Boolean = false) {
+    private fun press(
+        text: String,
+        inMenu: Boolean = false,
+    ) {
         val node = if (inMenu) compose.onNode(hasText(text) and isSelectable()) else compose.onNodeWithText(text)
         node.performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
@@ -128,62 +145,74 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
 
     companion object {
         private val PHOTOS = photosByMonth(YearMonth.of(2026, 6) to 8, YearMonth.of(2026, 5) to 12)
-        private fun album(kind: AlbumKind, id: Long, name: String?, count: Int) =
-            Album(
-                AlbumKey(kind, id), name, GridPhoto(id, 0L, 0L).takeIf { count > 0 }, count,
-                hasChosenCover = kind == AlbumKind.Manual && count > 0,
-                strip = List(minOf(count, STRIP_PHOTOS)) { GridPhoto(id + it * 100L, 0L, 0L) },
-            )
 
-        private val SELECTION = GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onEnd = {}) {
-            PhotoActions(areFavorites = false, onShare = {}, onSetFavorite = {}, onTrash = {}, onAddToAlbum = {}, onRemove = {})
-        }
+        private fun album(
+            kind: AlbumKind,
+            id: Long,
+            name: String?,
+            count: Int,
+        ) = Album(
+            AlbumKey(kind, id),
+            name,
+            GridPhoto(id, 0L, 0L).takeIf { count > 0 },
+            count,
+            hasChosenCover = kind == AlbumKind.Manual && count > 0,
+            strip = List(minOf(count, STRIP_PHOTOS)) { GridPhoto(id + it * 100L, 0L, 0L) },
+        )
+
+        private val SELECTION =
+            GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onEnd = {}) {
+                PhotoActions(areFavorites = false, onShare = {}, onSetFavorite = {}, onTrash = {}, onAddToAlbum = {}, onRemove = {})
+            }
         private val TRIP = album(AlbumKind.Manual, 11L, "제주 여행", 20)
-        private val MINE = listOf(
-            TRIP,
-            album(AlbumKind.Manual, 12L, "새로 만든 앨범", 0),
-            album(AlbumKind.Manual, 13L, "할머니 댁에서 온 가족이 모여 찍은 오래된 사진", 1_234),
-        )
-        private val DEVICE = listOf(
-            album(AlbumKind.System, 21L, "Camera", 5_210),
-            album(AlbumKind.System, 22L, "Screenshots", 318),
-            album(AlbumKind.System, 23L, null, 1),
-        )
+        private val MINE =
+            listOf(
+                TRIP,
+                album(AlbumKind.Manual, 12L, "새로 만든 앨범", 0),
+                album(AlbumKind.Manual, 13L, "할머니 댁에서 온 가족이 모여 찍은 오래된 사진", 1_234),
+            )
+        private val DEVICE =
+            listOf(
+                album(AlbumKind.System, 21L, "Camera", 5_210),
+                album(AlbumKind.System, 22L, "Screenshots", 318),
+                album(AlbumKind.System, 23L, null, 1),
+            )
 
         @JvmStatic
         @Parameters(name = "{0}")
-        fun cases(): List<Array<Any>> = listOf(
-            arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, Case.List),
-            arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, Case.List),
-            arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, Case.List),
-            arrayOf("folded-dark", "$FOLDED-night-420dpi", 1f, Case.List),
-            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.List),
-            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.List),
-            arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.List),
-            arrayOf("scrolled-dark", "$PHONE-night-420dpi", 1f, Case.Scrolled),
-            arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.List),
-            arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, Case.List),
-            arrayOf("none", "$PHONE-notnight-420dpi", 1f, Case.NoAlbums),
-            arrayOf("choosing", "$PHONE-notnight-420dpi", 1f, Case.Choosing),
-            arrayOf("choosing-folded", "$FOLDED-notnight-420dpi", 1f, Case.Choosing),
-            arrayOf("choosing-unfolded", "$UNFOLDED-notnight-420dpi", 1f, Case.Choosing),
-            arrayOf("choosing-dark-large-text", "en-w360dp-h800dp-night-420dpi", 2f, Case.Choosing),
-            arrayOf("naming", "$PHONE-notnight-420dpi", 1f, Case.Naming),
-            arrayOf("naming-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Naming),
-            arrayOf("naming-low", "ko-rKR-w411dp-h380dp-notnight-420dpi", 1f, Case.Naming),
-            arrayOf("naming-popup", "ko-rKR-w228dp-h400dp-night-420dpi", 1f, Case.Naming),
-            arrayOf("album-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Album),
-            arrayOf("album-folded-light", "$FOLDED-notnight-420dpi", 1f, Case.Album),
-            arrayOf("album-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Album),
-            arrayOf("album-selecting", "$PHONE-notnight-420dpi", 1f, Case.Selecting),
-            arrayOf("album-selecting-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Selecting),
-            arrayOf("album-removing", "$PHONE-notnight-420dpi", 1f, Case.Removing),
-            arrayOf("album-empty", "$PHONE-notnight-420dpi", 1f, Case.Empty),
-            arrayOf("album-deleting", "$PHONE-notnight-420dpi", 1f, Case.Deleting),
-            arrayOf("album-deleting-dark", "$PHONE-night-420dpi", 1f, Case.Deleting),
-            arrayOf("album-cover", "$PHONE-notnight-420dpi", 1f, Case.Cover),
-            arrayOf("album-cover-folded", "$FOLDED-notnight-420dpi", 1f, Case.Cover),
-            arrayOf("album-cover-unfolded", "$UNFOLDED-notnight-420dpi", 1f, Case.Cover),
-        )
+        fun cases(): List<Array<Any>> =
+            listOf(
+                arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, Case.List),
+                arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, Case.List),
+                arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, Case.List),
+                arrayOf("folded-dark", "$FOLDED-night-420dpi", 1f, Case.List),
+                arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.List),
+                arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.List),
+                arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.List),
+                arrayOf("scrolled-dark", "$PHONE-night-420dpi", 1f, Case.Scrolled),
+                arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.List),
+                arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, Case.List),
+                arrayOf("none", "$PHONE-notnight-420dpi", 1f, Case.NoAlbums),
+                arrayOf("choosing", "$PHONE-notnight-420dpi", 1f, Case.Choosing),
+                arrayOf("choosing-folded", "$FOLDED-notnight-420dpi", 1f, Case.Choosing),
+                arrayOf("choosing-unfolded", "$UNFOLDED-notnight-420dpi", 1f, Case.Choosing),
+                arrayOf("choosing-dark-large-text", "en-w360dp-h800dp-night-420dpi", 2f, Case.Choosing),
+                arrayOf("naming", "$PHONE-notnight-420dpi", 1f, Case.Naming),
+                arrayOf("naming-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Naming),
+                arrayOf("naming-low", "ko-rKR-w411dp-h380dp-notnight-420dpi", 1f, Case.Naming),
+                arrayOf("naming-popup", "ko-rKR-w228dp-h400dp-night-420dpi", 1f, Case.Naming),
+                arrayOf("album-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Album),
+                arrayOf("album-folded-light", "$FOLDED-notnight-420dpi", 1f, Case.Album),
+                arrayOf("album-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Album),
+                arrayOf("album-selecting", "$PHONE-notnight-420dpi", 1f, Case.Selecting),
+                arrayOf("album-selecting-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Selecting),
+                arrayOf("album-removing", "$PHONE-notnight-420dpi", 1f, Case.Removing),
+                arrayOf("album-empty", "$PHONE-notnight-420dpi", 1f, Case.Empty),
+                arrayOf("album-deleting", "$PHONE-notnight-420dpi", 1f, Case.Deleting),
+                arrayOf("album-deleting-dark", "$PHONE-night-420dpi", 1f, Case.Deleting),
+                arrayOf("album-cover", "$PHONE-notnight-420dpi", 1f, Case.Cover),
+                arrayOf("album-cover-folded", "$FOLDED-notnight-420dpi", 1f, Case.Cover),
+                arrayOf("album-cover-unfolded", "$UNFOLDED-notnight-420dpi", 1f, Case.Cover),
+            )
     }
 }

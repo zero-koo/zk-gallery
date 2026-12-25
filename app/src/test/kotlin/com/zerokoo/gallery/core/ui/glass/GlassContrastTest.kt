@@ -34,7 +34,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w1728dp-h360dp-160dpi")
 class GlassContrastTest {
-
     @get:Rule
     val compose = screenRule()
 
@@ -42,7 +41,10 @@ class GlassContrastTest {
 
     @Test fun `text is readable on dark glass over any photo`() = check(dark = true, text = DarkColors.onSurface)
 
-    private fun check(dark: Boolean, text: Color) {
+    private fun check(
+        dark: Boolean,
+        text: Color,
+    ) {
         compose.setContent {
             GalleryTheme(darkTheme = dark) {
                 Column {
@@ -78,8 +80,10 @@ class GlassContrastTest {
     /** 글이 놓이는 곳만 본다. 테두리의 빛에는 글이 닿지 않는다. */
     private fun Bitmap.worstContrast(text: Color): Double {
         var worst = Double.MAX_VALUE
-        for (y in INSET until height - INSET) for (x in INSET until width - INSET) {
-            worst = minOf(worst, Color(getPixel(x, y)).contrastWith(text))
+        for (y in INSET until height - INSET) {
+            for (x in INSET until width - INSET) {
+                worst = minOf(worst, Color(getPixel(x, y)).contrastWith(text))
+            }
         }
         return worst
     }

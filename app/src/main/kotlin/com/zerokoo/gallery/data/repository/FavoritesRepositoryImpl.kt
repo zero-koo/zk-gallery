@@ -11,9 +11,7 @@ class FavoritesRepositoryImpl(
     private val dao: FavoriteDao,
     private val time: TimeProvider,
 ) : FavoritesRepository {
-
-    override fun favoriteIdsFlow(): Flow<Set<Long>> =
-        dao.favoriteIdsFlow().map { it.toSet() }
+    override fun favoriteIdsFlow(): Flow<Set<Long>> = dao.favoriteIdsFlow().map { it.toSet() }
 
     override fun isFavoriteFlow(id: Long): Flow<Boolean> = dao.isFavorite(id)
 

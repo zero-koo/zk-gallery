@@ -12,29 +12,30 @@ import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
-class PhotoIndexWorker @AssistedInject constructor(
-    @Assisted appContext: Context,
-    @Assisted params: WorkerParameters,
-    private val indexer: PhotoIndexer,
-) : CoroutineWorker(appContext, params) {
+class PhotoIndexWorker
+    @AssistedInject
+    constructor(
+        @Assisted appContext: Context,
+        @Assisted params: WorkerParameters,
+        private val indexer: PhotoIndexer,
+    ) : CoroutineWorker(appContext, params) {
+        override suspend fun doWork(): Result =
+            try {
+                indexer.populateFirstIndex()
+                Result.success()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+            }
 
-    override suspend fun doWork(): Result {
-        return try {
-            indexer.populateFirstIndex()
-            Result.success()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (t: Throwable) {
-            if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+        companion object {
+            const val UNIQUE_NAME = "photo_index_initial_population"
+            const val MAX_ATTEMPTS = 3
+
+            fun request() =
+                OneTimeWorkRequestBuilder<PhotoIndexWorker>()
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30L, TimeUnit.SECONDS)
+                    .build()
         }
     }
-
-    companion object {
-        const val UNIQUE_NAME = "photo_index_initial_population"
-        const val MAX_ATTEMPTS = 3
-
-        fun request() = OneTimeWorkRequestBuilder<PhotoIndexWorker>()
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30L, TimeUnit.SECONDS)
-            .build()
-    }
-}

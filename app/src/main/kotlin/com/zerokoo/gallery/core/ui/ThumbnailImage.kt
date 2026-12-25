@@ -23,7 +23,10 @@ import com.zerokoo.gallery.core.image.thumbnailRequest
 
 /** 칸을 채우는 썸네일. 읽는 동안은 빈 바탕이고, 읽지 못하면 깨진 그림이다. 읽어 줄 글은 부르는 쪽이 준다. */
 @Composable
-fun ThumbnailImage(thumbnail: Thumbnail, modifier: Modifier = Modifier) {
+fun ThumbnailImage(
+    thumbnail: Thumbnail,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val loader = SingletonImageLoader.get(context)
     var broken by remember(thumbnail) { mutableStateOf(false) }

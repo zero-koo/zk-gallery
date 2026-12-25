@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PhotoIndexDao {
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(rows: List<PhotoIndexEntity>)
 
@@ -30,18 +29,25 @@ interface PhotoIndexDao {
     fun oldestTaken(): Flow<Long?>
 
     /** 찍은 때를 모르는 사진. 격자의 「날짜 모름」과 순서가 같다. */
-    @Query("""
+    @Query(
+        """
         SELECT mediaStoreId, dateTakenUtc, dateModified AS dateModifiedUtc FROM photo_index
         WHERE dateTakenUtc IS NULL
         ORDER BY mediaStoreId DESC
-    """)
+    """,
+    )
     fun dateUnknown(): Flow<List<GridPhoto>>
 
     /** 최근에 찍은 것부터. 끝은 넣지 않는다. */
-    @Query("""
+    @Query(
+        """
         SELECT mediaStoreId, dateTakenUtc, dateModified AS dateModifiedUtc FROM photo_index
         WHERE dateTakenUtc >= :startUtcMillis AND dateTakenUtc < :endUtcExclusiveMillis
         ORDER BY dateTakenUtc DESC, mediaStoreId DESC
-    """)
-    fun takenBetween(startUtcMillis: Long, endUtcExclusiveMillis: Long): Flow<List<GridPhoto>>
+    """,
+    )
+    fun takenBetween(
+        startUtcMillis: Long,
+        endUtcExclusiveMillis: Long,
+    ): Flow<List<GridPhoto>>
 }

@@ -11,15 +11,18 @@ import org.junit.runner.RunWith
 /** G1. timeToInitialDisplay 는 첫 프레임, timeToFullDisplay 는 격자가 놓일 때까지다. */
 @RunWith(AndroidJUnit4::class)
 class StartBenchmark {
-
     @get:Rule val benchmark = MacrobenchmarkRule()
 
     @Test
-    fun coldStart() = benchmark.measureRepeated(
-        packageName = GALLERY,
-        metrics = listOf(StartupTimingMetric()),
-        startupMode = StartupMode.COLD,
-        iterations = 10,
-        setupBlock = { grantPhotos(); pressHome() },
-    ) { openGallery() }
+    fun coldStart() =
+        benchmark.measureRepeated(
+            packageName = GALLERY,
+            metrics = listOf(StartupTimingMetric()),
+            startupMode = StartupMode.COLD,
+            iterations = 10,
+            setupBlock = {
+                grantPhotos()
+                pressHome()
+            },
+        ) { openGallery() }
 }

@@ -27,21 +27,25 @@ import java.time.ZoneOffset
 
 /** 사진의 번호로 하늘과 언덕을 그려 주는 이미지 로더. [broken] 에 든 번호는 읽지 못한다. [plain] 이 있으면 모두 그 색으로 칠한다. */
 @OptIn(DelicateCoilApi::class)
-class DrawnPhotos(private val broken: Set<Long> = emptySet(), private val plain: Int? = null) : ExternalResource() {
-
+class DrawnPhotos(
+    private val broken: Set<Long> = emptySet(),
+    private val plain: Int? = null,
+) : ExternalResource() {
     override fun before() {
         SingletonImageLoader.setUnsafe(
-            ImageLoader.Builder(ApplicationProvider.getApplicationContext())
+            ImageLoader
+                .Builder(ApplicationProvider.getApplicationContext())
                 .components {
-                    add(Fetcher.Factory<Thumbnail> { thumbnail, _, _ ->
-                        Fetcher {
-                            val id = thumbnail.uri.lastPathSegment!!.toLong()
-                            if (id in broken) throw IOException("깨진 사진")
-                            ImageFetchResult(draw(id).asImage(), isSampled = false, dataSource = DataSource.MEMORY)
-                        }
-                    })
-                }
-                .coroutineContext(Dispatchers.Main.immediate)
+                    add(
+                        Fetcher.Factory<Thumbnail> { thumbnail, _, _ ->
+                            Fetcher {
+                                val id = thumbnail.uri.lastPathSegment!!.toLong()
+                                if (id in broken) throw IOException("깨진 사진")
+                                ImageFetchResult(draw(id).asImage(), isSampled = false, dataSource = DataSource.MEMORY)
+                            }
+                        },
+                    )
+                }.coroutineContext(Dispatchers.Main.immediate)
                 .build(),
         )
     }
@@ -55,11 +59,16 @@ class DrawnPhotos(private val broken: Set<Long> = emptySet(), private val plain:
             val canvas = Canvas(bitmap)
             if (plain != null) return@also canvas.drawColor(plain)
             val paint = Paint()
-            paint.shader = LinearGradient(
-                0f, 0f, 0f, side.toFloat(),
-                Color.HSVToColor(floatArrayOf(hue, 0.35f, 0.95f)), Color.HSVToColor(floatArrayOf((hue + 40) % 360, 0.5f, 0.75f)),
-                Shader.TileMode.CLAMP,
-            )
+            paint.shader =
+                LinearGradient(
+                    0f,
+                    0f,
+                    0f,
+                    side.toFloat(),
+                    Color.HSVToColor(floatArrayOf(hue, 0.35f, 0.95f)),
+                    Color.HSVToColor(floatArrayOf((hue + 40) % 360, 0.5f, 0.75f)),
+                    Shader.TileMode.CLAMP,
+                )
             canvas.drawRect(0f, 0f, side.toFloat(), side.toFloat(), paint)
             paint.shader = null
             paint.color = Color.HSVToColor(floatArrayOf((hue + 180) % 360, 0.45f, 0.35f))
@@ -69,7 +78,10 @@ class DrawnPhotos(private val broken: Set<Long> = emptySet(), private val plain:
 }
 
 /** 최근 달부터 [counts] 장씩. 번호는 최근 것일수록 크고, 한 달 안에서는 28일부터 하루에 하나씩 내려간다. */
-fun photosByMonth(vararg counts: Pair<YearMonth?, Int>, zone: ZoneId = ZoneOffset.UTC): PhotosByMonth {
+fun photosByMonth(
+    vararg counts: Pair<YearMonth?, Int>,
+    zone: ZoneId = ZoneOffset.UTC,
+): PhotosByMonth {
     var id = counts.sumOf { it.second }.toLong()
     return PhotosByMonth(
         zone,
@@ -77,7 +89,13 @@ fun photosByMonth(vararg counts: Pair<YearMonth?, Int>, zone: ZoneId = ZoneOffse
             PhotoMonth(
                 month,
                 List(count) { i ->
-                    val taken = month?.atDay(28 - i % 28)?.atTime(12, 0)?.atZone(zone)?.toInstant()?.toEpochMilli()
+                    val taken =
+                        month
+                            ?.atDay(28 - i % 28)
+                            ?.atTime(12, 0)
+                            ?.atZone(zone)
+                            ?.toInstant()
+                            ?.toEpochMilli()
                     GridPhoto(id--, taken, dateModifiedUtc = 0L)
                 },
             )

@@ -7,7 +7,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 class MonthWeeksTest {
-
     @Test fun `날짜가 요일의 칸에 놓이고 모든 날이 한 번씩 있다`() {
         DayOfWeek.entries.forEach { first ->
             generateSequence(YearMonth.of(2024, 1)) { it.plusMonths(1) }.take(36).forEach { month ->

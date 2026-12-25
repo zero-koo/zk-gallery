@@ -14,12 +14,23 @@ typealias AlbumPicker = @Composable (photoIds: Set<Long>, onClose: (added: Strin
 
 /** 사진을 지우는 것이 아님을 알리고 묻는다. */
 @Composable
-fun RemoveFromAlbumDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun RemoveFromAlbumDialog(
+    count: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(pluralStringResource(R.plurals.remove_from_album_question, count, count), style = MaterialTheme.typography.titleLarge) },
+        title = {
+            Text(pluralStringResource(R.plurals.remove_from_album_question, count, count), style = MaterialTheme.typography.titleLarge)
+        },
         text = { Text(stringResource(R.string.remove_keeps_photos)) },
-        confirmButton = { TextButton({ onDismiss(); onConfirm() }) { Text(stringResource(R.string.remove)) } },
+        confirmButton = {
+            TextButton({
+                onDismiss()
+                onConfirm()
+            }) { Text(stringResource(R.string.remove)) }
+        },
         dismissButton = { CancelButton(onDismiss) },
     )
 }

@@ -17,16 +17,19 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PhotoIndexerAtomicityTest {
-
     @get:Rule val rule = InMemoryRoomRule()
 
     private val source = FakeMediaStorePhotoSource()
-    private val tokenFile = java.io.File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
-    private val token = GenerationToken(
-        androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(
-            scope = TestScope(UnconfinedTestDispatcher()),
-        ) { tokenFile }
-    )
+    private val tokenFile =
+        java.io.File
+            .createTempFile("gen", ".preferences_pb")
+            .apply { deleteOnExit() }
+    private val token =
+        GenerationToken(
+            androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(
+                scope = TestScope(UnconfinedTestDispatcher()),
+            ) { tokenFile },
+        )
 
     /** Wraps the real DAO and pauses on deleteByIds so a concurrent reader can sample mid-transaction. */
     private class PausingDao(
@@ -40,32 +43,47 @@ class PhotoIndexerAtomicityTest {
     }
 
     @Test
-    fun `concurrent reader observes pre-sync or post-sync set, never mixed`() = runBlocking {
-        val pausing = PausingDao(rule.db.photoIndexDao(), pauseMillis = 500L)
-        val indexer = PhotoIndexer(
-            source, rule.db, pausing, rule.db.favoriteDao(), rule.db.albumDao(), token, batchSize = 10,
-        )
+    fun `concurrent reader observes pre-sync or post-sync set, never mixed`() =
+        runBlocking {
+            val pausing = PausingDao(rule.db.photoIndexDao(), pauseMillis = 500L)
+            val indexer =
+                PhotoIndexer(
+                    source,
+                    rule.db,
+                    pausing,
+                    rule.db.favoriteDao(),
+                    rule.db.albumDao(),
+                    token,
+                    batchSize = 10,
+                )
 
-        // Initial state: 3 photos.
-        source.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
-        indexer.populateIndex()
+            // Initial state: 3 photos.
+            source.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
+            indexer.populateIndex()
 
-        // Mutate source: pre-sync IDs {1,2,3}; post-sync target {1,3,4}.
-        source.delete(2L)
-        source.add(photo(4L))
+            // Mutate source: pre-sync IDs {1,2,3}; post-sync target {1,3,4}.
+            source.delete(2L)
+            source.add(photo(4L))
 
-        val syncJob = async { indexer.incrementalSync() }
+            val syncJob = async { indexer.incrementalSync() }
 
-        // Sample mid-flight (after pause begins, before sync completes).
-        delay(250L)
-        val midSnapshot = rule.db.photoIndexDao().allIdsForSync().toSet()
-        // Must be one of the two valid states — Room's transaction guarantees no half-state.
-        val validStates = setOf(setOf(1L, 2L, 3L), setOf(1L, 3L, 4L))
-        (midSnapshot in validStates) shouldBe true
+            // Sample mid-flight (after pause begins, before sync completes).
+            delay(250L)
+            val midSnapshot =
+                rule.db
+                    .photoIndexDao()
+                    .allIdsForSync()
+                    .toSet()
+            // Must be one of the two valid states — Room's transaction guarantees no half-state.
+            val validStates = setOf(setOf(1L, 2L, 3L), setOf(1L, 3L, 4L))
+            (midSnapshot in validStates) shouldBe true
 
-        syncJob.await()
+            syncJob.await()
 
-        rule.db.photoIndexDao().allIdsForSync().toSet() shouldBe setOf(1L, 3L, 4L)
-        Unit
-    }
+            rule.db
+                .photoIndexDao()
+                .allIdsForSync()
+                .toSet() shouldBe setOf(1L, 3L, 4L)
+            Unit
+        }
 }

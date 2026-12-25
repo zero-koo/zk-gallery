@@ -36,14 +36,19 @@ import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
 
 private val ThemeChoice.label: Int
-    @StringRes get() = when (this) {
-        ThemeChoice.Device -> R.string.theme_device
-        ThemeChoice.Light -> R.string.theme_light
-        ThemeChoice.Dark -> R.string.theme_dark
-    }
+    @StringRes get() =
+        when (this) {
+            ThemeChoice.Device -> R.string.theme_device
+            ThemeChoice.Light -> R.string.theme_light
+            ThemeChoice.Dark -> R.string.theme_dark
+        }
 
 @Composable
-fun SettingsScreen(onOpen: (SettingsPage) -> Unit, onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onOpen: (SettingsPage) -> Unit,
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -84,14 +89,17 @@ fun SettingsContent(
 
         GroupTitle(stringResource(R.string.grid_columns))
         val width = currentScreenWidth()
-        ChoiceChips(Density.choices(width), state.densities[width], { onChooseDensity(width, it) }) { stringResource(R.string.columns, it.columns) }
+        ChoiceChips(Density.choices(width), state.densities[width], { onChooseDensity(width, it) }) {
+            stringResource(R.string.columns, it.columns)
+        }
         Text(
-            text = stringResource(
-                when (width) {
-                    ScreenWidth.Narrow -> R.string.grid_columns_narrow
-                    ScreenWidth.Wide -> R.string.grid_columns_wide
-                },
-            ),
+            text =
+                stringResource(
+                    when (width) {
+                        ScreenWidth.Narrow -> R.string.grid_columns_narrow
+                        ScreenWidth.Wide -> R.string.grid_columns_wide
+                    },
+                ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -117,7 +125,10 @@ fun SettingsContent(
 }
 
 @Composable
-private fun RebuildIndex(percent: Int?, onRebuild: () -> Unit) {
+private fun RebuildIndex(
+    percent: Int?,
+    onRebuild: () -> Unit,
+) {
     ListItem(
         headlineContent = { Text(stringResource(R.string.rebuild_index)) },
         supportingContent = {
@@ -134,7 +145,11 @@ private fun RebuildIndex(percent: Int?, onRebuild: () -> Unit) {
 }
 
 @Composable
-private fun CrashLogSwitch(enabled: Boolean, hasLog: Boolean, onSetEnabled: (Boolean) -> Unit) {
+private fun CrashLogSwitch(
+    enabled: Boolean,
+    hasLog: Boolean,
+    onSetEnabled: (Boolean) -> Unit,
+) {
     var asking by rememberSaveable { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(stringResource(R.string.keep_crash_log)) },
@@ -148,7 +163,12 @@ private fun CrashLogSwitch(enabled: Boolean, hasLog: Boolean, onSetEnabled: (Boo
             onDismissRequest = close,
             title = { Text(stringResource(R.string.stop_crash_log_question), style = MaterialTheme.typography.titleLarge) },
             text = { Text(stringResource(R.string.stop_crash_log_detail)) },
-            confirmButton = { TextButton({ close(); onSetEnabled(false) }) { Text(stringResource(R.string.turn_off)) } },
+            confirmButton = {
+                TextButton({
+                    close()
+                    onSetEnabled(false)
+                }) { Text(stringResource(R.string.turn_off)) }
+            },
             dismissButton = { CancelButton(close) },
         )
     }

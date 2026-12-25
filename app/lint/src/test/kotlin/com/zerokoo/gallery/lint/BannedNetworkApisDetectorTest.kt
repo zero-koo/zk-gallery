@@ -6,34 +6,37 @@ import com.android.tools.lint.checks.infrastructure.TestMode
 import org.junit.Test
 
 class BannedNetworkApisDetectorTest {
+    private fun okhttpStub() =
+        kotlin(
+            """
+            package okhttp3
+            class OkHttpClient
+            """.trimIndent(),
+        )
 
-    private fun okhttpStub() = kotlin(
-        """
-        package okhttp3
-        class OkHttpClient
-        """.trimIndent(),
-    )
+    private fun javaNetStub() =
+        kotlin(
+            """
+            package java.net
+            class URL(spec: String)
+            """.trimIndent(),
+        )
 
-    private fun javaNetStub() = kotlin(
-        """
-        package java.net
-        class URL(spec: String)
-        """.trimIndent(),
-    )
+    private fun coroutinesStub() =
+        kotlin(
+            """
+            package kotlinx.coroutines.flow
+            interface Flow<T>
+            """.trimIndent(),
+        )
 
-    private fun coroutinesStub() = kotlin(
-        """
-        package kotlinx.coroutines.flow
-        interface Flow<T>
-        """.trimIndent(),
-    )
-
-    private fun roomStub() = kotlin(
-        """
-        package androidx.room
-        annotation class Entity
-        """.trimIndent(),
-    )
+    private fun roomStub() =
+        kotlin(
+            """
+            package androidx.room
+            annotation class Entity
+            """.trimIndent(),
+        )
 
     @Test
     fun `flags okhttp3 import`() {
@@ -47,8 +50,7 @@ class BannedNetworkApisDetectorTest {
                     val client = OkHttpClient()
                     """,
                 ).indented(),
-            )
-            .issues(BannedNetworkApisDetector.ISSUE)
+            ).issues(BannedNetworkApisDetector.ISSUE)
             .testModes(TestMode.DEFAULT)
             .run()
             .expectErrorCount(1)
@@ -66,8 +68,7 @@ class BannedNetworkApisDetectorTest {
                     val u = URL("https://example.com")
                     """,
                 ).indented(),
-            )
-            .issues(BannedNetworkApisDetector.ISSUE)
+            ).issues(BannedNetworkApisDetector.ISSUE)
             .testModes(TestMode.DEFAULT)
             .run()
             .expectErrorCount(1)
@@ -87,8 +88,7 @@ class BannedNetworkApisDetectorTest {
                     val x: Int = 42
                     """,
                 ).indented(),
-            )
-            .issues(BannedNetworkApisDetector.ISSUE)
+            ).issues(BannedNetworkApisDetector.ISSUE)
             .testModes(TestMode.DEFAULT)
             .run()
             .expectClean()

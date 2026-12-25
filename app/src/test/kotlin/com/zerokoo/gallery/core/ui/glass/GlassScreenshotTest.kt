@@ -29,7 +29,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "ko-rKR-w320dp-h360dp-420dpi")
 class GlassScreenshotTest {
-
     @get:Rule
     val compose = screenRule()
 
@@ -38,7 +37,10 @@ class GlassScreenshotTest {
     @Test fun dark() = capture("dark", dark = true)
 
     /** 위에서부터 불투명한 판, 진한 판, 흐린 유리, 휘는 유리. */
-    private fun capture(name: String, dark: Boolean) {
+    private fun capture(
+        name: String,
+        dark: Boolean,
+    ) {
         compose.setContent {
             GalleryTheme(darkTheme = dark) {
                 Column {
@@ -48,11 +50,15 @@ class GlassScreenshotTest {
                             Box(Modifier.size(320.dp, 90.dp)) {
                                 Canvas(Modifier.fillMaxSize().backdropSource(backdrop)) {
                                     val side = 20.dp.toPx()
-                                    for (row in 0..4) for (column in 0..15) drawRect(
-                                        color = if ((row + column) % 2 == 0) Color.hsv(column * 22f, 0.8f, 0.9f) else Color.Black,
-                                        topLeft = Offset(column * side, row * side),
-                                        size = Size(side, side),
-                                    )
+                                    for (row in 0..4) {
+                                        for (column in 0..15) {
+                                            drawRect(
+                                                color = if ((row + column) % 2 == 0) Color.hsv(column * 22f, 0.8f, 0.9f) else Color.Black,
+                                                topLeft = Offset(column * side, row * side),
+                                                size = Size(side, side),
+                                            )
+                                        }
+                                    }
                                 }
                                 Glass(backdrop, 32.dp, Modifier.padding(start = 20.dp, top = 12.dp).size(280.dp, 64.dp)) {
                                     Text("사진 달력 앨범", color = MaterialTheme.colorScheme.onSurface)

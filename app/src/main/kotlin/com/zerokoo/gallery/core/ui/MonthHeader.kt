@@ -14,16 +14,21 @@ import androidx.compose.ui.unit.dp
 
 /** 격자와 달력에서 한 달 위에 붙는 제목. */
 @Composable
-fun MonthHeader(name: String, background: Color, color: Color = MaterialTheme.colorScheme.onSurface) {
+fun MonthHeader(
+    name: String,
+    background: Color,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+) {
     Text(
         text = name,
         style = MaterialTheme.typography.titleMedium,
         color = color,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(background)
-            // 사진과 날짜마다 날짜를 읽으므로 머리글에는 멈추지 않는다.
-            .semantics { hideFromAccessibility() }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(background)
+                // 사진과 날짜마다 날짜를 읽으므로 머리글에는 멈추지 않는다.
+                .semantics { hideFromAccessibility() }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }

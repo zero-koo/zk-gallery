@@ -24,29 +24,35 @@ import javax.inject.Inject
 
 /** 그날의 격자. [day] 는 「2026-01-14」이고, null 이면 「날짜 모름」이다. */
 @Serializable
-data class DayRoute(val day: String?)
+data class DayRoute(
+    val day: String?,
+)
 
 @HiltViewModel
-class DayViewModel @Inject constructor(
-    saved: SavedStateHandle,
-    calendar: CalendarRepository,
-    favorites: FavoritesRepository,
-    private val settings: GridSettingsRepository,
-) : ViewModel() {
+class DayViewModel
+    @Inject
+    constructor(
+        saved: SavedStateHandle,
+        calendar: CalendarRepository,
+        favorites: FavoritesRepository,
+        private val settings: GridSettingsRepository,
+    ) : ViewModel() {
+        val date: LocalDate? = saved.toRoute<DayRoute>().day?.let(LocalDate::parse)
 
-    val date: LocalDate? = saved.toRoute<DayRoute>().day?.let(LocalDate::parse)
+        /** 아직 읽지 못했으면 null. */
+        val state: StateFlow<GridUiState?> =
+            combine(
+                calendar.photosFlow(date).map { GridItems(it, hasHeaders = false) },
+                settings.densities,
+                favorites.favoriteIdsFlow(),
+            ) { items, densities, favoriteIds -> GridUiState(items, densities, favoriteIds = favoriteIds) }
+                .flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
-    /** 아직 읽지 못했으면 null. */
-    val state: StateFlow<GridUiState?> =
-        combine(
-            calendar.photosFlow(date).map { GridItems(it, hasHeaders = false) },
-            settings.densities,
-            favorites.favoriteIdsFlow(),
-        ) { items, densities, favoriteIds -> GridUiState(items, densities, favoriteIds = favoriteIds) }
-            .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
-
-    fun choose(width: ScreenWidth, density: Density) {
-        viewModelScope.launch { settings.setDensity(width, density) }
+        fun choose(
+            width: ScreenWidth,
+            density: Density,
+        ) {
+            viewModelScope.launch { settings.setDensity(width, density) }
+        }
     }
-}

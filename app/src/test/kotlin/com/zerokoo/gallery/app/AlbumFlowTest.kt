@@ -8,13 +8,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -58,8 +58,8 @@ import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoTrash
-import com.zerokoo.gallery.support.screenRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -77,21 +77,28 @@ import java.time.ZoneOffset
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class AlbumFlowTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos()
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = screenRule()
+    @get:Rule(order = 0)
+    val room = InMemoryRoomRule()
 
-    private val source = FakeMediaStorePhotoSource().apply {
-        setPhotos((1L..5L).map {
-            photo(
-                it,
-                dateTakenUtc = Instant.parse("2026-06-0${it}T12:00:00Z").toEpochMilli(),
-                bucketId = if (it <= 3) 1L else 2L,
-                bucketDisplayName = if (it <= 3) "Camera" else "Download",
+    @get:Rule(order = 1)
+    val compose = screenRule()
+
+    private val source =
+        FakeMediaStorePhotoSource().apply {
+            setPhotos(
+                (1L..5L).map {
+                    photo(
+                        it,
+                        dateTakenUtc = Instant.parse("2026-06-0${it}T12:00:00Z").toEpochMilli(),
+                        bucketId = if (it <= 3) 1L else 2L,
+                        bucketDisplayName = if (it <= 3) "Camera" else "Download",
+                    )
+                },
             )
-        })
-    }
+        }
     private val zones = flowOf(ZoneOffset.UTC)
     private val albums by lazy {
         val real = AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, zones)
@@ -107,7 +114,9 @@ class AlbumFlowTest {
     private var saving: CompletableDeferred<Unit>? = null
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private val photos by lazy { PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, zones) }
-    private val calendar by lazy { CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones, flowOf(Unit), flowOf(emptySet())) }
+    private val calendar by lazy {
+        CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones, flowOf(Unit), flowOf(emptySet()))
+    }
     private val decoder = DrawnDecoder()
     private val settings = FakeGridSettings()
     private val hidden by lazy { HiddenPhotos(source) }
@@ -118,50 +127,65 @@ class AlbumFlowTest {
         waitForText(until)
     }
 
-    private fun show() = compose.runOnUiThread {
-        compose.activity.setContent {
-            GalleryTheme {
-                GalleryApp(
-                    photos = { _, _ -> PlaceholderScreen(R.string.photos) },
-                    calendar = {},
-                    day = { _, _, _ -> },
-                    favorites = { _, _, _ -> },
-                    albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum, viewModel { AlbumsViewModel(albums) }) },
-                    album = { viewedId, onOpen, links ->
-                        AlbumScreen(
-                            viewedId, onOpen, links, pickAlbum,
-                            viewModel { AlbumViewModel(createSavedStateHandle(), albums, favorites, settings) },
-                            viewModel { SelectionViewModel(createSavedStateHandle(), photos, favorites, NoTrash, hidden) },
-                        )
-                    },
-                    cover = { onBack -> CoverScreen(onBack, viewModel { CoverViewModel(createSavedStateHandle(), albums, settings) }) },
-                    trash = {},
-                    settings = { _, _, _ -> },
-                    viewer = { onShow, onBack ->
-                        ViewerScreen(onShow, onBack, pickAlbum, viewModel { ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder) })
-                    },
-                )
+    private fun show() =
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                GalleryTheme {
+                    GalleryApp(
+                        photos = { _, _ -> PlaceholderScreen(R.string.photos) },
+                        calendar = {},
+                        day = { _, _, _ -> },
+                        favorites = { _, _, _ -> },
+                        albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum, viewModel { AlbumsViewModel(albums) }) },
+                        album = { viewedId, onOpen, links ->
+                            AlbumScreen(
+                                viewedId,
+                                onOpen,
+                                links,
+                                pickAlbum,
+                                viewModel { AlbumViewModel(createSavedStateHandle(), albums, favorites, settings) },
+                                viewModel { SelectionViewModel(createSavedStateHandle(), photos, favorites, NoTrash, hidden) },
+                            )
+                        },
+                        cover = { onBack -> CoverScreen(onBack, viewModel { CoverViewModel(createSavedStateHandle(), albums, settings) }) },
+                        trash = {},
+                        settings = { _, _, _ -> },
+                        viewer = { onShow, onBack ->
+                            ViewerScreen(
+                                onShow,
+                                onBack,
+                                pickAlbum,
+                                viewModel {
+                                    ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder)
+                                },
+                            )
+                        },
+                    )
+                }
             }
         }
+
+    private val pickAlbum: AlbumPicker = { ids, onClose ->
+        AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(albums) } }
     }
 
-    private val pickAlbum: AlbumPicker = { ids, onClose -> AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(albums) } } }
-
     private fun trip(vararg ids: Long): Long = runBlocking { albums.createAlbum("여행").also { albums.addToAlbum(it, ids.toList()) } }
+
     private fun tripNow() = runBlocking { albums.albumsFlow().first() }.first()
 
     private fun waitForText(text: String) =
         compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     /** 돌아온 목록은 떠날 때의 것을 먼저 그리고 새로 읽는다. */
-    private fun waitForNoText(text: String) =
-        compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+    private fun waitForNoText(text: String) = compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
 
     private fun waitForPhoto(day: Int) =
         compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("2026년 6월 ${day}일 사진").fetchSemanticsNodes().isNotEmpty() }
 
     private fun photoOf(day: Int) = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진")
+
     private fun inDialog(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
+
     private val nameField get() = compose.onNode(hasSetTextAction())
 
     private fun manage(item: String) {
@@ -213,9 +237,15 @@ class AlbumFlowTest {
         photoOf(3).performClick()
         compose.waitUntil(5_000L) { decoder.read.map { it.first }.toSet() == setOf(1L, 3L, 5L) }
 
-        repeat(3) { compose.onRoot().performTouchInput { swipeLeft() }; compose.waitForIdle() }
+        repeat(3) {
+            compose.onRoot().performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+        }
         photoOf(1).assertIsDisplayed()
-        repeat(3) { compose.onRoot().performTouchInput { swipeRight() }; compose.waitForIdle() }
+        repeat(3) {
+            compose.onRoot().performTouchInput { swipeRight() }
+            compose.waitForIdle()
+        }
         photoOf(5).assertIsDisplayed()
         decoder.read.map { it.first }.toSet() shouldBe setOf(1L, 3L, 5L)
     }
@@ -228,7 +258,10 @@ class AlbumFlowTest {
         compose.onNodeWithContentDescription("앨범 관리").assertDoesNotExist()
         photoOf(4).performClick()
         compose.waitUntil(5_000L) { decoder.read.map { it.first }.toSet() == setOf(4L, 5L) }
-        repeat(2) { compose.onRoot().performTouchInput { swipeLeft() }; compose.waitForIdle() }
+        repeat(2) {
+            compose.onRoot().performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+        }
         photoOf(4).assertIsDisplayed()
         decoder.read.map { it.first }.toSet() shouldBe setOf(4L, 5L)
     }
@@ -280,7 +313,14 @@ class AlbumFlowTest {
     }
 
     private fun press(button: String) = compose.onNodeWithContentDescription(button).performClick()
-    private fun inTrip() = runBlocking { room.db.albumDao().allMembersFlow().first() }.map { it.mediaStoreId }.toSet()
+
+    private fun inTrip() =
+        runBlocking {
+            room.db
+                .albumDao()
+                .allMembersFlow()
+                .first()
+        }.map { it.mediaStoreId }.toSet()
 
     @Test
     fun `selected photos go into a new album`() {
@@ -309,7 +349,10 @@ class AlbumFlowTest {
         waitForText("여행")
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("여행").performClick()
-        compose.waitUntil(5_000L) { compose.mainClock.advanceTimeByFrame(); inTrip() == setOf(1L, 2L) }
+        compose.waitUntil(5_000L) {
+            compose.mainClock.advanceTimeByFrame()
+            inTrip() == setOf(1L, 2L)
+        }
         repeat(5) { compose.mainClock.advanceTimeByFrame() }
         compose.onNodeWithText("새 앨범").assertExists()
         compose.activityRule.scenario.recreate()
@@ -331,7 +374,10 @@ class AlbumFlowTest {
         waitForText("여행")
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("여행").performClick()
-        compose.waitUntil(5_000L) { compose.mainClock.advanceTimeByFrame(); inTrip() == setOf(1L) }
+        compose.waitUntil(5_000L) {
+            compose.mainClock.advanceTimeByFrame()
+            inTrip() == setOf(1L)
+        }
         source.delete(1L)
         source.markChanged()
         compose.waitUntil(5_000L) {
@@ -359,7 +405,8 @@ class AlbumFlowTest {
         tripNow().name shouldBe "제주"
     }
 
-    private fun inDialogNamed(name: String) = compose.onNode(hasContentDescription(name) and hasClickAction() and hasAnyAncestor(isDialog()))
+    private fun inDialogNamed(name: String) =
+        compose.onNode(hasContentDescription(name) and hasClickAction() and hasAnyAncestor(isDialog()))
 
     @Test
     @Config(qualifiers = "+w228dp-h500dp")
@@ -454,6 +501,7 @@ class AlbumFlowTest {
         compose.onNodeWithText("여행").performClick()
         waitForPhoto(3)
         photoOf(3).performClick()
+
         fun takeOut() {
             compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("더 보기").fetchSemanticsNodes().isNotEmpty() }
             press("더 보기")

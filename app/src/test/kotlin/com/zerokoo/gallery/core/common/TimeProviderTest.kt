@@ -1,14 +1,13 @@
 package com.zerokoo.gallery.core.common
 
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.longs.shouldBeGreaterThan
+import io.kotest.matchers.shouldBe
+import org.junit.Test
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import org.junit.Test
 
 class TimeProviderTest {
-
     @Test
     fun `default provider reports current time monotonically`() {
         val a = DefaultTimeProvider.nowUtcMillis()

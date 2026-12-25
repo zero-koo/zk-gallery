@@ -16,7 +16,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MediaStoreRoundTripTest {
-
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val source = AndroidMediaStorePhotoSource(context)
     private val inserted = mutableListOf<Uri>()

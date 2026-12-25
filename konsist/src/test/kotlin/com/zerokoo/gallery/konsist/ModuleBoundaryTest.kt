@@ -7,20 +7,21 @@ import com.lemonappdev.konsist.api.verify.assertTrue
 import org.junit.Test
 
 class ModuleBoundaryTest {
-
     private val project = Konsist.scopeFromProject(moduleName = "app", sourceSetName = "main")
 
     @Test
     fun `feature packages may not import each other`() {
         val featureFiles = project.files.withPackage("com.zerokoo.gallery.feature..")
         featureFiles.assertFalse { file ->
-            val ownFeature = file.packagee?.name
-                ?.removePrefix("com.zerokoo.gallery.feature.")
-                ?.substringBefore('.')
+            val ownFeature =
+                file.packagee
+                    ?.name
+                    ?.removePrefix("com.zerokoo.gallery.feature.")
+                    ?.substringBefore('.')
             file.imports.any { imp ->
                 val fqn = imp.name
                 fqn.startsWith("com.zerokoo.gallery.feature.") &&
-                    !fqn.startsWith("com.zerokoo.gallery.feature.${ownFeature}.")
+                    !fqn.startsWith("com.zerokoo.gallery.feature.$ownFeature.")
             }
         }
     }
@@ -29,18 +30,21 @@ class ModuleBoundaryTest {
     fun `feature may only depend on core, data_repository, and data_model`() {
         val featureFiles = project.files.withPackage("com.zerokoo.gallery.feature..")
         featureFiles.assertTrue { file ->
-            val ownFeature = file.packagee?.name
-                ?.removePrefix("com.zerokoo.gallery.feature.")
-                ?.substringBefore('.')
+            val ownFeature =
+                file.packagee
+                    ?.name
+                    ?.removePrefix("com.zerokoo.gallery.feature.")
+                    ?.substringBefore('.')
             file.imports.all { imp ->
                 val fqn = imp.name
-                !fqn.startsWith("com.zerokoo.gallery.") || run {
-                    fqn == "com.zerokoo.gallery.R" ||
-                        fqn.startsWith("com.zerokoo.gallery.core.") ||
-                        fqn.startsWith("com.zerokoo.gallery.data.repository.") ||
-                        fqn.startsWith("com.zerokoo.gallery.data.model.") ||
-                        fqn.startsWith("com.zerokoo.gallery.feature.${ownFeature}.")
-                }
+                !fqn.startsWith("com.zerokoo.gallery.") ||
+                    run {
+                        fqn == "com.zerokoo.gallery.R" ||
+                            fqn.startsWith("com.zerokoo.gallery.core.") ||
+                            fqn.startsWith("com.zerokoo.gallery.data.repository.") ||
+                            fqn.startsWith("com.zerokoo.gallery.data.model.") ||
+                            fqn.startsWith("com.zerokoo.gallery.feature.$ownFeature.")
+                    }
             }
         }
     }
@@ -51,10 +55,11 @@ class ModuleBoundaryTest {
         repoFiles.assertTrue { file ->
             file.imports.all { imp ->
                 val fqn = imp.name
-                !fqn.startsWith("com.zerokoo.gallery.") || run {
-                    fqn.startsWith("com.zerokoo.gallery.core.") ||
-                        fqn.startsWith("com.zerokoo.gallery.data.")
-                }
+                !fqn.startsWith("com.zerokoo.gallery.") ||
+                    run {
+                        fqn.startsWith("com.zerokoo.gallery.core.") ||
+                            fqn.startsWith("com.zerokoo.gallery.data.")
+                    }
             }
         }
     }

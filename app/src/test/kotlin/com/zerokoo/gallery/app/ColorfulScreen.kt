@@ -16,15 +16,16 @@ import com.zerokoo.gallery.core.ui.TitledScreen
 
 /** 사진 대신 여러 색을 깐 화면. 유리에 무엇이 비치는지 보인다. */
 @Composable
-fun ColorfulScreen() = TitledScreen(stringResource(R.string.photos), scrolled = false) { _, listPadding ->
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(88.dp),
-        contentPadding = listPadding,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        items(120) {
-            Box(Modifier.aspectRatio(1f).background(Color.hsv(it * 47f % 360, 0.65f, if (it % 3 == 0) 0.35f else 0.9f)))
+fun ColorfulScreen() =
+    TitledScreen(stringResource(R.string.photos), scrolled = false) { _, listPadding ->
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(88.dp),
+            contentPadding = listPadding,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            items(120) {
+                Box(Modifier.aspectRatio(1f).background(Color.hsv(it * 47f % 360, 0.65f, if (it % 3 == 0) 0.35f else 0.9f)))
+            }
         }
     }
-}

@@ -13,10 +13,16 @@ import kotlinx.coroutines.flow.Flow
 const val MAX_FAILED_READS = 3
 
 /** 사진의 판. 사진을 고치면 [dateModified] 가 달라진다. */
-data class PhotoVersion(val mediaStoreId: Long, val dateModified: Long)
+data class PhotoVersion(
+    val mediaStoreId: Long,
+    val dateModified: Long,
+)
 
 /** 찍은 곳을 읽을 사진. [failedReads] 는 이 판을 읽지 못한 횟수다. */
-data class UnreadPhoto(@Embedded val version: PhotoVersion, val failedReads: Int)
+data class UnreadPhoto(
+    @Embedded val version: PhotoVersion,
+    val failedReads: Int,
+)
 
 /** `west` 가 `east` 보다 크면 날짜 변경선을 걸친 영역이다. */
 const val PHOTOS_IN_AREA = """
@@ -29,14 +35,15 @@ const val PHOTOS_IN_AREA = """
 
 @Dao
 interface PhotoPlaceDao {
-
     /** 최근에 찍은 것부터. */
-    @Query("""
+    @Query(
+        """
         SELECT i.mediaStoreId, i.dateModified, IFNULL(p.failedReads, 0) AS failedReads
         FROM photo_index i LEFT JOIN photo_place p ON p.mediaStoreId = i.mediaStoreId AND p.dateModified = i.dateModified
         WHERE p.mediaStoreId IS NULL OR p.failedReads BETWEEN 1 AND $MAX_FAILED_READS - 1
         ORDER BY i.dateTakenUtc DESC
-    """)
+    """,
+    )
     suspend fun unread(): List<UnreadPhoto>
 
     /** [ids] 가운데 색인에 있는 사진의 지금 판. */
@@ -57,5 +64,10 @@ interface PhotoPlaceDao {
     suspend fun deleteAll()
 
     @Query(PHOTOS_IN_AREA)
-    fun photosIn(south: Double, west: Double, north: Double, east: Double): Flow<List<PlacedPhoto>>
+    fun photosIn(
+        south: Double,
+        west: Double,
+        north: Double,
+        east: Double,
+    ): Flow<List<PlacedPhoto>>
 }

@@ -21,24 +21,25 @@ import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 class PhotoIndexWorkerTest {
-
     private val indexer = mockk<PhotoIndexer>()
 
     @Test
-    fun `cancellation is neither a failure nor a retry`() = runBlocking<Unit> {
-        coEvery { indexer.populateFirstIndex() } throws CancellationException("stopped")
+    fun `cancellation is neither a failure nor a retry`() =
+        runBlocking<Unit> {
+            coEvery { indexer.populateFirstIndex() } throws CancellationException("stopped")
 
-        shouldThrow<CancellationException> { worker(attempt = 0).doWork() }
-        shouldThrow<CancellationException> { worker(attempt = PhotoIndexWorker.MAX_ATTEMPTS).doWork() }
-    }
+            shouldThrow<CancellationException> { worker(attempt = 0).doWork() }
+            shouldThrow<CancellationException> { worker(attempt = PhotoIndexWorker.MAX_ATTEMPTS).doWork() }
+        }
 
     @Test
-    fun `an error is retried three times and then fails`() = runBlocking<Unit> {
-        coEvery { indexer.populateFirstIndex() } throws IOException("MediaStore did not answer")
+    fun `an error is retried three times and then fails`() =
+        runBlocking<Unit> {
+            coEvery { indexer.populateFirstIndex() } throws IOException("MediaStore did not answer")
 
-        (0..3).map { worker(attempt = it).doWork() } shouldBe
-            listOf(Result.retry(), Result.retry(), Result.retry(), Result.failure())
-    }
+            (0..3).map { worker(attempt = it).doWork() } shouldBe
+                listOf(Result.retry(), Result.retry(), Result.retry(), Result.failure())
+        }
 
     @Test
     fun `request uses exponential backoff with 30 second initial delay`() {
@@ -55,9 +56,13 @@ class PhotoIndexWorkerTest {
     private fun worker(attempt: Int): PhotoIndexWorker =
         TestListenableWorkerBuilder<PhotoIndexWorker>(ApplicationProvider.getApplicationContext())
             .setRunAttemptCount(attempt)
-            .setWorkerFactory(object : WorkerFactory() {
-                override fun createWorker(context: Context, name: String, params: WorkerParameters): ListenableWorker =
-                    PhotoIndexWorker(context, params, indexer)
-            })
-            .build()
+            .setWorkerFactory(
+                object : WorkerFactory() {
+                    override fun createWorker(
+                        context: Context,
+                        name: String,
+                        params: WorkerParameters,
+                    ): ListenableWorker = PhotoIndexWorker(context, params, indexer)
+                },
+            ).build()
 }

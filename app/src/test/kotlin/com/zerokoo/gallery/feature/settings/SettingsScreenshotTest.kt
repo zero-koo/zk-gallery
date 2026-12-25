@@ -36,25 +36,37 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
-class SettingsScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val page: SettingsPage) {
-
+class SettingsScreenshotTest(
+    private val name: String,
+    private val qualifiers: String,
+    private val fontScale: Float,
+    private val page: SettingsPage,
+) {
     private val compose = screenRule()
 
     @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(object : ExternalResource() {
-            override fun before() {
-                RuntimeEnvironment.setQualifiers(qualifiers)
-                RuntimeEnvironment.setFontScale(fontScale)
-            }
-        })
-        .around(compose)
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(
+                object : ExternalResource() {
+                    override fun before() {
+                        RuntimeEnvironment.setQualifiers(qualifiers)
+                        RuntimeEnvironment.setFontScale(fontScale)
+                    }
+                },
+            ).around(compose)
 
     @Test
     fun settings() {
         val dark = "-night" in qualifiers
         val log = CrashLog(enabled = true, text = LOG.takeIf { name != "crash-log-none" })
-        val state = SettingsUiState(if (dark) ThemeChoice.Dark else ThemeChoice.Device, Densities(), log, rebuildPercent = 42.takeIf { name == "rebuilding" })
+        val state =
+            SettingsUiState(
+                if (dark) ThemeChoice.Dark else ThemeChoice.Device,
+                Densities(),
+                log,
+                rebuildPercent = 42.takeIf { name == "rebuilding" },
+            )
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(settings = { shown, onOpen, onBack ->
@@ -70,14 +82,37 @@ class SettingsScreenshotTest(private val name: String, private val qualifiers: S
             }
         }
         val korean = qualifiers.startsWith("ko")
-        compose.onNode(hasContentDescription(if (korean) "더보기" else "More") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
-        press(if (page <= SettingsPage.CrashLog) { if (korean) "설정" else "Settings" } else { if (korean) "앱 정보" else "About" })
+        compose
+            .onNode(hasContentDescription(if (korean) "더보기" else "More") and isSelectable())
+            .performSemanticsAction(SemanticsActions.OnClick)
+        press(
+            if (page <= SettingsPage.CrashLog) {
+                if (korean) "설정" else "Settings"
+            } else {
+                if (korean) "앱 정보" else "About"
+            },
+        )
         when (page) {
-            SettingsPage.CrashLog -> press("오류 기록 보기")
-            SettingsPage.Privacy -> press(if (korean) "개인정보 안내" else "Privacy")
-            SettingsPage.Libraries -> press("오픈소스 라이선스")
-            SettingsPage.License -> { press("오픈소스 라이선스"); press("라이선스 전문 보기") }
-            else -> Unit
+            SettingsPage.CrashLog -> {
+                press("오류 기록 보기")
+            }
+
+            SettingsPage.Privacy -> {
+                press(if (korean) "개인정보 안내" else "Privacy")
+            }
+
+            SettingsPage.Libraries -> {
+                press("오픈소스 라이선스")
+            }
+
+            SettingsPage.License -> {
+                press("오픈소스 라이선스")
+                press("라이선스 전문 보기")
+            }
+
+            else -> {
+                Unit
+            }
         }
         val file = "src/test/snapshots/settings-$name.png"
         if (name == "stop-crash-log") {
@@ -94,55 +129,61 @@ class SettingsScreenshotTest(private val name: String, private val qualifiers: S
     }
 
     companion object {
-        private val LOG = """
+        private val LOG =
+            """
             app=0.1.0 model=Pixel 6 api=36
             java.lang.IllegalStateException
               photo: 1042
                 at com.zerokoo.gallery.data.indexer.PhotoIndexer.populate(PhotoIndexer.kt:58)
                 at android.os.Handler.dispatchMessage(Handler.java:106)
             ---
-        """.trimIndent()
+            """.trimIndent()
 
-        private val LICENSE = List(12) { "${it + 1}. Terms. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual license." }.joinToString("\n\n")
+        private val LICENSE =
+            List(12) {
+                "${it + 1}. Terms. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual license."
+            }.joinToString("\n\n")
 
-        private val LIBRARIES = listOf(
-            Library("Activity Compose", "androidx.activity:activity-compose", "1.12.4"),
-            Library("coil-core", "io.coil-kt.coil3:coil-core", "3.0.4"),
-            Library("Compose Material3 Components", "androidx.compose.material3:material3", "1.4.0"),
-            Library("Hilt Android", "com.google.dagger:hilt-android", "2.56.2"),
-            Library("kotlinx-coroutines-core", "org.jetbrains.kotlinx:kotlinx-coroutines-core", "1.9.0"),
-            Library("Material Adaptive Navigation Suite", "androidx.compose.material3:material3-adaptive-navigation-suite", "1.4.0"),
-            Library("Room-Runtime", "androidx.room:room-runtime", "2.7.2"),
-        )
+        private val LIBRARIES =
+            listOf(
+                Library("Activity Compose", "androidx.activity:activity-compose", "1.12.4"),
+                Library("coil-core", "io.coil-kt.coil3:coil-core", "3.0.4"),
+                Library("Compose Material3 Components", "androidx.compose.material3:material3", "1.4.0"),
+                Library("Hilt Android", "com.google.dagger:hilt-android", "2.56.2"),
+                Library("kotlinx-coroutines-core", "org.jetbrains.kotlinx:kotlinx-coroutines-core", "1.9.0"),
+                Library("Material Adaptive Navigation Suite", "androidx.compose.material3:material3-adaptive-navigation-suite", "1.4.0"),
+                Library("Room-Runtime", "androidx.room:room-runtime", "2.7.2"),
+            )
 
         @JvmStatic
         @Parameters(name = "{0}")
-        fun cases(): List<Array<Any>> = listOf(
-            arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
-            arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.Settings),
-            arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.Settings),
-            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.Settings),
-            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Settings),
-            arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Settings),
-            arrayOf("rebuilding", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
-            arrayOf("stop-crash-log", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
-            arrayOf("crash-log-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),
-            arrayOf("crash-log-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.CrashLog),
-            arrayOf("crash-log-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.CrashLog),
-            arrayOf("crash-log-none", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),
-            arrayOf("about-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.About),
-            arrayOf("about-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.About),
-            arrayOf("about-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.About),
-            arrayOf("privacy-phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.Privacy),
-            arrayOf("privacy-folded-dark", "$FOLDED-night-420dpi", 1f, SettingsPage.Privacy),
-            arrayOf("privacy-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.Privacy),
-            arrayOf("privacy-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Privacy),
-            arrayOf("libraries-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.Libraries),
-            arrayOf("libraries-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.Libraries),
-            arrayOf("libraries-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Libraries),
-            arrayOf("license-phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.License),
-            arrayOf("license-folded-dark", "$FOLDED-night-420dpi", 1f, SettingsPage.License),
-            arrayOf("license-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.License),
-        )
+        fun cases(): List<Array<Any>> =
+            listOf(
+                arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Settings),
+                arrayOf("rebuilding", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("stop-crash-log", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("crash-log-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),
+                arrayOf("crash-log-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.CrashLog),
+                arrayOf("crash-log-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.CrashLog),
+                arrayOf("crash-log-none", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),
+                arrayOf("about-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.About),
+                arrayOf("about-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.About),
+                arrayOf("about-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.About),
+                arrayOf("privacy-phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.Privacy),
+                arrayOf("privacy-folded-dark", "$FOLDED-night-420dpi", 1f, SettingsPage.Privacy),
+                arrayOf("privacy-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.Privacy),
+                arrayOf("privacy-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Privacy),
+                arrayOf("libraries-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.Libraries),
+                arrayOf("libraries-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.Libraries),
+                arrayOf("libraries-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Libraries),
+                arrayOf("license-phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.License),
+                arrayOf("license-folded-dark", "$FOLDED-night-420dpi", 1f, SettingsPage.License),
+                arrayOf("license-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.License),
+            )
     }
 }

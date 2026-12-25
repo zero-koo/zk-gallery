@@ -32,16 +32,23 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-w411dp-h914dp-420dpi")
 class PlaceGateTest {
-
     @get:Rule val compose = screenRule()
 
     private class FakePlaces : PlaceRepository {
         var permitted = false
         override val isOn = MutableStateFlow(false)
         override val percent = flowOf(null)
+
         override fun isPermitted() = permitted
-        override suspend fun turnOn() { isOn.value = permitted }
-        override suspend fun turnOff() { isOn.value = false }
+
+        override suspend fun turnOn() {
+            isOn.value = permitted
+        }
+
+        override suspend fun turnOff() {
+            isOn.value = false
+        }
+
         override fun photosIn(area: MapArea) = flowOf(emptyList<PlacedPhoto>())
     }
 
@@ -50,15 +57,22 @@ class PlaceGateTest {
     private var answers = 0
     private var system: () -> Map<String, Boolean> = { emptyMap() }
 
-    private val registryOwner = object : ActivityResultRegistryOwner {
-        override val activityResultRegistry = object : ActivityResultRegistry() {
-            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-                @Suppress("UNCHECKED_CAST")
-                requests += (input as Array<String>).toList()
-                dispatchResult(requestCode, system())
-            }
+    private val registryOwner =
+        object : ActivityResultRegistryOwner {
+            override val activityResultRegistry =
+                object : ActivityResultRegistry() {
+                    override fun <I, O> onLaunch(
+                        requestCode: Int,
+                        contract: ActivityResultContract<I, O>,
+                        input: I,
+                        options: ActivityOptionsCompat?,
+                    ) {
+                        @Suppress("UNCHECKED_CAST")
+                        requests += (input as Array<String>).toList()
+                        dispatchResult(requestCode, system())
+                    }
+                }
         }
-    }
 
     private fun show(partialAccess: Boolean = false) {
         val viewModel = PlaceAccessViewModel(places)
@@ -81,7 +95,9 @@ class PlaceGateTest {
         compose.waitForIdle()
     }
 
-    private fun assertShown(label: String) { compose.onNodeWithText(label).assertExists() }
+    private fun assertShown(label: String) {
+        compose.onNodeWithText(label).assertExists()
+    }
 
     @Test fun `권한이 이미 있어도 시작을 누르기 전에는 묻지도 켜지도 않는다`() {
         places.permitted = true

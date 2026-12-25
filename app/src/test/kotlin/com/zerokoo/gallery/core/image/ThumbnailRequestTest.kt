@@ -16,7 +16,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ThumbnailRequestTest {
-
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val loader = ImageLoader.Builder(context).memoryCache { MemoryCache.Builder().maxSizeBytes(1_000_000L).build() }.build()
     private val large = Thumbnail(Uri.parse("content://media/1"), modifiedUtc = 1L, ThumbnailSize.Large)

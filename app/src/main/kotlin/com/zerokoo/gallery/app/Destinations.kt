@@ -14,23 +14,32 @@ sealed interface Route
 
 /** 달력과 거기서 연 그날의 격자. 메뉴는 이 안에 있는 동안 달력을 고른 것으로 보인다. */
 @Serializable data object CalendarRoutes : Route
+
 @Serializable data object CalendarRoute : Route
 
 /** 앨범 목록과 거기서 연 앨범. 메뉴는 이 안에 있는 동안 앨범을 고른 것으로 보인다. */
 @Serializable data object AlbumRoutes : Route
+
 @Serializable data object AlbumsRoute : Route
 
 /** 더보기에서 여는 화면을 모두 담는 묶음. 메뉴는 이 안에 있는 동안 더보기를 고른 것으로 보인다. */
 @Serializable data object MoreRoutes : Route
+
 @Serializable data object FavoritesRoute : Route
+
 @Serializable data object TrashRoute : Route
+
 @Serializable data object SettingsRoute : Route
+
 @Serializable data object AboutRoute : Route
 
 /** 설정과 앱 정보에서 여는 화면. 뒤로 가면 연 곳으로 돌아간다. */
 @Serializable data object CrashLogRoute : Route
+
 @Serializable data object PrivacyRoute : Route
+
 @Serializable data object LibrariesRoute : Route
+
 @Serializable data object LicenseRoute : Route
 
 /** 메뉴에서 바로 가는 자리. [start] 는 그 자리의 첫 화면이다. 더보기는 화면이 아니라 판이라서 여기에 없다. */

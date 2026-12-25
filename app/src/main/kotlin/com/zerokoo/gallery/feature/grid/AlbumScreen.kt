@@ -29,7 +29,11 @@ import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.Density
 
 /** 앨범의 격자에서 갈 수 있는 곳. [onShowPhotos] 는 빈 앨범에 넣을 사진을 보러 간다. */
-class AlbumLinks(val onBack: () -> Unit, val onShowPhotos: () -> Unit, val onPickCover: () -> Unit)
+class AlbumLinks(
+    val onBack: () -> Unit,
+    val onShowPhotos: () -> Unit,
+    val onPickCover: () -> Unit,
+)
 
 /** [viewedId] 는 마지막에 전체 화면으로 본 사진이다. */
 @Composable
@@ -53,7 +57,14 @@ fun AlbumScreen(
         viewedId = viewedId,
         onOpen = onOpen,
         snackbar = snackbar,
-        selection = rememberPhotoSelection(selectionViewModel, state?.grid, snackbar, pickAlbum, viewModel::remove.takeIf { viewModel.route.kind == AlbumKind.Manual }),
+        selection =
+            rememberPhotoSelection(
+                selectionViewModel,
+                state?.grid,
+                snackbar,
+                pickAlbum,
+                viewModel::remove.takeIf { viewModel.route.kind == AlbumKind.Manual },
+            ),
     )
 }
 
@@ -87,7 +98,9 @@ fun AlbumContent(
         whenEmpty = {
             when {
                 !isManual -> Guide(stringResource(R.string.no_photos_left), stringResource(R.string.back), links.onBack)
+
                 album != null -> Guide(stringResource(R.string.album_empty), stringResource(R.string.show_photos), links.onShowPhotos)
+
                 // 방금 지웠다.
                 else -> LaunchedEffect(Unit) { links.onBack() }
             }
@@ -99,46 +112,74 @@ private enum class Managing { Name, Delete }
 
 /** [onPickCover] 가 null 이면 고를 사진이 없다. */
 @Composable
-private fun ManageMenu(name: String, onRename: (String) -> Unit, onPickCover: (() -> Unit)?, onDelete: () -> Unit) {
+private fun ManageMenu(
+    name: String,
+    onRename: (String) -> Unit,
+    onPickCover: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
     var asking by rememberSaveable { mutableStateOf<Managing?>(null) }
 
     MoreMenu(R.string.manage_album) { close ->
-        DropdownMenuItem({ Text(stringResource(R.string.rename)) }, onClick = { close(); asking = Managing.Name })
+        DropdownMenuItem({ Text(stringResource(R.string.rename)) }, onClick = {
+            close()
+            asking = Managing.Name
+        })
         if (onPickCover != null) {
-            DropdownMenuItem({ Text(stringResource(R.string.pick_cover)) }, onClick = { close(); onPickCover() })
+            DropdownMenuItem({ Text(stringResource(R.string.pick_cover)) }, onClick = {
+                close()
+                onPickCover()
+            })
         }
-        DropdownMenuItem({ Text(stringResource(R.string.delete_album)) }, onClick = { close(); asking = Managing.Delete })
+        DropdownMenuItem({ Text(stringResource(R.string.delete_album)) }, onClick = {
+            close()
+            asking = Managing.Delete
+        })
     }
 
     val done = { asking = null }
     when (asking) {
-        Managing.Name -> AlbumNameDialog(
-            title = stringResource(R.string.rename),
-            confirm = stringResource(R.string.save),
-            onConfirm = { done(); onRename(it) },
-            onDismiss = done,
-            name = name,
-        )
-        Managing.Delete -> AlertDialog(
-            onDismissRequest = done,
-            title = {
-                // 긴 이름이 사진은 남는다는 글과 단추를 밀어내지 않게 한다.
-                Text(
-                    stringResource(R.string.delete_album_question, name),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            text = { Text(stringResource(R.string.delete_album_keeps_photos)) },
-            confirmButton = {
-                TextButton(
-                    onClick = { done(); onDelete() },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.delete_album)) }
-            },
-            dismissButton = { CancelButton(done) },
-        )
-        null -> Unit
+        Managing.Name -> {
+            AlbumNameDialog(
+                title = stringResource(R.string.rename),
+                confirm = stringResource(R.string.save),
+                onConfirm = {
+                    done()
+                    onRename(it)
+                },
+                onDismiss = done,
+                name = name,
+            )
+        }
+
+        Managing.Delete -> {
+            AlertDialog(
+                onDismissRequest = done,
+                title = {
+                    // 긴 이름이 사진은 남는다는 글과 단추를 밀어내지 않게 한다.
+                    Text(
+                        stringResource(R.string.delete_album_question, name),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                text = { Text(stringResource(R.string.delete_album_keeps_photos)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            done()
+                            onDelete()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text(stringResource(R.string.delete_album)) }
+                },
+                dismissButton = { CancelButton(done) },
+            )
+        }
+
+        null -> {
+            Unit
+        }
     }
 }

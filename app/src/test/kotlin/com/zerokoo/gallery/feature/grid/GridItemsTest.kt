@@ -7,16 +7,16 @@ import org.junit.Test
 import java.time.YearMonth
 
 class GridItemsTest {
-
     private val may = YearMonth.of(2026, 5)
     private val june = YearMonth.of(2026, 6)
 
     /** 자리: 0 유월, 1~3 사진 5 4 3, 4 오월, 5~6 사진 2 1. */
     private val items = GridItems(photosByMonth(june to 3, may to 2))
 
-    private fun PhotosByMonth.without(vararg ids: Long) = copy(
-        months = months.map { m -> m.copy(photos = m.photos.filter { it.mediaStoreId !in ids }) }.filter { it.photos.isNotEmpty() },
-    )
+    private fun PhotosByMonth.without(vararg ids: Long) =
+        copy(
+            months = months.map { m -> m.copy(photos = m.photos.filter { it.mediaStoreId !in ids }) }.filter { it.photos.isNotEmpty() },
+        )
 
     @Test fun `머리글까지 센 자리에서 사진과 달을 찾는다`() {
         items.size shouldBe 7

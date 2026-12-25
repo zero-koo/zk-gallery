@@ -11,18 +11,26 @@ import android.net.Uri
 const val MAX_SHARED = 500
 
 /** 받을 앱을 고르는 창. 받은 앱은 그 화면이 살아 있는 동안만 사진을 읽을 수 있다(ADR 0007). */
-fun shareIntent(photo: Uri, mimeType: String?): Intent = chooser(
-    Intent(Intent.ACTION_SEND).setType(mimeType ?: "image/*").putExtra(Intent.EXTRA_STREAM, photo),
-    listOf(photo),
-)
+fun shareIntent(
+    photo: Uri,
+    mimeType: String?,
+): Intent =
+    chooser(
+        Intent(Intent.ACTION_SEND).setType(mimeType ?: "image/*").putExtra(Intent.EXTRA_STREAM, photo),
+        listOf(photo),
+    )
 
 /** 여러 장을 보낸다. 형식이 섞여 있을 수 있어 사진이라고만 알린다. [MAX_SHARED] 를 넘기지 않는다. */
-fun shareIntent(photos: List<Uri>): Intent = chooser(
-    Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(photos)),
-    photos,
-)
+fun shareIntent(photos: List<Uri>): Intent =
+    chooser(
+        Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(photos)),
+        photos,
+    )
 
-private fun chooser(send: Intent, photos: List<Uri>): Intent {
+private fun chooser(
+    send: Intent,
+    photos: List<Uri>,
+): Intent {
     // 읽기 권한은 ClipData 에 든 주소에 붙는다.
     send.clipData = ClipData.newRawUri(null, photos.first()).apply { photos.drop(1).forEach { addItem(ClipData.Item(it)) } }
     send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

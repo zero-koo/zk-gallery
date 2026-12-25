@@ -13,7 +13,6 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
 object MediaStoreTestHelper {
-
     val resolver: ContentResolver
         get() = InstrumentationRegistry.getInstrumentation().context.contentResolver
 
@@ -27,18 +26,21 @@ object MediaStoreTestHelper {
         width: Int = 16,
         height: Int = 16,
     ): Uri {
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/zk-gallery-tests/")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-            ?: error("MediaStore.insert returned null")
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/zk-gallery-tests/")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+        val uri =
+            resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: error("MediaStore.insert returned null")
 
-        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
-            eraseColor(Color.RED)
-        }
+        val bmp =
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(Color.RED)
+            }
         resolver.openOutputStream(uri).use { os: OutputStream? ->
             requireNotNull(os) { "openOutputStream returned null" }
             bmp.compress(Bitmap.CompressFormat.JPEG, 90, os)

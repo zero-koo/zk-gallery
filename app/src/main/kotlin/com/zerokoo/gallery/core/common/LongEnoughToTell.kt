@@ -11,10 +11,13 @@ import kotlinx.coroutines.flow.transformLatest
 /** 사진이 적으면 색인이 금방 끝난다. 그때도 진행률을 보이면 화면이 한 번 덜컥인다. */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun longEnoughToTell(percent: Flow<Int?>): Flow<Int?> =
-    percent.map { it != null }.distinctUntilChanged().transformLatest { indexing ->
-        emit(null)
-        if (indexing) {
-            delay(500L)
-            emitAll(percent)
-        }
-    }.distinctUntilChanged()
+    percent
+        .map { it != null }
+        .distinctUntilChanged()
+        .transformLatest { indexing ->
+            emit(null)
+            if (indexing) {
+                delay(500L)
+                emitAll(percent)
+            }
+        }.distinctUntilChanged()

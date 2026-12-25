@@ -30,9 +30,11 @@ import java.time.YearMonth
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "ko-rKR-w360dp-h800dp-420dpi")
 class CalendarContrastTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos(plain = Color.White.toArgb())
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos(plain = Color.White.toArgb())
-    @get:Rule(order = 1) val compose = screenRule()
+    @get:Rule(order = 1)
+    val compose = screenRule()
 
     @Test fun `보통 글자`() = check()
 
@@ -53,9 +55,12 @@ class CalendarContrastTest {
                 val cell = compose.onNodeWithContentDescription("2026년 6월 $day, 사진 1장").fetchSemanticsNode().boundsInWindow
                 // 숫자의 위쪽 끝과 가운데. 한 자리 숫자라 칸의 왼쪽에는 글이 없다.
                 val size = with(density) { 18.sp.toPx() }
-                for (up in listOf(0.9f, 0.5f)) withClue("$day, 글자의 $up") {
-                    val y = cell.bottom - with(density) { 3.dp.toPx() } - size * up
-                    Color(pixels.getPixel((cell.left + cell.width * 0.2f).toInt(), y.toInt())).contrastWith(Color.White) shouldBeGreaterThanOrEqual 4.5
+                for (up in listOf(0.9f, 0.5f)) {
+                    withClue("$day, 글자의 $up") {
+                        val y = cell.bottom - with(density) { 3.dp.toPx() } - size * up
+                        Color(pixels.getPixel((cell.left + cell.width * 0.2f).toInt(), y.toInt())).contrastWith(Color.White) shouldBeGreaterThanOrEqual
+                            4.5
+                    }
                 }
             }
         }

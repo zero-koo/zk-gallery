@@ -21,7 +21,6 @@ import java.util.concurrent.TimeUnit
  */
 @RunWith(AndroidJUnit4::class)
 class HiddenFoldersTest {
-
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val source = AndroidMediaStorePhotoSource(context)
     private val name = "zk_${System.nanoTime()}"
@@ -43,16 +42,17 @@ class HiddenFoldersTest {
         check(scanned.await(10, TimeUnit.SECONDS)) { "${photo.path} 를 스캔하지 못했다" }
     }
 
-    @Test fun photos_in_dotted_and_nomedia_folders_are_not_told_to_the_app() = runBlocking<Unit> {
-        val before = visible()
-        // 앱은 사진 폴더에 사진이 아닌 파일을 만들 수 없다.
-        shell("mkdir $noMedia")
-        shell("touch $noMedia/.nomedia")
-        addPhoto(dotted)
-        addPhoto(noMedia)
-        visible() shouldBe before
+    @Test fun photos_in_dotted_and_nomedia_folders_are_not_told_to_the_app() =
+        runBlocking<Unit> {
+            val before = visible()
+            // 앱은 사진 폴더에 사진이 아닌 파일을 만들 수 없다.
+            shell("mkdir $noMedia")
+            shell("touch $noMedia/.nomedia")
+            addPhoto(dotted)
+            addPhoto(noMedia)
+            visible() shouldBe before
 
-        addPhoto(shown)
-        (visible() - before).size shouldBe 1
-    }
+            addPhoto(shown)
+            (visible() - before).size shouldBe 1
+        }
 }

@@ -77,18 +77,24 @@ import java.time.format.FormatStyle
 
 /** [onShow] 는 보는 사진이 바뀔 때마다 부른다. 돌아갈 격자가 그 사진의 자리로 간다. */
 @Composable
-fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, pickAlbum: AlbumPicker, viewModel: ViewerViewModel = hiltViewModel()) {
+fun ViewerScreen(
+    onShow: (photoId: Long) -> Unit,
+    onBack: () -> Unit,
+    pickAlbum: AlbumPicker,
+    viewModel: ViewerViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var barsShown by rememberSaveable { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val notTrashed = stringResource(R.string.not_trashed)
-    val askToTrash = rememberLauncherForActivityResult(StartIntentSenderForResult()) { answer ->
-        val allowed = answer.resultCode == Activity.RESULT_OK
-        viewModel.onTrashAnswer(allowed)
-        if (!allowed) scope.launch { snackbar.showSnackbar(notTrashed) }
-    }
+    val askToTrash =
+        rememberLauncherForActivityResult(StartIntentSenderForResult()) { answer ->
+            val allowed = answer.resultCode == Activity.RESULT_OK
+            viewModel.onTrashAnswer(allowed)
+            if (!allowed) scope.launch { snackbar.showSnackbar(notTrashed) }
+        }
 
     ViewerWindow(barsShown)
     GalleryTheme(darkTheme = true) {
@@ -96,18 +102,24 @@ fun ViewerScreen(onShow: (photoId: Long) -> Unit, onBack: () -> Unit, pickAlbum:
             state = state,
             decoder = viewModel.decoder,
             barsShown = barsShown,
-            actions = ViewerActions(
-                onToggleBars = { barsShown = !barsShown },
-                onShow = { viewModel.onShow(it); onShow(it) },
-                onBack = onBack,
-                onShare = { id -> scope.launch { viewModel.details(id)?.let { context.startActivity(shareIntent(it.contentUri, it.mimeType)) } } },
-                onSetFavorite = viewModel::setFavorite,
-                onTrash = { id ->
-                    scope.launch { viewModel.askToTrash(id)?.let { askToTrash.launch(IntentSenderRequest.Builder(it).build()) } }
-                },
-                details = viewModel::details,
-                onRemoveFromAlbum = viewModel.onRemoveFromAlbum,
-            ),
+            actions =
+                ViewerActions(
+                    onToggleBars = { barsShown = !barsShown },
+                    onShow = {
+                        viewModel.onShow(it)
+                        onShow(it)
+                    },
+                    onBack = onBack,
+                    onShare = { id ->
+                        scope.launch { viewModel.details(id)?.let { context.startActivity(shareIntent(it.contentUri, it.mimeType)) } }
+                    },
+                    onSetFavorite = viewModel::setFavorite,
+                    onTrash = { id ->
+                        scope.launch { viewModel.askToTrash(id)?.let { askToTrash.launch(IntentSenderRequest.Builder(it).build()) } }
+                    },
+                    details = viewModel::details,
+                    onRemoveFromAlbum = viewModel.onRemoveFromAlbum,
+                ),
             pickAlbum = pickAlbum,
             snackbar = snackbar,
         )
@@ -238,10 +250,11 @@ private fun ViewerPager(
     val latest by rememberUpdatedState(pages)
     // Pager 가 스스로 남기는 것은 자리의 번호라, 앱이 되살아나는 사이에 사진이 바뀌면 다른 사진을 가리킨다.
     var seenId by rememberSaveable { mutableStateOf(pages.pages[pages.current].id) }
-    val pager = remember {
-        val place = pages.pages.indexOfFirst { it.id == seenId }
-        PagerState(currentPage = if (place < 0) pages.current else place) { latest.pages.size }
-    }
+    val pager =
+        remember {
+            val place = pages.pages.indexOfFirst { it.id == seenId }
+            PagerState(currentPage = if (place < 0) pages.current else place) { latest.pages.size }
+        }
     val settledId = keepPage(pager, pages)
     LaunchedEffect(pager) {
         snapshotFlow { latest.pages.getOrNull(pager.currentPage) }.filterNotNull().collect {
@@ -286,12 +299,16 @@ private fun ViewerPager(
  * 멈춰 있는 장의 id 를 준다. 목록이 막 바뀌었을 때 Pager 의 번호는 아직 앞 목록의 것이라, 새 목록에서 찾으면 보던 사진이 잠깐 옆 장이 되어 확대가 풀린다.
  */
 @Composable
-private fun keepPage(pager: PagerState, pages: ViewerPages): Long? {
+private fun keepPage(
+    pager: PagerState,
+    pages: ViewerPages,
+): Long? {
     val shown = remember { arrayOf(pages) }
-    val settledId = remember(pager.settledPage, pages) {
-        val id = shown[0].pages.getOrNull(pager.settledPage)?.id
-        if (shown[0] === pages || pages.pages.any { it.id == id }) id else pages.pages.getOrNull(pages.current)?.id
-    }
+    val settledId =
+        remember(pager.settledPage, pages) {
+            val id = shown[0].pages.getOrNull(pager.settledPage)?.id
+            if (shown[0] === pages || pages.pages.any { it.id == id }) id else pages.pages.getOrNull(pages.current)?.id
+        }
     SideEffect {
         val old = shown[0]
         shown[0] = pages
@@ -324,30 +341,43 @@ private fun ViewerTopBar(
                 BarButton(R.drawable.ic_about, R.string.info) { onInfo(photo.mediaStoreId) }
                 if (onRemoveFromAlbum != null) {
                     MoreMenu(R.string.more_actions) { close ->
-                        DropdownMenuItem({ Text(stringResource(R.string.remove_from_album)) }, onClick = { close(); onRemoveFromAlbum(photo.mediaStoreId) })
+                        DropdownMenuItem(
+                            { Text(stringResource(R.string.remove_from_album)) },
+                            onClick = {
+                                close()
+                                onRemoveFromAlbum(photo.mediaStoreId)
+                            },
+                        )
                     }
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = barColor,
-            navigationIconContentColor = Color.White,
-            actionIconContentColor = Color.White,
-        ),
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = barColor,
+                navigationIconContentColor = Color.White,
+                actionIconContentColor = Color.White,
+            ),
     )
 }
 
 @Composable
-private fun ViewerBottomBar(isFavorite: Boolean, onSetFavorite: (Boolean) -> Unit, onAddToAlbum: () -> Unit, onTrash: () -> Unit) {
+private fun ViewerBottomBar(
+    isFavorite: Boolean,
+    onSetFavorite: (Boolean) -> Unit,
+    onAddToAlbum: () -> Unit,
+    onTrash: () -> Unit,
+) {
     BottomAppBar(containerColor = barColor, contentColor = Color.White, tonalElevation = 0.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             IconToggleButton(
                 checked = isFavorite,
                 onCheckedChange = onSetFavorite,
-                colors = IconButtonDefaults.iconToggleButtonColors(
-                    contentColor = Color.White,
-                    checkedContentColor = MaterialTheme.colorScheme.tertiaryFixedDim,
-                ),
+                colors =
+                    IconButtonDefaults.iconToggleButtonColors(
+                        contentColor = Color.White,
+                        checkedContentColor = MaterialTheme.colorScheme.tertiaryFixedDim,
+                    ),
             ) {
                 Icon(
                     painterResource(if (isFavorite) R.drawable.ic_favorites_selected else R.drawable.ic_favorites),
@@ -361,5 +391,8 @@ private fun ViewerBottomBar(isFavorite: Boolean, onSetFavorite: (Boolean) -> Uni
 }
 
 @Composable
-private fun BarButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
-    IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }
+private fun BarButton(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+    onClick: () -> Unit,
+) = IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }

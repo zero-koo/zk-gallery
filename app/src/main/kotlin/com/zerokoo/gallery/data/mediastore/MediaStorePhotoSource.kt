@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
  *  - Tests:     FakeMediaStorePhotoSource.
  */
 interface MediaStorePhotoSource {
-
     /**
      * 지금 보이는 사진들의 판. 두 번 물어 같으면 그 사이에 보이는 사진이 바뀌지 않았다.
      * 일부 허용처럼 MediaStore 의 세대 번호가 그대로여도 보이는 사진이 바뀔 수 있으면 null 이다.
