@@ -23,7 +23,7 @@ import kotlin.time.Duration.Companion.seconds
 class ThemeTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val themes: ThemeRepository =
-        EntryPointAccessors.fromApplication<MainActivity.ThemeEntryPoint>(context.applicationContext).themes()
+        EntryPointAccessors.fromApplication<ThemedActivity.ThemeEntryPoint>(context.applicationContext).themes()
 
     @After fun restore() {
         runBlocking { themes.choose(ThemeChoice.Device) }

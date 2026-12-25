@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import androidx.compose.ui.unit.IntSize
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
@@ -43,13 +44,13 @@ import kotlin.time.Duration.Companion.seconds
 class SlowReadTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val uri = "content://slow/1".toUri()
+    private val uri = "content://${MediaStore.AUTHORITY}/1".toUri()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val decoder = AndroidPhotoDecoder(context.contentResolver)
 
     @Before fun openSlowly() {
         finish = CountDownLatch(1)
-        Robolectric.setupContentProvider(SlowProvider::class.java, "slow")
+        Robolectric.setupContentProvider(SlowProvider::class.java, MediaStore.AUTHORITY)
     }
 
     @After fun letItFinish() = finish.countDown()

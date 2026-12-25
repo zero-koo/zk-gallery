@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.feature.viewer
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -50,8 +51,6 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.image.PhotoPart
 import com.zerokoo.gallery.core.ui.sharedPhoto
-import com.zerokoo.gallery.data.model.GridPhoto
-import com.zerokoo.gallery.data.model.contentUri
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -72,10 +71,10 @@ private sealed interface Picture {
     data object Broken : Picture
 }
 
-/** 한 장. [isCurrent] 가 아니면 옆에서 기다리는 장이라 작게 읽는다. */
+/** 한 장. [version] 이 달라지면 같은 주소라도 다시 읽는다. [isCurrent] 가 아니면 옆에서 기다리는 장이라 작게 읽는다. [gridId] 는 격자의 칸과 이어 움직일 사진의 번호다. */
 @Composable
 fun PhotoPage(
-    photo: GridPhoto,
+    uri: Uri,
     description: String,
     isCurrent: Boolean,
     decoder: PhotoDecoder,
@@ -83,6 +82,8 @@ fun PhotoPage(
     onTap: () -> Unit,
     onClosing: (Boolean) -> Unit,
     onClose: () -> Unit,
+    version: Long = 0L,
+    gridId: Long? = null,
 ) = BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
     val screen = IntSize(constraints.maxWidth, constraints.maxHeight)
     val zoom = rememberSaveable(saver = ZoomState.Saver) { ZoomState() }
@@ -92,7 +93,7 @@ fun PhotoPage(
     val currentOnClosing by rememberUpdatedState(onClosing)
     val currentOnClose by rememberUpdatedState(onClose)
 
-    val picture = rememberPicture(photo, decoder, if (isCurrent) screen else IntSize(NEIGHBOR_PX, NEIGHBOR_PX))
+    val picture = rememberPicture(uri, version, decoder, if (isCurrent) screen else IntSize(NEIGHBOR_PX, NEIGHBOR_PX))
     val shown = picture as? Picture.Shown
     val source = shown?.source
     LaunchedEffect(screen, source) { source?.let { zoom.fit(screen.toSize(), it) } }
@@ -121,11 +122,11 @@ fun PhotoPage(
     // 끄는 중에 사진이 지워지면 이 장이 안내로 바뀌어 손을 떼는 것을 보지 못한다.
     DisposableEffect(Unit) { onDispose { if (pulled != Offset.Zero) currentOnClosing(false) } }
 
-    var part by remember(photo) { mutableStateOf<PhotoPart?>(null) }
+    var part by remember(uri, version) { mutableStateOf<PhotoPart?>(null) }
     val needsPart = zoom.sharpPart != null
-    LaunchedEffect(photo, needsPart) {
+    LaunchedEffect(uri, version, needsPart) {
         if (needsPart) {
-            decoder.parts(photo.contentUri, snapshotFlow { zoom.sharpPart }.filterNotNull()).collect { part = it }
+            decoder.parts(uri, snapshotFlow { zoom.sharpPart }.filterNotNull()).collect { part = it }
         } else {
             part =
                 null
@@ -185,7 +186,7 @@ fun PhotoPage(
                         scaleY = zoom.scale
                         translationX = zoom.offset.x
                         translationY = zoom.offset.y
-                    }.then(if (isCurrent) Modifier.sharedPhoto(photo.mediaStoreId) else Modifier)
+                    }.then(if (isCurrent && gridId != null) Modifier.sharedPhoto(gridId) else Modifier)
                     .aspectRatio(shown.bitmap.width.toFloat() / shown.bitmap.height)
                     .clipToBounds()
                     .drawBehind {
@@ -203,22 +204,23 @@ fun PhotoPage(
  */
 @Composable
 private fun rememberPicture(
-    photo: GridPhoto,
+    uri: Uri,
+    version: Long,
     decoder: PhotoDecoder,
     bounds: IntSize,
 ): Picture {
-    var picture by remember(photo) { mutableStateOf<Picture>(Picture.Loading) }
+    var picture by remember(uri, version) { mutableStateOf<Picture>(Picture.Loading) }
     // 바뀌거나 지나온 그림은 바로 놓는다. GC 를 기다리면 빠르게 넘기는 동안 수십 장이 쌓인다.
     val drawn = picture
     DisposableEffect(drawn) { onDispose { (drawn as? Picture.Shown)?.bitmap?.recycle() } }
-    LaunchedEffect(photo, bounds) {
+    LaunchedEffect(uri, version, bounds) {
         if (picture == Picture.Broken) return@LaunchedEffect
         if (picture == Picture.Loading) {
-            decoder.preview(photo.contentUri)?.let { picture = Picture.Shown(it, source = null) }
+            decoder.preview(uri)?.let { picture = Picture.Shown(it, source = null) }
         }
         picture =
             try {
-                decoder.whole(photo.contentUri, bounds).let { Picture.Shown(it.bitmap, it.source) }
+                decoder.whole(uri, bounds).let { Picture.Shown(it.bitmap, it.source) }
             } catch (_: IOException) {
                 Picture.Broken
             }

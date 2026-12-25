@@ -20,7 +20,7 @@
 >
 > ## 앱이 보는 것
 >
-> 사용자가 허용한 사진과 그 정보(날짜, 파일 이름, 크기, 들어 있는 폴더)를 화면에 보여 주려고 읽습니다. 안드로이드 14 부터는 고른 사진만 허용할 수 있습니다.
+> 사용자가 허용한 사진과 그 정보(날짜, 파일 이름, 크기, 들어 있는 폴더)를 화면에 보여 주려고 읽습니다. 안드로이드 14 부터는 고른 사진만 허용할 수 있습니다. 다른 앱에서 이 앱을 골라 사진을 열면, 허용하지 않은 사진이라도 그 앱이 건넨 한 장을 읽어 보여 줍니다.
 >
 > 사진 파일에는 찍은 곳의 위도와 경도가 적혀 있을 수 있습니다. 앱은 사용자가 찍은 곳 읽기를 직접 켰을 때만 이것을 읽습니다. 기기가 지금 있는 위치는 읽지 않습니다.
 >
@@ -35,6 +35,8 @@
 > - 찍은 곳 읽기를 켠 경우에만, 사진을 찍은 곳의 위도와 경도
 > - 지도를 본 경우에만, 구글의 SDK 가 받아 둔 지도의 그림. 찍은 곳 읽기를 꺼도 남을 수 있습니다. 앱의 저장 공간을 비우면 지워집니다.
 > - 켠 경우에만, 오류 기록
+>
+> 다른 앱에서 연 사진은 보여 주기만 하고 앱의 저장 공간에 복사하지 않습니다.
 >
 > 구글 백업과 새 기기로 옮기기에는 넣지 않습니다.
 >
@@ -105,7 +107,7 @@
 >
 > ## What the app sees
 >
-> The app reads the photos you allow, and their date, file name, size, and folder, to show them to you. From Android 14 you can allow only the photos you pick.
+> The app reads the photos you allow, and their date, file name, size, and folder, to show them to you. From Android 14 you can allow only the photos you pick. If you open a photo from another app with this app, it reads the one photo that app hands over and shows it, even if you haven't allowed it here.
 >
 > A photo file can include the latitude and longitude of where it was taken. The app reads these only if you turn on reading where photos were taken. It doesn't read where your device is now.
 >
@@ -120,6 +122,8 @@
 > - The latitude and longitude of where photos were taken, only if you turn that on
 > - Only if you view the map, the map that Google's SDK downloaded. It may stay after you turn off reading where photos were taken. Clearing the app's storage removes it.
 > - A crash log, only if you turn it on
+>
+> A photo you open from another app is only shown. It is not copied into the app's storage.
 >
 > These are left out of Google backup and transfers to a new device.
 >

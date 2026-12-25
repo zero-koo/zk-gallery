@@ -6,7 +6,7 @@ Play Console 의 「스토어 등록정보」에 붙여 넣을 글이다. 앱에
 |---|---|---|---|
 | 앱 이름 | 30자 | 10 | 10 |
 | 짧은 설명 | 80자 | 51 | 77 |
-| 자세한 설명 | 4,000자 | 1,192 | 2,311 |
+| 자세한 설명 | 4,000자 | 1,253 | 2,387 |
 
 글자 수는 빈칸과 줄바꿈을 넣어 셌다. 한글도 한 글자로 센다. 고친 뒤에는 다시 센다.
 
@@ -40,6 +40,7 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진�
 • 두 손가락으로 벌리고 오므려 한 줄에 놓이는 사진의 수를 바꿉니다.
 • 오른쪽 손잡이를 끌어 먼 달로 갑니다.
 • 사진을 누르면 전체 화면으로 열립니다. 옆으로 넘기거나 아래의 작은 사진을 골라 옮겨 가고, 확대하고, 아래로 쓸어 닫습니다.
+• 파일 앱 같은 다른 앱에서 누른 사진도 이 앱으로 열 수 있습니다.
 
 달력
 • 날짜마다 그날의 사진 한 장을, 달마다 장수를 보여 줍니다.
@@ -106,6 +107,7 @@ Photos
 • Pinch to change how many photos fit in a row.
 • Drag the handle on the right to jump to an earlier month.
 • Tap a photo to open it in full screen. Swipe to the next one, zoom in, or swipe down to close.
+• You can also open photos you tap in other apps, such as a file manager.
 
 Calendar
 • Each day shows one of its photos, and each month shows how many it has.

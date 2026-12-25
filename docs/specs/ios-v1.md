@@ -183,7 +183,7 @@
 
 ### 공유로 열기 (#64)
 
-다른 앱의 공유 메뉴에서 이 앱을 고르면 받은 사진을 바로 보인다. 안드로이드 v1 에는 없다.
+다른 앱의 공유 메뉴에서 이 앱을 고르면 받은 사진을 바로 보인다. 안드로이드는 공유가 아니라 「열기」로 [한 장을 받는다](v1.md#다른-앱에서-열기-35).
 
 - **공유 확장이 전체 화면을 직접 그린다. 앱을 열지 않는다.** 공유 확장이 앱을 여는 공개된 방법이 없다. `NSExtensionContext.open` 은 iOS 에서 오늘 보기와 iMessage 확장만 지원한다([문서](https://developer.apple.com/documentation/foundation/nsextensioncontext/open(_:completionhandler:))).
 - 그래서 앱과 파일을 나눌 폴더(App Group)가 필요 없다. 무료 계정에서도 App Group 을 쓸 수 있다고 [애플의 표](https://developer.apple.com/help/account/reference/supported-capabilities-ios)에 있지만, 쓰면 받은 사진의 사본이 남을 자리가 생긴다.
