@@ -7,8 +7,9 @@
 | 사실 | 어디서 보나 |
 |---|---|
 | 인터넷 권한이 없다 | `app/src/main/AndroidManifest.xml`. 합친 매니페스트는 `check*NoInternetPermission`(`app/build.gradle.kts`)이, 설치된 앱은 `NoInternetPermissionTest` 가 본다 |
-| 릴리스의 합친 권한은 사진 읽기 셋, WorkManager 의 넷(`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), AndroidX 가 앱 안에서만 쓰는 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이다 | 빌드가 만든 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` |
-| 위치를 읽지 않는다 | [ADR 0005](../adr/0005-location-is-left-out-of-v1.md), `ManifestHardeningTest` |
+| 릴리스의 합친 권한은 사진 읽기 셋, 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`), WorkManager 의 넷(`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), AndroidX 가 앱 안에서만 쓰는 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이다 | 빌드가 만든 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` |
+| 기기가 지금 있는 위치를 읽지 않는다. 위치 권한이 없다 | `ManifestHardeningTest` |
+| 사진을 찍은 곳은 사용자가 켠 동안에만 읽어 앱 안에 두고, 끄면 지운다 | [ADR 0022](../adr/0022-places-are-read-only-while-turned-on.md), `data/room/entity/PhotoPlaceEntity.kt`, `PlaceIndexerTest` |
 | 분석, 광고, 로그인, 결제 라이브러리가 없다 | `app/build.gradle.kts` 의 `dependencies`. LeakCanary 는 `debugImplementation` 이라 릴리스에 없다 |
 | 색인에는 번호, 때, 폴더 번호만 둔다 | `data/room/entity/PhotoIndexEntity.kt` |
 | 즐겨찾기와 내 앨범은 앱 안에 둔다 | `data/room/entity/FavoriteEntity.kt`, `AlbumEntity.kt`, `AlbumMemberEntity.kt` |
@@ -25,7 +26,7 @@
 
 구글의 [데이터 안전 안내](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)로 보면 이렇다.
 
-- 「모으기」는 자료를 앱에서 기기 밖으로 보내는 것이다. 기기 안에서만 읽고 처리하는 것은 적지 않아도 된다. 색인, 앨범, 미리보기, 오류 기록이 여기에 든다.
+- 「모으기」는 자료를 앱에서 기기 밖으로 보내는 것이다. 기기 안에서만 읽고 처리하는 것은 적지 않아도 된다. 색인, 앨범, 미리보기, 찍은 곳, 오류 기록이 여기에 든다.
 - 「나누기」에는 기기 안의 다른 앱에 건네는 것도 든다. 다만 사용자가 스스로 하고, 나가는 것을 아는 일은 적지 않아도 된다. 사진과 오류 기록의 공유가 여기에 든다.
 - 모으는 것이 없어도 양식을 내고 개인정보처리방침의 주소를 넣어야 한다. 내부 테스트에만 있는 앱은 데이터 안전 난에 나오지 않는다.
 - 구글 플레이가 따로 모으는 오류 보고를 적으라는 말은 이 안내에서 찾지 못했다. 앱이나 그 라이브러리가 보내는 것이 아니므로 적지 않는다.

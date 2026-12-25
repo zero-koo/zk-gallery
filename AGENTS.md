@@ -65,5 +65,6 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 - 사진을 읽는 함수는 도중에 멈출 수 없다. `readApart` 로 화면과 떨어져서 읽는다. 화면에 딸린 코루틴에서 바로 읽으면, 느린 기기에서 접고 펼 때 닫힌 액티비티를 붙잡아 디버그 앱이 죽는다.
 - 유리의 세기는 디버그 앱과 함께 깔리는 「유리 다듬기」에서 실제 사진 위에 움직여 본다. 이 화면(`app/src/tuning`)은 디버그와 속도를 재는 앱에만 있다. 유리(`Glass`)는 `backdropSource` 를 붙인 그림의 바깥에 둔다. 안에 두면 스스로를 비춘다.
 - 접고 펴는 것은 에뮬레이터에서 앱을 켠 채 `adb shell wm size 1248x1972` 와 `wm size reset` 으로 볼 수 있다. 폴더블 AVD 의 `adb emu fold` 만으로는 화면이 작아지지 않는 이미지가 있다.
+- 찍은 곳의 권한(`ACCESS_MEDIA_LOCATION`)은 `placePermissions` 로 사진 권한과 함께 요청한다. 일부 허용에서 혼자 요청하면 안드로이드가 창 없이 거절한다. 위도와 경도는 로그, 예외의 글, 테스트 이름에 적지 않는다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.
 - AndroidX 의 새 버전은 더 높은 compileSdk 나 AGP 를 요구할 수 있다. 라이브러리를 더하거나 올리면 `assembleDebug` 로 먼저 확인한다.

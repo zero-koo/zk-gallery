@@ -20,7 +20,9 @@
 >
 > ## 앱이 보는 것
 >
-> 사용자가 허용한 사진과 그 정보(날짜, 파일 이름, 크기, 들어 있는 폴더)를 화면에 보여 주려고 읽습니다. 안드로이드 14 부터는 고른 사진만 허용할 수 있습니다. 사진을 찍은 곳을 읽는 권한과 기기의 위치 권한은 쓰지 않습니다.
+> 사용자가 허용한 사진과 그 정보(날짜, 파일 이름, 크기, 들어 있는 폴더)를 화면에 보여 주려고 읽습니다. 안드로이드 14 부터는 고른 사진만 허용할 수 있습니다.
+>
+> 사진 파일에는 찍은 곳의 위도와 경도가 적혀 있을 수 있습니다. 앱은 사용자가 찍은 곳 읽기를 직접 켰을 때만 이것을 읽습니다. 기기가 지금 있는 위치는 읽지 않습니다.
 >
 > ## 기기에 남기는 것
 >
@@ -30,13 +32,15 @@
 > - 즐겨찾기와 내 앨범(앨범의 이름과 넣은 사진의 번호)
 > - 테마와 열 수 같은 설정
 > - 작게 줄인 미리보기
+> - 찍은 곳 읽기를 켠 경우에만, 사진을 찍은 곳의 위도와 경도
 > - 켠 경우에만, 오류 기록
 >
 > 구글 백업과 새 기기로 옮기기에는 넣지 않습니다.
 >
 > ## 쓰는 권한
 >
-> - 사진 보기(`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, 안드로이드 12 이하에서는 `READ_EXTERNAL_STORAGE`): 사진을 보여 줍니다. 앱이 묻는 권한은 이것뿐입니다.
+> - 사진 보기(`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, 안드로이드 12 이하에서는 `READ_EXTERNAL_STORAGE`): 사진을 보여 줍니다.
+> - 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`): 찍은 곳 읽기를 켤 때만 씁니다. 안드로이드가 창 없이 허락하기도 하므로, 앱이 먼저 까닭을 보이고 사용자가 시작을 눌러야 읽습니다.
 > - 네트워크 연결 상태 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 포그라운드 서비스(`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): 색인을 만드는 라이브러리가 더한 것입니다. 인터넷에 연결하는 권한이 아닙니다.
 >
 > ## 다른 앱으로 나가는 것
@@ -56,6 +60,7 @@
 > - 앱을 지우면 앱이 남긴 자료가 모두 지워집니다. 사진은 기기에 그대로 있습니다.
 > - 안드로이드 설정에서 앱의 데이터를 지워도 같습니다.
 > - 사진 권한을 모두 끄면 다음에 앱을 열 때 미리보기를 지웁니다.
+> - 찍은 곳 읽기를 끄면 읽어 둔 위도와 경도를 바로 지웁니다. 안드로이드 설정에서 권한을 끄면 다음에 앱을 열 때 지웁니다. 사진 파일에 적힌 것은 바꾸지 않습니다.
 > - 오류 기록을 끄면 남아 있던 기록을 지웁니다.
 > - 개발자가 가진 자료가 없으므로 개발자에게 지워 달라고 할 것은 없습니다.
 >
@@ -87,7 +92,9 @@
 >
 > ## What the app sees
 >
-> The app reads the photos you allow, and their date, file name, size, and folder, to show them to you. From Android 14 you can allow only the photos you pick. The app doesn't use the permission to read where a photo was taken, or your device's location.
+> The app reads the photos you allow, and their date, file name, size, and folder, to show them to you. From Android 14 you can allow only the photos you pick.
+>
+> A photo file can include the latitude and longitude of where it was taken. The app reads these only if you turn on reading where photos were taken. It doesn't read where your device is now.
 >
 > ## What is kept on the device
 >
@@ -97,13 +104,15 @@
 > - Your favorites and the albums you made (album names and the numbers of their photos)
 > - Settings such as the theme and the number of columns
 > - Small previews
+> - The latitude and longitude of where photos were taken, only if you turn that on
 > - A crash log, only if you turn it on
 >
 > These are left out of Google backup and transfers to a new device.
 >
 > ## Permissions
 >
-> - Seeing photos (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, and `READ_EXTERNAL_STORAGE` on Android 12 and earlier): to show your photos. This is the only access the app asks you for.
+> - Seeing photos (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, and `READ_EXTERNAL_STORAGE` on Android 12 and earlier): to show your photos.
+> - Reading where photos were taken (`ACCESS_MEDIA_LOCATION`): used only when you turn that on. Android may allow it without asking you, so the app first explains why and reads nothing until you tap Start.
 > - Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and foreground services (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): added by the library that builds the index. None of them can connect to the internet.
 >
 > ## What goes to other apps
@@ -123,6 +132,7 @@
 > - Uninstalling the app deletes everything the app kept. Your photos stay on the device.
 > - Clearing the app's data in Android settings does the same.
 > - If you turn off all photo access, the previews are deleted the next time you open the app.
+> - Turning off reading where photos were taken deletes the latitudes and longitudes right away. If you take the permission away in Android settings, they are deleted the next time you open the app. What is saved in your photo files doesn't change.
 > - Turning off the crash log deletes the log.
 > - The developer holds no data, so there is nothing to ask the developer to delete.
 >
