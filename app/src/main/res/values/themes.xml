@@ -4,4 +4,9 @@
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:windowDisablePreview">@bool/hide_starting_window</item>
     </style>
+
+    <!-- 전체 화면만 있다. 사진이 나오기 전에도 사진의 바탕과 같은 검정이다. -->
+    <style name="Theme.ZkGallery.OpenPhoto">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>

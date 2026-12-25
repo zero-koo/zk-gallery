@@ -109,7 +109,8 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
 - 글은 `Localizable.xcstrings` 에 안드로이드의 문자열 이름과 같은 뜻의 열쇠로 한국어와 영어를 함께 넣고 `Text(.photos)` 처럼 쓴다. 한쪽이 빠지면 `LocalizationTests` 가 실패한다.
 - Swift 의 경고는 오류다.
 - 색은 `Colors.xcassets` 의 역할(`.surface`)로, 글자는 `textRole(.titleMedium)` 으로 쓴다. `primary` 는 SwiftUI 의 이름과 겹쳐 `AccentColor` 에 있다.
-- 사진 화면의 풍경은 유리를 보려고 그린 것이고 디버그 빌드에만 있다(`SamplePhotos`).
+- 가짜 사진은 `-fakePhotos 300` 처럼 장수로 넣는다. 가짜로 켜면 열 수 같은 앱의 설정을 비우고 시작한다. 남기려면 `-keepsSettings YES` 를 준다.
+- 시뮬레이터를 오래 켜 두면 `simctl ui appearance dark` 를 앱이 따르지 않을 때가 있다. 기기를 다시 켠다.
 - UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.
 - `check-network.sh` 는 소스의 이름만 본다. 남의 라이브러리 안이나, `url.lines`, `CGImageSourceCreateWithURL`, `AVPlayer(url:)` 처럼 주소를 받는 다른 시스템 함수는 잡지 못한다.

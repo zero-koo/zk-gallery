@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -81,6 +82,7 @@ import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.core.ui.shareIntent
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
+import com.zerokoo.gallery.data.model.contentUri
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -154,7 +156,7 @@ class ViewerActions(
  * enableEdgeToEdge 를 다시 부르면 안 된다. 창의 맨 앞에 뷰를 끼워 넣어, 접고 펴서 이 화면이 바로 다시 만들어질 때 앱의 뷰가 창에 두 번 붙고 액티비티가 샌다.
  */
 @Composable
-private fun ViewerWindow(barsShown: Boolean) {
+internal fun ViewerWindow(barsShown: Boolean) {
     val window = checkNotNull(LocalActivity.current).window
     val bars = remember(window) { WindowInsetsControllerCompat(window, window.decorView) }
     DisposableEffect(window) {
@@ -206,44 +208,41 @@ fun ViewerContent(
         Box(Modifier.fillMaxSize().backdropSource(backdrop).background(MaterialTheme.colorScheme.scrim)) {
             if (pages != null && pager != null) ViewerPager(pages, pager, decoder, barsShown, actions, onClosing = { closing = it })
         }
-        // 화면만큼 커야 나타나고 사라지는 동안 유리의 그림자가 잘리지 않는다.
-        AnimatedVisibility(showBars, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
-            Box(Modifier.fillMaxSize().systemBarShades().windowInsetsPadding(viewerInsets)) {
-                ViewerTopBar(
-                    backdrop = backdrop,
-                    photo = seen,
-                    zone = state?.pages?.zone ?: ZoneId.systemDefault(),
-                    today = state?.today ?: LocalDate.MIN,
-                    onBack = actions.onBack,
-                    onInfo = { infoId = it },
-                    onRemoveFromAlbum = actions.onRemoveFromAlbum?.let { { id -> removingId = id } },
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Column(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { buttonsHeight = it.height }
-                        .padding(bottom = floatingBottomMargin),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (pages != null && pager != null && pages.pages.size > 1) {
-                        val describe = photoNames(pages.zone)
-                        Filmstrip(pages.pages, pager.state, backdrop, describe, Modifier.testTag("filmstrip").padding(horizontal = 12.dp))
-                    }
-                    // 없어진 사진에서도 자리를 남긴다. 띠를 끌어 옆 사진으로 가는 도중에 띠가 움직이지 않는다.
-                    Box(Modifier.heightIn(min = ActionBarHeight)) {
-                        seen?.let { photo ->
-                            val id = photo.mediaStoreId
-                            PhotoActionBar(
-                                backdrop = backdrop,
-                                isFavorite = state != null && id in state.favoriteIds,
-                                onShare = { actions.onShare(id) },
-                                onSetFavorite = { actions.onSetFavorite(id, it) },
-                                onAddToAlbum = { addingId = id },
-                                onTrash = { actions.onTrash(id) },
-                            )
-                        }
+        ViewerBars(showBars) {
+            ViewerTopBar(
+                backdrop = backdrop,
+                photo = seen,
+                zone = state?.pages?.zone ?: ZoneId.systemDefault(),
+                today = state?.today ?: LocalDate.MIN,
+                onBack = actions.onBack,
+                onInfo = { infoId = it },
+                onRemoveFromAlbum = actions.onRemoveFromAlbum?.let { { id -> removingId = id } },
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Column(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { buttonsHeight = it.height }
+                    .padding(bottom = floatingBottomMargin),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (pages != null && pager != null && pages.pages.size > 1) {
+                    val describe = photoNames(pages.zone)
+                    Filmstrip(pages.pages, pager.state, backdrop, describe, Modifier.testTag("filmstrip").padding(horizontal = 12.dp))
+                }
+                // 없어진 사진에서도 자리를 남긴다. 띠를 끌어 옆 사진으로 가는 도중에 띠가 움직이지 않는다.
+                Box(Modifier.heightIn(min = ActionBarHeight)) {
+                    seen?.let { photo ->
+                        val id = photo.mediaStoreId
+                        PhotoActionBar(
+                            backdrop = backdrop,
+                            isFavorite = state != null && id in state.favoriteIds,
+                            onShare = { actions.onShare(id) },
+                            onSetFavorite = { actions.onSetFavorite(id, it) },
+                            onAddToAlbum = { addingId = id },
+                            onTrash = { actions.onTrash(id) },
+                        )
                     }
                 }
             }
@@ -339,7 +338,8 @@ private fun ViewerPager(
                 Guide(message = stringResource(R.string.photo_gone), action = stringResource(R.string.back), onAction = actions.onBack)
             } else {
                 PhotoPage(
-                    photo = photo,
+                    uri = photo.contentUri,
+                    version = photo.dateModifiedUtc,
                     description = describe(photo),
                     isCurrent = id == pager.settledId,
                     decoder = decoder,
@@ -347,6 +347,7 @@ private fun ViewerPager(
                     onTap = actions.onToggleBars,
                     onClosing = onClosing,
                     onClose = actions.onBack,
+                    gridId = id,
                 )
             }
         }
@@ -377,6 +378,15 @@ private fun keepPage(
         if (place != pager.currentPage) pager.requestScrollToPage(place)
     }
     return settledId
+}
+
+/** 사진 위에 뜨는 단추들의 자리. 화면만큼 커야 나타나고 사라지는 동안 유리의 그림자가 잘리지 않는다. */
+@Composable
+internal fun ViewerBars(
+    isShown: Boolean,
+    bars: @Composable BoxScope.() -> Unit,
+) = AnimatedVisibility(isShown, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+    Box(Modifier.fillMaxSize().systemBarShades().windowInsetsPadding(viewerInsets), content = bars)
 }
 
 /** 단추를 숨기면 시스템 막대도 숨는다. 그 자리를 그대로 두어야 사라지는 동안 단추가 움직이지 않는다. */

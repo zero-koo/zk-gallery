@@ -22,21 +22,11 @@ struct PhotoAccessGate: View {
     @ViewBuilder private var content: some View {
         switch access {
         // 한 갈래로 두어야 전체와 일부 사이를 오가도 보던 화면이 남는다.
-        case .full, .partial: gallery
+        case .full, .partial: RootView(library: library, isPartial: access == .partial)
         case .notAsked: AskPermissionScreen(onAllow: ask)
         case .denied: OpenSettingsScreen()
         case .restricted: RestrictedScreen()
         }
-    }
-
-    private var gallery: some View {
-        RootView(picked: access.picked, onPick: library.pickPhotos)
-            .task {
-                let changes = library.changes
-                // 듣기 시작하기 전에 바뀐 것을 놓치지 않는다.
-                access = library.access
-                for await _ in changes { access = library.access }
-            }
     }
 
     private func ask() {

@@ -44,6 +44,8 @@ dependencies {
     implementation(libs.androidx.test.ext.junit)
     implementation(libs.androidx.test.runner)
     implementation(libs.androidx.uiautomator)
+    // 함께 쓰는 support 가 쓴다.
+    implementation(libs.kotest.assertions.core)
 }
 
 // 이 모듈에는 다른 테스트도 린트도 없어 check 가 컴파일도 하지 않는다. 컴파일러의 경고를 여기서 잡는다.
