@@ -1,10 +1,8 @@
 package com.zerokoo.gallery.feature.grid
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -28,6 +26,7 @@ import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
+import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import java.time.Instant
@@ -46,7 +45,7 @@ class DayScreenTest {
 
     @get:Rule(order = 0) val drawn = DrawnPhotos()
     @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 1) val compose = screenRule()
 
     private val settings = FakeGridSettings()
     private val hidden = HiddenPhotos(FakeMediaStorePhotoSource())

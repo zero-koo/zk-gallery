@@ -1,12 +1,10 @@
 package com.zerokoo.gallery.feature.calendar
 
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
@@ -19,6 +17,7 @@ import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.screenRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +38,7 @@ import java.time.YearMonth
 @Config(sdk = [36])
 class CalendarScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val scrollTo: Int) {
 
-    private val compose = createAndroidComposeRule<ComponentActivity>()
+    private val compose = screenRule()
 
     @get:Rule
     val rules: RuleChain = RuleChain
