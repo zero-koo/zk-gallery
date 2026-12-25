@@ -234,5 +234,6 @@ benchmark/measure.sh clean
 - `dumpsys meminfo` 는 부를 때마다 앱에 GC 를 시켜 작은 값을 준다. `--local` 을 붙이면 시키지 않는다.
 - 안드로이드가 쓰지 않는 앱을 얼려 두면 추적을 시작할 때 그 앱을 30초쯤 기다린다. 재는 구간 밖이라 수치는 같지만 오래 걸린다. 에뮬레이터에서는 `adb shell settings put global cached_apps_freezer disabled` 로 끄고 다시 켠다.
 - 에뮬레이터의 네이티브 힙에는 GPU 명령을 맥으로 보내는 버퍼가 들어 있다. `heapprofd` 로 누가 잡았는지 보고 앱의 것과 가른다.
+- 추적이 재는 일이 끝나기 전에 끊길 때가 있다. 까닭은 모른다. 남은 데서도 값이 나와 멀쩡해 보이므로, 추적으로 재는 것은 모두 이것을 알아보고 「추적이 재는 일이 끝나기 전에 끊겼다」고 적고 멈춘다(`WholeTrace`). 그 이름만 다시 잰다.
 - 재는 동안 `adb root` 를 하면 연결이 끊겨 측정이 깨진다.
 - `clean assembleDebug` 는 빌드 캐시가 있으면 1.5초로 보인다.

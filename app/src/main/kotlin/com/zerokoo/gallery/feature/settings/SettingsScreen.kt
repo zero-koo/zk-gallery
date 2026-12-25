@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,6 +31,7 @@ import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.ChoiceChips
 import com.zerokoo.gallery.core.ui.Progress
 import com.zerokoo.gallery.core.ui.currentScreenWidth
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
 
@@ -51,11 +51,11 @@ fun SettingsScreen(
     placeSwitch: @Composable () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberScreenSnackbar()
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.rebuilt.collect { done ->
-            snackbar.showSnackbar(resources.getString(if (done) R.string.index_rebuilt else R.string.index_not_rebuilt))
+            snackbar.show(resources.getString(if (done) R.string.index_rebuilt else R.string.index_not_rebuilt))
         }
     }
     SettingsContent(
@@ -66,8 +66,8 @@ fun SettingsScreen(
         onSwitchCrashLog = viewModel::setCrashLogEnabled,
         onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
         onBack = onBack,
+        snackbar = snackbar.host,
         placeSwitch = placeSwitch,
-        snackbar = snackbar,
     )
 }
 

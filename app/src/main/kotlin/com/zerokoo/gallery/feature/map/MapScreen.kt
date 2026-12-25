@@ -38,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,9 +64,9 @@ import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
 import com.zerokoo.gallery.core.ui.glass.rememberMapBackdrop
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.PlaceCluster
 import com.zerokoo.gallery.data.model.PlaceKey
-import kotlinx.coroutines.launch
 
 /** 이보다 넓은 창에서는 판을 오른쪽에 두어도 메뉴와 더보기 단추가 그 옆에 들어간다. */
 private val SidePanelFrom = 760.dp
@@ -113,8 +112,7 @@ private fun PlacesOnMap(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    val snackbar = rememberScreenSnackbar()
     val notFound = stringResource(R.string.no_google_maps)
     MapContent(
         state = state ?: return,
@@ -123,8 +121,8 @@ private fun PlacesOnMap(
         onMove = viewModel::onMove,
         onSelect = viewModel::select,
         onUnselect = viewModel::unselect,
-        onOpenGoogleMaps = { if (!context.openGoogleMaps(it)) scope.launch { snackbar.showSnackbar(notFound) } },
-        snackbar = snackbar,
+        onOpenGoogleMaps = { if (!context.openGoogleMaps(it)) snackbar.show(notFound) },
+        snackbar = snackbar.host,
         canvas = { drawing, modifier -> GoogleMapCanvas(drawing, modifier) },
     )
 }

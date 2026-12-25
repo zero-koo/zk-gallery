@@ -79,7 +79,7 @@ class ScrollBenchmark {
         var ready = false
         benchmark.measureRepeated(
             packageName = GALLERY,
-            metrics = listOf(FrameTimingMetric(), MemoryUsageMetric(MemoryUsageMetric.Mode.Max)),
+            metrics = listOf(WholeTrace, FrameTimingMetric(), MemoryUsageMetric(MemoryUsageMetric.Mode.Max)),
             iterations = 10,
             setupBlock = {
                 if (!ready) first()
