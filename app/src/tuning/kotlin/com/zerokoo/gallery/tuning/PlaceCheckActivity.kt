@@ -7,14 +7,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.app.PhotoAccessGate
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
 import com.zerokoo.gallery.data.model.MapArea
 import com.zerokoo.gallery.data.repository.PlaceRepository
 import com.zerokoo.gallery.feature.map.PlaceGate
@@ -27,22 +31,28 @@ import javax.inject.Inject
 class PlaceCheckActivity : ComponentActivity() {
 
     @Inject lateinit var places: PlaceRepository
+    @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             GalleryTheme {
-                PlaceGate {
-                    val photos by remember { places.photosIn(WORLD) }.collectAsStateWithLifecycle(emptyList())
-                    val percent by places.percent.collectAsStateWithLifecycle(null)
-                    val scope = rememberCoroutineScope()
-                    Column(Modifier.safeDrawingPadding()) {
-                        Text(stringResource(R.string.place_check_count, photos.size))
-                        percent?.let { Text(stringResource(R.string.place_check_reading, it)) }
-                        Button(onClick = { scope.launch { places.turnOff() } }) { Text(stringResource(R.string.turn_off)) }
-                    }
+                PhotoAccessGate(onAnswer = mediaStoreObserver::schedule) { partialAccess, _ ->
+                    PlaceGate(partialAccess, onAnswer = mediaStoreObserver::schedule, viewModel = hiltViewModel(this)) { Places() }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun Places() {
+        val photos by remember { places.photosIn(WORLD) }.collectAsStateWithLifecycle(emptyList())
+        val percent by places.percent.collectAsStateWithLifecycle(null)
+        val scope = rememberCoroutineScope()
+        Column(Modifier.safeDrawingPadding()) {
+            Text(stringResource(R.string.place_check_count, photos.size))
+            percent?.let { Text(stringResource(R.string.place_check_reading, it)) }
+            Button(onClick = { scope.launch { places.turnOff() } }) { Text(stringResource(R.string.turn_off)) }
         }
     }
 

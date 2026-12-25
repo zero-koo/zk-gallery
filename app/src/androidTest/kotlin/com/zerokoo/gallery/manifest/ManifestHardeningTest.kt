@@ -22,10 +22,12 @@ class ManifestHardeningTest {
         declared shouldContainAll listOf(
             "android.permission.READ_MEDIA_IMAGES",
             "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+            "android.permission.ACCESS_MEDIA_LOCATION",
         )
-        // Critical: must NOT declare INTERNET, ACCESS_MEDIA_LOCATION, or write-side.
+        // Critical: must NOT declare INTERNET, the device's location, or write-side.
         declared shouldNotContain "android.permission.INTERNET"
-        declared shouldNotContain "android.permission.ACCESS_MEDIA_LOCATION"
+        declared shouldNotContain "android.permission.ACCESS_FINE_LOCATION"
+        declared shouldNotContain "android.permission.ACCESS_COARSE_LOCATION"
         declared shouldNotContain "android.permission.WRITE_EXTERNAL_STORAGE"
     }
 
