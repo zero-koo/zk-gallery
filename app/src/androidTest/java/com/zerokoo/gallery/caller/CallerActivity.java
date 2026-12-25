@@ -8,7 +8,7 @@ import android.os.StrictMode;
 import androidx.annotation.Nullable;
 
 /**
- * 셸이나 테스트가 시키는 대로 이 앱을 부른다. "intent" 로 받은 것은 그대로 부른다. 테스트의 APK 에는 앱과 겹치는 코틀린이 빠져 있어 자바로 쓴다.
+ * 셸이나 테스트가 시키는 대로 이 앱을 부른다. 테스트의 APK 에는 앱과 겹치는 코틀린이 빠져 있어 자바로 쓴다.
  */
 public class CallerActivity extends Activity {
     @Override
