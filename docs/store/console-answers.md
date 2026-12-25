@@ -49,9 +49,8 @@ zk-gallery is a gallery app. Its core function is showing and managing all photo
 ```
 
 - 앱을 보여 주는 영상을 달라고 할 수 있다. [권한 신고 안내](https://support.google.com/googleplay/android-developer/answer/9214102?hl=en)는 모든 신고에 유튜브나 mp4 주소가 필요하다고 한다. 사진 권한의 양식에도 있는지는 확인하지 못했다. 달라고 하면 권한 허용, 격자, 달력, 앨범, 휴지통을 차례로 녹화한다. 전체 화면은 녹화를 막아 검게 나온다.
-- 특별히 들어가야 볼 수 있는 곳은 없다고 답한다.
 - 심사는 몇 주까지 걸릴 수 있다고 한다.
-- 플레이의 사전 검사가 API 33 이하에 없는 `READ_MEDIA_VISUAL_USER_SELECTED` 를 지적할 수 있다. 무시되는 선언이라 그대로 둔다.
+- Play 의 사전 검사가 API 33 이하에 없는 `READ_MEDIA_VISUAL_USER_SELECTED` 를 지적할 수 있다. 무시되는 선언이라 그대로 둔다.
 
 포그라운드 서비스의 신고를 물으면, 앱은 포그라운드 서비스를 시작하지 않는다고 답한다. 권한은 WorkManager 가 더한 것이고 첫 색인도 보통 작업이다([ADR 0004](../adr/0004-sync-walks-mediastore-outside-the-transaction.md)).
 

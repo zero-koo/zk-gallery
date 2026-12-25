@@ -6,7 +6,7 @@
 - `[문의 이메일]`: 개인 메일함이 아닌 새 주소로 한다. 레포가 공개이고 스토어에도 보인다.
 - `[시행일]`: 웹에 올리는 날로 한다.
 
-구글이 요구하는 것과 올리는 방법은 [출시 기준](../specs/release.md#play-의-규칙)에 있다. 아래 두 글을 한 쪽에 이어 둔다.
+올리는 방법은 [출시 기준](../specs/release.md#개인정보처리방침-올리기)에, 구글이 요구하는 것은 [그 규칙의 표](../specs/release.md#play-의-규칙)에 있다. 아래 두 글을 한 쪽에 이어 둔다.
 
 ## 한국어
 
@@ -26,7 +26,7 @@
 >
 > 다음을 앱의 저장 공간에 둡니다. 다른 앱은 볼 수 없습니다.
 >
-> - 날짜로 빨리 찾기 위한 사진 목록(기기가 붙인 번호, 날짜, 폴더 번호)
+> - 날짜로 빨리 찾기 위한 사진 목록인 색인(기기가 붙인 번호, 날짜, 폴더 번호)
 > - 즐겨찾기와 내 앨범(앨범의 이름과 넣은 사진의 번호)
 > - 테마와 열 수 같은 설정
 > - 작게 줄인 미리보기
@@ -37,11 +37,11 @@
 > ## 쓰는 권한
 >
 > - 사진 보기(`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, 안드로이드 12 이하에서는 `READ_EXTERNAL_STORAGE`): 사진을 보여 줍니다. 앱이 묻는 권한은 이것뿐입니다.
-> - 네트워크 연결 상태 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 포그라운드 서비스(`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): 사진 목록을 만드는 라이브러리가 더한 것입니다. 인터넷에 연결하는 권한이 아닙니다.
+> - 네트워크 연결 상태 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 포그라운드 서비스(`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): 색인을 만드는 라이브러리가 더한 것입니다. 인터넷에 연결하는 권한이 아닙니다.
 >
 > ## 다른 앱으로 나가는 것
 >
-> 사용자가 공유를 누르고 받을 앱을 고를 때만 사진이 그 앱으로 나갑니다. 원본 그대로 나가므로 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있습니다. 받은 앱이 사진을 어떻게 쓰는지는 그 앱의 방침을 따릅니다. 이 밖에 자료를 주는 곳은 없습니다.
+> 사용자가 공유를 누르고 받을 앱을 고를 때만 사진이 그 앱으로 나갑니다. 원본 그대로 나가므로 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있습니다. 받은 앱이 사진을 어떻게 쓰는지는 그 앱의 방침을 따릅니다. 아래의 오류 기록도 직접 공유할 때만 나갑니다. 이 둘 말고는 자료를 주는 곳이 없습니다.
 >
 > ## 오류 기록
 >
@@ -93,7 +93,7 @@
 >
 > The app keeps the following in its own storage. Other apps can't see it.
 >
-> - A list of photos for finding them by date (the number the device gave each photo, its dates, and its folder number)
+> - An index, which is a list of photos for finding them by date (the number the device gave each photo, its dates, and its folder number)
 > - Your favorites and the albums you made (album names and the numbers of their photos)
 > - Settings such as the theme and the number of columns
 > - Small previews
@@ -104,11 +104,11 @@
 > ## Permissions
 >
 > - Seeing photos (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, and `READ_EXTERNAL_STORAGE` on Android 12 and earlier): to show your photos. This is the only access the app asks you for.
-> - Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and foreground services (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): added by the library that builds the photo list. None of them can connect to the internet.
+> - Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and foreground services (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): added by the library that builds the index. None of them can connect to the internet.
 >
 > ## What goes to other apps
 >
-> A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How that app uses the photo is up to its own policy. The app shares data with no one else.
+> A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How that app uses the photo is up to its own policy. The crash log below also leaves only when you share it. The app shares nothing else.
 >
 > ## Crash log
 >
