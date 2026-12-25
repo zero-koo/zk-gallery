@@ -5,7 +5,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import java.io.ByteArrayOutputStream
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -13,25 +12,49 @@ import kotlin.time.TimeSource
 private val TIMEOUT = 30.seconds
 private const val POLL_MILLIS = 100L
 
+/** 한 걸음이 5ms 다. */
+private const val SWIPE_STEPS = 20
+
+/** 화면 끝의 뒤로 가기 손짓이 되지 않게 너비의 이만큼으로 나눈 자리를 양 끝에 비운다. */
+private const val SWIPE_MARGIN = 10
+
 /** 기기에 지금 보이는 것. 앱의 것도 시스템의 창도 같은 길로 찾고 누른다. */
 object Screen {
     private val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
-    fun waitFor(what: BySelector): UiObject2 = waitUntil("$what 이 보인다") { device.findObject(what) }
+    fun waitFor(what: BySelector) {
+        waitUntil("$what 이 보인다") { device.findObject(what) }
+    }
 
     fun waitUntilGone(what: BySelector) {
         waitUntil("$what 이 사라진다") { if (device.hasObject(what)) null else Unit }
     }
 
-    /** 움직이는 것을 누르면 손가락이 닿을 때는 다른 것이 그 자리에 있다. 두 번 이어 본 자리가 같으면 누른다. */
     fun tap(what: BySelector) {
-        var last: Rect? = null
-        val place =
-            waitUntil("$what 이 멈춘다") {
-                val seen = device.findObject(what)?.takeIf { it.isEnabled }?.visibleBounds
-                seen.takeIf { it == last }.also { last = seen }
-            }
+        val place = placeOf(what)
         device.click(place.centerX(), place.centerY())
+    }
+
+    fun swipeLeft(what: BySelector) {
+        val place = placeOf(what)
+        val margin = place.width() / SWIPE_MARGIN
+        device.swipe(place.right - margin, place.centerY(), place.left + margin, place.centerY(), SWIPE_STEPS)
+    }
+
+    fun type(
+        what: BySelector,
+        text: String,
+    ) {
+        waitUntil("$what 에 글을 쓴다") { device.findObject(what)?.also { it.text = text } }
+    }
+
+    /** 움직이는 것을 누르면 손가락이 닿을 때는 다른 것이 그 자리에 있다. 두 번 이어 본 자리가 같아야 멈춘 것이다. */
+    private fun placeOf(what: BySelector): Rect {
+        var last: Rect? = null
+        return waitUntil("$what 이 멈춘다") {
+            val seen = device.findObject(what)?.takeIf { it.isEnabled }?.visibleBounds
+            seen.takeIf { it == last }.also { last = seen }
+        }
     }
 
     private fun <T : Any> waitUntil(

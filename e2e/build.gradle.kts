@@ -46,5 +46,8 @@ dependencies {
     implementation(libs.androidx.uiautomator)
 }
 
+// 이 모듈에는 다른 테스트도 린트도 없어 check 가 컴파일도 하지 않는다. 컴파일러의 경고를 여기서 잡는다.
+tasks.named("check").configure { dependsOn("compileDebugKotlin") }
+
 // 둘 다 같은 이름의 앱을 깔고 지운다.
 tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach { mustRunAfter(":app:connectedDebugAndroidTest") }

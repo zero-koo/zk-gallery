@@ -46,16 +46,13 @@ private val IconGap = 7.dp
 private val IconSize = 24.dp
 private val PillPadding = 6.dp
 
-/**
- * 이름과 아이콘을 함께 보이는 할 일. [description] 은 이름만으로 모자랄 때 낭독기가 읽는다. [isOn] 이 null 이면 켜고 끄는 것이 아니다.
- * [tag] 는 `:e2e` 의 테스트가 찾는 표시다.
- */
+/** 이름과 아이콘을 함께 보이는 할 일. [description] 은 이름만으로 모자랄 때 낭독기가 읽는다. [isOn] 이 null 이면 켜고 끄는 것이 아니다. */
 class PillAction(
     @param:DrawableRes val icon: Int,
     val label: String,
     val description: String? = null,
-    val tag: String? = null,
     val isOn: Boolean? = null,
+    val modifier: Modifier = Modifier,
     val onClick: () -> Unit,
 )
 
@@ -94,7 +91,7 @@ fun PhotoActionBar(
                     R.drawable.ic_add_to_album,
                     stringResource(R.string.album),
                     description = stringResource(R.string.add_to_album),
-                    tag = "add-to-album",
+                    modifier = Modifier.testTag("add-to-album"),
                     onClick = onAddToAlbum,
                 ),
             ),
@@ -157,7 +154,7 @@ private fun Pill(
                         .heightIn(min = height - PillPadding * 2)
                         .then(if (beside) Modifier else Modifier.width(each))
                         .clip(CircleShape)
-                        .then(if (action.tag == null) Modifier else Modifier.testTag(action.tag))
+                        .then(action.modifier)
                         .then(
                             if (action.isOn == null) {
                                 Modifier.clickable(role = Role.Button, onClick = action.onClick)

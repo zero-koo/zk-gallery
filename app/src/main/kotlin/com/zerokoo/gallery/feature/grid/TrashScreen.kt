@@ -13,7 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -124,7 +126,7 @@ internal fun TrashActions(
 ) = PillBar(
     backdrop,
     listOf(
-        PillAction(R.drawable.ic_restore, stringResource(R.string.restore), tag = "restore", onClick = onRestore),
+        PillAction(R.drawable.ic_restore, stringResource(R.string.restore), modifier = Modifier.testTag("restore"), onClick = onRestore),
         PillAction(R.drawable.ic_delete_forever, stringResource(R.string.delete_permanently), onClick = onDelete),
     ),
 )
