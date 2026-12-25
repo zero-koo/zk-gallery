@@ -3,6 +3,7 @@
 package com.zerokoo.gallery.measure
 
 import androidx.benchmark.macro.ExperimentalMetricApi
+import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.TraceSectionMetric.Mode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
@@ -31,13 +32,31 @@ class IndexBenchmark {
 
     /** 다른 앱이 사진을 100번 더하고 지운다. 그때마다 맞추기를 한 번 한다. */
     @Test
-    fun syncAfterChange() {
+    fun syncAfterChange() = syncAfterChange { }
+
+    /** 찍은 곳을 모두 읽어 둔 채로, 새 사진의 것도 읽으면서. */
+    @Test
+    fun syncWithPlaces() = syncAfterChange { readPlacesAgain(); waitForPlaces(); openGallery() }
+
+    /** 2만 장의 찍은 곳을 모두 읽는 데 걸리는 시간. */
+    @Test
+    fun readPlaces() = benchmark.measureRepeated(
+        packageName = GALLERY,
+        metrics = listOf(TraceSectionMetric("readPlaces", Mode.Sum), TraceSectionMetric("readPlaces", Mode.Max)),
+        iterations = 3,
+        setupBlock = { forgetEverything(); openGallery(); waitForFirstIndex() },
+    ) {
+        readPlacesAgain()
+        waitForPlaces()
+    }
+
+    private fun syncAfterChange(prepare: MacrobenchmarkScope.() -> Unit) {
         var turn = 0
         benchmark.measureRepeated(
             packageName = GALLERY,
             metrics = listOf(Mode.Min, Mode.Average, Mode.Max, Mode.Count).map { TraceSectionMetric("sync", it) } + ShownAfterSync,
             iterations = 10,
-            setupBlock = { if (turn == 0) { forgetEverything(); openGallery(); waitForFirstIndex(); Thread.sleep(5_000) } },
+            setupBlock = { if (turn == 0) { forgetEverything(); openGallery(); waitForFirstIndex(); Thread.sleep(5_000); prepare() } },
         ) {
             repeat(10) {
                 PhotoLibrary.change(turn++)

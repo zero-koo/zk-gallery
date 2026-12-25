@@ -24,6 +24,13 @@ class ScrollBenchmark {
     @Test
     fun gridNeverSeen() = scroll(first = { startOver() }) { repeat(FLINGS) { fling(Direction.DOWN) } }
 
+    /** 뒤에서 찍은 곳을 읽는 동안의 [gridNeverSeen]. 되풀이마다 처음부터 다시 읽는다. */
+    @Test
+    fun gridWhileReadingPlaces() = scroll(
+        first = { startOver() },
+        each = { readPlacesAgain(); openGallery() },
+    ) { repeat(FLINGS) { fling(Direction.DOWN) } }
+
     /** 미리보기를 이미 만들어 둔 곳을 다시 본다. */
     @Test
     fun gridSeenBefore() = scroll(

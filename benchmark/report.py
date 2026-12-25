@@ -35,7 +35,7 @@ def show(folder):
     state = (folder / "state.txt").read_text().splitlines()
     print(f"\n### {folder.name}\n\n" + " / ".join(line.strip() for line in state if "load" in line))
     print("\n| 기준 | 수치 | 값 | 되풀이마다 | 한도 | |\n|---|---|---|---|---|---|")
-    limits = {(m, h): (g, l) for g, m, h, l in LIMITS.get(name.removesuffix("-again"), [])}
+    limits = {(m, h): (g, l) for g, m, h, l in LIMITS.get(name.removesuffix("-again").removesuffix("-places"), [])}
     if name == "index":
         # 실제 기기에는 있던 사진도 섞여 장수가 딱 맞지 않는다.
         goal, limit = ("G5", 30_000) if int(photos) >= 20_000 else ("G6", 10_000)
