@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -81,7 +82,7 @@ class PhotoAccessGateTest {
                         options: ActivityOptionsCompat?,
                     ) {
                         @Suppress("UNCHECKED_CAST") // 여러 권한을 묻는 계약만 쓰니 권한의 배열이다.
-                        requests += (input as Array<String>).toList()
+                        requests += (checkNotNull(input) as Array<String>).toList()
                         dispatchResult(requestCode, system())
                     }
                 }
@@ -163,7 +164,7 @@ class PhotoAccessGateTest {
         requests shouldHaveSize 2
         val opened: Intent = shadowOf(app).nextStartedActivity
         opened.action shouldBe Settings.ACTION_APPLICATION_DETAILS_SETTINGS
-        opened.data.toString() shouldBe "package:${app.packageName}"
+        opened.data shouldBe "package:${app.packageName}".toUri()
     }
 
     @Test

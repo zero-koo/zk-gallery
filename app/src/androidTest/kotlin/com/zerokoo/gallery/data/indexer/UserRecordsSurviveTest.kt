@@ -32,17 +32,23 @@ import java.io.File
 class UserRecordsSurviveTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+    private val readPermission =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val scope = CoroutineScope(Dispatchers.IO)
     private val tokenFile = File(context.cacheDir, "token-${System.nanoTime()}.preferences_pb")
     private val indexer =
         PhotoIndexer(
-            AndroidMediaStorePhotoSource(context),
+            source = AndroidMediaStorePhotoSource(context),
             db,
-            db.photoIndexDao(),
-            db.favoriteDao(),
-            db.albumDao(),
-            GenerationToken(PreferenceDataStoreFactory.create(scope = scope) { tokenFile }),
+            photoIndexDao = db.photoIndexDao(),
+            favoriteDao = db.favoriteDao(),
+            albumDao = db.albumDao(),
+            generationToken = GenerationToken(PreferenceDataStoreFactory.create(scope = scope) { tokenFile }),
         )
     private val photos = mutableListOf<OtherAppPhoto>()
     private var card: RemovableCard? = null
@@ -120,13 +126,6 @@ class UserRecordsSurviveTest {
         withClue("즐겨찾기") { (id in db.favoriteDao().allIds()) shouldBe kept }
         withClue("앨범") { (id in db.albumDao().referencedIds()) shouldBe kept }
     }
-
-    private val readPermission =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_IMAGES
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
 
     private fun hasAccess() = PermissionChecker.checkSelfPermission(context, readPermission) == PermissionChecker.PERMISSION_GRANTED
 }

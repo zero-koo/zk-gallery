@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     private val photos = MutableStateFlow<List<Photo>>(emptyList())
     private val generation = MutableStateFlow(0L)
+    private var allowedIds: Set<Long>? = null
 
     fun setPhotos(list: List<Photo>) {
         photos.value = list
@@ -50,9 +51,7 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
         allowedIds = null
     }
 
-    private var allowedIds: Set<Long>? = null
-
-    private fun visible() = photos.value.filter { allowedIds?.contains(it.mediaStoreId) ?: true }
+    private fun visible() = photos.value.filter { allowedIds?.contains(it.mediaStoreId) != false }
 
     val visibleCount: Int get() = visible().count { !it.isTrashed }
 
@@ -77,10 +76,10 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
             visible()
                 .filter { !it.isTrashed }
                 .sortedWith(newestFirst())
-                .map {
+                .map { photo ->
                     MediaStoreSyncRow(
-                        photo = GridPhoto(it.mediaStoreId, it.dateTakenUtc, it.dateModifiedUtc),
-                        bucketId = it.bucketId,
+                        photo = GridPhoto(photo.mediaStoreId, photo.dateTakenUtc, photo.dateModifiedUtc),
+                        bucketId = photo.bucketId,
                     )
                 }
         afterNextRead.also { afterNextRead = {} }()

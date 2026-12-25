@@ -10,6 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.zerokoo.gallery.data.mediastore.AndroidMediaStorePhotoSource
 import com.zerokoo.gallery.support.MediaStoreTestHelper
 import io.kotest.matchers.longs.shouldBeGreaterThan
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Test
@@ -47,14 +48,14 @@ class ExternalProcessMutationTest {
                     eraseColor(Color.BLUE)
                 }
             // Ensure at least 1 wall-clock second passes so DATE_MODIFIED (stored in seconds) ticks.
-            Thread.sleep(1200L)
+            delay(1200L)
             context.contentResolver.openOutputStream(uri)?.use { os ->
                 bmp.compress(Bitmap.CompressFormat.JPEG, 90, os)
             }
             bmp.recycle()
             val flipReady = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
             context.contentResolver.update(uri, flipReady, null, null)
-            Thread.sleep(200L)
+            delay(200L)
 
             val after =
                 source

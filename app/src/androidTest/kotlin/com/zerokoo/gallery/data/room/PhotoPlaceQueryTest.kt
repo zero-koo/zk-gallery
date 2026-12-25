@@ -48,7 +48,7 @@ class PhotoPlaceQueryTest {
                 places.count { it.latitude!! in 10.1..10.11 && it.longitude!! in 20.1..20.11 }
 
             val plan =
-                db.query("EXPLAIN QUERY PLAN $PHOTOS_IN_AREA", arrayOf(10.0, 10.2, 20.0, 20.2)).use { c ->
+                db.query("EXPLAIN QUERY PLAN $PHOTOS_IN_AREA", arrayOf<Any>(10.0, 10.2, 20.0, 20.2)).use { c ->
                     generateSequence { if (c.moveToNext()) c.getString(c.getColumnIndexOrThrow("detail")) else null }.joinToString()
                 }
             plan shouldContain "COVERING INDEX index_photo_place_latitude_longitude"

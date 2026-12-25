@@ -13,8 +13,11 @@ import com.zerokoo.gallery.R
 
 /** 첫 색인을 만드는 동안 위쪽 막대 아래에 두는 알림줄. */
 @Composable
-fun IndexingNotice(percent: Int) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+fun IndexingNotice(
+    percent: Int,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
             text = stringResource(R.string.indexing, percent),
             style = MaterialTheme.typography.bodyMedium,

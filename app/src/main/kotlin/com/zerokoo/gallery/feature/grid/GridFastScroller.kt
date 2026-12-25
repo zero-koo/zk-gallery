@@ -26,7 +26,12 @@ fun BoxScope.GridFastScroller(
         list = state,
         firstHeight = { heights.heightOf(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) },
         onScrollTo = state::requestScrollToItem,
-        month = if (items.hasHeaders) ({ monthName(month) }) else null,
+        month =
+            if (items.hasHeaders) {
+                { monthName(month) }
+            } else {
+                null
+            },
     )
 }
 

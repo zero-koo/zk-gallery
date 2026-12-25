@@ -77,7 +77,16 @@ class DayScreenTest {
         val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, hidden)
         val viewModel = DayViewModel(SavedStateHandle(mapOf("day" to day)), calendar, favorites, settings)
         compose.setContent {
-            GalleryTheme { DayScreen(viewedId = null, onOpen = {}, onBack = { backs++ }, NoAlbumPicker, viewModel, selecting) }
+            GalleryTheme {
+                DayScreen(
+                    viewedId = null,
+                    onOpen = {},
+                    onBack = { backs++ },
+                    pickAlbum = NoAlbumPicker,
+                    viewModel,
+                    selectionViewModel = selecting,
+                )
+            }
         }
     }
 

@@ -51,9 +51,7 @@ fun GridScaffold(
         bar = if (selecting) { barColor -> SelectionBar(selection, barColor) } else null,
     ) { barColor, listPadding ->
         when {
-            shown == null -> {
-                Unit
-            }
+            shown == null -> {}
 
             shown.items.photoCount == 0 -> {
                 whenEmpty()

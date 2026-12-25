@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -29,7 +29,7 @@ class FastScrollerTest {
     @get:Rule
     val compose = screenRule()
 
-    private var height by mutableStateOf(400)
+    private var height by mutableIntStateOf(400)
 
     @Test
     fun `the handle does not appear where it has no room to move`() {

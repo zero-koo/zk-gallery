@@ -132,7 +132,15 @@ class GridScreenTest {
         source.allowOnly(1L, 2L)
         compose.setContent {
             GalleryTheme {
-                GridScreen(partialAccess = true, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+                GridScreen(
+                    partialAccess = true,
+                    onPickPhotos = {},
+                    viewedId = null,
+                    onOpen = {},
+                    pickAlbum = NoAlbumPicker,
+                    viewModel,
+                    selectionViewModel = selecting,
+                )
             }
         }
         waitForText("고른 사진 2장 ·")
@@ -159,9 +167,9 @@ class GridScreenTest {
                             onPickPhotos = {},
                             viewedId = null,
                             onOpen = {},
-                            NoAlbumPicker,
+                            pickAlbum = NoAlbumPicker,
                             viewModel,
-                            selecting,
+                            selectionViewModel = selecting,
                         )
                     }
                 }
@@ -194,7 +202,15 @@ class GridScreenTest {
         compose.setContent {
             if (open) {
                 GalleryTheme {
-                    GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+                    GridScreen(
+                        partialAccess = false,
+                        onPickPhotos = {},
+                        viewedId = null,
+                        onOpen = {},
+                        pickAlbum = NoAlbumPicker,
+                        viewModel,
+                        selectionViewModel = selecting,
+                    )
                 }
             }
         }
@@ -225,7 +241,15 @@ class GridScreenTest {
     fun `the notice shows how far the first index is and leaves when it is done`() {
         compose.setContent {
             GalleryTheme {
-                GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+                GridScreen(
+                    partialAccess = false,
+                    onPickPhotos = {},
+                    viewedId = null,
+                    onOpen = {},
+                    pickAlbum = NoAlbumPicker,
+                    viewModel,
+                    selectionViewModel = selecting,
+                )
             }
         }
         compose.waitForIdle()
@@ -242,7 +266,15 @@ class GridScreenTest {
     fun `pinching the grid sets the density`() {
         compose.setContent {
             GalleryTheme {
-                GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+                GridScreen(
+                    partialAccess = false,
+                    onPickPhotos = {},
+                    viewedId = null,
+                    onOpen = {},
+                    pickAlbum = NoAlbumPicker,
+                    viewModel,
+                    selectionViewModel = selecting,
+                )
             }
         }
         compose.waitUntil(5_000L) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
@@ -262,7 +294,15 @@ class GridScreenTest {
     fun `pinching a wide grid sets the density of wide screens only`() {
         compose.setContent {
             GalleryTheme {
-                GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+                GridScreen(
+                    partialAccess = false,
+                    onPickPhotos = {},
+                    viewedId = null,
+                    onOpen = {},
+                    pickAlbum = NoAlbumPicker,
+                    viewModel,
+                    selectionViewModel = selecting,
+                )
             }
         }
         compose.waitUntil(5_000L) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
@@ -281,7 +321,15 @@ class GridScreenTest {
     fun `a full disk is told once`() {
         compose.setContent {
             GalleryTheme {
-                GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+                GridScreen(
+                    partialAccess = false,
+                    onPickPhotos = {},
+                    viewedId = null,
+                    onOpen = {},
+                    pickAlbum = NoAlbumPicker,
+                    viewModel,
+                    selectionViewModel = selecting,
+                )
             }
         }
         val bitmap = createBitmap(4, 4)

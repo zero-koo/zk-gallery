@@ -40,7 +40,7 @@ class ViewerMemory {
                     openViewer()
                     repeat(FLINGS) { fling(Direction.RIGHT) }
                 }
-            val peak = samples.maxBy { it.pssKb }
+            val peak = samples.maxBy(Memory::pssKb)
             file.appendText("${peak.pssKb},${peak.graphicsKb},${peak.nativeKb},${peak.javaKb},${peak.atMs},${samples.size}\n")
         }
     }

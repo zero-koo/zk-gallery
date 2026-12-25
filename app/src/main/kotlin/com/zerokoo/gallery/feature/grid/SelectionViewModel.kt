@@ -263,5 +263,9 @@ class SelectionViewModel
         ) : Serializable {
             /** [selected] 가 사용자가 고른 것인지. 휴지통을 비우는 동안에는 비울 사진이 들어 있다. */
             val isSelection get() = change != SystemChange.EmptyTrash && !ended
+
+            private companion object {
+                const val serialVersionUID = 1L
+            }
         }
     }

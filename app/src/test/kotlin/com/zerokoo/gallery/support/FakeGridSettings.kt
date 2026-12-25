@@ -13,10 +13,10 @@ class FakeGridSettings : GridSettingsRepository {
     override suspend fun setDensity(
         width: ScreenWidth,
         density: Density,
-    ) = densities.update {
+    ) = densities.update { saved ->
         when (width) {
-            ScreenWidth.Narrow -> it.copy(narrow = density)
-            ScreenWidth.Wide -> it.copy(wide = density)
+            ScreenWidth.Narrow -> saved.copy(narrow = density)
+            ScreenWidth.Wide -> saved.copy(wide = density)
         }
     }
 }

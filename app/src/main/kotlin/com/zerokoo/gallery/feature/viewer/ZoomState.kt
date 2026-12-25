@@ -58,6 +58,17 @@ class ZoomState private constructor(
 
     val isZoomed get() = scale > 1f
 
+    private val seen: Seen
+        get() =
+            when {
+                scale to offset == placed -> wanted
+
+                // 원본을 읽기 전에도 벌릴 수 있다.
+                photo.isEmpty() -> Seen(scale, wanted.center)
+
+                else -> Seen(scale, -offset / (photo.width * scale))
+            }
+
     /** [source] 는 원본의 크기다. 원본의 한 점이 화면의 한 점이 될 때까지 키울 수 있다. */
     fun fit(
         screen: Size,
@@ -79,7 +90,7 @@ class ZoomState private constructor(
         pan: Offset,
         by: Float,
     ) {
-        val next = (scale * by).coerceIn(0.7f, max)
+        val next = (scale * by).coerceIn(SHRUNK, max)
         offset = (center - (center - offset) * (next / scale) + pan).within(next)
         scale = next
     }
@@ -102,17 +113,6 @@ class ZoomState private constructor(
     suspend fun toggle(at: Offset) {
         if (isZoomed) zoomTo(1f, Offset.Zero) else zoomTo(DOUBLE_TAP, (at - (at - offset) * (DOUBLE_TAP / scale)).within(DOUBLE_TAP))
     }
-
-    private val seen: Seen
-        get() =
-            when {
-                scale to offset == placed -> wanted
-
-                // 원본을 읽기 전에도 벌릴 수 있다.
-                photo.isEmpty() -> Seen(scale, wanted.center)
-
-                else -> Seen(scale, -offset / (photo.width * scale))
-            }
 
     fun reset() {
         scale = 1f
@@ -183,5 +183,8 @@ class ZoomState private constructor(
                 save = { it.seen.run { if (scale > 1f) listOf(scale, center.x, center.y) else emptyList() } },
                 restore = { (scale, x, y) -> ZoomState(Seen(scale, Offset(x, y))) },
             )
+
+        /** 오므릴 때 여기까지는 화면보다 작아진다. */
+        private const val SHRUNK = 0.7f
     }
 }

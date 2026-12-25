@@ -45,16 +45,16 @@ class PhotoIndexerCoalescingTest {
 
     @Test
     fun `two concurrent incrementalSync calls only run one upsertAll`() =
-        runBlocking {
+        runBlocking<Unit> {
             val counting = CountingDao(rule.db.photoIndexDao())
             val indexer =
                 PhotoIndexer(
                     source,
-                    rule.db,
-                    counting,
-                    rule.db.favoriteDao(),
-                    rule.db.albumDao(),
-                    token,
+                    db = rule.db,
+                    photoIndexDao = counting,
+                    favoriteDao = rule.db.favoriteDao(),
+                    albumDao = rule.db.albumDao(),
+                    generationToken = token,
                     batchSize = 10,
                 )
 
@@ -70,6 +70,5 @@ class PhotoIndexerCoalescingTest {
             // Exactly one of them does the work; the other returns false via fast-skip.
             val delta = counting.upsertCalls.get() - populateCount
             delta shouldBe 1
-            Unit
         }
 }

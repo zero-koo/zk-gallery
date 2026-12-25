@@ -15,16 +15,16 @@ class NewestFirstTest {
                 db.execSQL("CREATE TABLE images (_id INTEGER, datetaken INTEGER, date_modified INTEGER)")
                 db.execSQL(
                     """
-                INSERT INTO images VALUES
-                    (1, 8000000, 1),
-                    (2, NULL, 9000),
-                    (3, 0, 7000),
-                    (4, NULL, 0),
-                    (5, 0, NULL),
-                    (6, ${now * 9}, 1),
-                    (7, ${now * 2}, 1),
-                    (8, -5000, 9999)
-                """,
+                    INSERT INTO images VALUES
+                        (1, 8000000, 1),
+                        (2, NULL, 9000),
+                        (3, 0, 7000),
+                        (4, NULL, 0),
+                        (5, 0, NULL),
+                        (6, ${now * 9}, 1),
+                        (7, ${now * 2}, 1),
+                        (8, -5000, 9999)
+                    """.trimIndent(),
                 )
                 db.rawQuery("SELECT _id FROM images ORDER BY ${MediaStoreColumns.newestFirst(now)}", null).use { c ->
                     generateSequence { if (c.moveToNext()) c.getInt(0) else null }.toList()

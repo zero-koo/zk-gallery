@@ -27,12 +27,12 @@ fun FavoritesScreen(
     val snackbar = remember { SnackbarHostState() }
     FavoritesContent(
         state,
-        viewModel::choose,
+        onChooseDensity = viewModel::choose,
         onBack,
         viewedId,
         onOpen,
         snackbar,
-        rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
+        selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
     )
 }
 

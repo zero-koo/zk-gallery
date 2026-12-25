@@ -85,6 +85,7 @@ fun rememberSelection(
         remember(selection.ids, state?.items) {
             state?.items?.let { items -> selection.ids.filterTo(LinkedHashSet()) { items.itemOf(it) != null } } ?: selection.ids
         }
+    @Suppress("ViewModelForwarding") // 이 파일 안에서만 넘긴다.
     SelectionEvents(viewModel, snackbar)
     return GridSelection(ids, viewModel::select, viewModel::end, hidden(selection.hidden)) { actions(ids) }
 }
@@ -142,9 +143,7 @@ fun rememberPhotoSelection(
                 )
             }
 
-            null -> {
-                Unit
-            }
+            null -> {}
         }
     }
 }

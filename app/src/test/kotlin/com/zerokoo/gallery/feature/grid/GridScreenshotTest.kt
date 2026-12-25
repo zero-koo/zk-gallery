@@ -126,7 +126,7 @@ class GridScreenshotTest(
                     trash = { onBack -> TrashContent(case.state, onChooseDensity = { _, _ -> }, onBack, selection = trashSelection) },
                     photos = {
                         GridContent(
-                            case.state,
+                            state = case.state,
                             partialAccess = false,
                             onPickPhotos = {},
                             onOpenCamera = {},
@@ -138,9 +138,7 @@ class GridScreenshotTest(
             }
         }
         when (case.screen) {
-            Screen.Photos -> {
-                Unit
-            }
+            Screen.Photos -> {}
 
             Screen.Day -> {
                 press(if (qualifiers.startsWith("en")) "Calendar" else "달력")

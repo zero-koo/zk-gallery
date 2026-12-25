@@ -49,7 +49,7 @@ internal fun bestGlassTier(sdk: Int): GlassTier =
 private fun Context.prefersSolid(): Boolean = hasHighContrastText() || hasRaisedContrast() || reducesTransparency()
 
 private fun Context.hasHighContrastText(): Boolean =
-    if (Build.VERSION.SDK_INT >= 36) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
         getSystemService(AccessibilityManager::class.java).isHighContrastTextEnabled
     } else {
         isOn { Settings.Secure.getInt(contentResolver, "high_text_contrast_enabled", 0) }

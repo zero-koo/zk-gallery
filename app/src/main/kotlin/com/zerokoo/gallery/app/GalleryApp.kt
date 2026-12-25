@@ -68,9 +68,9 @@ fun GalleryApp(
 ) {
     val navController = rememberNavController()
     var viewedId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val open = { viewer: ViewerRoute ->
-        viewedId = viewer.photoId
-        navController.navigate(viewer) { launchSingleTop = true }
+    val open = { route: ViewerRoute ->
+        viewedId = route.photoId
+        navController.navigate(route) { launchSingleTop = true }
     }
 
     SharedTransitionLayout {
@@ -156,6 +156,7 @@ private fun MenuScreens(
     }
 }
 
+@Suppress("ContentSlotReused") // 경로마다 다른 설정 화면이라 이어서 쓸 상태가 없다.
 @Composable
 private fun GalleryNavHost(
     navController: NavHostController,

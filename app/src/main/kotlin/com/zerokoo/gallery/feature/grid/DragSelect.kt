@@ -19,6 +19,8 @@ private val EdgeHeight = 72.dp
 /** 끝까지 끌었을 때 1초에 넘어가는 높이. */
 private val EdgeSpeed = 2_400.dp
 
+private const val NANOS_PER_SECOND = 1e9f
+
 /** 길게 누른 채 끌어서, 누른 사진부터 손가락이 있는 사진까지 고르는 동안. */
 class DragSelect(
     private val grid: LazyGridState,
@@ -74,7 +76,7 @@ class DragSelect(
         while (true) {
             val now = withFrameNanos { it }
             // 격자의 끝에 닿았다.
-            if (grid.dispatchRawDelta(speed * (now - last) / 1e9f) == 0f) return
+            if (grid.dispatchRawDelta(speed * (now - last) / NANOS_PER_SECOND) == 0f) return
             extend()
             last = now
         }
@@ -94,6 +96,7 @@ class DragSelect(
 }
 
 /** [DragSelect.start] 를 부른 뒤로 손을 뗄 때까지 끄는 것을 격자가 넘어가는 데 쓰지 않는다. 벌리기가 가져간 손짓이면 그만둔다. */
+@Suppress("CognitiveComplexMethod") // 손짓 하나를 뗄 때까지 따라가는 한 흐름이라 나누면 상태가 흩어진다.
 fun Modifier.dragSelect(drag: DragSelect): Modifier =
     pointerInput(drag) {
         awaitEachGesture {
