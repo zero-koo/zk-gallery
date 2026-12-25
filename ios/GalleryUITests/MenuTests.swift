@@ -47,12 +47,12 @@ import XCTest
         XCTAssertTrue(app.navigationBars["사진"].waitForExistence(timeout: 10))
     }
 
-    func testTheLastRowStopsAboveTheMenuAndStaysThereAfterAnotherTab() {
+    func testTheLastRowStopsAboveTheMenuAndStaysThereAfterAnotherTab() throws {
         launch(language: "ko", arguments: ["-fakePhotos", "100"])
         XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 30))
         for _ in 0..<6 { app.swipeUp(velocity: .fast) }
 
-        let end = app.lowestPhoto
+        let end = try app.lowestPhoto()
         XCTAssertLessThanOrEqual(end, menuButton("사진").frame.minY)
         XCTAssertGreaterThan(end, menuButton("사진").frame.minY - 40)
 
@@ -60,7 +60,7 @@ import XCTest
         XCTAssertTrue(app.navigationBars["달력"].waitForExistence(timeout: 10))
         app.buttons["사진"].tap()
         XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.lowestPhoto, end, accuracy: 1)
+        XCTAssertEqual(try app.lowestPhoto(), end, accuracy: 1)
     }
 
     func testIsUsableWithTheLargestText() throws {

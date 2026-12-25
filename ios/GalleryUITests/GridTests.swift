@@ -15,7 +15,7 @@ import XCTest
         XCTAssertTrue(app.images["Photo, \(date), favorite"].exists)
     }
 
-    func testFastScrollerReachesTheOldestPhoto() {
+    func testFastScrollerReachesTheOldestPhoto() throws {
         launch(photos: 2000)
         let newest = app.navigationBars.firstMatch.identifier
         app.swipeUp()
@@ -25,8 +25,9 @@ import XCTest
 
         XCTAssertNotEqual(app.navigationBars.firstMatch.identifier, newest)
         let menu = app.buttons["사진"].frame.minY
-        XCTAssertLessThanOrEqual(app.lowestPhoto, menu)
-        XCTAssertGreaterThan(app.lowestPhoto, menu - 40)
+        let end = try app.lowestPhoto()
+        XCTAssertLessThanOrEqual(end, menu)
+        XCTAssertGreaterThan(end, menu - 40)
     }
 
     func testPinchingChangesTheColumnsAndKeepsThem() {
@@ -47,7 +48,7 @@ import XCTest
         XCTAssertTrue(wait { side() < half * 0.7 })
     }
 
-    func testNewPhotosDoNotMoveTheOnesBeingSeen() {
+    func testNewPhotosDoNotMoveTheOnesBeingSeen() throws {
         launch(photos: 300, access: "partial")
         app.swipeUp()
         app.swipeUp()
@@ -56,7 +57,8 @@ import XCTest
         app.buttons["고른 사진 바꾸기"].tap()
 
         XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.photos.matching(identifier: name).allElementsBoundByIndex.contains { abs($0.frame.minY - frame.minY) < 1 })
+        let now = try XCTUnwrap(app.photoFrames()[name])
+        XCTAssertTrue(now.contains { abs($0.minY - frame.minY) < 1 })
     }
 
     func testNewPhotosAppearWhenSeeingTheTop() {
@@ -75,11 +77,11 @@ import XCTest
         XCTAssertEqual(newest.frame.minY, top, accuracy: 1)
     }
 
-    func testTurningTheScreenBackShowsTheSamePlace() {
+    func testTurningTheScreenBackShowsTheSamePlace() throws {
         launch(photos: 1000)
         app.swipeUp()
         app.swipeUp()
-        let before = app.photos.allElementsBoundByIndex.map(\.frame)
+        let before = try app.photoFrames()
         for _ in 0..<2 {
             XCUIDevice.shared.orientation = .landscapeLeft
             XCTAssertTrue(wait { self.app.frame.width > self.app.frame.height })
@@ -88,8 +90,11 @@ import XCTest
         }
         XCTAssertTrue(
             wait {
-                let after = self.app.photos.allElementsBoundByIndex.map(\.frame)
-                return after.count == before.count && zip(after, before).allSatisfy { abs($0.minY - $1.minY) < 1 && $0.minX == $1.minX }
+                guard let after = try? self.app.photoFrames(), after.keys == before.keys else { return false }
+                return before.allSatisfy { date, frames in
+                    let now = after[date]!
+                    return now.count == frames.count && zip(now, frames).allSatisfy { abs($0.minY - $1.minY) < 1 && $0.minX == $1.minX }
+                }
             }
         )
     }
@@ -115,7 +120,16 @@ extension XCUIApplication {
         images.matching(NSPredicate(format: "label CONTAINS '일 사진' OR label BEGINSWITH 'Photo, '"))
     }
 
-    var lowestPhoto: CGFloat {
-        photos.allElementsBoundByIndex.map(\.frame.maxY).max() ?? 0
+    /// 놓인 사진의 자리. 화면을 한 번에 읽는다. 사진마다 물으면 느린 기기에서 화면 하나에 십여 초가 걸린다.
+    func photoFrames() throws -> [String: [CGRect]] {
+        func images(_ element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
+            (element.elementType == .image ? [element] : []) + element.children.flatMap(images)
+        }
+        let photos = try images(snapshot()).filter { $0.label.contains("일 사진") || $0.label.hasPrefix("Photo, ") }
+        return Dictionary(grouping: photos, by: \.label).mapValues { $0.map(\.frame) }
+    }
+
+    func lowestPhoto() throws -> CGFloat {
+        try photoFrames().values.joined().map(\.maxY).max() ?? 0
     }
 }
