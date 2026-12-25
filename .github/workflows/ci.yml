@@ -77,7 +77,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
+          script: |
+            ANDROID_SERIAL=emulator-5554 .github/wait-for-media-scan.sh
+            ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
