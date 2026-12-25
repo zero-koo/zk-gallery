@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapLatest
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -16,12 +17,31 @@ import java.time.ZoneId
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun MediaStorePhotoSource.visiblePhotos(): Flow<List<MediaStoreSyncRow>> = revision.mapLatest { untilAnswered(::queryRowsForSync) }
 
-internal fun MediaStoreSyncRow.toGridPhoto() = GridPhoto(mediaStoreId, dateTakenUtc, dateModifiedUtc)
-
 /** 앞날의 사진은 줄을 세울 때 지금으로 보므로 이번 달에 넣는다. 그대로 나누면 같은 달이 여러 번 나올 수 있다. */
 internal fun List<GridPhoto>.byMonth(zone: ZoneId, nowUtcMillis: Long): PhotosByMonth {
-    val months = groupBy { photo ->
-        photo.dateTakenUtc?.let { YearMonth.from(Instant.ofEpochMilli(minOf(it, nowUtcMillis)).atZone(zone)) }
-    }
+    val calendar = Months(zone)
+    val months = groupBy { photo -> photo.dateTakenUtc?.let { calendar.monthOf(minOf(it, nowUtcMillis)) } }
     return PhotosByMonth(zone, months.map { (month, photos) -> PhotoMonth(month, photos) })
+}
+
+/** 사진은 때의 순서로 오므로 앞 사진과 같은 달이면 날짜를 다시 셈하지 않는다. 사진마다 셈하면 버릴 객체가 다섯씩 생긴다. */
+private class Months(private val zone: ZoneId) {
+    private var month: YearMonth? = null
+    private var inMonth = LongRange.EMPTY
+
+    fun monthOf(utcMillis: Long): YearMonth {
+        month?.let { if (utcMillis in inMonth) return it }
+        val date = Instant.ofEpochMilli(utcMillis).atZone(zone).toLocalDate()
+        return YearMonth.from(date).also {
+            month = it
+            // 자정에 시계를 되돌리는 곳에서는 달이 바뀐 뒤에 앞 달이 다시 온다. 달이 바뀔 때쯤의 사진은 하나씩 셈한다.
+            inMonth = it.atDay(1).startMillis() + REPEATED_MILLIS until it.plusMonths(1).atDay(1).startMillis() - REPEATED_MILLIS
+        }
+    }
+
+    private fun LocalDate.startMillis() = atStartOfDay(zone).toInstant().toEpochMilli()
+
+    private companion object {
+        const val REPEATED_MILLIS = 3 * 60 * 60 * 1_000L
+    }
 }

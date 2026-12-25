@@ -31,9 +31,9 @@ class AndroidMediaStorePhotoSourceTest {
         val rows = source.queryRowsForSync().shouldNotBeNull()
         rows.map { it.mediaStoreId } shouldContainExactlyInAnyOrder listOf(1L, 2L)
         val r1 = rows.first { it.mediaStoreId == 1L }
-        r1.dateTakenUtc shouldBe 1_700_000_000_000L
+        r1.photo.dateTakenUtc shouldBe 1_700_000_000_000L
         // DATE_MODIFIED is stored as seconds, normalized to millis by our cursor reader.
-        r1.dateModifiedUtc shouldBe 1_700_000_001_000L
+        r1.photo.dateModifiedUtc shouldBe 1_700_000_001_000L
         r1.bucketId shouldBe 10L
     }
 
@@ -53,7 +53,7 @@ class AndroidMediaStorePhotoSourceTest {
         insertImage(id = 3L, dateTaken = 0L, dateModifiedSec = 0L)
         val expected = mapOf(1L to 1_700_000_000_000L, 2L to 1_700_000_000_000L, 3L to null)
 
-        source.queryRowsForSync().shouldNotBeNull().associate { it.mediaStoreId to it.dateTakenUtc } shouldBe expected
+        source.queryRowsForSync().shouldNotBeNull().associate { it.mediaStoreId to it.photo.dateTakenUtc } shouldBe expected
         expected.keys.associateWith { source.getById(it)?.dateTakenUtc } shouldBe expected
     }
 

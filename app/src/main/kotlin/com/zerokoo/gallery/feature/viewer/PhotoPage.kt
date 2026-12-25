@@ -191,6 +191,9 @@ fun PhotoPage(
 @Composable
 private fun rememberPicture(photo: GridPhoto, decoder: PhotoDecoder, bounds: IntSize): Picture {
     var picture by remember(photo) { mutableStateOf<Picture>(Picture.Loading) }
+    // 바뀌거나 지나온 그림은 바로 놓는다. GC 를 기다리면 빠르게 넘기는 동안 수십 장이 쌓인다.
+    val drawn = picture
+    DisposableEffect(drawn) { onDispose { (drawn as? Picture.Shown)?.bitmap?.recycle() } }
     LaunchedEffect(photo, bounds) {
         if (picture == Picture.Broken) return@LaunchedEffect
         if (picture == Picture.Loading) {

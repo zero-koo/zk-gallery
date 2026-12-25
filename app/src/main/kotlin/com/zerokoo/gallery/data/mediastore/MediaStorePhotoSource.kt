@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.data.mediastore
 
+import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.TrashedPhoto
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +26,9 @@ interface MediaStorePhotoSource {
 
     /** Slim sync projection for every non-trashed image, 격자의 순서([MediaStoreColumns.newestFirst])대로. 끝까지 읽지 못하면 null 이다. 빈 목록은 사진이 없다는 뜻이다. */
     suspend fun queryRowsForSync(): List<MediaStoreSyncRow>?
+
+    /** [queryRowsForSync] 에서 사진만. 격자는 폴더를 쓰지 않아, 사진마다 생길 객체를 줄이려고 따로 읽는다. */
+    suspend fun queryPhotos(): List<GridPhoto>?
 
     /**
      * [ids] 가운데 기기에서 완전히 지워진 것이 확실한 id. 휴지통에 있거나 쓰는 중이거나

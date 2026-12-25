@@ -29,7 +29,7 @@ class AlbumRepositoryImpl(
     override fun albumsFlow(): Flow<List<Album>> {
         val visible = source.visiblePhotos().map { rows ->
             val folders = rows.filter { it.bucketId != null }.groupBy { it.bucketId!! }
-            rows to folders.map { (id, inFolder) -> systemAlbum(id, inFolder.map { it.toGridPhoto() }) }.sortedByDescending { it.count }
+            rows to folders.map { (id, inFolder) -> systemAlbum(id, inFolder.map { it.photo }) }.sortedByDescending { it.count }
         }
         return combine(visible, albumDao.allAlbumsFlow(), albumDao.allMembersFlow()) { (rows, system), albums, members ->
             val inAnyAlbum = members.mapTo(HashSet()) { it.mediaStoreId }
@@ -42,7 +42,7 @@ class AlbumRepositoryImpl(
     override fun photosFlow(key: AlbumKey): Flow<AlbumPhotos> {
         val album: Flow<Pair<Album?, List<GridPhoto>>> = when (key.kind) {
             AlbumKind.System -> source.visiblePhotos().map { rows ->
-                val photos = rows.filter { it.bucketId == key.id }.map { it.toGridPhoto() }
+                val photos = rows.filter { it.bucketId == key.id }.map { it.photo }
                 if (photos.isEmpty()) null to photos else systemAlbum(key.id, photos) to photos
             }
             AlbumKind.Manual -> combine(source.visiblePhotos(), albumDao.albumFlow(key.id), albumDao.membersFlow(key.id)) { rows, album, members ->
@@ -63,7 +63,7 @@ class AlbumRepositoryImpl(
     /** 기록에는 휴지통에 있거나 권한이 없어 보이지 않는 사진도 있다(ADR 0011). [visible] 에 있는 것만 센다. */
     private fun AlbumEntity.withPhotos(members: List<AlbumMemberEntity>, visible: List<MediaStoreSyncRow>): Pair<Album, List<GridPhoto>> {
         val addedAt = members.associate { it.mediaStoreId to it.addedAt }
-        val photos = visible.filter { it.mediaStoreId in addedAt }.map { it.toGridPhoto() }
+        val photos = visible.filter { it.mediaStoreId in addedAt }.map { it.photo }
         val chosen = photos.firstOrNull { it.mediaStoreId == customCoverMediaStoreId }
         val album = Album(
             key = AlbumKey(AlbumKind.Manual, id),

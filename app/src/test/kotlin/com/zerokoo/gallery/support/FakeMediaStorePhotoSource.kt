@@ -56,15 +56,15 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
             .sortedWith(newestFirst())
             .map {
                 MediaStoreSyncRow(
-                    mediaStoreId = it.mediaStoreId,
-                    dateTakenUtc = it.dateTakenUtc,
-                    dateModifiedUtc = it.dateModifiedUtc,
+                    photo = GridPhoto(it.mediaStoreId, it.dateTakenUtc, it.dateModifiedUtc),
                     bucketId = it.bucketId,
                 )
             }
         afterNextRead.also { afterNextRead = {} }()
         return rows
     }
+
+    override suspend fun queryPhotos(): List<GridPhoto>? = queryRowsForSync()?.map { it.photo }
 
     override suspend fun getById(id: Long): Photo? =
         visible().firstOrNull { it.mediaStoreId == id }

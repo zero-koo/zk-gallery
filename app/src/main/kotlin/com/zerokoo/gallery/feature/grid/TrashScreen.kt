@@ -55,7 +55,7 @@ fun TrashScreen(
     val change = deleting ?: return
     val items = state?.items ?: return
     // 창에 적힌 사진과 지우는 사진이 같아야 하므로, 다시 묻지 않고 여기서 센 것을 그대로 넘긴다.
-    val ids = if (change == SystemChange.EmptyTrash) items.without(selection.gone).photoIds else selection.ids
+    val ids = if (change == SystemChange.EmptyTrash) items.without(selection.gone).photoIds() else selection.ids
     if (ids.isEmpty()) {
         LaunchedEffect(Unit) { deleting = null }
     } else {
@@ -91,7 +91,7 @@ fun TrashContent(
         snackbar = snackbar,
         selection = selection,
         actions = {
-            if (state != null && state.items.photoIds.any { it !in selection.gone }) TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+            if (state != null && state.items.without(selection.gone).photoCount > 0) TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text(stringResource(R.string.empty_trash))
             }
         },

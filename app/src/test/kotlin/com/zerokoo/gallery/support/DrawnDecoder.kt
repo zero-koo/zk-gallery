@@ -27,6 +27,9 @@ class DrawnDecoder(private val broken: Set<Long> = emptySet()) : PhotoDecoder {
     val read = CopyOnWriteArrayList<Pair<Long, IntSize>>()
     val parts = CopyOnWriteArrayList<VisiblePart>()
 
+    /** 준 그림을 사진의 번호와 함께. */
+    val given = CopyOnWriteArrayList<Pair<Long, Bitmap>>()
+
     /** 이것이 끝날 때까지 통째로 읽기를 미룬다. */
     var ready: Job = Job().apply { complete() }
 
@@ -58,6 +61,7 @@ class DrawnDecoder(private val broken: Set<Long> = emptySet()) : PhotoDecoder {
 
     private fun draw(id: Long, width: Int, height: Int): Bitmap =
         Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+            given += id to bitmap
             val canvas = Canvas(bitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
             val hue = (id * 47 % 360).toFloat()
