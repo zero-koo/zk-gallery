@@ -18,6 +18,55 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
+/**
+ * 테스트가 쓰는 안드로이드 30, 33, 34, 36. Robolectric 에 맡기면 테스트가 도는 중에 Maven Central 에서 직접 내려받다가 429 로 실패한다.
+ * 뒤의 `-i7` 은 Robolectric 의 버전에 딸린 것이다. 모두 625MB 라 폴더로 복사하지 않고 Gradle 캐시의 자리를 적어 준다.
+ */
+val robolectricAndroid = listOf(
+    "11-robolectric-6757853-i7",
+    "13-robolectric-9030017-i7",
+    "14-robolectric-10818077-i7",
+    "16-robolectric-13921718-i7",
+).map { "org.robolectric:android-all-instrumented:$it" }
+
+abstract class RobolectricAndroidTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.ABSOLUTE)
+    abstract val jars: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val list: RegularFileProperty
+
+    @TaskAction
+    fun write() = list.get().asFile.writeText(
+        jars.files.joinToString("\n") { jar ->
+            val version = jar.name.removePrefix("android-all-instrumented-").removeSuffix(".jar")
+            "org.robolectric\\:android-all-instrumented\\:$version=${jar.invariantSeparatorsPath}"
+        },
+    )
+}
+
+// 한 묶음에 넣으면 버전이 하나로 합쳐진다.
+val listRobolectricAndroid = tasks.register<RobolectricAndroidTask>("listRobolectricAndroid") {
+    robolectricAndroid.forEach { jars.from(configurations.detachedConfiguration(dependencies.create(it))) }
+    list.set(layout.buildDirectory.file("robolectric/android.properties"))
+}
+
+/**
+ * mockk 는 처음 쓰일 때 이 JVM 에 SIGQUIT 을 보내 에이전트를 붙인다. 맥에서는 Robolectric 의 SQLite 로 수천 줄을 읽은 JVM 이
+ * 그 신호를 받지 못해 10초 뒤에 실패한다. 켤 때 실으면 신호를 쓰지 않는다.
+ */
+class TestJvmFiles(
+    @get:Classpath val mockkAgent: FileCollection,
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val robolectricAndroid: Provider<RegularFile>,
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf(
+        "-javaagent:${mockkAgent.singleFile}",
+        "-Drobolectric-deps.properties=${robolectricAndroid.get().asFile}",
+    )
+}
+
+val mockkAgent = configurations.detachedConfiguration(dependencies.create(libs.byte.buddy.agent.get()))
 
 android {
     namespace = "com.zerokoo.gallery"
@@ -77,6 +126,7 @@ android {
             it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware"
             it.systemProperties["roborazzi.test.record"] =
                 (project.findProperty("roborazzi.test.record") ?: "false").toString()
+            it.jvmArgumentProviders += TestJvmFiles(mockkAgent, listRobolectricAndroid.flatMap(RobolectricAndroidTask::list))
         }
         animationsDisabled = true
     }

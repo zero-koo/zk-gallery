@@ -25,6 +25,7 @@ roborazzi = "1.30.0"
 kotest = "5.9.1"
 kotest-property = "5.9.1"
 mockk = "1.13.13"
+byte-buddy = "1.14.17" # mockk 이 쓰는 것
 turbine = "1.2.0"
 androidx-test = "1.6.1"
 androidx-test-ext = "1.2.1"
@@ -95,6 +96,7 @@ junit                          = { module = "junit:junit", version.ref = "junit"
 kotest-assertions-core         = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 kotest-property                = { module = "io.kotest:kotest-property", version.ref = "kotest-property" }
 mockk                          = { module = "io.mockk:mockk", version.ref = "mockk" }
+byte-buddy-agent               = { module = "net.bytebuddy:byte-buddy-agent", version.ref = "byte-buddy" }
 turbine                        = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric                    = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi                      = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
