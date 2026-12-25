@@ -6,7 +6,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import coil3.ImageLoader
 import coil3.decode.DataSource
 import coil3.disk.DiskCache
-import coil3.disk.directory
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
@@ -25,6 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.Path
+import okio.Path.Companion.toOkioPath
 import okio.Sink
 import org.junit.After
 import org.junit.Test
@@ -47,13 +47,7 @@ class ThumbnailTest {
         }
 
     private fun cache(fileSystem: FileSystem = FileSystem.SYSTEM): ThumbnailCache {
-        val disk =
-            DiskCache
-                .Builder()
-                .directory(directory)
-                .fileSystem(fileSystem)
-                .maxSizeBytes(10_000_000L)
-                .build()
+        val disk = FileDiskCache(directory.toOkioPath(), maxSize = 10_000_000L, fileSystem)
         disks += disk
         return ThumbnailCache(disk)
     }

@@ -33,15 +33,15 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.asImage
-import coil3.disk.DiskCache
-import coil3.disk.directory
 import coil3.memory.MemoryCache
+import com.zerokoo.gallery.core.image.FileDiskCache
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import okio.Path.Companion.toOkioPath
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -224,7 +224,7 @@ class PhotoAccessGateTest {
             ImageLoader
                 .Builder(app)
                 .memoryCache { MemoryCache.Builder().maxSizeBytes(1_000_000L).build() }
-                .diskCache { DiskCache.Builder().directory(app.cacheDir.resolve("thumbnails")).build() }
+                .diskCache { FileDiskCache(app.cacheDir.resolve("thumbnails").toOkioPath(), maxSize = 1_000_000L) }
                 .build()
         SingletonImageLoader.setUnsafe(images)
         images.memoryCache!![MemoryCache.Key("a")] = MemoryCache.Value(createBitmap(4, 4).asImage())
