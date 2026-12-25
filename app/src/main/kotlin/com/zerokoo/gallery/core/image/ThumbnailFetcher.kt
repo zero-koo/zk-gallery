@@ -86,6 +86,7 @@ class ThumbnailFetcher(
         return ThumbnailUtils.extractThumbnail(bitmap, side, side)
     }
 
+    /** [Options.context] 는 액티비티다. 읽는 동안 붙잡지 않게 [resolver] 를 따로 받는다. */
     class Factory(
         private val resolver: ContentResolver,
         private val cache: ThumbnailCache,

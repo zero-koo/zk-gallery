@@ -36,6 +36,7 @@ object ImageModule {
     @Provides @Singleton
     fun provideImageLoader(@ApplicationContext ctx: Context, disk: DiskCache, thumbnails: ThumbnailCache): ImageLoader {
         // 한꺼번에 물으면 MediaStore 가 밀려, 지나간 칸을 만드느라 멈춘 자리의 칸이 늦게 나온다.
+        // Coil 의 fetcherCoroutineContext 에 걸면, 그만둔 칸도 읽던 것이 끝나야 자리를 얻어 끝난다.
         val reading = Dispatchers.IO.limitedParallelism(6)
         return ImageLoader.Builder(ctx)
             // Coil 의 기본값은 전체 화면이 쓸 메모리를 남기지 않는다.
@@ -45,7 +46,6 @@ object ImageModule {
                 add(ThumbnailFetcher.Factory(ctx.contentResolver, thumbnails, reading))
                 add(Keyer<Thumbnail> { thumbnail, _ -> thumbnail.key })
             }
-            .fetcherCoroutineContext(reading)
             .decoderCoroutineContext(Dispatchers.IO.limitedParallelism(4))
             .build()
     }

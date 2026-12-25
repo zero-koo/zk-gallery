@@ -22,7 +22,7 @@ internal suspend fun <T> readApart(dispatcher: CoroutineDispatcher, read: suspen
     }
 }
 
-/** [readApart] 와 같다. 여러 번 읽는 것에 쓴다. */
+/** 여러 번 읽는 것을 부른 쪽과 떨어져서 읽는다. 그만둔 뒤에 던진 예외는 앱을 끝내니 읽지 못한 것은 [this] 안에서 처리한다. */
 internal fun <T> Flow<T>.readApart(dispatcher: CoroutineDispatcher): Flow<T> = flow {
     emitAll(this@readApart.produceIn(CoroutineScope(dispatcher)))
 }
