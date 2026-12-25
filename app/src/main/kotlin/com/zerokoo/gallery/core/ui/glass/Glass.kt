@@ -54,7 +54,10 @@ private val Shadows = listOf(
 )
 
 /** 흐림이 없으면 사진의 무늬가 글과 섞인다. */
-private const val TRANSLUCENT_ALPHA = 0.88f
+internal const val TRANSLUCENT_ALPHA = 0.88f
+
+/** 지도는 사진보다 무늬가 옅어 조금 더 비쳐도 읽힌다. 글이 여러 줄인 판은 사진 위와 같게 둔다. */
+internal const val OVER_MAP_ALPHA = 0.8f
 
 enum class GlassKind {
     /** 글이나 아이콘을 얹는 판. */
@@ -171,7 +174,7 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
         when (backdrop.tier) {
             // 휘지 않는 물방울은 테두리만 남긴다. 바탕을 칠하면 감싼 것이 가려진다.
             GlassTier.Solid -> if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = 1f))
-            GlassTier.Translucent -> if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = TRANSLUCENT_ALPHA))
+            GlassTier.Translucent -> if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = if (kind == GlassKind.Sheet) TRANSLUCENT_ALPHA else backdrop.opacity))
             GlassTier.Blurred -> {
                 drawBackdrop()
                 drawRect(Color.White.copy(alpha = style.darkest))

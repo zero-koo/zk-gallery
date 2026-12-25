@@ -16,7 +16,12 @@ data class Place private constructor(val latitude: Double, val longitude: Double
 }
 
 /** 찍은 곳을 아는 사진. */
-data class PlacedPhoto(val mediaStoreId: Long, val latitude: Double, val longitude: Double, val dateTakenUtc: Long?)
+data class PlacedPhoto(val mediaStoreId: Long, val latitude: Double, val longitude: Double, val dateTakenUtc: Long?, val dateModifiedUtc: Long)
 
-/** 보이는 지도의 영역. 날짜 변경선을 걸치면 [west] 가 [east] 보다 크다. */
-data class MapArea(val south: Double, val west: Double, val north: Double, val east: Double)
+fun PlacedPhoto.toGridPhoto() = GridPhoto(mediaStoreId, dateTakenUtc, dateModifiedUtc)
+
+/** 지도의 영역. 날짜 변경선을 걸치면 [west] 가 [east] 보다 크다. */
+data class MapArea(val south: Double, val west: Double, val north: Double, val east: Double) {
+    fun contains(latitude: Double, longitude: Double): Boolean = latitude in south..north &&
+        if (west <= east) longitude in west..east else longitude >= west || longitude <= east
+}

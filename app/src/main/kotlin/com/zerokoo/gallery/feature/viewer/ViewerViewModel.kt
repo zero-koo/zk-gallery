@@ -12,12 +12,14 @@ import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.data.model.filter
 import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepository
+import com.zerokoo.gallery.data.repository.PlaceRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -40,9 +42,9 @@ import javax.inject.Inject
 
 /** 전체 화면을 연 격자. 그 안에서만 넘어간다. 경로에 담겨 이름으로 되찾으므로, 줄이기에서 빠져야 한다. */
 @Keep
-enum class OpenedFrom { Photos, Day, Favorites, SystemAlbum, ManualAlbum }
+enum class OpenedFrom { Photos, Day, Favorites, SystemAlbum, ManualAlbum, Place }
 
-/** [key] 는 [from] 안에서 어느 것인지다. 날은 「2026-01-14」이고 null 이면 「날짜 모름」이다. 앨범은 id 다. */
+/** [key] 는 [from] 안에서 어느 것인지다. 날은 「2026-01-14」이고 null 이면 「날짜 모름」이다. 앨범은 id, 지도의 묶음은 [PlaceKey] 다. */
 @Serializable
 data class ViewerRoute(val photoId: Long, val from: OpenedFrom = OpenedFrom.Photos, val key: String? = null) {
     companion object {
@@ -54,6 +56,8 @@ data class ViewerRoute(val photoId: Long, val from: OpenedFrom = OpenedFrom.Phot
             },
             "$id",
         )
+
+        fun ofPlace(photoId: Long, place: PlaceKey) = ViewerRoute(photoId, OpenedFrom.Place, "$place")
     }
 }
 
@@ -66,6 +70,7 @@ class ViewerViewModel @Inject constructor(
     private val favorites: FavoritesRepository,
     private val calendar: CalendarRepository,
     private val albums: AlbumRepository,
+    places: PlaceRepository,
     private val hidden: HiddenPhotos,
     val decoder: PhotoDecoder,
 ) : ViewModel() {
@@ -80,6 +85,9 @@ class ViewerViewModel @Inject constructor(
     private val removed = MutableStateFlow(emptySet<Long>())
 
     private val route = saved.toRoute<ViewerRoute>()
+
+    /** 지도의 묶음에서 열었을 때만 있다. 처음 누른 사진을 지워도 묶음을 잃지 않게, 다시 모을 때도 같은 것을 쓴다. */
+    private val place: Flow<PhotosByMonth>? = if (route.from == OpenedFrom.Place) places.photosFlow(PlaceKey.parse(route.key!!)) else null
 
     /** 보는 사진을 연 앨범에서 뺀다. 내 앨범에서 열었을 때만 있다. */
     val onRemoveFromAlbum: ((photoId: Long) -> Unit)? =
@@ -96,6 +104,7 @@ class ViewerViewModel @Inject constructor(
             }
             OpenedFrom.SystemAlbum -> album(AlbumKind.System)
             OpenedFrom.ManualAlbum -> album(AlbumKind.Manual)
+            OpenedFrom.Place -> place!!
         }
     }
 

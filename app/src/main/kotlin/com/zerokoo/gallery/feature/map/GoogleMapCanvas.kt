@@ -1,0 +1,275 @@
+package com.zerokoo.gallery.feature.map
+
+import android.content.Context
+import android.graphics.Point
+import android.graphics.Rect
+import android.os.Bundle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.GoogleMap.OnCameraMoveStartedListener.REASON_GESTURE
+import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.MapView
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.MapColorScheme
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.zerokoo.gallery.R
+import com.zerokoo.gallery.data.model.MapArea
+import com.zerokoo.gallery.data.model.PlaceCluster
+import com.zerokoo.gallery.data.model.PlaceClusters
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+import kotlin.math.pow
+
+/** 핀을 더 찾아 둘 화면 밖의 둘레. 핀 하나의 높이다. */
+private val Around = 120.dp
+
+/** 처음 보일 때 핀과 화면 끝 사이. */
+private val StartMargin = 64.dp
+
+/** 한곳에서만 찍었어도 이보다 가까이에서 시작하지 않는다. 동네가 보이는 크기다. */
+private const val START_MAX_ZOOM = 15f
+
+/** 이만큼 기다려도 지도의 그림을 다 받지 못하면 알린다. */
+private const val SLOW_MILLIS = 6_000L
+
+/** 지도와 핀을 그리는 데 드는 것. */
+class MapDrawing(
+    val pins: Pins?,
+    /** 고른 묶음의 대표 사진. */
+    val selectedPhotoId: Long?,
+    /** 처음에 보일 영역. */
+    val start: MapArea,
+    /** 찍은 곳을 다 읽었는지. 다 읽으면, 사용자가 지도를 움직이지 않았을 때 [start] 를 다시 보인다. */
+    val settled: Boolean,
+    /** 메뉴와 판이 가리는 둘레. 구글의 로고가 이만큼 비켜선다. */
+    val covered: PaddingValues,
+    /** 핀에 적는 장수와, 낭독기가 핀에서 읽는 글. */
+    val label: (count: Int) -> String,
+    val describe: (PlaceCluster) -> String,
+    val onMove: (Viewport) -> Unit,
+    val onPick: (PlaceCluster) -> Unit,
+    val onPickNothing: () -> Unit,
+    /** 지도의 그림을 다 받았는지. 인터넷이 없으면 얼마 뒤에 거짓이 온다. */
+    val onDrawn: (Boolean) -> Unit,
+)
+
+/** 지도를 그리는 부품. 시험에서는 구글 지도 대신 가짜를 둔다. */
+typealias MapCanvas = @Composable (MapDrawing, Modifier) -> Unit
+
+/** 구글 지도. 이 부품을 두는 순간부터 구글과 연결된다. */
+@Composable
+fun GoogleMapCanvas(drawing: MapDrawing, modifier: Modifier) {
+    val context = LocalContext.current
+    val dark = isSystemInDarkTheme()
+    val direction = LocalLayoutDirection.current
+    val now by rememberUpdatedState(drawing)
+    // 사용자가 움직인 뒤의 자리. 전체 화면을 보고 돌아오거나 화면이 다시 만들어지면 여기서 이어 본다.
+    var moved by rememberSaveable { mutableStateOf<CameraPosition?>(null) }
+    val view = remember(context) { MapView(context, mapOptions(context, moved, dark)) }
+    KeepInStep(view)
+    AndroidView({ view }, modifier)
+    LaunchedEffect(view) {
+        val map = view.awaitMap()
+        map.setMapStyle(MapStyleOptions.loadRawResourceStyle(context, if (dark) R.raw.map_dark else R.raw.map_light))
+        MapOnScreen(context, view, map, direction, { now }, moved != null) { moved = it }.run()
+    }
+}
+
+private fun mapOptions(context: Context, camera: CameraPosition?, dark: Boolean) = GoogleMapOptions()
+    .camera(camera ?: CameraPosition.fromLatLngZoom(LatLng(0.0, 0.0), 0f))
+    // 다크는 우리의 스타일로 그린다. 두 번 어두워지지 않게 늘 밝은 쪽을 고른다.
+    .mapColorScheme(MapColorScheme.LIGHT)
+    .backgroundColor(context.getColor(if (dark) R.color.map_background_dark else R.color.map_background_light))
+    .mapToolbarEnabled(false)
+    // 핀은 늘 아래를 가리키고, 보이는 영역은 늘 네모다.
+    .rotateGesturesEnabled(false)
+    .tiltGesturesEnabled(false)
+
+private class MapOnScreen(
+    private val context: Context,
+    private val view: MapView,
+    private val map: GoogleMap,
+    private val direction: LayoutDirection,
+    private val now: () -> MapDrawing,
+    /** 사용자가 지도를 움직였거나 핀을 골랐는지. */
+    private var touched: Boolean,
+    private val onTouched: (CameraPosition) -> Unit,
+) {
+    private val density = Density(context)
+    private val stops = Channel<Unit>(Channel.CONFLATED)
+
+    /** 방금 고른 핀. 판이 열려 보이는 자리가 줄면 이 핀을 그 가운데로 옮긴다. */
+    private var picked: PlaceCluster? = null
+    private var lastCovered: Rect? = null
+
+    suspend fun run() = coroutineScope {
+        map.isIndoorEnabled = false
+        map.setOnCameraMoveStartedListener { reason ->
+            if (reason == REASON_GESTURE) {
+                touched = true
+                picked = null
+            }
+        }
+        map.setOnCameraMoveListener { tellMove() }
+        map.setOnCameraIdleListener {
+            tellMove()
+            if (touched) onTouched(map.cameraPosition)
+            stops.trySend(Unit)
+        }
+        map.setOnMapClickListener { now().onPickNothing() }
+
+        cover(now().covered.toRect())
+        launch { snapshotFlow { now().covered.toRect() }.collect(::keepPlaceUnder) }
+        launch { snapshotFlow { now().settled }.collect { if (!touched) showAll(now().start) } }
+        launch { stops.receiveAsFlow().collectLatest { watchDrawing() } }
+
+        val pins = MarkerPins(map, PinPictures(context, now().label), this, now().describe) {
+            touched = true
+            picked = it
+            now().onPick(it)
+            // 판이 이미 열려 있으면 보이는 자리가 바뀌지 않는다.
+            if (now().selectedPhotoId != null) goTo(it)
+        }
+        try {
+            snapshotFlow { now().pins to now().selectedPhotoId }.conflate().collect { (shown, selected) -> if (shown != null) pins.show(shown, selected) }
+        } finally {
+            pins.stop()
+        }
+    }
+
+    private fun tellMove() = now().onMove(viewport())
+
+    private fun viewport(): Viewport {
+        val zoom = map.cameraPosition.zoom
+        val around = with(density) { Around.roundToPx() }
+        val topLeft = map.projection.fromScreenLocation(Point(-around, -around))
+        val bottomRight = map.projection.fromScreenLocation(Point(view.width + around, view.height + around))
+        // 온 세계가 화면보다 좁으면 양 끝의 경도로는 영역을 알 수 없다.
+        val worldPx = 256 * density.density * 2.0.pow(zoom.toDouble())
+        val wholeWorld = view.width + around * 2 >= worldPx
+        return Viewport(
+            MapArea(
+                south = bottomRight.latitude,
+                west = if (wholeWorld) -180.0 else topLeft.longitude,
+                north = topLeft.latitude,
+                east = if (wholeWorld) 180.0 else bottomRight.longitude,
+            ),
+            PlaceClusters.levelOf(zoom),
+        )
+    }
+
+    private fun showAll(area: MapArea) {
+        val covered = now().covered.toRect()
+        val room = minOf(view.width - covered.left - covered.right, view.height - covered.top - covered.bottom)
+        val margin = minOf(with(density) { StartMargin.roundToPx() }, room / 4).coerceAtLeast(0)
+        val bounds = LatLngBounds(LatLng(area.south, area.west), LatLng(area.north, area.east))
+        map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, margin))
+        if (map.cameraPosition.zoom > START_MAX_ZOOM) map.moveCamera(CameraUpdateFactory.zoomTo(START_MAX_ZOOM))
+        tellMove()
+    }
+
+    private fun goTo(cluster: PlaceCluster) = map.animateCamera(CameraUpdateFactory.newLatLng(cluster.position))
+
+    /** 가린 둘레가 바뀌면 지도의 가운데도 바뀌어 그림이 움직인다. 고른 핀이 없으면 보던 그림이 그대로 있게 되돌린다. */
+    private fun keepPlaceUnder(covered: Rect) {
+        if (covered == lastCovered) return
+        val center = Point((covered.left + view.width - covered.right) / 2, (covered.top + view.height - covered.bottom) / 2)
+        val under = map.projection.fromScreenLocation(center)
+        cover(covered)
+        map.moveCamera(CameraUpdateFactory.newLatLng(under))
+        if (now().selectedPhotoId == null) picked = null
+        picked?.let(::goTo)
+    }
+
+    private fun cover(covered: Rect) {
+        lastCovered = covered
+        map.setPadding(covered.left, covered.top, covered.right, covered.bottom)
+    }
+
+    private suspend fun watchDrawing() {
+        val drawn = CompletableDeferred<Unit>()
+        map.setOnMapLoadedCallback { drawn.complete(Unit) }
+        if (withTimeoutOrNull(SLOW_MILLIS) { drawn.await() } == null) {
+            now().onDrawn(false)
+            drawn.await()
+        }
+        now().onDrawn(true)
+    }
+
+    private fun PaddingValues.toRect() = with(density) {
+        Rect(
+            calculateLeftPadding(direction).roundToPx(),
+            calculateTopPadding().roundToPx(),
+            calculateRightPadding(direction).roundToPx(),
+            calculateBottomPadding().roundToPx(),
+        )
+    }
+}
+
+/** 크기가 정해진 뒤의 지도. */
+private suspend fun MapView.awaitMap(): GoogleMap {
+    val map = suspendCancellableCoroutine { waiting -> getMapAsync { if (waiting.isActive) waiting.resume(it) } }
+    suspendCancellableCoroutine { waiting -> doOnLayout { if (waiting.isActive) waiting.resume(Unit) } }
+    return map
+}
+
+/** [MapView] 는 화면이 뜨고 멈추는 것을 스스로 알지 못한다. 화면에서 빠질 때 끝까지 닫지 않으면 액티비티를 붙잡는다. */
+@Composable
+private fun KeepInStep(view: MapView) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(view, lifecycle) {
+        var at = Lifecycle.State.INITIALIZED
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_CREATE -> view.onCreate(Bundle())
+                Lifecycle.Event.ON_START -> view.onStart()
+                Lifecycle.Event.ON_RESUME -> view.onResume()
+                Lifecycle.Event.ON_PAUSE -> view.onPause()
+                Lifecycle.Event.ON_STOP -> view.onStop()
+                Lifecycle.Event.ON_DESTROY -> view.onDestroy()
+                Lifecycle.Event.ON_ANY -> Unit
+            }
+            at = event.targetState
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            if (at == Lifecycle.State.RESUMED) view.onPause()
+            if (at >= Lifecycle.State.STARTED) view.onStop()
+            if (at >= Lifecycle.State.CREATED) view.onDestroy()
+        }
+    }
+}

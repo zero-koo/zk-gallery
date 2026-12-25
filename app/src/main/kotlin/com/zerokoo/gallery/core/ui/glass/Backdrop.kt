@@ -19,7 +19,7 @@ import androidx.compose.ui.node.requireGraphicsContext
 
 /** 유리 뒤의 그림. [backdropSource] 가 한 번 담고, 그 위의 유리들이 나눠 쓴다. */
 @Stable
-class Backdrop internal constructor(internal val tier: GlassTier) {
+class Backdrop internal constructor(internal val tier: GlassTier, internal val opacity: Float = TRANSLUCENT_ALPHA) {
     internal var layer: GraphicsLayer? by mutableStateOf(null)
     internal var coordinates: LayoutCoordinates? by mutableStateOf(null, neverEqualPolicy())
 
@@ -30,6 +30,16 @@ class Backdrop internal constructor(internal val tier: GlassTier) {
 fun rememberBackdrop(): Backdrop {
     val tier = currentGlassTier()
     return remember(tier) { Backdrop(tier) }
+}
+
+/**
+ * 지도 위에 뜨는 유리의 바탕. 비추지 않고 거의 불투명한 판만 깐다. 지도는 앱이 그리는 그림이 아니라 담을 수 없고,
+ * 비치면 길 이름이 글과 섞인다. 지도에는 [backdropSource] 를 붙이지 않아도 된다.
+ */
+@Composable
+fun rememberMapBackdrop(): Backdrop {
+    val tier = minOf(currentGlassTier(), GlassTier.Translucent)
+    return remember(tier) { Backdrop(tier, OVER_MAP_ALPHA) }
 }
 
 /** 유리 뒤에 놓일 그림에 붙인다. 유리는 이 안에 두면 안 된다. 스스로를 비추게 된다. */

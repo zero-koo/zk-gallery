@@ -102,9 +102,14 @@ object RepositoryModule {
     ): CalendarRepository =
         CalendarRepositoryImpl(photoIndexDao, time, deviceZoneFlow(ctx), dateChangeFlow(ctx), hidden.state.map { it.inGrids })
 
-
     @Provides @Singleton
-    fun providePlaceRepository(places: PlaceIndexer, dao: PhotoPlaceDao): PlaceRepository = PlaceRepositoryImpl(places, dao)
+    fun providePlaceRepository(
+        @ApplicationContext ctx: Context,
+        places: PlaceIndexer,
+        dao: PhotoPlaceDao,
+        time: TimeProvider,
+        hidden: HiddenPhotos,
+    ): PlaceRepository = PlaceRepositoryImpl(places, dao, time, deviceZoneFlow(ctx), hidden.state.map { it.inGrids })
 
     @Provides @Singleton
     fun provideThemeRepository(@ApplicationContext ctx: Context): ThemeRepository = ThemeRepositoryImpl(ctx)
