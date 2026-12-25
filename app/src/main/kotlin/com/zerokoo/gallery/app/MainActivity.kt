@@ -7,6 +7,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.AlbumPicker
@@ -82,6 +84,7 @@ class MainActivity : ComponentActivity() {
                         cover = { onBack -> CoverScreen(onBack) },
                         settings = { page, onOpen, onBack -> SettingsPages(page, onOpen, onBack) },
                         viewer = { onShow, onBack -> ViewerScreen(onShow, onBack, pickAlbum) },
+                        moreCounts = { hiltViewModel<MoreViewModel>().counts.collectAsStateWithLifecycle().value },
                     )
                 }
             }

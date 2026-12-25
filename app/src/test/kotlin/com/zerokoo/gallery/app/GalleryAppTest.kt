@@ -5,11 +5,15 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso
 import com.zerokoo.gallery.core.theme.GalleryTheme
@@ -40,7 +44,8 @@ class GalleryAppTest {
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
-    private fun menu(label: String) = compose.onNode(hasText(label) and isSelectable())
+    /** 더보기는 글 없이 아이콘만 있다. */
+    private fun menu(label: String) = compose.onNode((hasText(label) or hasContentDescription(label)) and isSelectable())
 
     private fun openFromMore(label: String) {
         menu("More").performClick()
@@ -82,7 +87,7 @@ class GalleryAppTest {
     }
 
     @Test
-    fun `back closes the more sheet and stays where it was opened`() {
+    fun `back closes the more panel and stays where it was opened`() {
         menu("Calendar").performClick()
         menu("More").performClick()
         compose.onNode(hasText("Favorites") and button).assertExists()
@@ -94,7 +99,7 @@ class GalleryAppTest {
     }
 
     @Test
-    fun `every item of the more sheet opens its screen, and back returns to where more was opened`() {
+    fun `every item of the more panel opens its screen, and back returns to where more was opened`() {
         menu("Calendar").performClick()
         listOf("Favorites", "Trash", "Settings", "About").forEach {
             openFromMore(it)
@@ -187,15 +192,33 @@ class GalleryAppTest {
     }
 
     @Test
-    @Config(qualifiers = "en-w599dp-h960dp-420dpi")
-    fun `the menu is at the bottom below the medium width`() {
-        menu("Photos").getBoundsInRoot().top shouldBeGreaterThan 800.dp
+    @Config(qualifiers = "en-w932dp-h704dp-420dpi")
+    fun `on a wide screen the menu stays at the bottom left and more at the bottom right`() {
+        menu("Photos").getBoundsInRoot().run { left shouldBeLessThan 40.dp; top shouldBeGreaterThan 580.dp }
+        menu("More").getBoundsInRoot().run { right shouldBeGreaterThan 890.dp; top shouldBeGreaterThan 580.dp }
     }
 
     @Test
-    @Config(qualifiers = "en-w600dp-h960dp-420dpi")
-    fun `the menu is at the side from the medium width`() {
-        menu("Albums").getBoundsInRoot().right shouldBeLessThan 100.dp
+    @Config(qualifiers = "en-w228dp-h500dp-420dpi")
+    fun `in a very narrow window the menu does not run into the more button`() {
+        menu("Albums").getBoundsInRoot().right shouldBeLessThan menu("More").getBoundsInRoot().left
+    }
+
+    @Test
+    fun `pressing outside closes the more panel without pressing what is behind it`() {
+        menu("Calendar").performClick()
+        val day = compose.onNodeWithText("open 2026-01-14").fetchSemanticsNode().boundsInRoot.center
+        menu("More").performClick()
+        compose.onRoot().performTouchInput { click(day) }
+        compose.onNode(hasText("Favorites") and button).assertDoesNotExist()
+        assertScreen("Calendar")
+        compose.onNodeWithText("the day").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an open more panel hides the screen behind it from screen readers`() {
+        menu("More").performClick()
+        compose.onNode(hasText("Photos") and !isSelectable() and !button).assertDoesNotExist()
     }
 
     @Test

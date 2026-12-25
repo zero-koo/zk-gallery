@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -88,7 +89,7 @@ class SettingsFlowTest {
     }
 
     private fun openFromMore(label: String) {
-        compose.onNode(hasText("더보기") and isSelectable()).performClick()
+        compose.onNode(hasContentDescription("더보기") and isSelectable()).performClick()
         compose.onNodeWithText(label).performClick()
         compose.waitForIdle()
     }
@@ -203,7 +204,7 @@ class SettingsFlowTest {
         compose.onNodeWithText("라이선스 전문 보기").assertExists()
         Espresso.pressBackUnconditionally()
         compose.onNodeWithText("버전 0.1.0").assertExists()
-        compose.onNode(hasText("더보기") and isSelectable()).assertIsSelected()
+        compose.onNode(hasContentDescription("더보기") and isSelectable()).assertIsSelected()
         compose.onNodeWithContentDescription("뒤로").performClick()
         chip("사진").assertIsSelected()
     }

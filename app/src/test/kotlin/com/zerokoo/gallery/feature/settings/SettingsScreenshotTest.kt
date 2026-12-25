@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.feature.settings
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
@@ -69,7 +70,7 @@ class SettingsScreenshotTest(private val name: String, private val qualifiers: S
             }
         }
         val korean = qualifiers.startsWith("ko")
-        compose.onNode(hasText(if (korean) "더보기" else "More") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasContentDescription(if (korean) "더보기" else "More") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         press(if (page <= SettingsPage.CrashLog) { if (korean) "설정" else "Settings" } else { if (korean) "앱 정보" else "About" })
         when (page) {
             SettingsPage.CrashLog -> press("오류 기록 보기")

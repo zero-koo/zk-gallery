@@ -1,7 +1,5 @@
 package com.zerokoo.gallery.app
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -9,25 +7,18 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteItem
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -38,11 +29,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.zerokoo.gallery.R
-import com.zerokoo.gallery.core.common.ScreenWidth
+import com.zerokoo.gallery.core.ui.LocalMenuSpace
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import com.zerokoo.gallery.core.ui.PhotoTransition
-import com.zerokoo.gallery.core.ui.currentScreenWidth
+import com.zerokoo.gallery.core.ui.glass.backdropSource
+import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.feature.grid.AlbumLinks
 import com.zerokoo.gallery.feature.grid.AlbumRoute
@@ -57,7 +48,7 @@ import java.time.LocalDate
  * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. 사진이 있는 화면은 밖에서 받는다.
  * [calendar] 는 누른 날을 알린다. null 이면 「날짜 모름」이다. [day] 는 그날의 격자다.
  * [albums] 는 연 앨범을, [album] 은 그 앨범의 격자, [cover] 는 그 앨범의 표지를 고르는 격자다.
- * [settings] 는 설정과 앱 정보, 거기서 여는 화면이다.
+ * [settings] 는 설정과 앱 정보, 거기서 여는 화면이다. [moreCounts] 는 더보기의 이름 옆에 적을 장수이고, 판이 열려 있을 때만 부른다.
  * 마지막에 본 사진을 기억했다가 격자에 주어, 돌아올 때 그 칸으로 작아지게 한다.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -73,6 +64,7 @@ fun GalleryApp(
     cover: @Composable (onBack: () -> Unit) -> Unit,
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
     viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
+    moreCounts: @Composable () -> Map<MoreItem, Int> = { emptyMap() },
 ) {
     val navController = rememberNavController()
     var viewedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -103,6 +95,7 @@ fun GalleryApp(
                         album = { route, links -> album(viewedId, { open(ViewerRoute.ofAlbum(it, route.kind, route.id)) }, links) },
                         cover = cover,
                         settings = settings,
+                        moreCounts = moreCounts,
                     )
                 }
             }
@@ -126,77 +119,39 @@ private fun MenuScreens(
     album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
+    moreCounts: @Composable () -> Map<MoreItem, Int>,
 ) {
     val navController = rememberNavController()
     val current = navController.currentBackStackEntryAsState().value?.destination
     var moreOpen by rememberSaveable { mutableStateOf(false) }
 
-    val menuType = when (currentScreenWidth()) {
-        ScreenWidth.Narrow -> NavigationSuiteType.ShortNavigationBarCompact
-        ScreenWidth.Wide -> NavigationSuiteType.NavigationRail
-    }
+    val backdrop = rememberBackdrop()
 
-    NavigationSuiteScaffold(
-        navigationItems = {
-            Tab.entries.forEach { tab ->
-                val selected = current.isWithin(tab.route)
-                MenuItem(
-                    type = menuType,
-                    selected = selected,
-                    label = tab.label,
-                    icon = if (selected) tab.selectedIcon else tab.icon,
-                    onClick = { if (selected) navController.returnToStart(tab) else navController.switchTo(tab) },
-                )
+    Box(Modifier.fillMaxSize()) {
+        // 자리를 바꾸는 동안 비치는 것이 비지 않게 바탕까지 담는다. 판이 열려 있으면 낭독기는 판만 읽는다.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(if (moreOpen) Modifier.clearAndSetSemantics {} else Modifier)
+                .backdropSource(backdrop)
+                .background(MaterialTheme.colorScheme.surface),
+        ) {
+            CompositionLocalProvider(LocalMenuSpace provides menuSpace) {
+                GalleryNavHost(navController, photos, calendar, day, favorites, trash, albums, album, cover, settings)
             }
-            MenuItem(
-                type = menuType,
-                selected = current.isWithin(MoreRoutes),
-                label = R.string.more,
-                icon = R.drawable.ic_more,
-                onClick = { moreOpen = true },
-            )
-        },
-        navigationSuiteType = menuType,
-        navigationSuiteColors = NavigationSuiteDefaults.colors(
-            shortNavigationBarContainerColor = MaterialTheme.colorScheme.surface,
-            navigationRailContainerColor = MaterialTheme.colorScheme.surface,
-        ),
-        navigationItemVerticalArrangement = Arrangement.Center,
-    ) {
-        GalleryNavHost(navController, photos, calendar, day, favorites, trash, albums, album, cover, settings)
-    }
-
-    if (moreOpen) {
-        MoreSheet(
-            onSelect = navController::open,
-            onDismiss = { moreOpen = false },
+        }
+        GlassMenu(
+            backdrop = backdrop,
+            selectedTab = Tab.entries.find { current.isWithin(it.route) },
+            onTab = { if (current.isWithin(it.route)) navController.returnToStart(it) else navController.switchTo(it) },
+            selectedMore = MoreItem.entries.find { current.isWithin(it.route) },
+            isMoreSelected = current.isWithin(MoreRoutes),
+            moreOpen = moreOpen,
+            onMoreOpen = { moreOpen = it },
+            onMore = navController::open,
+            counts = moreCounts,
         )
     }
-}
-
-@Composable
-private fun MenuItem(
-    type: NavigationSuiteType,
-    selected: Boolean,
-    @StringRes label: Int,
-    @DrawableRes icon: Int,
-    onClick: () -> Unit,
-) {
-    NavigationSuiteItem(
-        navigationSuiteType = type,
-        selected = selected,
-        onClick = onClick,
-        icon = { Icon(painterResource(icon), contentDescription = null) },
-        label = {
-            // 기기의 글자를 크게 하면 좁은 자리에서 낱말이 끊긴다. 들어갈 때까지만 줄인다.
-            val style = LocalTextStyle.current
-            Text(
-                text = stringResource(label),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
-            )
-        },
-    )
 }
 
 @Composable

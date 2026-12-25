@@ -59,7 +59,7 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 인터�
 • 사진마다 완전히 지워질 날을 보여 줍니다.
 
 접는 휴대폰
-• 펼치면 메뉴가 옆으로 가고 사진이 더 많이 보입니다.
+• 펼치면 사진이 더 많이 보입니다.
 • 접은 화면과 펼친 화면의 열 수를 따로 기억합니다.
 
 개인정보
@@ -118,7 +118,7 @@ Trash
 • Each photo shows the date it will be deleted permanently.
 
 Foldable phones
-• Unfold your phone and the menu moves to the side, with room for more photos.
+• Unfold your phone to see more photos at once.
 • The folded and unfolded screens each remember their own number of columns.
 
 Privacy
@@ -156,7 +156,7 @@ Works on Android 11 and later, in English and Korean.
 
 | | 휴대폰(9:16) | 폴더블 |
 |---|---|---|
-| 1 | 사진의 격자와 달 머리글, 라이트 | 펼친 4:3, 옆 메뉴와 격자 |
+| 1 | 사진의 격자와 달 머리글, 라이트 | 펼친 4:3, 떠 있는 메뉴와 격자 |
 | 2 | 달력 | 접은 10:16, 같은 격자 |
 | 3 | 앨범 목록 | 펼친 1:1, 달력 |
 | 4 | 여러 장을 고른 격자 | 펼친 4:3, 앨범 |

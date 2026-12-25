@@ -31,5 +31,7 @@ class LicenseRepositoryImplTest {
         text shouldContain "END OF TERMS AND CONDITIONS"
         text shouldContain "Copyright 2008 Google Inc."
         text shouldContain "covered by the above license."
+        text shouldContain "The Barlow Project Authors"
+        text shouldContain "OTHER DEALINGS IN THE FONT SOFTWARE."
     }
 }

@@ -1,11 +1,10 @@
 package com.zerokoo.gallery.app
 
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.support.FOLDED
@@ -41,18 +40,17 @@ class GalleryAppScreenshotTest(private val name: String, private val qualifiers:
 
     @Test
     fun menu() {
-        compose.setContent { GalleryTheme { PlaceholderApp() } }
+        compose.setContent { GalleryTheme { PlaceholderApp(photos = { ColorfulScreen() }) } }
         compose.waitForIdle()
         captureScreenRoboImage("src/test/snapshots/menu-$name.png")
     }
 
     @Test
     fun more() {
-        compose.setContent { GalleryTheme { PlaceholderApp() } }
-        compose.onNode(hasText("더보기") and isSelectable()).performClick()
+        compose.setContent { GalleryTheme { PlaceholderApp(photos = { ColorfulScreen() }) } }
+        compose.onNode(hasContentDescription("더보기") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        // 화면 전체를 찍으면 맥에서 두 창을 겹칠 때 빈 픽셀이 생겨 CI 와 어긋난다. 판의 창만 찍는다.
-        compose.onNode(isDialog()).captureRoboImage("src/test/snapshots/more-$name.png")
+        captureScreenRoboImage("src/test/snapshots/more-$name.png")
     }
 
     companion object {
