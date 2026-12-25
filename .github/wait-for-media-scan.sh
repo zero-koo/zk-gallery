@@ -16,11 +16,12 @@ began=$(date +%s)
 
 scans() { adb shell dumpsys activity provider com.android.providers.media.MediaProvider 2>&1 | tr -d '\r' | grep 'Scanned .* due to'; }
 scanning() { adb shell dumpsys activity services 2>&1 | grep 'ServiceRecord{.*com.android.providers.media.MediaService'; }
-dropped() { adb logcat -d -s MediaProvider:W 2>&1 | grep 'Failed operation Intent .*MEDIA_MOUNTED'; }
+scanned() { scans | grep 'Scanned external_primary due to REASON_MOUNTED'; }
+dropped() { adb shell logcat -d -s MediaProvider:W 2>&1 | grep 'Failed operation Intent .*MEDIA_MOUNTED'; }
 restart_provider() { adb shell am force-stop "$(adb shell pm list packages providers.media.module | tr -d '\r' | sed 's/^package://')"; }
 
 restarted=
-until scans | grep 'Scanned external_primary due to REASON_MOUNTED' && ! scanning; do
+until scanned && ! scanning; do
     if [ "$(($(date +%s) - began))" -ge "$limit" ]; then
         echo "::error::${limit}초 안에 첫 미디어 스캔이 끝나지 않았다. 아래는 기기의 상태, 끝난 스캔, 도는 서비스, MediaProvider 의 마지막 로그다."
         # 기기가 없으면 logcat 은 기기를 끝없이 기다린다.
@@ -30,8 +31,8 @@ until scans | grep 'Scanned external_primary due to REASON_MOUNTED' && ! scannin
         adb logcat -d -s MediaProvider:V MediaService:V ModernMediaScanner:V | grep -v 'Failed to visit' | tail -n 200
         exit 1
     fi
-    if [ -z "$restarted" ] && dropped && ! scanning; then
-        echo "첫 미디어 스캔이 버려졌다. 잠금을 쥔 MediaProvider 를 끝내고 다시 기다린다."
+    if [ -z "$restarted" ] && ! scanning && ! scanned && dropped; then
+        echo "::warning::첫 미디어 스캔이 버려졌다. 잠금을 쥔 MediaProvider 를 끝내고 다시 기다린다."
         restart_provider
         restarted=1
     fi
