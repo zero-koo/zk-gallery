@@ -94,6 +94,8 @@
     <string name="delete_album_question">‘%s’ 앨범을 지울까요?</string>
     <string name="delete_album_keeps_photos">앨범만 지워요. 사진은 지워지지 않고 기기에 남아요.</string>
 
+    <!-- 전체 화면에서 앞뒤 사진의 작은 그림을 이은 띠. 낭독기만 읽는다 -->
+    <string name="filmstrip">앞뒤 사진</string>
     <string name="hide_buttons">단추 숨기기</string>
     <string name="show_buttons">단추 보이기</string>
     <string name="share">공유</string>
@@ -120,6 +122,8 @@
         <item quantity="other">한 번에 %,d장까지 공유할 수 있어요</item>
     </plurals>
 
+    <!-- 전체 화면의 단추. 누르면 사진을 넣을 앨범을 고른다 -->
+    <string name="album">앨범</string>
     <string name="add_to_album">앨범에 넣기</string>
     <string name="create_and_add">만들어 넣기</string>
     <plurals name="added_to_album">
