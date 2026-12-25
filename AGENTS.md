@@ -4,7 +4,7 @@
 
 ## 지킬 것
 
-- 앱의 코드에 네트워크를 넣지 않는다. 인터넷은 구글 지도 SDK 만 쓰고, 지도 화면을 열기 전에는 SDK 를 만들지 않는다([ADR 0023](docs/adr/0023-only-the-map-uses-the-internet.md)). 권한은 `app/build.gradle.kts` 의 목록과 같아야 한다. `check*Permissions` 가 합친 매니페스트를 본다. lint `BannedNetworkApi` 는 import 문만 본다. `java.net.URL(...)` 처럼 전체 이름으로 쓴 것은 잡지 못한다.
+- 앱의 코드에 네트워크를 넣지 않는다. 인터넷은 구글 지도 SDK 만 쓰고, 지도 화면을 열기 전에는 SDK 를 만들지 않는다([ADR 0024](docs/adr/0024-only-the-map-uses-the-internet.md)). 권한은 `app/build.gradle.kts` 의 목록과 같아야 한다. `check*Permissions` 가 합친 매니페스트를 본다. lint `BannedNetworkApi` 는 import 문만 본다. `java.net.URL(...)` 처럼 전체 이름으로 쓴 것은 잡지 못한다.
 - 화면의 글은 문자열 리소스로 두고 한국어(`values-ko`)와 영어(`values`)를 함께 넣는다.
 - 화면은 휴대폰 크기와 펼친 폴드 크기에서 모두 본다.
 - `feature/*` 는 `core`, `data/repository`, `data/model`, `R` 만 쓰고 서로 부르지 않는다. `:konsist:test` 가 막는다.

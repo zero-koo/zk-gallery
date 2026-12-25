@@ -62,7 +62,7 @@ AAB=app/build/outputs/bundle/release/app-release.aab
 
 ### 판마다
 
-- 지도의 키 파일(`~/.config/zk-gallery/maps-api-key`)이 있는 컴퓨터에서 만든다. 없으면 지도 없는 앱이 된다. 구글 콘솔에서 그 키에 `com.zerokoo.gallery` 와 **Play 앱 서명**의 SHA-1 을 더해야 Play 에서 깐 앱에 지도가 나온다([ADR 0023](../adr/0023-only-the-map-uses-the-internet.md#키)).
+- 지도의 키 파일(`~/.config/zk-gallery/maps-api-key`)이 있는 컴퓨터에서 만든다. 없으면 지도 없는 앱이 된다. 구글 콘솔에서 그 키에 `com.zerokoo.gallery` 와 **Play 앱 서명**의 SHA-1 을 더해야 Play 에서 깐 앱에 지도가 나온다([ADR 0024](../adr/0024-only-the-map-uses-the-internet.md#키)).
 - `app/build.gradle.kts` 의 `versionCode` 를 하나 올린다. 한 번 올린 번호는 다시 쓸 수 없다. 처음은 1 이다. `versionName` 은 지금 `0.1.0` 이다.
 - 올린 커밋을 적고 `app/build/outputs/mapping/release/mapping.txt` 를 남겨 둔다. R8 이 줄 번호를 바꾸므로 이것이 있어야 사용자가 보낸 오류 기록에서 원래 줄을 찾는다. Play 는 번들에 든 것을 [스스로 쓴다](https://support.google.com/googleplay/android-developer/answer/9848633?hl=en).
 - Play 에서 깐 앱에서 지도가 나오는지 본다(확인 목록의 4번).

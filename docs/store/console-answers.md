@@ -6,7 +6,7 @@
 
 | 사실 | 어디서 보나 |
 |---|---|
-| 인터넷은 구글 지도 SDK 만 쓴다. 지도 화면을 열기 전에는 SDK 를 만들지 않는다 | [ADR 0023](../adr/0023-only-the-map-uses-the-internet.md), `feature/map/MapScreen.kt`. 권한의 목록은 `check*Permissions`(`app/build.gradle.kts`)가 본다 |
+| 인터넷은 구글 지도 SDK 만 쓴다. 지도 화면을 열기 전에는 SDK 를 만들지 않는다 | [ADR 0024](../adr/0024-only-the-map-uses-the-internet.md), `feature/map/MapScreen.kt`. 권한의 목록은 `check*Permissions`(`app/build.gradle.kts`)가 본다 |
 | 릴리스의 합친 권한은 사진 읽기 셋, 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`), 인터넷(`INTERNET`), WorkManager 의 넷(`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), AndroidX 가 앱 안에서만 쓰는 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이다 | 빌드가 만든 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` |
 | 기기가 지금 있는 위치를 읽지 않는다. 위치 권한이 없다 | `ManifestHardeningTest` |
 | 사진을 찍은 곳은 사용자가 켠 동안에만 읽어 앱 안에 두고, 끄면 지운다 | [ADR 0022](../adr/0022-places-are-read-only-while-turned-on.md), `data/room/entity/PhotoPlaceEntity.kt`, `PlaceIndexerTest` |

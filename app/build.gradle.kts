@@ -256,7 +256,7 @@ tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTes
     }
 }
 
-// ── 권한은 허락한 것뿐이다 (docs/adr/0002, 0023) ──
+// ── 권한은 허락한 것뿐이다 (docs/adr/0002, 0024) ──
 // 라이브러리가 권한을 하나 더 끌어오거나 우리가 하나를 빠뜨리면 빌드에서 멈춘다.
 
 abstract class CheckPermissionsTask : DefaultTask() {
@@ -275,7 +275,7 @@ abstract class CheckPermissionsTask : DefaultTask() {
         val extra = declared - allowed.get()
         val missing = allowed.get() - declared
         check(extra.isEmpty() && missing.isEmpty()) {
-            "합친 매니페스트의 권한이 허락한 것과 다르다. 더 있는 것: $extra, 없는 것: $missing. 까닭은 docs/adr/0002 와 0023 을 본다."
+            "합친 매니페스트의 권한이 허락한 것과 다르다. 더 있는 것: $extra, 없는 것: $missing. 까닭은 docs/adr/0002 와 0024 을 본다."
         }
     }
 }
