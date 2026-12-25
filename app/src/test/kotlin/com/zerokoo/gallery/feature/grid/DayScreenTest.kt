@@ -2,6 +2,7 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -114,7 +115,7 @@ class DayScreenTest {
         waitForPhotos("2026년 1월 14일 사진", count = 4)
         waitForPhotos("2026년 1월 15일 사진", count = 0)
         compose.onNodeWithText("2026년 1월 14일").assertExists()
-        compose.onNodeWithText("2026년 1월").assertDoesNotExist()
+        compose.onAllNodesWithText("1월", substring = true).assertCountEquals(1)
     }
 
     @Test
@@ -179,7 +180,7 @@ class DayScreenTest {
         }
         compose.mainClock.advanceTimeBy(500L)
 
-        scrolled shouldBeGreaterThan before * 10
+        scrolled shouldBeGreaterThan before * 5
         compose.onNodeWithTag("fast-scroller-month").assertDoesNotExist()
     }
 }

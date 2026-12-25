@@ -60,6 +60,7 @@ fun DayContent(
         onBack = onBack,
         snackbar = snackbar,
         selection = selection,
+        month = MonthPlace.TitleIsDate,
         whenEmpty = {
             Guide(message = stringResource(R.string.no_photos_left), action = stringResource(R.string.back), onAction = onBack)
         },

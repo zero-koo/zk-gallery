@@ -1,7 +1,7 @@
 package com.zerokoo.gallery.data.repository
 
 import com.zerokoo.gallery.data.model.DayBucket
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.YearMonth
@@ -23,5 +23,5 @@ interface CalendarRepository {
     fun dateUnknownFlow(): Flow<DayBucket?>
 
     /** 그날의 격자에 놓을 사진. [date] 가 null 이면 「날짜 모름」이다. */
-    fun photosFlow(date: LocalDate?): Flow<PhotosByMonth>
+    fun photosFlow(date: LocalDate?): Flow<PhotosByDay>
 }

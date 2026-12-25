@@ -28,7 +28,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -54,19 +53,21 @@ import com.zerokoo.gallery.data.repository.Hidden
 import kotlinx.coroutines.launch
 
 /**
- * 격자가 보여 줄 고르기. [ids] 가 비어 있으면 고르는 중이 아니다. [gone] 은 목록에 아직 있어도 보이지 않을 사진이다.
+ * 격자가 보여 줄 고르기. [onStart] 로 시작하면 한 장도 고르지 않은 채로 [isActive] 일 수 있다. [gone] 은 목록에 아직 있어도 보이지 않을 사진이다.
  * [actions] 는 고르는 동안 위쪽 막대에 놓을 단추다. 화면마다 할 수 있는 일이 다르다.
  * [onSelect] 가 null 이면 고를 수 없는 격자다.
  */
 class GridSelection(
     val ids: Set<Long>,
     val onSelect: ((Set<Long>) -> Unit)?,
+    val onStart: () -> Unit,
     val onEnd: () -> Unit,
     val gone: Set<Long> = emptySet(),
+    val isActive: Boolean = ids.isNotEmpty(),
     val actions: @Composable RowScope.() -> Unit,
 ) {
     companion object {
-        val None = GridSelection(emptySet(), onSelect = null, onEnd = {}, actions = {})
+        val None = GridSelection(emptySet(), onSelect = null, onStart = {}, onEnd = {}, actions = {})
     }
 }
 
@@ -85,9 +86,19 @@ fun rememberSelection(
         remember(selection.ids, state?.items) {
             state?.items?.let { items -> selection.ids.filterTo(LinkedHashSet()) { items.itemOf(it) != null } } ?: selection.ids
         }
+    // 고를 사진이 없어지면 막대도 사라진다. 끝내지 않으면 나중에 사진이 생길 때 저절로 다시 고르는 중이 된다.
+    val isPointless = selection.isStarted && state?.items?.photoCount == 0
+    LaunchedEffect(isPointless) { if (isPointless) viewModel.end() }
     @Suppress("ViewModelForwarding") // 이 파일 안에서만 넘긴다.
     SelectionEvents(viewModel, snackbar)
-    return GridSelection(ids, viewModel::select, viewModel::end, hidden(selection.hidden)) { actions(ids) }
+    return GridSelection(
+        ids = ids,
+        onSelect = viewModel::select,
+        onEnd = viewModel::end,
+        gone = hidden(selection.hidden),
+        isActive = ids.isNotEmpty() || selection.isStarted,
+        onStart = viewModel::start,
+    ) { actions(ids) }
 }
 
 private enum class Asking { Album, Remove }
@@ -190,10 +201,7 @@ private val isTight @Composable get() = LocalWindowInfo.current.containerDpSize.
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SelectionBar(
-    selection: GridSelection,
-    barColor: Color,
-) {
+internal fun SelectionBar(selection: GridSelection) {
     TopAppBar(
         title = {
             val count = selection.ids.size
@@ -211,10 +219,10 @@ internal fun SelectionBar(
             )
         },
         navigationIcon = { BarButton(R.drawable.ic_close, R.string.end_selection, selection.onEnd) },
-        actions = selection.actions,
+        actions = { if (selection.ids.isNotEmpty()) selection.actions(this) },
         colors =
             TopAppBarDefaults.topAppBarColors(
-                containerColor = barColor,
+                containerColor = MaterialTheme.colorScheme.surface,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurface,
             ),
     )

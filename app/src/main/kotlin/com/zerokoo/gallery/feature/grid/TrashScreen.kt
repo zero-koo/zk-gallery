@@ -101,8 +101,8 @@ fun TrashContent(
         selection = selection,
         actions = {
             if (state != null &&
-                state.items.photos.months
-                    .any { month -> month.photos.any { it.mediaStoreId !in selection.gone } }
+                state.items.photos.days
+                    .any { day -> day.photos.any { it.mediaStoreId !in selection.gone } }
             ) {
                 TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                     Text(stringResource(R.string.empty_trash))

@@ -1,6 +1,6 @@
 package com.zerokoo.gallery.support
 
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.data.model.PlaceClusters
 import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.data.model.PlacedPhoto
@@ -27,5 +27,5 @@ class FakePlaces(
         isOn.value = false
     }
 
-    override fun photosFlow(key: PlaceKey): Flow<PhotosByMonth> = emptyFlow()
+    override fun photosFlow(key: PlaceKey): Flow<PhotosByDay> = emptyFlow()
 }

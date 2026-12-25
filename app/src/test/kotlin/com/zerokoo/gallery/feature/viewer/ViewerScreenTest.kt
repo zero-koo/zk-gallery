@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isSelectable
@@ -45,6 +47,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
@@ -88,7 +91,7 @@ import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.noViewerActions
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -130,13 +133,12 @@ class ViewerScreenTest {
     @get:Rule(order = 1)
     val compose = screenRule()
 
-    private val grid = photosByMonth(YearMonth.of(2026, 6) to 28)
+    private val grid = photosByDay(YearMonth.of(2026, 6) to 28)
     private val source =
         FakeMediaStorePhotoSource().apply {
             setPhotos(
-                grid.months
-                    .single()
-                    .photos
+                grid.days
+                    .flatMap { it.photos }
                     .map { photo(it.mediaStoreId, dateTakenUtc = it.dateTakenUtc) },
             )
         }
@@ -185,11 +187,17 @@ class ViewerScreenTest {
     private val albums by lazy { AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, zones) }
     private var decoder = DrawnDecoder()
 
+    /** 격자에 놓인 사진의 수. */
+    private var gridCount = 0
+
     private fun open(day: Int) {
         showApp()
-        compose.waitUntil(5_000L) { source.reads > 0 }
+        // 처음에는 [grid] 가 놓인다. 읽은 목록으로 바뀌기 전에 누르면 다른 자리를 누를 수 있다.
+        compose.waitUntil(5_000L) { source.reads > 0 && gridCount == source.visibleCount }
         compose.waitForIdle()
         val hasOthers = source.visibleCount > 1
+        // 하루에 한 장이라 날마다 사진과 틈이 하나씩이다.
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(if (hasOthers) (28 - day) * 2 else 0)
         photoOf(day).performClick()
         waitForViewer()
         // 누른 사진이 먼저 오고, 목록이 오면 옆 사진도 읽는다.
@@ -205,7 +213,8 @@ class ViewerScreenTest {
                 GalleryApp(
                     photos = { viewedId, onOpen ->
                         val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
-                        val photos by remember { repository.photosByMonthFlow() }.collectAsState(grid)
+                        val photos by remember { repository.photosByDayFlow() }.collectAsState(grid)
+                        SideEffect { gridCount = photos.days.sumOf { it.photos.size } }
                         GridContent(
                             state = GridUiState(GridItems(photos), favoriteIds = favoriteIds),
                             partialAccess = false,
@@ -500,13 +509,13 @@ class ViewerScreenTest {
     @Test
     fun `the viewer takes the list the grid has instead of reading it again`() {
         // 앱에서는 뒤에 있는 격자가 쥐고 있다.
-        val held = runBlocking { repository.photosByMonthFlow().first() }
+        val held = runBlocking { repository.photosByDayFlow().first() }
         open(day = 20)
         photoOf(20).performTouchInput { swipeLeft() }
         photoOf(19).assertIsDisplayed()
         // 위에서 한 번, 격자가 한 번.
         source.reads shouldBe 2
-        held.months.size shouldBe 1
+        held.days.size shouldBe 28
     }
 
     @Test

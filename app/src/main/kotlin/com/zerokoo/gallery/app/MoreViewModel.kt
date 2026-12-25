@@ -25,10 +25,10 @@ class MoreViewModel
     ) : ViewModel() {
         /** 아직 세지 못한 것은 들어 있지 않다. 즐겨찾기는 그 화면에 나오는 것만 센다. */
         val counts: StateFlow<Map<MoreItem, Int>> =
-            combine(photos.photosByMonthFlow(), favorites.favoriteIdsFlow(), trash.photosFlow()) { all, ids, trashed ->
+            combine(photos.photosByDayFlow(), favorites.favoriteIdsFlow(), trash.photosFlow()) { all, ids, trashed ->
                 mapOf(
-                    MoreItem.Favorites to all.months.sumOf { (_, photos) -> photos.count { it.mediaStoreId in ids } },
-                    MoreItem.Trash to trashed.photos.months.sumOf { (_, photos) -> photos.size },
+                    MoreItem.Favorites to all.days.sumOf { (_, photos) -> photos.count { it.mediaStoreId in ids } },
+                    MoreItem.Trash to trashed.photos.days.sumOf { (_, photos) -> photos.size },
                 )
             }.flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyMap())

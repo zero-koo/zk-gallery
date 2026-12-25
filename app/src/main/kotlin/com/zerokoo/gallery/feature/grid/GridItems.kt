@@ -2,21 +2,16 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.collection.MutableLongIntMap
 import com.zerokoo.gallery.data.model.GridPhoto
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.data.model.filter
+import java.time.LocalDate
 
-/**
- * 격자에 놓이는 순서. 달마다 머리글 한 칸 뒤에 그 달의 사진이 온다. 자리는 머리글까지 센 번호다.
- * 하루의 사진처럼 화면의 제목이 이미 때를 말하면 [hasHeaders] 를 끈다.
- */
+/** 격자에 놓이는 순서. 날마다 그날의 사진 뒤에 틈 한 칸이 온다. 자리는 틈까지 센 번호다. */
 data class GridItems(
-    val photos: PhotosByMonth,
-    val hasHeaders: Boolean = true,
+    val photos: PhotosByDay,
 ) {
-    val headersPerMonth: Int get() = if (hasHeaders) 1 else 0
-
-    /** 달마다 첫 자리. 머리글이 있으면 머리글의 자리다. */
-    private val starts: IntArray = IntArray(photos.months.size)
+    /** 날마다 첫 사진의 자리. */
+    private val starts: IntArray = IntArray(photos.days.size)
 
     /** HashMap 은 사진마다 객체 셋을 든다. */
     private val itemOfPhoto: MutableLongIntMap
@@ -24,31 +19,39 @@ data class GridItems(
 
     init {
         var next = 0
-        itemOfPhoto = MutableLongIntMap(photos.months.sumOf { it.photos.size })
-        photos.months.forEachIndexed { month, (_, inMonth) ->
-            starts[month] = next
-            next += headersPerMonth
-            inMonth.forEach { itemOfPhoto[it.mediaStoreId] = next++ }
+        itemOfPhoto = MutableLongIntMap(photos.days.sumOf { it.photos.size })
+        photos.days.forEachIndexed { day, (_, inDay) ->
+            starts[day] = next
+            inDay.forEach { itemOfPhoto[it.mediaStoreId] = next++ }
+            next++
         }
         size = next
     }
 
     val photoCount: Int get() = itemOfPhoto.size
 
-    fun photoIds(): Set<Long> = photos.months.flatMapTo(HashSet()) { month -> month.photos.map { it.mediaStoreId } }
+    fun photoIds(): Set<Long> = photos.days.flatMapTo(HashSet()) { day -> day.photos.map { it.mediaStoreId } }
 
-    fun startOf(month: Int): Int = starts[month]
+    fun photosOf(day: Int): List<GridPhoto> = photos.days[day].photos
+
+    fun startOf(day: Int): Int = starts[day]
 
     fun itemOf(photoId: Long): Int? = itemOfPhoto.getOrDefault(photoId, -1).takeIf { it >= 0 }
 
-    /** 그 자리가 든 달의 순번. */
-    fun monthOf(item: Int): Int = starts.binarySearch(item).let { if (it >= 0) it else -it - 2 }
+    /** 그 자리가 든 날의 순번. */
+    fun dayOf(item: Int): Int = starts.binarySearch(item).let { if (it >= 0) it else -it - 2 }
 
-    /** 머리글의 자리면 null. */
+    /** 그 자리가 든 날. 「날짜 모름」이면 null. */
+    fun dateOf(item: Int): LocalDate? = photos.days[dayOf(item)].date
+
+    /** 틈이면 null. */
     fun photoAt(item: Int): GridPhoto? {
-        val month = monthOf(item)
-        return photos.months[month].photos.getOrNull(item - starts[month] - headersPerMonth)
+        val day = dayOf(item)
+        return photosOf(day).getOrNull(item - starts[day])
     }
+
+    /** 날과 날 사이인지. */
+    fun isGap(item: Int): Boolean = photoAt(item) == null
 
     fun without(ids: Set<Long>): GridItems {
         if (ids.none { it in itemOfPhoto }) return this

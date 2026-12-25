@@ -35,11 +35,11 @@ class GridSettingsRepositoryImplTest {
 
     @Test fun `좁은 화면과 넓은 화면의 열 수를 따로 기억하고, 다음에 켜도 남는다`() =
         runTest {
-            oneRun { it.densities.first() } shouldBe Densities(narrow = Density.Three, wide = Density.Six)
-            oneRun { it.setDensity(ScreenWidth.Narrow, Density.Four) }
             oneRun { it.densities.first() } shouldBe Densities(narrow = Density.Four, wide = Density.Six)
+            oneRun { it.setDensity(ScreenWidth.Narrow, Density.Two) }
+            oneRun { it.densities.first() } shouldBe Densities(narrow = Density.Two, wide = Density.Six)
             oneRun { it.setDensity(ScreenWidth.Wide, Density.Eight) }
-            oneRun { it.densities.first() } shouldBe Densities(narrow = Density.Four, wide = Density.Eight)
+            oneRun { it.densities.first() } shouldBe Densities(narrow = Density.Two, wide = Density.Eight)
         }
 
     @Test fun `열 수를 하나만 기억하던 때에 고른 것은 그 너비에서 새로 고를 때까지 남는다`() =

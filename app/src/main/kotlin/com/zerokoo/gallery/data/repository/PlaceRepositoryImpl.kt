@@ -4,7 +4,7 @@ import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.core.common.traced
 import com.zerokoo.gallery.data.indexer.PlaceIndexer
 import com.zerokoo.gallery.data.model.ClusterFinder
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.data.model.PlaceClusters
 import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.data.model.toGridPhoto
@@ -52,7 +52,7 @@ class PlaceRepositoryImpl(
 
     override suspend fun turnOff() = withContext(NonCancellable) { indexer.turnOff() }
 
-    override fun photosFlow(key: PlaceKey): Flow<PhotosByMonth> {
+    override fun photosFlow(key: PlaceKey): Flow<PhotosByDay> {
         val finder = ClusterFinder(key.photoId)
         return combine(clusters, zones) { clusters, zone ->
             val photos =
@@ -62,7 +62,7 @@ class PlaceRepositoryImpl(
                     .orEmpty()
                     .map { it.toGridPhoto() }
             // 격자에서는 「날짜 모름」이 맨 앞이다.
-            photos.sortedBy { it.dateTakenUtc != null }.byMonth(zone, time.nowUtcMillis())
+            photos.sortedBy { it.dateTakenUtc != null }.byDay(zone, time.nowUtcMillis())
         }.distinctUntilChanged().flowOn(Dispatchers.Default)
     }
 

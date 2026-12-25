@@ -34,6 +34,7 @@ import com.zerokoo.gallery.data.repository.ThemeRepositoryImpl
 import com.zerokoo.gallery.data.repository.TrashRepository
 import com.zerokoo.gallery.data.repository.TrashRepositoryImpl
 import com.zerokoo.gallery.data.repository.dateChangeFlow
+import com.zerokoo.gallery.data.repository.deviceZoneEachDay
 import com.zerokoo.gallery.data.repository.deviceZoneFlow
 import com.zerokoo.gallery.data.room.dao.AlbumDao
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
@@ -69,7 +70,7 @@ object RepositoryModule {
         favoriteDao: FavoriteDao,
         time: TimeProvider,
         mutations: AndroidPhotoMutations,
-    ): PhotoRepository = PhotoRepositoryImpl(source, favoriteDao, time, deviceZoneFlow(ctx), mutations)
+    ): PhotoRepository = PhotoRepositoryImpl(source, favoriteDao, time, deviceZoneEachDay(ctx), mutations)
 
     @Provides @Singleton
     fun provideGridSettingsRepository(dataStore: DataStore<Preferences>): GridSettingsRepository = GridSettingsRepositoryImpl(dataStore)
@@ -86,7 +87,7 @@ object RepositoryModule {
         source: MediaStorePhotoSource,
         albumDao: AlbumDao,
         time: TimeProvider,
-    ): AlbumRepository = AlbumRepositoryImpl(source, albumDao, time, deviceZoneFlow(ctx))
+    ): AlbumRepository = AlbumRepositoryImpl(source, albumDao, time, deviceZoneEachDay(ctx))
 
     @Provides @Singleton
     fun provideTrashRepository(
@@ -94,7 +95,7 @@ object RepositoryModule {
         source: MediaStorePhotoSource,
         time: TimeProvider,
         mutations: AndroidPhotoMutations,
-    ): TrashRepository = TrashRepositoryImpl(source, time, deviceZoneFlow(ctx), mutations)
+    ): TrashRepository = TrashRepositoryImpl(source, time, deviceZoneEachDay(ctx), mutations)
 
     @Provides @Singleton
     fun provideCalendarRepository(
@@ -112,7 +113,7 @@ object RepositoryModule {
         dao: PhotoPlaceDao,
         time: TimeProvider,
         hidden: HiddenPhotos,
-    ): PlaceRepository = PlaceRepositoryImpl(places, dao, time, deviceZoneFlow(ctx), hidden.state.map { it.inGrids })
+    ): PlaceRepository = PlaceRepositoryImpl(places, dao, time, deviceZoneEachDay(ctx), hidden.state.map { it.inGrids })
 
     @Provides @Singleton
     fun provideThemeRepository(
