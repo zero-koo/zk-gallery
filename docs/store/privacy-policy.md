@@ -36,6 +36,8 @@
 > - 지도를 본 경우에만, 구글의 SDK 가 받아 둔 지도의 그림. 찍은 곳 읽기를 꺼도 남을 수 있습니다. 앱의 저장 공간을 비우면 지워집니다.
 > - 켠 경우에만, 오류 기록
 >
+> 다른 앱에서 연 사진은 보여 주기만 하고 앱의 저장 공간에 복사하지 않습니다.
+>
 > 구글 백업과 새 기기로 옮기기에는 넣지 않습니다.
 >
 > ## 지도를 볼 때
@@ -120,6 +122,8 @@
 > - The latitude and longitude of where photos were taken, only if you turn that on
 > - Only if you view the map, the map that Google's SDK downloaded. It may stay after you turn off reading where photos were taken. Clearing the app's storage removes it.
 > - A crash log, only if you turn it on
+>
+> A photo you open from another app is only shown. It is not copied into the app's storage.
 >
 > These are left out of Google backup and transfers to a new device.
 >

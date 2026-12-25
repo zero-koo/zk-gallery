@@ -7,6 +7,8 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -18,8 +20,9 @@ import java.util.zip.DeflaterOutputStream;
 
 /** 주소의 이름에 따라 멀쩡한 사진이나 못된 것을 준다. */
 public class LendingProvider extends ContentProvider {
+    @NonNull
     @Override
-    public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+    public ParcelFileDescriptor openFile(@NonNull Uri uri, @NonNull String mode) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
         try {
             File file = new File(getContext().getCacheDir(), name);
@@ -99,28 +102,33 @@ public class LendingProvider extends ContentProvider {
         return true;
     }
 
+    @NonNull
     @Override
-    public String getType(Uri uri) {
+    public String getType(@NonNull Uri uri) {
         return "image/png";
     }
 
+    @Nullable
     @Override
-    public Cursor query(Uri uri, String[] columns, String selection, String[] args, String order) {
+    public Cursor query(
+            @NonNull Uri uri, @Nullable String[] columns, @Nullable String selection, @Nullable String[] args, @Nullable String order) {
+        return null;
+    }
+
+    @Nullable
+    @Override
+    public Uri insert(@NonNull Uri uri, @Nullable ContentValues values) {
         return null;
     }
 
     @Override
-    public Uri insert(Uri uri, ContentValues values) {
-        return null;
-    }
-
-    @Override
-    public int delete(Uri uri, String selection, String[] args) {
+    public int delete(@NonNull Uri uri, @Nullable String selection, @Nullable String[] args) {
         return 0;
     }
 
     @Override
-    public int update(Uri uri, ContentValues values, String selection, String[] args) {
+    public int update(
+            @NonNull Uri uri, @Nullable ContentValues values, @Nullable String selection, @Nullable String[] args) {
         return 0;
     }
 }

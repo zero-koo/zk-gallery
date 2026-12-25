@@ -177,7 +177,7 @@ class OpenPhotoTest {
         offered("com.android.camera.action.REVIEW", "$LENT/photo") shouldBe true
         offered(MediaStore.ACTION_REVIEW_SECURE, "$LENT/photo") shouldBe false
         offered(Intent.ACTION_EDIT, "$LENT/photo") shouldBe false
-        offered(Intent.ACTION_VIEW, "file:///sdcard/a.png") shouldBe false
+        offered(Intent.ACTION_VIEW, "file:///a.png") shouldBe false
         offered(Intent.ACTION_VIEW, "https://example.com/a.png") shouldBe false
         offered(Intent.ACTION_VIEW, "$LENT/photo", "video/mp4") shouldBe false
         offered(Intent.ACTION_PICK, "$LENT/photo") shouldBe false
