@@ -184,7 +184,7 @@ internal fun SelectionBar(selection: GridSelection, barColor: Color) {
                 // 기기의 글자를 크게 하면 단추 넷 옆에 다 들어가지 않는다. 두 줄이 되어도 막대가 높아지지 않게 줄 사이를 좁힌다.
                 maxLines = 2,
                 style = LocalTextStyle.current.copy(lineHeight = 1.2.em),
-                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize),
+                autoSize = TextAutoSize.StepBased(minFontSize = if (isTight) 8.sp else 12.sp, maxFontSize = LocalTextStyle.current.fontSize),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         },

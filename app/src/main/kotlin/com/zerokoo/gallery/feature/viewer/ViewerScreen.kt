@@ -242,7 +242,7 @@ private fun ViewerPager(
         val place = pages.pages.indexOfFirst { it.id == seenId }
         PagerState(currentPage = if (place < 0) pages.current else place) { latest.pages.size }
     }
-    KeepPage(pager, pages)
+    val settledId = keepPage(pager, pages)
     LaunchedEffect(pager) {
         snapshotFlow { latest.pages.getOrNull(pager.currentPage) }.filterNotNull().collect {
             seenId = it.id
@@ -263,14 +263,14 @@ private fun ViewerPager(
         pageSpacing = 16.dp,
         modifier = Modifier.fillMaxSize(),
     ) { index ->
-        val photo = pages.pages[index].photo
+        val (id, photo) = pages.pages[index]
         if (photo == null) {
             Guide(message = stringResource(R.string.photo_gone), action = stringResource(R.string.back), onAction = actions.onBack)
         } else {
             PhotoPage(
                 photo = photo,
                 description = resources.photoDescription(photo.dateTakenUtc, pages.zone, dates),
-                isCurrent = index == pager.settledPage,
+                isCurrent = id == settledId,
                 decoder = decoder,
                 tapLabel = tapLabel,
                 onTap = actions.onToggleBars,
@@ -281,10 +281,17 @@ private fun ViewerPager(
     }
 }
 
-/** 순서가 바뀌어도 보던 장에 남는다. Pager 도 같은 열쇠를 찾지만 가까운 곳만 본다. */
+/**
+ * 순서가 바뀌어도 보던 장에 남는다. Pager 도 같은 열쇠를 찾지만 가까운 곳만 본다.
+ * 멈춰 있는 장의 id 를 준다. 목록이 막 바뀌었을 때 Pager 의 번호는 아직 앞 목록의 것이라, 새 목록에서 찾으면 보던 사진이 잠깐 옆 장이 되어 확대가 풀린다.
+ */
 @Composable
-private fun KeepPage(pager: PagerState, pages: ViewerPages) {
+private fun keepPage(pager: PagerState, pages: ViewerPages): Long? {
     val shown = remember { arrayOf(pages) }
+    val settledId = remember(pager.settledPage, pages) {
+        val id = shown[0].pages.getOrNull(pager.settledPage)?.id
+        if (shown[0] === pages || pages.pages.any { it.id == id }) id else pages.pages.getOrNull(pages.current)?.id
+    }
     SideEffect {
         val old = shown[0]
         shown[0] = pages
@@ -293,6 +300,7 @@ private fun KeepPage(pager: PagerState, pages: ViewerPages) {
         val place = pages.pages.indexOfFirst { it.id == seen }.takeIf { it >= 0 } ?: pages.current
         if (place != pager.currentPage) pager.requestScrollToPage(place)
     }
+    return settledId
 }
 
 /** 흰 사진 위에서도 단추의 대비가 4.5:1 을 넘는 만큼 깐다. */

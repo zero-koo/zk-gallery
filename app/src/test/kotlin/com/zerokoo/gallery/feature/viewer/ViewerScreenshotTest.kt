@@ -17,6 +17,7 @@ import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.UNFOLDED
+import com.zerokoo.gallery.support.inRtl
 import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
@@ -102,7 +103,7 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("info-unfolded", "$UNFOLDED-night-420dpi", Case.Info),
             arrayOf("my-album", "$PHONE-notnight-420dpi", Case.InMyAlbum),
             arrayOf("my-album-unfolded", "$UNFOLDED-notnight-420dpi", Case.InMyAlbum),
-            arrayOf("rtl-pulled", "ar-rEG-ldrtl-w411dp-h914dp-notnight-420dpi", Case.Pulled),
+            arrayOf("rtl-pulled", "${PHONE.inRtl()}-notnight-420dpi", Case.Pulled),
             arrayOf("gone", "$PHONE-notnight-420dpi", Case.Gone),
         )
     }

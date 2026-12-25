@@ -8,3 +8,6 @@ const val FOLDED = "ko-rKR-w475dp-h751dp"
 
 /** 갤럭시 폴드8 의 안쪽 화면. 2448x1848 이고, 펼치면 가로가 길다. */
 const val UNFOLDED = "ko-rKR-w932dp-h704dp-land"
+
+/** 오른쪽에서 왼쪽으로 읽는 화면. 방향만 바꾸면 언어가 덮어쓰므로 언어도 바꾼다. */
+fun String.inRtl(): String = replace("ko-rKR", "ar-rEG-ldrtl")

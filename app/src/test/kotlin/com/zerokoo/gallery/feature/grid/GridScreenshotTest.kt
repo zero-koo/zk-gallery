@@ -20,6 +20,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
+import com.zerokoo.gallery.support.inRtl
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
@@ -185,8 +186,8 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
             arrayOf("selecting-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Selecting),
             arrayOf("selecting-popup", "ko-rKR-w228dp-h400dp-notnight-420dpi", 1f, Case.Selecting),
             arrayOf("selecting-popup-large-text", "en-w228dp-h400dp-notnight-420dpi", 2f, Case.Selecting),
-            arrayOf("rtl-phone", "ar-rEG-ldrtl-w411dp-h914dp-notnight-420dpi", 1f, Case.FastScroll),
-            arrayOf("rtl-unfolded", "ar-rEG-ldrtl-w932dp-h704dp-land-night-420dpi", 1f, Case.Selecting),
+            arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.FastScroll),
+            arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, Case.Selecting),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Indexing),
         )
     }

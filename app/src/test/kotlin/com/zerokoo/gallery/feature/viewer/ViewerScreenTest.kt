@@ -89,9 +89,11 @@ import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -519,6 +521,30 @@ class ViewerScreenTest {
         pages = pages(listOf(5, 4, 2, 1), current = 3)
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("더 이상 없는 사진이에요").assertIsDisplayed()
+    }
+
+    /** 되살아난 앱은 보던 한 장부터 보이고 나머지를 읽는다. */
+    @Test
+    fun `a zoomed photo stays zoomed when the photos around it change`() {
+        fun pages(ids: List<Long>) =
+            ViewerPages.of(ZoneOffset.UTC, ids.map { GridPhoto(it, dateTakenUtc = 0L, dateModifiedUtc = 0L) }, currentId = 20L, old = null)
+        var pages by mutableStateOf(pages(listOf(20L)))
+        compose.setContent {
+            GalleryTheme { ViewerContent(ViewerUiState(pages), decoder, barsShown = true, noViewerActions(), NoAlbumPicker) }
+        }
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { doubleClick(center) }
+        compose.waitForIdle()
+
+        for ((newest, drag) in listOf(2_000L to -100f, 2_001L to 100f, 21L to -100f, 20L to 100f)) {
+            pages = pages((newest downTo 1L).toList())
+            compose.waitForIdle()
+            decoder.read shouldNotContain (20L to IntSize(1024, 1024))
+            val before = decoder.parts.last().area
+            compose.onRoot().performTouchInput { down(center); repeat(2) { moveBy(Offset(drag, 0f)) }; up() }
+            compose.waitForIdle()
+            decoder.parts.last().area.left shouldNotBe before.left
+        }
     }
 
     @Test

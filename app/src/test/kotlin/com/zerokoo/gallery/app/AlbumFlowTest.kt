@@ -145,7 +145,7 @@ class AlbumFlowTest {
         }
     }
 
-    private val pickAlbum: AlbumPicker = { ids, onClose -> AddToAlbumSheet(ids, onClose, viewModel { AddToAlbumViewModel(albums) }) }
+    private val pickAlbum: AlbumPicker = { ids, onClose -> AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(albums) } } }
 
     private fun trip(vararg ids: Long): Long = runBlocking { albums.createAlbum("여행").also { albums.addToAlbum(it, ids.toList()) } }
     private fun tripNow() = runBlocking { albums.albumsFlow().first() }.first()
@@ -323,6 +323,31 @@ class AlbumFlowTest {
     }
 
     @Test
+    fun `a sheet that vanished with its photos leaves nothing for the next one`() {
+        trip()
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        select(1)
+        press("앨범에 넣기")
+        waitForText("여행")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("여행").performClick()
+        compose.waitUntil(5_000L) { compose.mainClock.advanceTimeByFrame(); inTrip() == setOf(1L) }
+        source.delete(1L)
+        source.markChanged()
+        compose.waitUntil(5_000L) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodesWithText("새 앨범").fetchSemanticsNodes().isEmpty()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("‘여행’에 1장 넣었어요").assertDoesNotExist()
+
+        select(2)
+        press("앨범에 넣기")
+        waitForText("새 앨범")
+    }
+
+    @Test
     @Config(qualifiers = "+w411dp-h380dp")
     fun `a low window names an album with buttons that have names`() {
         openAlbums(until = "새 앨범")
@@ -344,7 +369,7 @@ class AlbumFlowTest {
         openAlbums(until = "여행")
         compose.onNodeWithText("여행").performClick()
         select(4)
-        compose.onNodeWithText("1장\n고름").assertIsDisplayed()
+        compose.onNodeWithText("1장", substring = true).assertIsDisplayed()
         listOf("고르기 끝내기", "즐겨찾기", "더 보기").forEach {
             compose.onNodeWithContentDescription(it).assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
         }

@@ -22,6 +22,7 @@ sealed interface Adding {
     data class Added(val name: String, val count: Int) : Adding
 }
 
+/** 판을 열 때마다 하나씩 있다. 저장하거나 닫히는 사이에 고른 사진이 모두 사라져도 다음 판이 지난 결과를 물려받지 않는다. */
 @HiltViewModel
 class AddToAlbumViewModel @Inject constructor(private val repository: AlbumRepository) : ViewModel() {
 
@@ -37,11 +38,6 @@ class AddToAlbumViewModel @Inject constructor(private val repository: AlbumRepos
     fun add(album: Album, photoIds: Set<Long>) = save(album.name.orEmpty(), photoIds) { album.key.id }
 
     fun addToNew(name: String, photoIds: Set<Long>) = save(name, photoIds) { repository.createAlbum(name) }
-
-    /** 넣은 것을 알렸다. */
-    fun onTold() {
-        _adding.value = Adding.Choosing
-    }
 
     /** 판이 닫히는 사이에 또 누르면 다른 앨범에도 들어가므로 한 번만 넣는다. */
     private fun save(name: String, photoIds: Set<Long>, albumId: suspend () -> Long) {
