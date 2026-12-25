@@ -14,6 +14,7 @@
         <!-- 찍은 곳을 켜고 끄는 화면. 지도가 생기기 전에 이름으로 연다. -->
         <activity
             android:name=".tuning.PlaceCheckActivity"
-            android:exported="true" />
+            android:exported="true"
+            android:taskAffinity=".places" />
     </application>
 </manifest>
