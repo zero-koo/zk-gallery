@@ -1,0 +1,143 @@
+# 웹에 올릴 개인정보처리방침
+
+앱 안의 안내(`strings.xml` 의 `privacy_*`)와 뜻이 같아야 한다. 한쪽을 고치면 다른 쪽도 고친다. 아래 글은 웹에 올리는 것이라 설명이 더 많다. 대괄호는 오너가 정할 자리다. 다 채우기 전에는 올리지 않는다.
+
+- `[개발자 이름]`: 스토어에 보일 개발자 이름과 같게 한다.
+- `[문의 이메일]`: 개인 메일함이 아닌 새 주소로 한다. 레포가 공개이고 스토어에도 보인다.
+- `[시행일]`: 웹에 올리는 날로 한다.
+
+구글이 요구하는 것과 올리는 방법은 [출시 기준](../specs/release.md#play-의-규칙)에 있다. 아래 두 글을 한 쪽에 이어 둔다.
+
+## 한국어
+
+> # zk-gallery 개인정보처리방침
+>
+> 시행일: [시행일]
+>
+> **아무 자료도 모으지 않습니다. 모든 자료는 기기에 남습니다.**
+>
+> zk-gallery 는 개인 개발자 [개발자 이름]이 만든 안드로이드 갤러리 앱입니다. 앱에 인터넷 권한이 없어서 사진이나 기록을 인터넷으로 보낼 수 없습니다. 개발자는 사용자의 자료를 받거나 볼 수 없습니다. 계정과 광고, 사용 통계를 모으는 도구도 없습니다.
+>
+> ## 앱이 보는 것
+>
+> 사용자가 허용한 사진과 그 정보(날짜, 파일 이름, 크기, 들어 있는 폴더)를 화면에 보여 주려고 읽습니다. 안드로이드 14 부터는 고른 사진만 허용할 수 있습니다. 사진을 찍은 곳을 읽는 권한과 기기의 위치 권한은 쓰지 않습니다.
+>
+> ## 기기에 남기는 것
+>
+> 다음을 앱의 저장 공간에 둡니다. 다른 앱은 볼 수 없습니다.
+>
+> - 날짜로 빨리 찾기 위한 사진 목록(기기가 붙인 번호, 날짜, 폴더 번호)
+> - 즐겨찾기와 내 앨범(앨범의 이름과 넣은 사진의 번호)
+> - 테마와 열 수 같은 설정
+> - 작게 줄인 미리보기
+> - 켠 경우에만, 오류 기록
+>
+> 구글 백업과 새 기기로 옮기기에는 넣지 않습니다.
+>
+> ## 쓰는 권한
+>
+> - 사진 보기(`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, 안드로이드 12 이하에서는 `READ_EXTERNAL_STORAGE`): 사진을 보여 줍니다. 앱이 묻는 권한은 이것뿐입니다.
+> - 네트워크 연결 상태 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 포그라운드 서비스(`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): 사진 목록을 만드는 라이브러리가 더한 것입니다. 인터넷에 연결하는 권한이 아닙니다.
+>
+> ## 다른 앱으로 나가는 것
+>
+> 사용자가 공유를 누르고 받을 앱을 고를 때만 사진이 그 앱으로 나갑니다. 원본 그대로 나가므로 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있습니다. 받은 앱이 사진을 어떻게 쓰는지는 그 앱의 방침을 따릅니다. 이 밖에 자료를 주는 곳은 없습니다.
+>
+> ## 오류 기록
+>
+> 처음에는 꺼져 있습니다. 켜면 앱이 갑자기 꺼질 때 오류의 종류와 코드의 자리, 앱 버전, 기기 모델, 안드로이드 버전, 오류가 난 사진의 번호를 기기에만 적습니다. 사진과 앨범의 이름은 적지 않습니다. 사용자가 기록을 보고 직접 공유할 때만 나갑니다.
+>
+> ## 보호
+>
+> 앱의 자료는 안드로이드가 다른 앱에서 떼어 놓은 저장 공간에 둡니다. 사진을 전체 화면으로 보는 동안에는 화면을 캡처하거나 녹화할 수 없습니다.
+>
+> ## 두는 기간과 지우기
+>
+> - 앱을 지우면 앱이 남긴 자료가 모두 지워집니다. 사진은 기기에 그대로 있습니다.
+> - 안드로이드 설정에서 앱의 데이터를 지워도 같습니다.
+> - 사진 권한을 모두 끄면 다음에 앱을 열 때 미리보기를 지웁니다.
+> - 오류 기록을 끄면 남아 있던 기록을 지웁니다.
+> - 개발자가 가진 자료가 없으므로 개발자에게 지워 달라고 할 것은 없습니다.
+>
+> ## 앱 밖의 일
+>
+> 기기의 사용 정보 공유를 켜 두었으면 안드로이드와 구글 플레이가 앱이 꺼지거나 멈춘 일을 따로 모을 수 있습니다. 이 앱이 보내거나 막을 수 있는 것이 아닙니다. 모인 보고는 구글이 개발자에게 보여 줄 수 있습니다.
+>
+> ## 어린이
+>
+> 이 앱은 어린이를 대상으로 만들지 않았습니다.
+>
+> ## 문의와 바뀐 기록
+>
+> 문의: [문의 이메일]
+>
+> 이 방침을 바꾸면 이 쪽에 바뀐 날과 내용을 적습니다.
+>
+> - [시행일]: 처음 올림
+
+## 영어
+
+> # zk-gallery Privacy Policy
+>
+> Effective date: [시행일]
+>
+> **Nothing is collected. Everything stays on your device.**
+>
+> zk-gallery is an Android gallery app made by [개발자 이름], an individual developer. The app has no internet permission, so it can't send your photos or records over the internet. The developer can't receive or see your data. There are no accounts, no ads, and no analytics tools.
+>
+> ## What the app sees
+>
+> The app reads the photos you allow, and their date, file name, size, and folder, to show them to you. From Android 14 you can allow only the photos you pick. The app doesn't use the permission to read where a photo was taken, or your device's location.
+>
+> ## What is kept on the device
+>
+> The app keeps the following in its own storage. Other apps can't see it.
+>
+> - A list of photos for finding them by date (the number the device gave each photo, its dates, and its folder number)
+> - Your favorites and the albums you made (album names and the numbers of their photos)
+> - Settings such as the theme and the number of columns
+> - Small previews
+> - A crash log, only if you turn it on
+>
+> These are left out of Google backup and transfers to a new device.
+>
+> ## Permissions
+>
+> - Seeing photos (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, and `READ_EXTERNAL_STORAGE` on Android 12 and earlier): to show your photos. This is the only access the app asks you for.
+> - Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and foreground services (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): added by the library that builds the photo list. None of them can connect to the internet.
+>
+> ## What goes to other apps
+>
+> A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How that app uses the photo is up to its own policy. The app shares data with no one else.
+>
+> ## Crash log
+>
+> It is off at first. When it is on and the app stops unexpectedly, the app writes the kind of error, where in the code it happened, the app version, the device model, the Android version, and the number of a photo with a problem. It is written on the device only. Photo names and album names are not written. The log leaves the device only when you look at it and share it yourself.
+>
+> ## Protection
+>
+> The app's data is in storage that Android keeps apart from other apps. The screen can't be captured or recorded while a photo is open in full screen.
+>
+> ## How long data is kept and how to delete it
+>
+> - Uninstalling the app deletes everything the app kept. Your photos stay on the device.
+> - Clearing the app's data in Android settings does the same.
+> - If you turn off all photo access, the previews are deleted the next time you open the app.
+> - Turning off the crash log deletes the log.
+> - The developer holds no data, so there is nothing to ask the developer to delete.
+>
+> ## Outside the app
+>
+> If sharing usage data is on for your device, Android and Google Play may collect reports of the app crashing or freezing. This app doesn't send them and can't stop them. Google may show those reports to the developer.
+>
+> ## Children
+>
+> This app is not made for children.
+>
+> ## Contact and changes
+>
+> Contact: [문의 이메일]
+>
+> If this policy changes, the date and the change are listed on this page.
+>
+> - [시행일]: First published

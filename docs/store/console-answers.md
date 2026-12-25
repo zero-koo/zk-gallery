@@ -1,0 +1,76 @@
+# Play Console 양식의 답
+
+「앱 콘텐츠」 쪽의 양식에 이대로 답한다. 규칙은 2026-12-25 에 확인했다. Console 에 들어가지 않고 썼으므로 질문의 글과 순서는 다를 수 있다. 여기에 없는 질문이 나오면 아래의 근거를 보고 답한다. 권한, 의존성, 저장하는 것, 내보내는 것을 바꾸면 이 문서와 [개인정보처리방침](privacy-policy.md)도 고친다.
+
+## 근거
+
+| 사실 | 어디서 보나 |
+|---|---|
+| 인터넷 권한이 없다 | `app/src/main/AndroidManifest.xml`. 합친 매니페스트는 `check*NoInternetPermission`(`app/build.gradle.kts`)이, 설치된 앱은 `NoInternetPermissionTest` 가 본다 |
+| 릴리스의 합친 권한은 사진 읽기 셋, WorkManager 의 넷(`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), AndroidX 가 앱 안에서만 쓰는 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이다 | 빌드가 만든 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` |
+| 위치를 읽지 않는다 | [ADR 0005](../adr/0005-location-is-left-out-of-v1.md), `ManifestHardeningTest` |
+| 분석, 광고, 로그인, 결제 라이브러리가 없다 | `app/build.gradle.kts` 의 `dependencies`. LeakCanary 는 `debugImplementation` 이라 릴리스에 없다 |
+| 색인에는 번호, 때, 폴더 번호만 둔다 | `data/room/entity/PhotoIndexEntity.kt` |
+| 즐겨찾기와 내 앨범은 앱 안에 둔다 | `data/room/entity/FavoriteEntity.kt`, `AlbumEntity.kt`, `AlbumMemberEntity.kt` |
+| 설정은 앱 안에 둔다 | `GridSettingsRepositoryImpl.kt`, `ThemeRepositoryImpl.kt` |
+| 미리보기는 앱의 캐시에 100MB 까지 두고, 권한이 모두 꺼지면 비운다 | `core/image/di/ImageModule.kt`, `app/PhotoAccessViewModel.kt` 의 `forgetPhotos` |
+| 백업과 기기 옮기기에서 뺀다 | `allowBackup=false`, `res/xml/data_extraction_rules.xml` |
+| 사진은 공유 창으로만 나간다 | `core/ui/SharePhoto.kt` |
+| 오류 기록은 꺼진 채로 시작하고, 이름과 메시지를 적지 않고, 공유할 때만 나간다 | `data/crash/CrashHandler.kt`, `CrashRedactor.kt`, `feature/settings/CrashLogScreen.kt` |
+
+## 데이터 안전
+
+- 정해진 사용자 자료를 모으거나 나누나: **아니요**.
+- 개인정보처리방침의 주소: 웹에 올린 주소.
+
+구글의 [데이터 안전 안내](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)로 보면 이렇다.
+
+- 「모으기」는 자료를 앱에서 기기 밖으로 보내는 것이다. 기기 안에서만 읽고 처리하는 것은 적지 않아도 된다. 색인, 앨범, 미리보기, 오류 기록이 여기에 든다.
+- 「나누기」에는 기기 안의 다른 앱에 건네는 것도 든다. 다만 사용자가 스스로 하고, 나가는 것을 아는 일은 적지 않아도 된다. 사진과 오류 기록의 공유가 여기에 든다.
+- 모으는 것이 없어도 양식을 내고 개인정보처리방침의 주소를 넣어야 한다. 내부 테스트에만 있는 앱은 데이터 안전 난에 나오지 않는다.
+- 구글 플레이가 따로 모으는 오류 보고를 적으라는 말은 이 안내에서 찾지 못했다. 앱이나 그 라이브러리가 보내는 것이 아니므로 적지 않는다.
+
+## 사진과 동영상 권한
+
+`READ_MEDIA_IMAGES` 를 쓰려면 신고해야 한다. [사진과 동영상 권한 안내](https://support.google.com/googleplay/android-developer/answer/14115180?hl=en)는 갤러리처럼 모든 사진을 관리하는 앱을 넓은 권한이 필요한 예로 든다. 동영상 권한은 쓰지 않는다.
+
+쓰는 까닭의 답이다. 이 칸의 글자 제한은 공개 문서에서 찾지 못해 250자 아래로 썼다.
+
+한국어(158자)
+
+```text
+zk-gallery 는 갤러리 앱입니다. 기기의 모든 사진을 시간순 격자, 달력, 앨범으로 보여 주고 공유와 휴지통으로 관리하는 것이 핵심 기능입니다. 사진 선택 도구는 고른 몇 장만 주므로 이 기능을 할 수 없습니다. 일부 사진만 허용한 사용자도 그 사진으로 앱을 쓸 수 있습니다.
+```
+
+영어(242자)
+
+```text
+zk-gallery is a gallery app. Its core function is showing and managing all photos on the device by date, calendar, and album. The photo picker returns only a few chosen photos. Users who allow only some photos can still use the app with them.
+```
+
+- 앱을 보여 주는 영상을 달라고 할 수 있다. [권한 신고 안내](https://support.google.com/googleplay/android-developer/answer/9214102?hl=en)는 모든 신고에 유튜브나 mp4 주소가 필요하다고 한다. 사진 권한의 양식에도 있는지는 확인하지 못했다. 달라고 하면 권한 허용, 격자, 달력, 앨범, 휴지통을 차례로 녹화한다. 전체 화면은 녹화를 막아 검게 나온다.
+- 특별히 들어가야 볼 수 있는 곳은 없다고 답한다.
+- 심사는 몇 주까지 걸릴 수 있다고 한다.
+- 플레이의 사전 검사가 API 33 이하에 없는 `READ_MEDIA_VISUAL_USER_SELECTED` 를 지적할 수 있다. 무시되는 선언이라 그대로 둔다.
+
+포그라운드 서비스의 신고를 물으면, 앱은 포그라운드 서비스를 시작하지 않는다고 답한다. 권한은 WorkManager 가 더한 것이고 첫 색인도 보통 작업이다([ADR 0004](../adr/0004-sync-walks-mediastore-outside-the-transaction.md)).
+
+## 콘텐츠 등급
+
+등급은 답을 내면 기관마다 정한다([콘텐츠 등급 안내](https://support.google.com/googleplay/android-developer/answer/9859655?hl=en)). 질문은 Console 에서만 보여 확인하지 못했다. 앱의 사실은 이렇다. 연락받을 이메일을 넣어야 한다.
+
+- 게임이 아니라 도구 앱이다.
+- 폭력, 성, 욕설, 약물, 도박의 내용이 없다. 앱이 넣어 주는 사진도 없다. 사용자의 사진만 보여 준다.
+- 앱 안에서 사용자끼리 말하거나 콘텐츠를 주고받지 못한다. 공유는 안드로이드의 공유 창으로 다른 앱에 건네는 것이다.
+- 사용자의 위치를 다른 사람에게 알리지 않는다.
+- 사는 것이 없다. 인터넷을 쓰지 않는다.
+
+## 나머지 양식
+
+| 양식 | 답 |
+|---|---|
+| 광고 | 없음 |
+| 로그인 정보 | 특별히 들어가야 하는 곳이 없음 |
+| 대상 연령 | 「18세 이상」만 고른다. 어린이를 위해 만들지 않았고, 어린이가 든 나이를 고르면 [가족 정책](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)이 더해진다. 미성년자를 막는 칸은 켜지 않는다 |
+| 뉴스, 금융, 건강, 정부 앱 | 물으면 아님 |
+| 광고 ID | 물으면 쓰지 않음. 합친 매니페스트에 `AD_ID` 가 없다 |
