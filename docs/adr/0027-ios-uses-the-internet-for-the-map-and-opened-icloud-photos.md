@@ -20,7 +20,7 @@
 ## 약속을 지키는 것
 
 - iOS 에는 `INTERNET` 권한이 없어 합친 매니페스트를 보는 방법을 쓸 수 없다. 대신 받아도 된다고 적는 자리(`isNetworkAccessAllowed = true`)를 한 파일에만 둔다. 크게 연 사진을 보거나 공유하려고 받는 함수가 거기에 있다. 그림과 파일을 청하는 옵션이 저마다 이 값을 갖고 있어 셋 이상의 자리에 흩어지기 쉽다. 이 값의 기본은 거짓이다([문서](https://developer.apple.com/documentation/photos/phimagerequestoptions/isnetworkaccessallowed)).
-- 앱의 코드에서 `URLSession`, `Network`, `WebKit`, 주소를 찾는 API 를 쓰지 않는지, 위의 값이 그 파일에만 있는지 CI 의 검사가 본다. 검사는 iOS 의 뼈대(zk-gallery#54)에서 만든다.
+- 앱의 코드에서 `URLSession`, `Network`, `WebKit`, 주소를 찾는 API 를 쓰지 않는지, 위의 값이 그 파일에만 있는지 CI 의 검사(`ios/check-network.sh`)가 본다. 받는 함수(zk-gallery#58)를 만들기 전에는 어느 파일에도 그 값을 두지 못한다.
 - 남의 라이브러리를 넣지 않는 것을 기본으로 한다.
 
 ## 고르지 않은 것

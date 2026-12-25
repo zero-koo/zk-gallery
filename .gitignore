@@ -11,6 +11,9 @@ local.properties
 *.ap_
 *.dex
 
+# Xcode
+xcuserdata/
+
 # IDE
 .idea/
 *.iml
