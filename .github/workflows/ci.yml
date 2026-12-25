@@ -16,8 +16,31 @@ env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.platforms.outputs.android }}
+      ios: ${{ steps.platforms.outputs.ios }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      # PR 에서 받는 것은 main 에 합친 커밋이라 첫 부모와 견주면 PR 이 바꾼 것만 나온다.
+      # 이름을 바꾼 파일은 지운 것과 더한 것으로 나눠 옛 자리도 본다. main 에서는 늘 둘 다 검사한다.
+      - id: platforms
+        if: github.event_name == 'pull_request'
+        run: |
+          set -o pipefail
+          git -c core.quotepath=false diff --name-only --no-renames HEAD^1 HEAD |
+            .github/changed-platforms.sh | tee -a "$GITHUB_OUTPUT"
+
+  # 안드로이드의 작업은 늘 띄우고 단계만 건너뛴다. matrix 작업을 통째로 건너뛰면 필수 검사의 이름이 생기지 않는다.
+  # 무엇이 바뀌었는지 알아내지 못하면 결과가 비고, 빈 결과는 'false' 가 아니라서 검사가 돈다.
   checks:
     name: ${{ matrix.name }}
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -35,13 +58,17 @@ jobs:
           - name: lint
             tasks: ktlintCheck detekt lint
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - if: needs.changes.outputs.android != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.android != 'false'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew --continue ${{ matrix.tasks }}
+      - if: needs.changes.outputs.android != 'false'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - if: needs.changes.outputs.android != 'false'
+        run: ./gradlew --continue ${{ matrix.tasks }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -52,6 +79,8 @@ jobs:
 
   device-test:
     name: device-test (API ${{ matrix.api-level }})
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -59,19 +88,25 @@ jobs:
       matrix:
         api-level: [30, 36]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - if: needs.changes.outputs.android != 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.changes.outputs.android != 'false'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: 에뮬레이터가 쓰는 KVM 의 권한 열기
+      - if: needs.changes.outputs.android != 'false'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - if: needs.changes.outputs.android != 'false'
+        name: 에뮬레이터가 쓰는 KVM 의 권한 열기
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - run: ./gradlew assembleDebug assembleDebugAndroidTest
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      - if: needs.changes.outputs.android != 'false'
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - if: needs.changes.outputs.android != 'false'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
@@ -88,3 +123,26 @@ jobs:
           path: |
             **/build/reports/
             **/build/outputs/androidTest-results/
+
+  ios:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.ios != 'false' }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ios/check-network.sh
+      - if: ${{ !cancelled() }}
+        run: xcrun swift-format lint --strict --recursive ios
+      - if: ${{ !cancelled() }}
+        run: >-
+          xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery
+          -destination 'platform=iOS Simulator,name=iPhone 17'
+          -derivedDataPath build/ios -resultBundlePath build/ios.xcresult
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: reports-ios
+          path: build/ios.xcresult
