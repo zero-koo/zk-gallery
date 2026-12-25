@@ -79,7 +79,7 @@ class FoldTest {
     private fun photoObservers() =
         shell("dumpsys content").lines().filter { "media/external/images/media" in it && "pid=${Process.myPid()} " in it }
 
-    /** 액티비티가 새면 디버그 앱의 StrictMode 가 프로세스를 끝내 이 테스트도 함께 죽는다. */
+    /** 액티비티가 새면 디버그 앱이 스스로 죽어([com.zerokoo.gallery.app.ClosedActivities]) 이 테스트도 함께 죽는다. */
     @Test fun the_photo_stays_and_nothing_leaks_when_folded_and_unfolded() =
         runBlocking<Unit> {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->

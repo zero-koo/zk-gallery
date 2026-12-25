@@ -3,6 +3,7 @@ package com.zerokoo.gallery.app
 import android.app.Application
 import android.os.Build
 import android.os.StrictMode
+import android.os.strictmode.InstanceCountViolation
 import android.os.strictmode.Violation
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -49,13 +50,18 @@ class GalleryApplication :
         themes.applyToSystem()
 
         if (BuildConfig.DEBUG) {
+            val closedActivities = ClosedActivities(this) { error("닫힌 액티비티가 샌다: $it") }
             StrictMode.setVmPolicy(
                 StrictMode.VmPolicy
                     .Builder()
                     .detectForThisVersion()
                     .penaltyLog()
-                    .penaltyListener(mainExecutor) { if (!it.isFromGoogleMaps()) throw it }
-                    .build(),
+                    .penaltyListener(mainExecutor) { violation ->
+                        when {
+                            violation is InstanceCountViolation -> closedActivities.checkWhenSettled()
+                            !violation.isFromGoogleMaps() -> throw violation
+                        }
+                    }.build(),
             )
         }
 
