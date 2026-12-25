@@ -1,0 +1,234 @@
+import UIKit
+
+/// 사진 한 장. 벌리고, 두 번 누르고, 커진 사진을 끄는 움직임은 시스템의 스크롤이 맡는다.
+final class PhotoPageView: UIView, UIScrollViewDelegate {
+    var onTap: () -> Void = {}
+    var onLoading: (PhotoLoading) -> Void = { _ in }
+    /// 멈춰서 보고 있는 장. 화면 크기로 읽고 iCloud 에서 받는다.
+    var isCurrent = false {
+        didSet { if isCurrent != oldValue { currentChanged() } }
+    }
+
+    private let library: any PhotoLibrary
+    private let zoom = UIScrollView()
+    private let content = UIView()
+    private let whole = UIImageView()
+    /// 크게 볼 때 보이는 곳만 원본으로 읽은 그림.
+    private let sharp = UIImageView()
+    private var photo: Photo?
+    private var loads: Task<Void, Never>?
+    private var sharpens: Task<Void, Never>?
+    /// 사진이 바뀌어 지금 그림이 옛것이다.
+    private var isStale = true
+
+    /// 양옆의 사진을 읽는 긴 변.
+    private static let neighborSide: CGFloat = 1024
+    /// 이보다 크게 보면 화면 크기로 줄인 그림으로는 모자란다.
+    private static let sharpFrom: CGFloat = 2
+    private static let doubleTap: CGFloat = 3
+    private static let atLeast: CGFloat = 4
+
+    init(library: any PhotoLibrary) {
+        self.library = library
+        super.init(frame: .zero)
+        zoom.delegate = self
+        zoom.showsHorizontalScrollIndicator = false
+        zoom.showsVerticalScrollIndicator = false
+        zoom.contentInsetAdjustmentBehavior = .never
+        content.clipsToBounds = true
+        whole.contentMode = .scaleAspectFill
+        addSubview(zoom)
+        zoom.addSubview(content)
+        content.addSubview(whole)
+        content.addSubview(sharp)
+
+        let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped))
+        double.numberOfTapsRequired = 2
+        let single = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        single.require(toFail: double)
+        addGestureRecognizer(double)
+        addGestureRecognizer(single)
+
+        isAccessibilityElement = true
+        accessibilityTraits = .image
+    }
+
+    @available(*, unavailable) required init?(coder _: NSCoder) { fatalError("init(coder:)") }
+
+    func show(_ photo: Photo) {
+        guard photo != self.photo else { return }
+        let isResized = photo.size != self.photo?.size
+        let isEdited = photo.modified != self.photo?.modified || photo.id != self.photo?.id
+        self.photo = photo
+        accessibilityLabel = String(localized: photo.spokenName)
+        if isResized { place(keepingZoom: false) }
+        if isEdited {
+            isStale = true
+            load()
+        }
+    }
+
+    func retry() {
+        load()
+        sharpen()
+    }
+
+    func stop() {
+        loads?.cancel()
+        sharpens?.cancel()
+    }
+
+    private func currentChanged() {
+        if !isCurrent {
+            zoom.setZoomScale(1, animated: false)
+            clearSharp()
+        }
+        load()
+    }
+
+    // MARK: 읽기
+
+    private var pixels: CGFloat { traitCollection.displayScale }
+
+    private func load() {
+        loads?.cancel()
+        guard let photo, bounds.width > 0 else { return }
+        let side = Self.neighborSide
+        let size = isCurrent ? CGSize(width: bounds.width * pixels, height: bounds.height * pixels) : CGSize(width: side, height: side)
+        let isCurrent = isCurrent
+        loads = Task {
+            for await step in library.image(of: photo.id, LargeImage(size: size, mayDownload: isCurrent)) {
+                if Task.isCancelled { return }
+                switch step {
+                case .image(let image):
+                    // 먼저 온 흐린 그림이 보이던 선명한 그림을 덮지 않게 한다.
+                    guard !isCurrent || isStale || image.size.width >= whole.image?.size.width ?? 0 else { continue }
+                    whole.image = image
+                    isStale = false
+                    onLoading(.ready)
+                case .receiving(let part): onLoading(.receiving(part))
+                case .notReceived: onLoading(.notReceived)
+                case .broken: onLoading(whole.image == nil ? .broken : .ready)
+                }
+            }
+        }
+    }
+
+    /// 보이는 곳만 원본으로 읽는다. 움직이는 동안은 읽지 않는다.
+    private func sharpen() {
+        sharpens?.cancel()
+        guard isCurrent, let photo, zoom.zoomScale > Self.sharpFrom else { return clearSharp() }
+        let fitted = content.bounds
+        let seen = convert(bounds, to: content).intersection(fitted)
+        guard !seen.isEmpty else { return }
+        let part = CGRect(
+            x: seen.minX / fitted.width, y: seen.minY / fitted.height,
+            width: seen.width / fitted.width, height: seen.height / fitted.height
+        )
+        let scale = zoom.zoomScale * pixels
+        let size = CGSize(width: (seen.width * scale).rounded(.up), height: (seen.height * scale).rounded(.up))
+        sharpens = Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            if Task.isCancelled { return }
+            for await step in library.image(of: photo.id, LargeImage(size: size, part: part, mayDownload: true)) {
+                if Task.isCancelled { return }
+                switch step {
+                case .image(let image):
+                    sharp.image = image
+                    sharp.frame = seen
+                    onLoading(.ready)
+                case .receiving(let part): onLoading(.receiving(part))
+                case .notReceived: onLoading(.notReceived)
+                // 화면 크기로 읽은 그림이 있으니 그대로 둔다.
+                case .broken: break
+                }
+            }
+        }
+    }
+
+    private func clearSharp() {
+        sharpens?.cancel()
+        sharp.image = nil
+    }
+
+    // MARK: 놓기
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard zoom.frame != bounds, bounds.width > 0 else { return }
+        let isFirst = zoom.frame.isEmpty
+        place(keepingZoom: true)
+        // 화면을 돌리면 보일 크기가 달라진다.
+        if isFirst || isCurrent { load() }
+    }
+
+    /// 화면의 가운데에 있던 곳이 다시 가운데에 오게 놓는다.
+    private func place(keepingZoom: Bool) {
+        guard let photo, bounds.width > 0, photo.size.width > 0, photo.size.height > 0 else { return }
+        let scale = keepingZoom ? zoom.zoomScale : 1
+        let old = content.bounds.size
+        let middle = content.convert(CGPoint(x: zoom.bounds.midX, y: zoom.bounds.midY), from: zoom)
+        let center = old.width > 0 ? CGPoint(x: middle.x / old.width, y: middle.y / old.height) : CGPoint(x: 0.5, y: 0.5)
+
+        let fit = min(bounds.width / photo.size.width, bounds.height / photo.size.height)
+        let size = CGSize(width: photo.size.width * fit, height: photo.size.height * fit)
+        zoom.minimumZoomScale = 1
+        zoom.zoomScale = 1
+        zoom.frame = bounds
+        content.frame = CGRect(origin: .zero, size: size)
+        whole.frame = content.bounds
+        zoom.contentSize = size
+        // 원본의 한 점이 화면의 한 점이 될 때까지 키운다.
+        zoom.maximumZoomScale = max(Self.atLeast, 1 / (fit * pixels))
+        clearSharp()
+        zoom.zoomScale = min(scale, zoom.maximumZoomScale)
+        centerContent()
+        if zoom.zoomScale > 1 {
+            let shown = CGSize(width: size.width * zoom.zoomScale, height: size.height * zoom.zoomScale)
+            zoom.contentOffset = CGPoint(
+                x: offset(center.x * shown.width, in: shown.width, room: bounds.width),
+                y: offset(center.y * shown.height, in: shown.height, room: bounds.height)
+            )
+            sharpen()
+        }
+    }
+
+    /// 사진이 화면보다 작으면 가운데에, 크면 가장자리가 화면 안으로 들어오지 않게.
+    private func offset(_ middle: CGFloat, in length: CGFloat, room: CGFloat) -> CGFloat {
+        length <= room ? (length - room) / 2 : min(max(middle - room / 2, 0), length - room)
+    }
+
+    private func centerContent() {
+        let side = max((bounds.width - zoom.contentSize.width) / 2, 0)
+        let top = max((bounds.height - zoom.contentSize.height) / 2, 0)
+        zoom.contentInset = UIEdgeInsets(top: top, left: side, bottom: top, right: side)
+    }
+
+    // MARK: 손짓
+
+    func viewForZooming(in _: UIScrollView) -> UIView? { content }
+
+    func scrollViewDidZoom(_: UIScrollView) { centerContent() }
+
+    func scrollViewDidEndZooming(_: UIScrollView, with _: UIView?, atScale _: CGFloat) { sharpen() }
+
+    func scrollViewDidEndDragging(_: UIScrollView, willDecelerate: Bool) {
+        if !willDecelerate { sharpen() }
+    }
+
+    func scrollViewDidEndDecelerating(_: UIScrollView) { sharpen() }
+
+    @objc private func tapped() { onTap() }
+
+    @objc private func doubleTapped(_ tap: UITapGestureRecognizer) {
+        guard zoom.zoomScale <= 1 else { return zoom.setZoomScale(1, animated: true) }
+        let at = tap.location(in: content)
+        let size = CGSize(width: bounds.width / Self.doubleTap, height: bounds.height / Self.doubleTap)
+        zoom.zoom(to: CGRect(x: at.x - size.width / 2, y: at.y - size.height / 2, width: size.width, height: size.height), animated: true)
+    }
+
+    override func accessibilityActivate() -> Bool {
+        onTap()
+        return true
+    }
+}

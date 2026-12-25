@@ -44,6 +44,7 @@ extension Date {
 
 extension Photo {
     static func taken(day: Int, hour: Int) -> Photo {
-        Photo(id: "\(day)-\(hour)", taken: .at(day: day, hour: hour), modified: nil, isFavorite: false)
+        Photo(
+            id: "\(day)-\(hour)", taken: .at(day: day, hour: hour), modified: nil, isFavorite: false, size: CGSize(width: 400, height: 300))
     }
 }

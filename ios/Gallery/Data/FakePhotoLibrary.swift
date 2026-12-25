@@ -1,5 +1,5 @@
 #if DEBUG
-    import UIKit
+    import SwiftUI
 
     /// UI 테스트가 켤 때 정하는 권한과 사진. `-fakePhotoAccess partial -fakePhotos 12`
     /// `-fakePhotoAccessAfterReturn` 은 앱을 떠났다 돌아왔을 때의 권한이다. 앞의 테스트가 바꾼 설정은 지우고, `-keepsSettings YES` 면 둔다.
@@ -7,6 +7,12 @@
         private(set) var access: PhotoAccess
         private let count: Int
         private var added: [Photo] = []
+        private var favorites: [Photo.ID: Bool] = [:]
+        private var deleted: Set<Photo.ID> = []
+        /// 크게 연 사진의 원본이 있는 곳. `local`, `receiving`(받다가 멈춤), `notReceived`(처음 한 번 실패), `deleted`(처음 한 장이 다른 곳에서 지워짐)
+        private let originals: String
+        private var hasFailed = false
+        private let cancelsDeleting: Bool
         let changes: AsyncStream<Void>
         private let change: AsyncStream<Void>.Continuation
 
@@ -15,6 +21,8 @@
             if !arguments.bool(forKey: "keepsSettings") { try? FileManager.default.removeItem(at: Settings.appFolder) }
             self.access = access
             count = arguments.integer(forKey: "fakePhotos")
+            originals = arguments.string(forKey: "fakeOriginals") ?? "local"
+            cancelsDeleting = arguments.bool(forKey: "fakeCancelsDeleting")
             (changes, change) = AsyncStream.makeStream()
 
             guard let later = Self.access("fakePhotoAccessAfterReturn", in: arguments) else { return }
@@ -28,7 +36,7 @@
         func requestAccess() async {}
 
         func pickPhotos() {
-            added = (0..<3).map { Photo(id: "new \($0)", taken: .now, modified: nil, isFavorite: false) }
+            added = (0..<3).map { Photo(id: "new \($0)", taken: .now, modified: nil, isFavorite: false, size: Self.size) }
             change.yield()
         }
 
@@ -36,15 +44,92 @@
         func photos() async -> [Photo] {
             var day = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
             var left = 0
-            return added
+            let all =
+                added
                 + (0..<count).reversed().map { index in
                     if left == 0 {
                         left = [4, 1, 7, 13, 2, 5][index % 6]
                         day = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day
                     }
                     left -= 1
-                    return Photo(id: "\(index)", taken: day.addingTimeInterval(Double(left)), modified: nil, isFavorite: index % 7 == 0)
+                    return Photo(
+                        id: "\(index)", taken: day.addingTimeInterval(Double(left)), modified: nil,
+                        isFavorite: favorites["\(index)"] ?? (index % 7 == 0), size: Self.size)
                 }
+            return all.filter { !deleted.contains($0.id) }
+        }
+
+        func image(of photo: Photo.ID, _ wanted: LargeImage) -> AsyncStream<ImageStep> {
+            let picture = Self.picture(of: photo, part: wanted.part)
+            return AsyncStream { continuation in
+                continuation.yield(.image(picture))
+                switch wanted.mayDownload ? originals : "local" {
+                case "receiving": continuation.yield(.receiving(0.4))
+                case "notReceived" where !hasFailed:
+                    hasFailed = true
+                    continuation.yield(.notReceived)
+                    continuation.finish()
+                case "deleted" where !hasFailed:
+                    hasFailed = true
+                    deleted.insert(photo)
+                    change.yield()
+                    continuation.finish()
+                default: continuation.finish()
+                }
+            }
+        }
+
+        func original(of photo: Photo.ID) -> AsyncStream<FileStep> {
+            let folder = OpenedPhotos.shareFolder.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+            let file = folder.appending(path: "photo-\(photo).png")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? Self.picture(of: photo, part: nil).pngData()?.write(to: file)
+            return AsyncStream { continuation in
+                continuation.yield(.file(file))
+                continuation.finish()
+            }
+        }
+
+        func details(of photo: Photo.ID) async -> PhotoDetails? {
+            guard let photo = await photos().first(where: { $0.id == photo }) else { return nil }
+            return PhotoDetails(taken: photo.taken, name: "IMG_\(photo.id).HEIC", size: photo.size, bytes: 2_400_000, albums: ["여름", "가족"])
+        }
+
+        func abilities(for _: Photo.ID) async -> PhotoAbilities { PhotoAbilities(canFavorite: true, canDelete: true) }
+
+        func setFavorite(_ isFavorite: Bool, of photo: Photo.ID) async -> Bool {
+            favorites[photo] = isFavorite
+            change.yield()
+            return true
+        }
+
+        func delete(_ photo: Photo.ID) async -> DeleteResult {
+            guard !cancelsDeleting else { return .cancelled }
+            deleted.insert(photo)
+            change.yield()
+            return .deleted
+        }
+
+        private static let size = CGSize(width: 4000, height: 3000)
+
+        /// 바둑판과 번호. 어느 사진의 어디를 보는지 알 수 있다.
+        private static func picture(of photo: Photo.ID, part: CGRect?) -> UIImage {
+            let whole = CGSize(width: 1200, height: 900)
+            let part = part ?? CGRect(x: 0, y: 0, width: 1, height: 1)
+            let shown = CGSize(width: whole.width * part.width, height: whole.height * part.height)
+            return UIGraphicsImageRenderer(size: shown).image { context in
+                context.cgContext.translateBy(x: -part.minX * whole.width, y: -part.minY * whole.height)
+                let hue = CGFloat((Int(photo) ?? 0) * 37 % 100) / 100
+                UIColor(hue: hue, saturation: 0.5, brightness: 0.8, alpha: 1).setFill()
+                context.fill(CGRect(origin: .zero, size: whole))
+                UIColor(hue: hue, saturation: 0.5, brightness: 0.65, alpha: 1).setFill()
+                for index in 0..<108 where (index % 12 + index / 12) % 2 == 0 {
+                    context.fill(CGRect(x: index % 12 * 100, y: index / 12 * 100, width: 100, height: 100))
+                }
+                (photo as NSString).draw(
+                    at: CGPoint(x: 480, y: 330),
+                    withAttributes: [.font: UIFont.boldSystemFont(ofSize: 200), .foregroundColor: UIColor.white])
+            }
         }
 
         func thumbnails(of photo: Photo.ID, side: Int) -> AsyncStream<UIImage> {
@@ -70,6 +155,17 @@
             case "denied": .denied
             case "restricted": .restricted
             case let unknown?: preconditionFailure("\(key) \(unknown)")
+            }
+        }
+    }
+
+    /// 시뮬레이터에서는 화면을 녹화해도 앱이 알지 못한다. `-fakeCapture YES` 면 녹화하는 것으로 안다.
+    struct FakeCapture: ViewModifier {
+        func body(content: Content) -> some View {
+            if UserDefaults.standard.bool(forKey: "fakeCapture") {
+                content.environment(\.isSceneCaptured, true)
+            } else {
+                content
             }
         }
     }

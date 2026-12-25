@@ -107,7 +107,9 @@ extension PhotosByDay {
     static func days(_ counts: [Int: Int]) -> PhotosByDay {
         let photos = counts.flatMap { day, count in
             (0..<count).map { index in
-                Photo(id: "\(day)-\(index)", taken: .at(day: day).addingTimeInterval(Double(index)), modified: nil, isFavorite: false)
+                Photo(
+                    id: "\(day)-\(index)", taken: .at(day: day).addingTimeInterval(Double(index)), modified: nil, isFavorite: false,
+                    size: CGSize(width: 400, height: 300))
             }
         }
         return PhotosByDay(photos, now: .at(day: 28), calendar: .test)

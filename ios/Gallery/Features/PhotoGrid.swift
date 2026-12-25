@@ -5,6 +5,11 @@ struct PhotoGrid: View {
     let photos: PhotosByDay
     let library: any PhotoLibrary
     @Binding var seenMonth: Date?
+    /// 전체 화면으로 보고 있는 사진. 돌아올 칸이 화면에 있게 그 자리로 넘긴다.
+    let opened: Photo.ID?
+    /// 전체 화면이 커져 나올 칸을 찾는 곳.
+    let cellSpace: Namespace.ID
+    let onOpen: (Photo.ID) -> Void
     @Environment(Settings.self) private var settings
 
     var body: some View {
@@ -16,7 +21,10 @@ struct PhotoGrid: View {
                 library: library,
                 choices: Columns.choices(isWide: isWide),
                 onChooseColumns: { settings.values[keyPath: columns] = $0 },
-                seenMonth: $seenMonth
+                seenMonth: $seenMonth,
+                opened: opened,
+                cellSpace: cellSpace,
+                onOpen: onOpen
             )
         }
     }
@@ -29,6 +37,9 @@ private struct LaidGrid: View {
     let choices: [Int]
     let onChooseColumns: (Int) -> Void
     @Binding var seenMonth: Date?
+    let opened: Photo.ID?
+    let cellSpace: Namespace.ID
+    let onOpen: (Photo.ID) -> Void
 
     @State private var scroll = GridScroll()
     @State private var position = ScrollPosition()
@@ -72,6 +83,7 @@ private struct LaidGrid: View {
             }
         }
         .onScrollPhaseChange { _, phase in scroll.isMoving = phase != .idle }
+        .onChange(of: opened) { if let opened { reveal(opened) } }
         .onChange(of: layout) { old, new in keepPlace(from: old, to: new) }
         .onChange(of: isPinching) {
             // 시스템이 손짓을 거두어 가면 onEnded 가 오지 않는다.
@@ -112,6 +124,9 @@ private struct LaidGrid: View {
                     library: library
                 )
                 .equatable()
+                .matchedTransitionSource(id: photo.id, in: cellSpace)
+                .onTapGesture { onOpen(photo.id) }
+                .accessibilityAction { onOpen(photo.id) }
                 .offset(x: origin.x, y: origin.y)
             }
         }
@@ -154,6 +169,14 @@ private struct LaidGrid: View {
         kept = offset > 0 ? (isGone ? layout.hold(at: CGPoint(x: GridLayout.rail, y: 0), offset: offset) : held, offset) : nil
         if offset != scroll.place.offset { position.scrollTo(y: offset) }
         follow(offset)
+    }
+
+    /// 화면 밖에 있는 사진이면 가운데로 오게 넘긴다.
+    private func reveal(_ id: Photo.ID) {
+        guard let photo = layout.photos.place(of: id) else { return }
+        let top = layout.origin(of: photo).y
+        guard top < scroll.place.offset || top + layout.cell > scroll.place.offset + viewport else { return }
+        position.scrollTo(y: min(max(top - (viewport - layout.cell) / 2, 0), max(layout.height - viewport, 0)))
     }
 
     // MARK: 벌리고 오므리기

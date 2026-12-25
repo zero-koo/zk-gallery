@@ -4,6 +4,7 @@ import Synchronization
 
 struct PhotoKitLibrary: PhotoLibrary {
     private let thumbnails = PhotoKitThumbnails()
+    let opened = OpenedPhotos()
 
     var access: PhotoAccess {
         PhotoAccess(PHPhotoLibrary.authorizationStatus(for: .readWrite))
@@ -60,14 +61,15 @@ extension Photo {
             // 고친 때는 별만 눌러도 바뀌어 쓰지 않는다.
             taken: asset.creationDate ?? asset.addedDate,
             modified: asset.modificationDate,
-            isFavorite: asset.isFavorite
+            isFavorite: asset.isFavorite,
+            size: CGSize(width: asset.pixelWidth, height: asset.pixelHeight)
         )
     }
 }
 
 extension PHFetchOptions {
     /// 컴퓨터에서 옮겨 온 사진은 기본 질의에 빠진다.
-    fileprivate nonisolated static var everySource: PHFetchOptions {
+    nonisolated static var everySource: PHFetchOptions {
         let options = PHFetchOptions()
         options.includeAssetSourceTypes = [.typeUserLibrary, .typeiTunesSynced]
         return options
@@ -81,9 +83,7 @@ nonisolated final class PhotoKitThumbnails: Sendable {
 
     init(
         manager: PHImageManager = PHCachingImageManager(),
-        find: @escaping @Sendable (Photo.ID) -> PHAsset? = {
-            PHAsset.fetchAssets(withLocalIdentifiers: [$0], options: .everySource).firstObject
-        }
+        find: @escaping @Sendable (Photo.ID) -> PHAsset? = PHAsset.find
     ) {
         self.manager = manager
         self.find = find

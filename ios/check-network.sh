@@ -1,6 +1,6 @@
 #!/bin/bash
 # 앱의 코드가 인터넷을 쓰지 않는지 본다. 까닭과 예외는 docs/adr/0027 에 있다.
-# 크게 연 iCloud 사진을 받는 함수(zk-gallery#58)를 만들면 그 파일 하나만 isNetworkAccessAllowed 에서 뺀다.
+# 크게 연 iCloud 사진 한 장을 받는 파일에서만 isNetworkAccessAllowed 를 쓸 수 있다.
 set -uo pipefail
 cd "$(dirname "$0")" || exit 2
 
@@ -16,9 +16,12 @@ banned=(
 pattern=$(IFS='|'; echo "${banned[*]}")
 
 # 테스트는 가짜로 이 값을 확인해야 하므로(docs/specs/ios-v1.md) 보지 않는다.
-grep -rnwE "$pattern" . --include='*.swift' --include='*.[chm]' --include='*.mm' --exclude-dir=GalleryTests --exclude-dir=GalleryUITests
-case $? in
-    0) echo '인터넷을 쓰는 코드가 있다. docs/adr/0027 을 본다.' >&2; exit 1 ;;
-    1) echo '인터넷을 쓰는 코드가 없다.' ;;
-    *) exit 2 ;;
-esac
+found=$(grep -rnwE "$pattern" . --include='*.swift' --include='*.[chm]' --include='*.mm' --exclude-dir=GalleryTests --exclude-dir=GalleryUITests)
+(($? > 1)) && exit 2
+found=$(grep -vE '^\./Gallery/Data/OpenedPhotos\.swift:[0-9]+: *options\.isNetworkAccessAllowed = ' <<< "$found")
+if [[ -n $found ]]; then
+    echo "$found"
+    echo '인터넷을 쓰는 코드가 있다. docs/adr/0027 을 본다.' >&2
+    exit 1
+fi
+echo '인터넷을 쓰는 코드가 없다.'
