@@ -39,7 +39,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -47,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,8 +62,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -84,6 +85,13 @@ private val RoomyFrom = 320.dp
 /** 자리 하나의 너비. 자리가 넷이 되어도 360dp 의 화면에서 더보기 단추와 겹치지 않게 줄어든다. */
 private val TabWidth = 72.dp
 private val MenuPadding = 6.dp
+
+/** 이름과 자리의 끝 사이. */
+private val NamePadding = 2.dp
+
+/** 이름을 이보다 작게 적지 않는다. */
+private val SmallestName = 9.dp
+private val NameStep = 0.5.dp
 
 /** 오른쪽에 판이 열려 있을 때 메뉴와 더보기 단추 사이. */
 private val BesideTabs = 16.dp
@@ -148,8 +156,9 @@ private fun BoxWithConstraintsScope.MenuGlasses(
                 .padding(start = side, bottom = bottom)
                 .size(tabs, height),
     ) {
+        val nameStyle = nameStyle((tabs - MenuPadding * 2) / Tab.entries.size - NamePadding * 2)
         Row(Modifier.fillMaxSize().padding(MenuPadding).selectableGroup()) {
-            Tab.entries.forEach { MenuTab(it, selected = it == selectedTab) { onTab(it) } }
+            Tab.entries.forEach { MenuTab(it, nameStyle, selected = it == selectedTab) { onTab(it) } }
         }
     }
 
@@ -207,9 +216,28 @@ private fun BoxWithConstraintsScope.MenuGlasses(
     }
 }
 
+/** 가장 긴 이름도 [width] 에 들어가는 글자. 모든 자리가 같은 크기를 쓴다. 너무 작아야 들어가면 null 이다. */
+@Composable
+private fun nameStyle(width: Dp): TextStyle? {
+    val names = Tab.entries.map { stringResource(it.label) }
+    val largest = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(names, largest, measurer, density, width) {
+        with(density) {
+            generateSequence(largest.fontSize.toDp()) { it - NameStep }
+                .takeWhile { it >= SmallestName }
+                .map { largest.copy(fontSize = it.toSp()) }
+                .firstOrNull { style -> names.all { measurer.measure(it, style, softWrap = false).size.width <= width.toPx() } }
+        }
+    }
+}
+
+/** [nameStyle] 이 null 이면 이름을 적지 않고 낭독기에만 알린다. */
 @Composable
 private fun RowScope.MenuTab(
     tab: Tab,
+    nameStyle: TextStyle?,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -225,19 +253,13 @@ private fun RowScope.MenuTab(
                 .background(selectedPlate(selected))
                 .selectable(selected, role = Role.Tab, onClick = onClick),
     ) {
-        Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = color)
-        val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-        Text(
-            text = stringResource(tab.label),
-            color = color,
-            style = style,
-            maxLines = 1,
-            softWrap = false,
-            // 기기의 글자를 크게 하면 좁은 자리에서 낱말이 끊긴다. 들어갈 때까지만 줄인다. 셈이 1~2px 모자라 끝 글자가 잘리므로 넘친 만큼은 여백에 그린다.
-            overflow = TextOverflow.Visible,
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
-            modifier = Modifier.padding(horizontal = 4.dp),
+        val name = stringResource(tab.label)
+        Icon(
+            painterResource(if (selected) tab.selectedIcon else tab.icon),
+            contentDescription = if (nameStyle == null) name else null,
+            tint = color,
         )
+        if (nameStyle != null) Text(name, color = color, style = nameStyle, maxLines = 1, softWrap = false)
     }
 }
 
