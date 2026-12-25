@@ -23,16 +23,11 @@ class ClosedActivitiesTest {
 
     private fun openAndClose(): Activity = open().apply { close() }.get()
 
-    /** 시스템이 닫은 액티비티의 정리를 메인 스레드의 줄에 넣는 것과 같다. */
-    private fun closeWithCleanupQueued() {
-        val activity = openAndClose()
-        Handler(Looper.getMainLooper()).post { activity.toString() }
-    }
-
-    @Test fun activities_waiting_for_the_main_thread_to_clean_up_are_not_leaks() {
-        repeat(3) { closeWithCleanupQueued() }
-        closed.checkWhenSettled()
+    @Test fun an_activity_the_main_thread_has_yet_to_let_go_is_not_a_leak() {
+        held += openAndClose()
         open()
+        closed.checkWhenSettled()
+        Handler(Looper.getMainLooper()).post { held.clear() }
 
         mainLooper.idle()
 

@@ -13,7 +13,7 @@ import java.util.WeakHashMap
  * - 닫은 뒤의 정리(`ActivityThread.CLEAN_UP_CONTEXT`)는 메인 스레드의 줄에서 기다린다. 줄이 비면 끝나 있다.
  * - `InputMethodManager` 는 다음 창이 초점을 받을 때까지 앞의 창을 붙잡는다.
  *
- * 그래서 StrictMode 가 의심한 뒤 둘이 모두 끝났을 때 다시 본다. 그때도 남은 것은 하나라도 샌 것이다.
+ * 그래서 StrictMode 가 의심한 뒤 둘이 모두 끝났을 때 다시 본다. 그때도 남은 것은 하나라도 앱이 붙잡은 것이다.
  */
 class ClosedActivities(
     application: Application,
