@@ -17,6 +17,7 @@ import com.zerokoo.gallery.core.image.AndroidPhotoDecoder
 import com.zerokoo.gallery.core.image.WholePhoto
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
 import com.zerokoo.gallery.support.find
+import com.zerokoo.gallery.support.goHome
 import com.zerokoo.gallery.support.resizeAndWaitFor
 import com.zerokoo.gallery.support.waitFor
 import io.kotest.assertions.nondeterministic.eventually
@@ -43,7 +44,7 @@ class OpenPhotoTest {
 
     @After fun leave() {
         shell("wm size reset")
-        shell("input keyevent HOME")
+        runBlocking { automation.goHome() }
     }
 
     private fun open(
@@ -76,7 +77,7 @@ class OpenPhotoTest {
         runBlocking<Unit> {
             open("$LENT/photo", newTask = true)
             automation.waitFor(R.string.borrowed_photo)
-            shell("input keyevent HOME")
+            automation.goHome()
             // 앞의 화면과 갈리는 것이어야 새로 연 것을 기다릴 수 있다.
             open("https://example.com/a.png", newTask = true)
             automation.waitFor(R.string.photo_not_openable)
@@ -92,7 +93,7 @@ class OpenPhotoTest {
             shell("am broadcast -n $CALLER/com.zerokoo.gallery.caller.TakeBackReceiver --es uri $LENT/photo")
             automation.resizeAndWaitFor(1848, R.string.borrowed_photo)
             automation
-                .find(R.string.share)!!
+                .waitFor(R.string.share)
                 .let { generateSequence(it) { node -> node.parent }.first { node -> node.isClickable } }
                 .performAction(AccessibilityNodeInfo.ACTION_CLICK)
             automation.waitFor(R.string.borrowed_not_shared)
@@ -136,8 +137,10 @@ class OpenPhotoTest {
         }
 
     private suspend fun readLent(name: String): WholePhoto {
-        open("$LENT/$name")
-        val uri = "$LENT/$name".toUri()
+        // 앞서 빌린 권한이 남아 있을 수 있어 늘 새 주소로 빌린다.
+        val address = "$LENT/${System.nanoTime()}/$name"
+        open(address)
+        val uri = address.toUri()
         eventually(20.seconds) {
             context.checkCallingOrSelfUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) shouldBe PackageManager.PERMISSION_GRANTED
         }
@@ -149,7 +152,7 @@ class OpenPhotoTest {
         runBlocking<Unit> {
             open("$LENT/photo", newTask = true)
             automation.waitFor(R.string.borrowed_photo)
-            shell("input keyevent HOME")
+            automation.goHome()
             shell("wm size 1848x1848")
             open("https://example.com/a.png", newTask = true)
             automation.waitFor(R.string.photo_not_openable)

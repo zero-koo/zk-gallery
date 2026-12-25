@@ -10,6 +10,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.support.OtherAppPhoto
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
 import com.zerokoo.gallery.support.find
+import com.zerokoo.gallery.support.goHome
 import com.zerokoo.gallery.support.resizeAndWaitFor
 import com.zerokoo.gallery.support.waitFor
 import io.kotest.assertions.nondeterministic.eventually
@@ -42,7 +43,7 @@ class OpenDevicePhotoTest {
 
     @After fun cleanup() {
         shell("wm size reset")
-        shell("input keyevent HOME")
+        runBlocking { automation.goHome() }
         photos.forEach { it.delete() }
     }
 

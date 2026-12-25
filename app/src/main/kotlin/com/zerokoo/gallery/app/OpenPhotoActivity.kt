@@ -6,11 +6,16 @@ import android.os.Bundle
 import android.provider.MediaStore
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.lifecycle.ViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,23 +32,25 @@ import com.zerokoo.gallery.feature.viewer.UnopenableRoute
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
 import com.zerokoo.gallery.feature.viewer.ViewerScreen
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
 /** 막 받은 주소. 무엇인지 가려내면 그 화면으로 바뀐다. 받을 수 없는 것이면 null 이다. */
 @Serializable
-private data class AskedRoute(
+internal data class AskedRoute(
     val address: String?,
 )
+
+/** 떠 있는 동안 새로 받은 주소. 화면을 그리기 전에 오거나, 받자마자 액티비티를 다시 만들기도 해서 그 밖에 둔다. */
+class AskedAgain : ViewModel() {
+    internal var route by mutableStateOf<AskedRoute?>(null)
+}
 
 /** 다른 앱에서 누른 사진을 전체 화면으로 연다. 받는 것과 막는 것은 docs/adr/0028 에 있다. */
 @AndroidEntryPoint
 class OpenPhotoActivity : ThemedActivity() {
     @Inject lateinit var openedPhotos: OpenedPhotos
-
-    /** 떠 있는 동안 새로 받은 주소. 액티비티를 다시 만드는 중이면 화면을 그리기 전에 온다. */
-    private val askedAgain = Channel<AskedRoute>(Channel.CONFLATED)
+    private val askedAgain: AskedAgain by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val asked = AskedRoute(intent.photoAddress())
@@ -56,8 +63,11 @@ class OpenPhotoActivity : ThemedActivity() {
             GalleryTheme {
                 val navController = rememberNavController()
                 OpenedPhotoScreens(navController, asked)
-                LaunchedEffect(navController) {
-                    for (route in askedAgain) navController.replaceWith(route)
+                askedAgain.route?.let { route ->
+                    LaunchedEffect(route) {
+                        navController.replaceWith(route)
+                        askedAgain.route = null
+                    }
                 }
             }
         }
@@ -66,7 +76,7 @@ class OpenPhotoActivity : ThemedActivity() {
     /** singleTop 이라 이 화면이 떠 있을 때 다시 부르면 여기로 온다. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(Intent())
-        askedAgain.trySend(AskedRoute(intent.photoAddress()))
+        askedAgain.route = AskedRoute(intent.photoAddress())
     }
 
     @Composable

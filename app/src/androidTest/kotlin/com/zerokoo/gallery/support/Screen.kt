@@ -10,6 +10,7 @@ import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotStartWith
 import kotlin.time.Duration.Companion.seconds
 
 /** 어느 앱의 것이든 지금 화면에서 이름이나 글이 [text] 인 것. */
@@ -41,6 +42,12 @@ suspend fun UiAutomation.resizeAndWaitFor(
         find(text).shouldNotBeNull()
         Rect().also { rootInActiveWindow.getBoundsInScreen(it) }.width() shouldBe side
     }
+}
+
+/** 홈 키는 늦게 듣는다. 기다리지 않으면 그 뒤에 연 화면을 덮는다. */
+suspend fun UiAutomation.goHome() {
+    shell("input keyevent HOME")
+    eventually(20.seconds) { rootInActiveWindow.shouldNotBeNull().packageName.toString() shouldNotStartWith "com.zerokoo.gallery" }
 }
 
 private fun string(
