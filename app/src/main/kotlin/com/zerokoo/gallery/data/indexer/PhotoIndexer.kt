@@ -97,7 +97,10 @@ class PhotoIndexer(
 
             if (departed.isEmpty() && arrivedOrMutated.isEmpty()) return@withTransaction false
 
-            departed.chunked(MAX_IDS_PER_QUERY).forEach { photoIndexDao.deleteByIds(it) }
+            departed.chunked(MAX_IDS_PER_QUERY).forEach { ids ->
+                photoIndexDao.deleteByIds(ids)
+                db.photoPlaceDao().deleteByIds(ids)
+            }
             photoIndexDao.upsertAll(arrivedOrMutated)
             true
         }

@@ -15,6 +15,10 @@
     <string name="permission_settings_hint">설정의 권한에서 사진이나 미디어를 허용해 주세요.</string>
     <string name="open_settings">설정 열기</string>
 
+    <string name="place_message">지도에서 사진을 보려면 사진에 적힌 찍은 곳을 읽어야 해요</string>
+    <string name="place_promise">사진 파일에 적힌 위도와 경도를 읽어 이 기기에만 둬요.\n지금 있는 곳은 묻지 않아요. 끄면 읽어 둔 곳을 모두 지워요.</string>
+    <string name="place_start">시작</string>
+
     <plurals name="picked_photos">
         <item quantity="other">고른 사진 %,d장 ·</item>
     </plurals>

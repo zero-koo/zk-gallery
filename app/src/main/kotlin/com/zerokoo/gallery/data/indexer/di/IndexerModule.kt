@@ -4,10 +4,14 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.work.WorkManager
 import com.zerokoo.gallery.data.indexer.GenerationToken
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
 import com.zerokoo.gallery.data.indexer.PhotoIndexer
+import com.zerokoo.gallery.data.indexer.PlaceIndexWorker
+import com.zerokoo.gallery.data.indexer.PlaceIndexer
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
+import com.zerokoo.gallery.data.mediastore.PlaceReader
 import com.zerokoo.gallery.data.room.AppDatabase
 import com.zerokoo.gallery.data.room.dao.AlbumDao
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
@@ -52,8 +56,17 @@ object IndexerModule {
     ): PhotoIndexer = PhotoIndexer(source, db, photoIndexDao, favoriteDao, albumDao, token)
 
     @Provides @Singleton
+    fun providePlaceIndexer(
+        @ApplicationContext ctx: Context,
+        reader: PlaceReader,
+        db: AppDatabase,
+        dataStore: DataStore<Preferences>,
+    ): PlaceIndexer = PlaceIndexer(reader, db, dataStore, startReading = { PlaceIndexWorker.start(WorkManager.getInstance(ctx)) })
+
+    @Provides @Singleton
     fun provideMediaStoreContentObserver(
         @ApplicationContext ctx: Context,
         indexer: PhotoIndexer,
-    ): MediaStoreContentObserver = MediaStoreContentObserver(ctx, indexer)
+        places: PlaceIndexer,
+    ): MediaStoreContentObserver = MediaStoreContentObserver(ctx, indexer, places)
 }

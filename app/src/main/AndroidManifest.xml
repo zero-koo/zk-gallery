@@ -13,6 +13,9 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
+    <!-- 사진 파일에 적힌 찍은 곳. 사용자가 켠 뒤에만 읽는다. See docs/adr/0022. -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
+
     <!-- Explicitly remove permissions that libraries try to merge in but we don't need.
          minSdk=30 uses scoped storage; WRITE_EXTERNAL_STORAGE is never required. -->
     <uses-permission
@@ -22,7 +25,7 @@
     <!--
        Deliberately NOT declared in v1:
          - INTERNET (see docs/adr/0002)
-         - ACCESS_MEDIA_LOCATION (see docs/adr/0005)
+         - ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION (기기의 지금 위치는 쓰지 않는다)
          - WRITE_EXTERNAL_STORAGE (scoped storage; not needed; removed above)
          - POST_NOTIFICATIONS (debug-only from LeakCanary; no app-level notifications in v1)
     -->

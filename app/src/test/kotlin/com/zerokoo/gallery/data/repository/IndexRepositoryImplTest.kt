@@ -5,10 +5,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.data.indexer.GenerationToken
 import com.zerokoo.gallery.data.indexer.PhotoIndexer
+import com.zerokoo.gallery.data.indexer.PlaceIndexer
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.FakePlaceReader
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -34,10 +36,15 @@ class IndexRepositoryImplTest {
 
     private val source = FakeMediaStorePhotoSource().apply { setPhotos((1L..3L).map { photo(it) }) }
     private val tokenFile = File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
-    private val token = GenerationToken(PreferenceDataStoreFactory.create(scope = TestScope(UnconfinedTestDispatcher())) { tokenFile })
+    private val dataStore = PreferenceDataStoreFactory.create(scope = TestScope(UnconfinedTestDispatcher())) { tokenFile }
+    private val token = GenerationToken(dataStore)
     private val index by lazy {
         room.db.run {
-            IndexRepositoryImpl(PhotoIndexer(source, this, photoIndexDao(), favoriteDao(), albumDao(), token), workManager = { error("쓰지 않는다") })
+            IndexRepositoryImpl(
+                PhotoIndexer(source, this, photoIndexDao(), favoriteDao(), albumDao(), token),
+                PlaceIndexer(FakePlaceReader(), this, dataStore, startReading = { error("쓰지 않는다") }),
+                workManager = { error("쓰지 않는다") },
+            )
         }
     }
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }

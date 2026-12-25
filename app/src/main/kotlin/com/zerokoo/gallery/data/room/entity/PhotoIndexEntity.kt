@@ -17,5 +17,4 @@ data class PhotoIndexEntity(
     val dateTakenUtc: Long?,
     val dateModified: Long,
     val bucketId: Long?,
-    // No lat/lng in v1. See docs/adr/0005.
 )

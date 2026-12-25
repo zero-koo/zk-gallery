@@ -7,6 +7,7 @@ import androidx.work.WorkManager
 import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.crash.CrashHandler
 import com.zerokoo.gallery.data.indexer.PhotoIndexer
+import com.zerokoo.gallery.data.indexer.PlaceIndexer
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
@@ -26,6 +27,8 @@ import com.zerokoo.gallery.data.repository.LicenseRepository
 import com.zerokoo.gallery.data.repository.LicenseRepositoryImpl
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.data.repository.PlaceRepository
+import com.zerokoo.gallery.data.repository.PlaceRepositoryImpl
 import com.zerokoo.gallery.data.repository.ThemeRepository
 import com.zerokoo.gallery.data.repository.ThemeRepositoryImpl
 import com.zerokoo.gallery.data.repository.TrashRepository
@@ -35,6 +38,7 @@ import com.zerokoo.gallery.data.repository.deviceZoneFlow
 import com.zerokoo.gallery.data.room.dao.AlbumDao
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
 import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
+import com.zerokoo.gallery.data.room.dao.PhotoPlaceDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -52,8 +56,8 @@ object RepositoryModule {
         AndroidPhotoMutations(ctx.contentResolver)
 
     @Provides @Singleton
-    fun provideIndexRepository(@ApplicationContext ctx: Context, indexer: PhotoIndexer): IndexRepository =
-        IndexRepositoryImpl(indexer, workManager = { WorkManager.getInstance(ctx) })
+    fun provideIndexRepository(@ApplicationContext ctx: Context, indexer: PhotoIndexer, places: PlaceIndexer): IndexRepository =
+        IndexRepositoryImpl(indexer, places, workManager = { WorkManager.getInstance(ctx) })
 
     @Provides @Singleton
     fun providePhotoRepository(
@@ -98,6 +102,9 @@ object RepositoryModule {
     ): CalendarRepository =
         CalendarRepositoryImpl(photoIndexDao, time, deviceZoneFlow(ctx), dateChangeFlow(ctx), hidden.state.map { it.inGrids })
 
+
+    @Provides @Singleton
+    fun providePlaceRepository(places: PlaceIndexer, dao: PhotoPlaceDao): PlaceRepository = PlaceRepositoryImpl(places, dao)
 
     @Provides @Singleton
     fun provideThemeRepository(@ApplicationContext ctx: Context): ThemeRepository = ThemeRepositoryImpl(ctx)

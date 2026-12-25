@@ -18,4 +18,6 @@
     <string name="glass_translucent">진한 판</string>
     <string name="glass_blurred">흐리게만</string>
     <string name="glass_refracting">휘게</string>
+    <string name="place_check_count">찍은 곳이 있는 사진 %d장</string>
+    <string name="place_check_reading">읽는 중 %d%%</string>
 </resources>

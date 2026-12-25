@@ -17,6 +17,10 @@
     <string name="permission_settings_hint">Open Settings, then allow photos or media under Permissions.</string>
     <string name="open_settings">Open settings</string>
 
+    <string name="place_message">To show photos on a map, the app needs to read where they were taken</string>
+    <string name="place_promise">It reads the latitude and longitude saved in your photo files and keeps them only on this device.\nIt doesn\'t ask where you are now. Turning this off deletes the places it read.</string>
+    <string name="place_start">Start</string>
+
     <plurals name="picked_photos">
         <item quantity="one">%,d selected photo ·</item>
         <item quantity="other">%,d selected photos ·</item>

@@ -1,9 +1,6 @@
 package com.zerokoo.gallery.app
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -19,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerokoo.gallery.core.permission.PhotoAccess
 import com.zerokoo.gallery.core.permission.fullAccessPermission
 import com.zerokoo.gallery.core.permission.photoPermissions
+import com.zerokoo.gallery.core.ui.openAppSettings
 import com.zerokoo.gallery.feature.permission.PermissionScreen
 
 /**
@@ -62,14 +60,7 @@ fun PhotoAccessGate(
             PermissionScreen(
                 canAsk = access == PhotoAccess.Denied,
                 onAllow = request,
-                onOpenSettings = {
-                    activity.startActivity(
-                        Intent(
-                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", activity.packageName, null),
-                        ),
-                    )
-                },
+                onOpenSettings = activity::openAppSettings,
             )
         }
     }

@@ -6,5 +6,9 @@
         <activity
             android:name=".tuning.GlassTuningActivity"
             android:exported="true" />
+        <!-- 찍은 곳을 켜고 끄는 화면. 지도가 생기기 전에 이름으로 연다. -->
+        <activity
+            android:name=".tuning.PlaceCheckActivity"
+            android:exported="true" />
     </application>
 </manifest>

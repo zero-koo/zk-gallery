@@ -7,9 +7,11 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.FakePlaceReader
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,12 +28,14 @@ class MediaStoreContentObserverTest {
 
     private val source = FakeMediaStorePhotoSource()
     private val tokenFile = java.io.File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
-    private val token = GenerationToken(
-        PreferenceDataStoreFactory.create(scope = TestScope(UnconfinedTestDispatcher())) { tokenFile },
-    )
+    private val dataStore = PreferenceDataStoreFactory.create(scope = TestScope(UnconfinedTestDispatcher())) { tokenFile }
+    private val token = GenerationToken(dataStore)
     private val indexer by lazy {
         PhotoIndexer(source, rule.db, rule.db.photoIndexDao(), rule.db.favoriteDao(), rule.db.albumDao(), token)
     }
+    private val reader = FakePlaceReader()
+    private var readingStarts = 0
+    private val places by lazy { PlaceIndexer(reader, rule.db, dataStore, startReading = { readingStarts++ }) }
     private val process = object : LifecycleOwner {
         override val lifecycle = LifecycleRegistry(this)
     }
@@ -40,7 +44,7 @@ class MediaStoreContentObserverTest {
         source.setPhotos(listOf(photo(1L), photo(2L)))
         source.allowOnly(1L)
         process.lifecycle.addObserver(
-            MediaStoreContentObserver(ApplicationProvider.getApplicationContext(), indexer, debounceMillis = 0L),
+            MediaStoreContentObserver(ApplicationProvider.getApplicationContext(), indexer, places, debounceMillis = 0L),
         )
         process.lifecycle.currentState = Lifecycle.State.RESUMED
         awaitIndex(setOf(1L))
@@ -49,6 +53,34 @@ class MediaStoreContentObserverTest {
         source.allowAll()
         process.lifecycle.currentState = Lifecycle.State.RESUMED
         awaitIndex(setOf(1L, 2L))
+    }
+
+    @Test fun `앞으로 오면 새 사진의 찍은 곳을 읽기 시작하고, 권한이 꺼졌으면 지운다`() {
+        source.setPhotos(listOf(photo(1L)))
+        reader.place(1L, 10.0, 20.0)
+        runBlocking { places.turnOn() }
+        readingStarts = 0
+        process.lifecycle.addObserver(
+            MediaStoreContentObserver(ApplicationProvider.getApplicationContext(), indexer, places, debounceMillis = 0L),
+        )
+        process.lifecycle.currentState = Lifecycle.State.RESUMED
+        await { readingStarts == 1 }
+        runBlocking { places.readUnread() }
+
+        process.lifecycle.currentState = Lifecycle.State.STARTED
+        reader.permitted = false
+        process.lifecycle.currentState = Lifecycle.State.RESUMED
+        await { runBlocking { !places.isOn.first() } }
+        runBlocking { rule.db.photoPlaceDao().unread().map { it.mediaStoreId } } shouldBe listOf(1L)
+    }
+
+    private fun await(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (!condition()) {
+            check(System.nanoTime() < deadline) { "5초 안에 되지 않았다" }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10L)
+        }
     }
 
     private fun awaitIndex(expected: Set<Long>) {
