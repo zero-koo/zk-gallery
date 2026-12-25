@@ -22,8 +22,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.CancelButton
+import com.zerokoo.gallery.core.ui.GlassTextButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.IgnoreCoveredTouches
+import com.zerokoo.gallery.core.ui.PillAction
+import com.zerokoo.gallery.core.ui.PillBar
+import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.Hidden
@@ -46,8 +50,9 @@ fun TrashScreen(
 
     var deleting by rememberSaveable { mutableStateOf<SystemChange?>(null) }
     val selection =
-        rememberSelection(selectionViewModel, state, snackbar, Hidden::inTrash) { ids ->
+        rememberSelection(selectionViewModel, state, snackbar, Hidden::inTrash) { backdrop, ids ->
             TrashActions(
+                backdrop,
                 onRestore = { selectionViewModel.ask(SystemChange.Restore, ids) },
                 onDelete = { deleting = SystemChange.DeletePermanently },
             )
@@ -99,14 +104,12 @@ fun TrashContent(
         onBack = onBack,
         snackbar = snackbar,
         selection = selection,
-        actions = {
+        actions = { backdrop ->
             if (state != null &&
                 state.items.photos.days
                     .any { day -> day.photos.any { it.mediaStoreId !in selection.gone } }
             ) {
-                TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
-                    Text(stringResource(R.string.empty_trash))
-                }
+                GlassTextButton(backdrop, stringResource(R.string.empty_trash), onEmpty)
             }
         },
         whenEmpty = { Guide(message = stringResource(R.string.no_trashed_photos)) },
@@ -115,12 +118,16 @@ fun TrashContent(
 
 @Composable
 internal fun TrashActions(
+    backdrop: Backdrop,
     onRestore: () -> Unit,
     onDelete: () -> Unit,
-) {
-    BarButton(R.drawable.ic_restore, R.string.restore, onRestore)
-    BarButton(R.drawable.ic_delete_forever, R.string.delete_permanently, onDelete)
-}
+) = PillBar(
+    backdrop,
+    listOf(
+        PillAction(R.drawable.ic_restore, stringResource(R.string.restore), onClick = onRestore),
+        PillAction(R.drawable.ic_delete_forever, stringResource(R.string.delete_permanently), onClick = onDelete),
+    ),
+)
 
 /** 완전히 지우기 전에 앱이 먼저 묻는다. [all] 이면 휴지통을 비운다. */
 @Composable

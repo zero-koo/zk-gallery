@@ -96,7 +96,7 @@ class PhotoGridTest {
                                 viewedId,
                                 onOpen = { viewedId = it },
                                 selection =
-                                    GridSelection(selectedIds, onSelect = { selectedIds = it }, onStart = {}, onEnd = {}, actions = {}),
+                                    GridSelection(selectedIds, onSelect = { selectedIds = it }, onStart = {}, onEnd = {}, bottomBar = {}),
                             )
                         }
                     }

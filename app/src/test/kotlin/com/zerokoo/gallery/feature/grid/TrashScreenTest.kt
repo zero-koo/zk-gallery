@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -145,9 +147,12 @@ class TrashScreenTest {
 
     private fun photoOf(day: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진", substring = true)
 
-    private fun press(name: String) = compose.onNodeWithContentDescription(name).performClick()
+    private fun press(name: String) =
+        compose
+            .onNode((hasText(name) or hasContentDescription(name)) and hasClickAction() and !hasAnyAncestor(isDialog()))
+            .performClick()
 
-    private fun confirm() = compose.onNodeWithText("완전히 지우기").performClick()
+    private fun confirm() = compose.onNode(hasText("완전히 지우기") and hasAnyAncestor(isDialog())).performClick()
 
     private fun waitForText(text: String) = compose.waitUntil(5_000L) { compose.onNodeWithText(text).isDisplayed() }
 

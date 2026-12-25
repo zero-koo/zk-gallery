@@ -147,7 +147,7 @@ fun CalendarContent(
     TitledScreen(
         title = top?.format(rememberMonthOnlyNames()) ?: stringResource(R.string.calendar),
         scrolled = scrolled,
-        actions = { top?.let { MonthCount(daysIn(it), Year.from(it).takeIf { showsYear }, Modifier.padding(start = 8.dp, end = 12.dp)) } },
+        actions = { top?.let { month -> MonthCount(daysIn(month), Year.from(month).takeIf { showsYear }) } },
     ) { barColor, listPadding ->
         if (state != null && rows != null && list != null) {
             Column(Modifier.background(barColor)) {
@@ -312,7 +312,6 @@ private fun MonthHeader(
 private fun MonthCount(
     days: StateFlow<Map<LocalDate, DayBucket>?>,
     year: Year?,
-    modifier: Modifier = Modifier,
 ) {
     val shown by days.collectAsStateWithLifecycle()
     val count = shown?.values?.sumOf { it.count } ?: 0
@@ -325,7 +324,6 @@ private fun MonthCount(
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
-        modifier = modifier,
     )
 }
 

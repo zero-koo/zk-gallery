@@ -17,23 +17,25 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.GallerySnackbarHost
+import com.zerokoo.gallery.core.ui.GiveMenuRoom
 import com.zerokoo.gallery.core.ui.GlassButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.LocalMenuSpace
@@ -72,12 +77,12 @@ import com.zerokoo.gallery.data.model.PlaceKey
 private val SidePanelFrom = 760.dp
 private val LabelMinHeight = 48.dp
 private val Edge = 16.dp
+private val ShadeBelowBar = 16.dp
 
-/** 지도에서 다른 화면을 여는 길. [onRoom] 은 메뉴에게 내줄 자리가 바뀔 때마다 부른다. */
+/** 지도에서 다른 화면을 여는 길. */
 class MapLinks(
     val onOpenPhoto: (photoId: Long, PlaceKey) -> Unit,
     val onOpenPlace: (PlaceKey) -> Unit,
-    val onRoom: (MenuRoom) -> Unit,
 )
 
 /** 사진을 찍은 곳에 놓은 지도. 지도를 그릴 수 있고, 찍은 곳을 켰고, 보일 사진이 있을 때만 구글 지도를 만든다. */
@@ -157,10 +162,7 @@ fun MapContent(
                 else -> MenuRoom.None
             }
         // 사진이 모두 없어지거나 찍은 곳을 꺼서 판이 사라질 때도 메뉴를 돌려준다.
-        DisposableEffect(room) {
-            links.onRoom(room)
-            onDispose { links.onRoom(MenuRoom.Full) }
-        }
+        GiveMenuRoom(room)
         BackHandler(enabled = selected != null, onBack = onUnselect)
 
         var bottomPanel by remember { mutableIntStateOf(0) }
@@ -196,6 +198,7 @@ fun MapContent(
             Modifier.fillMaxSize(),
         )
 
+        StatusBarShade(Modifier.align(Alignment.TopCenter))
         val backdrop = rememberMapBackdrop()
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -239,8 +242,29 @@ fun MapContent(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = covered.calculateBottomPadding()))
+        GallerySnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = covered.calculateBottomPadding()))
     }
+}
+
+/** 시스템 막대의 시각과 아이콘이 지도의 글자와 섞이지 않게 그 자리에 바탕을 깔고, 그 아래로 옅어지게 한다. */
+@Composable
+private fun StatusBarShade(modifier: Modifier = Modifier) {
+    val surface = MaterialTheme.colorScheme.surface
+    val bar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    if (bar == 0.dp) return
+    val height = bar + ShadeBelowBar
+    Spacer(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(
+                Brush.verticalGradient(
+                    0f to surface.copy(alpha = 0.9f),
+                    bar / height to surface.copy(alpha = 0.8f),
+                    1f to surface.copy(alpha = 0f),
+                ),
+            ),
+    )
 }
 
 @Composable

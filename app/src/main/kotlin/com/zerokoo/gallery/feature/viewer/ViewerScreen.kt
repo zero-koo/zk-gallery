@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -65,8 +64,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.ActionBarHeight
 import com.zerokoo.gallery.core.ui.AlbumPicker
+import com.zerokoo.gallery.core.ui.GallerySnackbarHost
 import com.zerokoo.gallery.core.ui.Guide
+import com.zerokoo.gallery.core.ui.PhotoActionBar
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.ScreenSnackbar
 import com.zerokoo.gallery.core.ui.floatingBottomMargin
@@ -229,10 +231,10 @@ fun ViewerContent(
                         Filmstrip(pages.pages, pager.state, backdrop, describe, Modifier.padding(horizontal = 12.dp))
                     }
                     // 없어진 사진에서도 자리를 남긴다. 띠를 끌어 옆 사진으로 가는 도중에 띠가 움직이지 않는다.
-                    Box(Modifier.heightIn(min = ViewerBottomHeight)) {
+                    Box(Modifier.heightIn(min = ActionBarHeight)) {
                         seen?.let { photo ->
                             val id = photo.mediaStoreId
-                            ViewerBottomBar(
+                            PhotoActionBar(
                                 backdrop = backdrop,
                                 isFavorite = state != null && id in state.favoriteIds,
                                 onShare = { actions.onShare(id) },
@@ -246,7 +248,7 @@ fun ViewerContent(
             }
         }
         val covered = if (showBars) with(LocalDensity.current) { buttonsHeight.toDp() } else floatingBottomMargin
-        SnackbarHost(snackbar.host, Modifier.align(Alignment.BottomCenter).padding(bottom = covered))
+        GallerySnackbarHost(snackbar.host, Modifier.align(Alignment.BottomCenter).padding(bottom = covered))
     }
     if (state != null && state.pages.pages.isEmpty()) LaunchedEffect(Unit) { actions.onBack() }
     addingId?.let { id ->

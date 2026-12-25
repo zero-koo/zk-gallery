@@ -321,7 +321,7 @@ Compose:
     excludes: ['**/app/**/feature/**', '**/gallery/app/**', '**/test/**', '**/tuning/**']
   # 화면마다 인자로 넘기면 모든 화면을 지나야 하는 것만 여기에 더한다.
   CompositionLocalAllowlist:
-    allowedCompositionLocals: LocalGlassStyle,LocalGlassTier,LocalMenuSpace,LocalPhotoTransition
+    allowedCompositionLocals: LocalGlassStyle,LocalGlassTier,LocalMenuSpace,LocalOnMenuRoom,LocalPhotoTransition
   # Kotlin 2 의 Compose 는 목록이 같은 객체면 다시 그리지 않는다. 이 규칙이 권하는 컬렉션은 새 의존성이다.
   UnstableCollections:
     active: false
