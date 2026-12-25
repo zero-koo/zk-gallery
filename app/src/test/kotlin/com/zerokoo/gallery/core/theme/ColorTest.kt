@@ -3,10 +3,10 @@ package com.zerokoo.gallery.core.theme
 import android.content.Context
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.support.contrastWith
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -29,7 +29,7 @@ class ColorTest {
                 surface, surfaceContainerLowest, surfaceContainerLow,
                 surfaceContainer, surfaceContainerHigh, surfaceContainerHighest,
             )
-            val textColors = listOf(onSurface, onSurfaceVariant, tertiary, error)
+            val textColors = listOf(onSurface, onSurfaceVariant, primary, tertiary, error)
             val pairs = surfaces.flatMap { surface -> textColors.map { it to surface } } + listOf(
                 onPrimary to primary,
                 onPrimaryContainer to primaryContainer,
@@ -44,21 +44,22 @@ class ColorTest {
             assertSoftly {
                 pairs.forEach { (text, background) ->
                     withClue("$theme $text on $background") {
-                        contrast(text, background) shouldBeGreaterThanOrEqual 4.5
+                        text.contrastWith(background) shouldBeGreaterThanOrEqual 4.5
                     }
                 }
             }
         }
     }
 
+    /** 빠뜨린 역할은 Material 의 보라색이 된다. 우리 색은 별과 오류 말고는 모두 파란 쪽으로만 기운다. */
     @Test
-    fun `only the star and errors have a hue`() {
+    fun `no role is left to the purple of material`() {
         listOf(LightColors, DarkColors).forEach { colors ->
             val roles = colors.roles()
             roles.size shouldBeGreaterThanOrEqual 48
             roles
                 .filterKeys { !it.contains("tertiary", ignoreCase = true) && !it.contains("error", ignoreCase = true) }
-                .filterValues { it.red != it.green || it.green != it.blue }
+                .filterValues { it.red > it.green || it.green > it.blue }
                 .keys.shouldBeEmpty()
         }
     }
@@ -81,9 +82,4 @@ class ColorTest {
         ColorScheme::class.java.methods
             .filter { it.name.startsWith("get") && it.returnType == Long::class.java && it.parameterCount == 0 }
             .associate { it.name to Color((it.invoke(this) as Long).toULong()) }
-
-    private fun contrast(a: Color, b: Color): Double {
-        val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
-        return (light + 0.05) / (dark + 0.05)
-    }
 }

@@ -43,7 +43,6 @@ fun AlbumNameDialog(title: String, confirm: String, onConfirm: (String) -> Unit,
     // 한 줄 글 칸도 붙여넣은 줄바꿈은 그대로 지닌다.
     val trimmed = typed.text.toString().replace('\n', ' ').trim()
     val submit = { if (trimmed.isNotEmpty()) onConfirm(trimmed) }
-    val cancel = stringResource(R.string.cancel)
 
     if (LocalWindowInfo.current.containerDpSize.height >= StackedFrom) {
         AlertDialog(
@@ -51,7 +50,7 @@ fun AlbumNameDialog(title: String, confirm: String, onConfirm: (String) -> Unit,
             title = { Text(title, style = MaterialTheme.typography.titleLarge) },
             text = { NameField(typed, stringResource(R.string.album_name), submit) },
             confirmButton = { TextButton(submit, enabled = trimmed.isNotEmpty()) { Text(confirm) } },
-            dismissButton = { TextButton(onDismiss) { Text(cancel) } },
+            dismissButton = { CancelButton(onDismiss) },
         )
     } else {
         BasicAlertDialog(onDismiss) {
@@ -59,7 +58,7 @@ fun AlbumNameDialog(title: String, confirm: String, onConfirm: (String) -> Unit,
                 NameField(
                     typed, title, submit,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    leadingIcon = { IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_close), cancel) } },
+                    leadingIcon = { IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.cancel)) } },
                     trailingIcon = { IconButton(submit, enabled = trimmed.isNotEmpty()) { Icon(painterResource(R.drawable.ic_check), confirm) } },
                 )
             }

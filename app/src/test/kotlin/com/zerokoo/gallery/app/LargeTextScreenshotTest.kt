@@ -1,5 +1,9 @@
 package com.zerokoo.gallery.app
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
@@ -22,8 +26,24 @@ class LargeTextScreenshotTest {
 
     @Test
     fun `menu labels stay on one line`() {
-        compose.setContent { GalleryTheme { PlaceholderApp() } }
+        compose.setContent { GalleryTheme { PlaceholderApp(photos = { ColorfulScreen() }) } }
         compose.waitForIdle()
         captureScreenRoboImage("src/test/snapshots/menu-large-text.png")
+    }
+
+    @Test
+    fun `the more panel grows with its text`() {
+        compose.setContent { GalleryTheme { PlaceholderApp(photos = { ColorfulScreen() }) } }
+        compose.onNode(hasContentDescription("More") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/more-large-text.png")
+    }
+
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w475dp-h751dp-420dpi", fontScale = 1f)
+    fun `the menu starts at the right in a right to left language`() {
+        compose.setContent { GalleryTheme { PlaceholderApp(photos = { ColorfulScreen() }) } }
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/menu-rtl.png")
     }
 }

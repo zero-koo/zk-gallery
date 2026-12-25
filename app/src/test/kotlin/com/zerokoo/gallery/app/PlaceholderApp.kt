@@ -48,4 +48,5 @@ fun PlaceholderApp(
     cover = cover,
     settings = settings,
     viewer = { _, _ -> },
+    moreCounts = { mapOf(MoreItem.Favorites to 48, MoreItem.Trash to 6) },
 )

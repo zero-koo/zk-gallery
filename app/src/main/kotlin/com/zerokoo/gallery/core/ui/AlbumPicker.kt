@@ -20,6 +20,6 @@ fun RemoveFromAlbumDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Un
         title = { Text(pluralStringResource(R.plurals.remove_from_album_question, count, count), style = MaterialTheme.typography.titleLarge) },
         text = { Text(stringResource(R.string.remove_keeps_photos)) },
         confirmButton = { TextButton({ onDismiss(); onConfirm() }) { Text(stringResource(R.string.remove)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = { CancelButton(onDismiss) },
     )
 }

@@ -51,6 +51,7 @@ import com.zerokoo.gallery.core.ui.SmallText
 import com.zerokoo.gallery.core.ui.SmallTextOnPhoto
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.TitledScreen
+import com.zerokoo.gallery.core.ui.localNumber
 import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.core.ui.rememberMonthNames
 import com.zerokoo.gallery.data.model.DayBucket
@@ -259,6 +260,3 @@ private fun ColumnScope.OnCover(text: String, alignment: Alignment) {
         SmallTextOnPhoto(text)
     }
 }
-
-@Composable
-private fun localNumber(number: Int): String = String.format(LocalConfiguration.current.locales[0], "%,d", number)

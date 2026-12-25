@@ -4,6 +4,7 @@
     <string name="calendar">달력</string>
     <string name="albums">앨범</string>
     <string name="more">더보기</string>
+    <string name="close_more">더보기 닫기</string>
     <string name="favorites">즐겨찾기</string>
     <string name="trash">휴지통</string>
     <string name="settings">설정</string>
@@ -155,7 +156,7 @@
     <string name="privacy_detail">이 앱이 무엇을 보고 어디에 남기는지</string>
     <string name="open_source_licenses">오픈소스 라이선스</string>
     <string name="open_source_licenses_detail">이 앱에 든 라이브러리</string>
-    <string name="libraries_intro">이 앱에는 아래의 오픈소스 라이브러리와 구글의 Material Symbols 아이콘이 들어 있어요. Apache License 2.0 을 따르고, DataStore 에 든 Protocol Buffers 는 BSD 3-Clause 라이선스를 따라요.</string>
+    <string name="libraries_intro">이 앱에는 아래의 오픈소스 라이브러리와 구글의 Material Symbols 아이콘이 들어 있어요. Apache License 2.0 을 따르고, DataStore 에 든 Protocol Buffers 는 BSD 3-Clause 라이선스를 따라요. 날짜의 숫자에 쓴 Barlow Semi Condensed 글꼴은 SIL Open Font License 1.1 을 따라요.</string>
     <string name="show_license">라이선스 전문 보기</string>
     <string name="license_text">라이선스 전문</string>
 
