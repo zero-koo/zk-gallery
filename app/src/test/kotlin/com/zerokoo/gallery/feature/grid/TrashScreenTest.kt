@@ -84,7 +84,8 @@ class TrashScreenTest {
 
     private var saved = SavedStateHandle()
     private var savedSelection = SavedStateHandle()
-    private var viewModels: Pair<TrashViewModel, SelectionViewModel>? = null
+    private var trashing: TrashViewModel? = null
+    private var selecting: SelectionViewModel? = null
     private var process by mutableIntStateOf(0)
 
     private fun show() {
@@ -93,15 +94,11 @@ class TrashScreenTest {
         compose.runOnUiThread {
             compose.activity.setContent {
                 key(process) {
-                    val (viewModel, selecting) =
-                        remember {
-                            viewModels ?: Pair(
-                                TrashViewModel(saved, trash, FakeGridSettings(), time),
-                                SelectionViewModel(savedSelection, photos, favorites, trash, hidden),
-                            ).also { viewModels = it }
-                        }
+                    val viewModel = trashing ?: TrashViewModel(saved, trash, FakeGridSettings(), time).also { trashing = it }
+                    val selection =
+                        selecting ?: SelectionViewModel(savedSelection, photos, favorites, trash, hidden).also { selecting = it }
                     CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
-                        GalleryTheme { TrashScreen(onBack = {}, viewModel, selecting) }
+                        GalleryTheme { TrashScreen(onBack = {}, viewModel, selection) }
                     }
                 }
             }
@@ -112,7 +109,8 @@ class TrashScreenTest {
     private fun restart() {
         saved = SavedStateHandle.createHandle(saved.savedStateProvider().saveState(), null)
         savedSelection = SavedStateHandle.createHandle(savedSelection.savedStateProvider().saveState(), null)
-        viewModels = null
+        trashing = null
+        selecting = null
         process++
         compose.waitForIdle()
     }
@@ -447,7 +445,7 @@ class TrashScreenTest {
         fill(trashed = 2_100)
         show()
         compose.waitUntil(5_000L) { shown().isNotEmpty() }
-        compose.runOnUiThread { viewModels!!.second.ask(SystemChange.DeletePermanently, (1L..2_100L).toSet()) }
+        compose.runOnUiThread { selecting!!.ask(SystemChange.DeletePermanently, (1L..2_100L).toSet()) }
         system.waitToBeAsked()
         system.asked
             .last()

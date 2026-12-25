@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.app
 
+import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
@@ -69,7 +70,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -408,6 +411,31 @@ class AlbumFlowTest {
         compose.mainClock.autoAdvance = false
         photoOf(2).performClick()
         repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+
+        photoOf(2).assertExists()
+        compose.onNodeWithText("‘여행’에 1장 넣었어요").assertDoesNotExist()
+    }
+
+    @Test
+    fun `folding on the way to another screen does not bring an old snackbar back later`() {
+        trip()
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        select(1)
+        addToTrip()
+        press("고르기 끝내기")
+        compose.mainClock.autoAdvance = false
+        photoOf(2).performClick()
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("‘여행’에 1장 넣었어요").assertExists()
+        compose.activityRule.scenario.recreate()
+        show()
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("앨범에 넣기").fetchSemanticsNodes().isNotEmpty() }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
+        compose.mainClock.autoAdvance = false
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         repeat(60) { compose.mainClock.advanceTimeByFrame() }
 

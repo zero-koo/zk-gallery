@@ -9,8 +9,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /** 화면 하나의 알림. 접고 펴거나 언어를 바꿔 화면이 다시 만들어져도 남고, 다른 화면으로 가면 사라진다. */
 class ScreenSnackbar(
@@ -26,9 +29,23 @@ class ScreenSnackbar(
         scope.launch { host.showSnackbar(text, duration = duration) }
     }
 
-    internal fun clear() = scope.coroutineContext.cancelChildren()
+    private var leaving: Job? = null
+
+    internal fun onScreenShown() {
+        leaving?.cancel()
+    }
+
+    /** 다른 화면으로 가는 사이에 접으면 [isRecreating] 이어도 이 화면은 돌아오지 않는다. 기다려 보고 지운다. */
+    internal fun onScreenGone(isRecreating: Boolean) {
+        leaving =
+            scope.launch {
+                if (isRecreating) delay(5.seconds)
+                scope.coroutineContext.cancelChildren()
+            }
+    }
 }
 
+/** 화면의 상태를 내놓는 것이 아니라, 다시 만들어지는 화면보다 [ScreenSnackbar] 를 오래 두는 자리다. */
 private class SnackbarViewModel : ViewModel() {
     val snackbar = ScreenSnackbar(viewModelScope)
 }
@@ -38,7 +55,8 @@ fun rememberScreenSnackbar(): ScreenSnackbar {
     val snackbar = viewModel { SnackbarViewModel() }.snackbar
     val activity = LocalActivity.current
     DisposableEffect(snackbar, activity) {
-        onDispose { if (activity?.isChangingConfigurations != true) snackbar.clear() }
+        snackbar.onScreenShown()
+        onDispose { snackbar.onScreenGone(isRecreating = activity?.isChangingConfigurations == true) }
     }
     return snackbar
 }
