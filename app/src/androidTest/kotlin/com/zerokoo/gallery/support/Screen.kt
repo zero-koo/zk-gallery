@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.support
 
 import android.app.UiAutomation
+import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
@@ -45,9 +46,12 @@ suspend fun UiAutomation.resizeAndWaitFor(
     }
 }
 
-/** 홈 키는 늦게 듣는다. 기다리지 않으면 그 뒤에 연 화면을 덮는다. 런처가 트리를 줄 만큼 한가해져야 다 간 것이다. */
+/**
+ * 홈 키는 누른 뒤 늦게 들려, 그 사이에 연 화면을 덮는다. 여는 명령은 차례대로 처리되므로 홈도 액티비티로 연다.
+ * 런처가 트리를 줄 만큼 한가해져야 다 간 것이다.
+ */
 suspend fun UiAutomation.goHome() {
-    shell("input keyevent HOME")
+    shell("am start -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_HOME}")
     eventually(20.seconds) {
         val front = rootInActiveWindow?.packageName?.toString() ?: focusedWindowOnApi30()
         front.shouldNotBeNull() shouldNotContain "com.zerokoo.gallery"
