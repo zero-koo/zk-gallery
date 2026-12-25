@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.core.graphics.createBitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.OutputStream
 import java.time.OffsetDateTime
@@ -38,7 +39,7 @@ object MediaStoreTestHelper {
                 ?: error("MediaStore.insert returned null")
 
         val bmp =
-            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+            createBitmap(width, height).apply {
                 eraseColor(Color.RED)
             }
         resolver.openOutputStream(uri).use { os: OutputStream? ->

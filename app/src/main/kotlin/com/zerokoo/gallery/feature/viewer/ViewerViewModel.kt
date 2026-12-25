@@ -103,54 +103,55 @@ class ViewerViewModel
 
         /** 지도의 묶음에서 열었을 때만 있다. 처음 누른 사진을 지워도 묶음을 잃지 않게, 다시 모을 때도 같은 것을 쓴다. */
         private val place: Flow<PhotosByMonth>? =
-            if (route.from ==
-                OpenedFrom.Place
-            ) {
-                places.photosFlow(PlaceKey.parse(route.key!!))
+            if (route.from == OpenedFrom.Place) {
+                places.photosFlow(PlaceKey.parse(checkNotNull(route.key)))
             } else {
                 null
             }
 
         /** 보는 사진을 연 앨범에서 뺀다. 내 앨범에서 열었을 때만 있다. */
         val onRemoveFromAlbum: ((photoId: Long) -> Unit)? =
-            if (route.from == OpenedFrom.ManualAlbum) route.key!!.toLong().let { albumId -> { removeFromAlbum(albumId, it) } } else null
+            if (route.from == OpenedFrom.ManualAlbum) {
+                checkNotNull(route.key).toLong().let { albumId -> { removeFromAlbum(albumId, it) } }
+            } else {
+                null
+            }
 
         /** 들어온 격자의 사진. [justOpened] 면 격자가 쥔 목록을 그대로 쓴다. 다시 앞으로 올 때는 알림 없이 바뀐 것이 있을 수 있어 새로 읽는다. */
-        private fun inGrid(justOpened: Boolean): Flow<PhotosByMonth> =
-            route.run {
-                fun album(kind: AlbumKind) = albums.photosFlow(AlbumKey(kind, key!!.toLong())).map { it.photos }
-                when (from) {
-                    OpenedFrom.Photos -> {
-                        photos.photosByMonthFlow(reuse = justOpened)
-                    }
+        private fun inGrid(justOpened: Boolean): Flow<PhotosByMonth> {
+            fun album(kind: AlbumKind) = albums.photosFlow(AlbumKey(kind, checkNotNull(route.key).toLong())).map { it.photos }
+            return when (route.from) {
+                OpenedFrom.Photos -> {
+                    photos.photosByMonthFlow(reuse = justOpened)
+                }
 
-                    OpenedFrom.Day -> {
-                        calendar.photosFlow(key?.let(LocalDate::parse))
-                    }
+                OpenedFrom.Day -> {
+                    calendar.photosFlow(route.key?.let(LocalDate::parse))
+                }
 
-                    OpenedFrom.Favorites -> {
-                        combine(photos.photosByMonthFlow(reuse = justOpened), favorites.favoriteIdsFlow(), unstarred) {
-                            all,
-                            starred,
-                            unstarred,
-                            ->
-                            all.filter { it.mediaStoreId in starred || it.mediaStoreId in unstarred }
-                        }
-                    }
-
-                    OpenedFrom.SystemAlbum -> {
-                        album(AlbumKind.System)
-                    }
-
-                    OpenedFrom.ManualAlbum -> {
-                        album(AlbumKind.Manual)
-                    }
-
-                    OpenedFrom.Place -> {
-                        place!!
+                OpenedFrom.Favorites -> {
+                    combine(photos.photosByMonthFlow(reuse = justOpened), favorites.favoriteIdsFlow(), unstarred) {
+                        all,
+                        starred,
+                        unstarred,
+                        ->
+                        all.filter { it.mediaStoreId in starred || it.mediaStoreId in unstarred }
                     }
                 }
+
+                OpenedFrom.Place -> {
+                    checkNotNull(place)
+                }
+
+                OpenedFrom.SystemAlbum -> {
+                    album(AlbumKind.System)
+                }
+
+                OpenedFrom.ManualAlbum -> {
+                    album(AlbumKind.Manual)
+                }
             }
+        }
 
         /** 휴지통으로 보낼지 시스템이 묻고 있는 사진. 답은 앱이 되살아난 뒤에 올 수도 있다. */
         private val askingId = saved.getMutableStateFlow<Long?>("askingId", null)
@@ -176,23 +177,26 @@ class ViewerViewModel
                     .collect { (byMonth, asking) ->
                         // 묻는 동안 사진이 없어지면 여기서 보낸 것인지 다른 앱이 지운 것인지 답을 받아야 안다.
                         if (asking != null) return@collect
-                        val seen = currentId.value
-                        // 함께 온 값은 askingId 보다 늦을 수 있다.
-                        val gone = hidden.state.value.inGrids + removed.value
-                        val all = byMonth.months.flatMap { it.photos }
-                        val left = if (gone.isEmpty()) all else all.filter { it.mediaStoreId !in gone }
-                        // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
-                        val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
-                        val pages =
-                            when {
-                                moved != null -> ViewerPages.of(byMonth.zone, listOf(moved), seen, last)
-                                left.isEmpty() && seen in gone -> ViewerPages(byMonth.zone, emptyList(), current = 0)
-                                else -> ViewerPages.of(byMonth.zone, left, if (seen in gone) all.nextTo(seen, gone) else seen, last)
-                            }
+                        val pages = pagesOf(byMonth)
                         last = pages
                         emit(pages)
                     }
             }
+
+        private suspend fun pagesOf(byMonth: PhotosByMonth): ViewerPages {
+            val seen = currentId.value
+            // 함께 온 값은 askingId 보다 늦을 수 있다.
+            val gone = hidden.state.value.inGrids + removed.value
+            val all = byMonth.months.flatMap { it.photos }
+            val left = if (gone.isEmpty()) all else all.filter { it.mediaStoreId !in gone }
+            // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
+            val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
+            return when {
+                moved != null -> ViewerPages.of(byMonth.zone, listOf(moved), seen, last)
+                left.isEmpty() && seen in gone -> ViewerPages(byMonth.zone, emptyList(), current = 0)
+                else -> ViewerPages.of(byMonth.zone, left, if (seen in gone) all.nextTo(seen, gone) else seen, last)
+            }
+        }
 
         /** 순서를 읽기 전에 보내거나 뺐으면 [idAfter] 가 다음 사진을 모른다. 읽은 목록에 아직 있으면 거기서 찾는다. */
         private fun List<GridPhoto>.nextTo(
@@ -228,7 +232,9 @@ class ViewerViewModel
             nextId.value = idAfter(photoId)
             return try {
                 withContext(Dispatchers.IO) { photos.buildTrashRequest(listOf(photoId)) }
-            } catch (e: Exception) {
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception, // 무엇이 나든 되돌리고 그대로 던진다.
+            ) {
                 // 창이 뜨기 전에 화면이 다시 만들어지면 답이 오지 않는다.
                 askingId.value = null
                 throw e

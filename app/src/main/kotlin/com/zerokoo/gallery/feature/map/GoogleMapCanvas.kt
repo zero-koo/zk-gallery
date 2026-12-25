@@ -59,6 +59,9 @@ private val Around = 120.dp
 /** 처음 보일 때 핀과 화면 끝 사이. */
 private val StartMargin = 64.dp
 
+/** 보이는 자리가 좁으면 [StartMargin] 대신 그 너비를 이것으로 나눈 만큼만 둔다. */
+private const val START_MARGIN_AT_MOST = 4
+
 /** 한곳에서만 찍었어도 이보다 가까이에서 시작하지 않는다. 동네가 보이는 크기다. */
 private const val START_MAX_ZOOM = 15f
 
@@ -70,15 +73,27 @@ class MapDrawing(
     val pins: Pins?,
     /** 고른 묶음의 대표 사진. */
     val selectedPhotoId: Long?,
-    /** 처음에 보일 영역. */
-    val start: MapArea,
-    /** 찍은 곳을 다 읽었는지. 다 읽으면, 사용자가 지도를 움직이지 않았을 때 [start] 를 다시 보인다. */
-    val settled: Boolean,
+    val start: MapStart,
     /** 메뉴와 판이 가리는 둘레. 구글의 로고가 이만큼 비켜선다. */
     val covered: PaddingValues,
-    /** 핀에 적는 장수와, 낭독기가 핀에서 읽는 글. */
+    val words: PinWords,
+    val events: MapEvents,
+)
+
+/** 처음에 보일 영역. 찍은 곳을 다 읽으면([settled]), 사용자가 지도를 움직이지 않았을 때 [area] 를 다시 보인다. */
+class MapStart(
+    val area: MapArea,
+    val settled: Boolean,
+)
+
+/** 핀에 적는 장수와, 낭독기가 핀에서 읽는 글. */
+class PinWords(
     val label: (count: Int) -> String,
     val describe: (PlaceCluster) -> String,
+)
+
+/** 지도가 알리는 것. */
+class MapEvents(
     val onMove: (Viewport) -> Unit,
     val onPick: (PlaceCluster) -> Unit,
     val onPickNothing: () -> Unit,
@@ -93,7 +108,7 @@ typealias MapCanvas = @Composable (MapDrawing, Modifier) -> Unit
 @Composable
 fun GoogleMapCanvas(
     drawing: MapDrawing,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
@@ -107,7 +122,7 @@ fun GoogleMapCanvas(
     LaunchedEffect(view) {
         val map = view.awaitMap()
         map.setMapStyle(MapStyleOptions.loadRawResourceStyle(context, if (dark) R.raw.map_dark else R.raw.map_light))
-        MapOnScreen(context, view, map, direction, { now }, moved != null) { moved = it }.run()
+        MapOnScreen(view, map, direction, now = { now }, touched = moved != null) { moved = it }.run()
     }
 }
 
@@ -126,7 +141,6 @@ private fun mapOptions(
     .tiltGesturesEnabled(false)
 
 private class MapOnScreen(
-    private val context: Context,
     private val view: MapView,
     private val map: GoogleMap,
     private val direction: LayoutDirection,
@@ -135,7 +149,7 @@ private class MapOnScreen(
     private var touched: Boolean,
     private val onTouched: (CameraPosition) -> Unit,
 ) {
-    private val density = Density(context)
+    private val density = Density(view.context)
     private val stops = Channel<Unit>(Channel.CONFLATED)
 
     /** 방금 고른 핀. 판이 열려 보이는 자리가 줄면 이 핀을 그 가운데로 옮긴다. */
@@ -145,33 +159,14 @@ private class MapOnScreen(
     suspend fun run() =
         coroutineScope {
             map.isIndoorEnabled = false
-            map.setOnCameraMoveStartedListener { reason ->
-                if (reason == REASON_GESTURE) {
-                    touched = true
-                    picked = null
-                }
-            }
-            map.setOnCameraMoveListener { tellMove() }
-            map.setOnCameraIdleListener {
-                tellMove()
-                if (touched) onTouched(map.cameraPosition)
-                stops.trySend(Unit)
-            }
-            map.setOnMapClickListener { now().onPickNothing() }
-
+            listen()
             cover(now().covered.toRect())
             launch { snapshotFlow { now().covered.toRect() }.collect(::keepPlaceUnder) }
-            launch { snapshotFlow { now().settled }.collect { if (!touched) showAll(now().start) } }
+            launch { snapshotFlow { now().start.settled }.collect { if (!touched) showAll(now().start.area) } }
             launch { stops.receiveAsFlow().collectLatest { watchDrawing() } }
 
-            val pins =
-                MarkerPins(map, PinPictures(context, now().label), this, now().describe) {
-                    touched = true
-                    picked = it
-                    now().onPick(it)
-                    // 판이 이미 열려 있으면 보이는 자리가 바뀌지 않는다.
-                    if (now().selectedPhotoId != null) goTo(it)
-                }
+            val words = now().words
+            val pins = MarkerPins(map, PinPictures(view.context, words.label), this, words.describe, ::pick)
             try {
                 snapshotFlow { now().pins to now().selectedPhotoId }.conflate().collect { (shown, selected) ->
                     if (shown != null) pins.show(shown, selected)
@@ -181,7 +176,31 @@ private class MapOnScreen(
             }
         }
 
-    private fun tellMove() = now().onMove(viewport())
+    private fun listen() {
+        map.setOnCameraMoveStartedListener { reason ->
+            if (reason == REASON_GESTURE) {
+                touched = true
+                picked = null
+            }
+        }
+        map.setOnCameraMoveListener { tellMove() }
+        map.setOnCameraIdleListener {
+            tellMove()
+            if (touched) onTouched(map.cameraPosition)
+            stops.trySend(Unit)
+        }
+        map.setOnMapClickListener { now().events.onPickNothing() }
+    }
+
+    private fun pick(cluster: PlaceCluster) {
+        touched = true
+        picked = cluster
+        now().events.onPick(cluster)
+        // 판이 이미 열려 있으면 보이는 자리가 바뀌지 않는다.
+        if (now().selectedPhotoId != null) goTo(cluster)
+    }
+
+    private fun tellMove() = now().events.onMove(viewport())
 
     private fun viewport(): Viewport {
         val zoom = map.cameraPosition.zoom
@@ -189,7 +208,7 @@ private class MapOnScreen(
         val topLeft = map.projection.fromScreenLocation(Point(-around, -around))
         val bottomRight = map.projection.fromScreenLocation(Point(view.width + around, view.height + around))
         // 온 세계가 화면보다 좁으면 양 끝의 경도로는 영역을 알 수 없다.
-        val worldPx = 256 * density.density * 2.0.pow(zoom.toDouble())
+        val worldPx = PlaceClusters.WORLD_DP * density.density * 2.0.pow(zoom.toDouble())
         val wholeWorld = view.width + around * 2 >= worldPx
         return Viewport(
             MapArea(
@@ -205,7 +224,7 @@ private class MapOnScreen(
     private fun showAll(area: MapArea) {
         val covered = now().covered.toRect()
         val room = minOf(view.width - covered.left - covered.right, view.height - covered.top - covered.bottom)
-        val margin = minOf(with(density) { StartMargin.roundToPx() }, room / 4).coerceAtLeast(0)
+        val margin = minOf(with(density) { StartMargin.roundToPx() }, room / START_MARGIN_AT_MOST).coerceAtLeast(0)
         val bounds = LatLngBounds(LatLng(area.south, area.west), LatLng(area.north, area.east))
         map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, margin))
         if (map.cameraPosition.zoom > START_MAX_ZOOM) map.moveCamera(CameraUpdateFactory.zoomTo(START_MAX_ZOOM))
@@ -234,10 +253,10 @@ private class MapOnScreen(
         val drawn = CompletableDeferred<Unit>()
         map.setOnMapLoadedCallback { drawn.complete(Unit) }
         if (withTimeoutOrNull(SLOW_MILLIS) { drawn.await() } == null) {
-            now().onDrawn(false)
+            now().events.onDrawn(false)
             drawn.await()
         }
-        now().onDrawn(true)
+        now().events.onDrawn(true)
     }
 
     private fun PaddingValues.toRect() =

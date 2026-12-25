@@ -44,16 +44,16 @@ class PhotoIndexerAtomicityTest {
 
     @Test
     fun `concurrent reader observes pre-sync or post-sync set, never mixed`() =
-        runBlocking {
+        runBlocking<Unit> {
             val pausing = PausingDao(rule.db.photoIndexDao(), pauseMillis = 500L)
             val indexer =
                 PhotoIndexer(
                     source,
-                    rule.db,
-                    pausing,
-                    rule.db.favoriteDao(),
-                    rule.db.albumDao(),
-                    token,
+                    db = rule.db,
+                    photoIndexDao = pausing,
+                    favoriteDao = rule.db.favoriteDao(),
+                    albumDao = rule.db.albumDao(),
+                    generationToken = token,
                     batchSize = 10,
                 )
 
@@ -84,6 +84,5 @@ class PhotoIndexerAtomicityTest {
                 .photoIndexDao()
                 .allIdsForSync()
                 .toSet() shouldBe setOf(1L, 3L, 4L)
-            Unit
         }
 }

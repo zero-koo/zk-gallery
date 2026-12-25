@@ -45,16 +45,16 @@ class PhotoIndexerCancellationTest {
 
     @Test
     fun `cancellation mid-sync releases the mutex so a subsequent sync proceeds`() =
-        runBlocking {
+        runBlocking<Unit> {
             val slow = SlowDao(rule.db.photoIndexDao())
             val indexer =
                 PhotoIndexer(
                     source,
-                    rule.db,
-                    slow,
-                    rule.db.favoriteDao(),
-                    rule.db.albumDao(),
-                    token,
+                    db = rule.db,
+                    photoIndexDao = slow,
+                    favoriteDao = rule.db.favoriteDao(),
+                    albumDao = rule.db.albumDao(),
+                    generationToken = token,
                     batchSize = 10,
                 )
 
@@ -71,6 +71,5 @@ class PhotoIndexerCancellationTest {
                     indexer.incrementalSync()
                 }
             (secondCompleted != null).shouldBeTrue()
-            Unit
         }
 }

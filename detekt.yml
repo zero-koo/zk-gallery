@@ -1,0 +1,332 @@
+# detekt 의 기본 설정(buildUponDefaultConfig) 위에, 기본으로 꺼진 규칙까지 하나씩 보고 정한 것이다.
+# 모두 셋으로 나뉜다. 바꾼 규칙, 끈 규칙, 더 켠 규칙. 바꾸거나 끈 까닭은 그 줄 위에 있다.
+# 코드의 모양은 ktlint 가 정한다(.editorconfig). 모양 규칙은 겹치지 않게 여기서 끈다.
+
+config:
+  # 이름이 틀렸거나 없어진 설정을 조용히 넘기지 않는다.
+  warningsAsErrors: true
+
+comments:
+  # 이 레포의 파일에는 라이선스 머리글이 없다.
+  AbsentOrWrongFileLicense:
+    active: false
+  # 까닭을 적는 자리는 공개 여부와 상관없다. private 에 붙은 설명이 더 많이 쓰인다.
+  CommentOverPrivateFunction:
+    active: false
+  CommentOverPrivateProperty:
+    active: false
+  KDocReferencesNonPublicProperty:
+    active: false
+  # 밖에 API 를 내놓는 라이브러리를 위한 것이다. 이름으로 알 수 있는 것에 설명을 달게 한다.
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
+  UndocumentedPublicProperty:
+    active: false
+  # 「1월 14일」처럼 보기만 적은 설명은 낫표로 끝난다.
+  EndOfSentenceFormat:
+    active: true
+    endOfSentenceFormat: '([.?!][ \t\n\r\f<])|([.?!:」]$)'
+  DeprecatedBlockTag:
+    active: true
+  OutdatedDocumentation:
+    active: true
+
+complexity:
+  # @Composable 은 화면의 구조를 그대로 적은 것이라 길이와 갈래의 수가 어려움을 말해 주지 않는다. 다른 함수는 그대로 본다.
+  # 테스트도 준비할 화면을 그 자리에 적고 위에서 아래로 한 번 읽는다.
+  LongMethod:
+    excludes: ['**/test/**', '**/androidTest/**']
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    excludes: ['**/test/**', '**/androidTest/**']
+    ignoreAnnotated: ['Composable']
+    # 값마다 한 줄인 when 은 표를 읽는 것과 같다.
+    ignoreSimpleWhenEntries: true
+  CognitiveComplexMethod:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+    ignoreAnnotated: ['Composable']
+  # @Composable 은 상태와 콜백을 인자로 받는 것이 관례이고, Hilt 가 부르는 생성자와 함수는 사람이 순서를 맞추지 않는다.
+  # 기본값이 있는 인자는 부르는 곳에서 적지 않아도 되니 세지 않는다.
+  LongParameterList:
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable', 'Inject', 'Provides']
+  # 밖에서 부르는 함수만 센다. private 까지 세면 함수를 잘게 나눌수록 걸리고, override 의 수는 인터페이스가 정한다.
+  # Room 의 DAO 는 함수 하나가 쿼리 하나이고, Hilt 모듈은 함수 하나가 객체 하나다.
+  # benchmark 모듈은 모두 시험 코드다.
+  TooManyFunctions:
+    excludes: ['**/test/**', '**/androidTest/**', '**/benchmark/src/main/**']
+    ignorePrivate: true
+    ignoreOverridden: true
+    ignoreAnnotated: ['Dao', 'Module']
+  # 시험 묶음은 서로 기대지 않는 함수의 목록이라 길어도 어렵지 않다.
+  LargeClass:
+    excludes: ['**/test/**', '**/androidTest/**']
+  # withContext 나 LaunchedEffect 안에서 일찍 나가려면 라벨이 있어야 한다.
+  LabeledExpression:
+    active: false
+  # ?. 을 run 으로 묶으라고 한다. NestedScopeFunctions 가 막으려는 모양이 된다.
+  ReplaceSafeCallChainWithRun:
+    active: false
+  # Room 의 DAO 는 함수 하나가 쿼리 하나다.
+  ComplexInterface:
+    active: true
+    ignoreAnnotated: ['Dao']
+  MethodOverloading:
+    active: true
+  # LongParameterList 가 길다고 보는 여섯부터 이름을 적는다. 그보다 짧으면 Kotlin 의 관례대로 헷갈리는 인자에만 적는다.
+  NamedArguments:
+    active: true
+    threshold: 5
+    # 인자와 이름이 같은 변수를 넘기면 이름을 두 번 적게 된다.
+    ignoreArgumentsMatchingNames: true
+  NestedScopeFunctions:
+    active: true
+  # 빌드 스크립트에서 되풀이되는 것은 변형과 플러그인의 이름이다.
+  StringLiteralDuplication:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**', '**/*.kts']
+
+coroutines:
+  # 디스패처를 바꿔 끼우는 테스트가 없다. 취소와 느린 읽기는 실제 스레드에서 봐야 잡힌다(SlowReadTest, CanceledQueryTest).
+  InjectDispatcher:
+    active: false
+  GlobalCoroutineUsage:
+    active: true
+  SuspendFunSwallowedCancellation:
+    active: true
+  SuspendFunWithCoroutineScopeReceiver:
+    active: true
+
+exceptions:
+  NotImplementedDeclaration:
+    active: true
+  ObjectExtendsThrowable:
+    active: true
+  ThrowingExceptionInMain:
+    active: true
+
+naming:
+  # Compose 의 관례대로 @Composable 은 대문자로 시작한다.
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  # ktlint 의 filename 이 본다. 이 규칙은 클래스가 하나 든 화면 파일에도 클래스의 이름을 붙이라고 한다.
+  MatchingDeclarationName:
+    active: false
+  # Compose 는 enabled, selected, checked 로 부른다.
+  BooleanPropertyNaming:
+    active: false
+  # Flow<Boolean> 도 Boolean 처럼 isOn 으로 부른다. 이 규칙은 Flow 안의 Boolean 을 보지 못한다.
+  NonBooleanPropertyPrefixedWithIs:
+    active: false
+  # 테스트의 이름은 문장이다.
+  FunctionMaxLength:
+    active: true
+    excludes: ['**/test/**', '**/androidTest/**']
+  # of 와 at 은 두 글자다.
+  FunctionMinLength:
+    active: true
+    minimumFunctionNameLength: 2
+  # 금지할 이름이 없다.
+  ForbiddenClassName:
+    active: false
+  LambdaParameterNaming:
+    active: true
+  VariableMaxLength:
+    active: true
+  VariableMinLength:
+    active: true
+
+performance:
+  # 목록의 크기를 모르고 권한다. 작은 목록에서는 Sequence 가 더 느리다.
+  CouldBeSequence:
+    active: false
+  UnnecessaryPartOfBinaryExpression:
+    active: true
+
+potential-bugs:
+  # 컴파일러가 같은 것을 보고 실패한다.
+  Deprecation:
+    active: false
+  # = 하나로 다른 함수에 맡기는 것은 이 레포의 모양이다. ktlint 의 function-expression-body 도 그렇게 고친다.
+  ImplicitUnitReturnType:
+    active: false
+  # Hilt 는 액티비티의 필드를 나중에 채운다.
+  LateinitUsage:
+    active: true
+    ignoreAnnotated: ['Inject']
+  CastNullableToNonNullableType:
+    active: true
+  CastToNullableType:
+    active: true
+  DontDowncastCollectionTypes:
+    active: true
+  ElseCaseInsteadOfExhaustiveWhen:
+    active: true
+  ExitOutsideMain:
+    active: true
+  MissingPackageDeclaration:
+    active: true
+  NullCheckOnMutableProperty:
+    active: true
+  NullableToStringCall:
+    active: true
+  PropertyUsedBeforeDeclaration:
+    active: true
+  UnconditionalJumpStatementInLoop:
+    active: true
+  UnnecessaryNotNullCheck:
+    active: true
+
+style:
+  # 아래는 모양이다. ktlint 가 정하거나 고친다.
+  BracesOnIfStatements:
+    active: false
+  BracesOnWhenStatements:
+    active: false
+  CascadingCallWrapping:
+    active: false
+  EqualsOnSignatureLine:
+    active: false
+  ExpressionBodySyntax:
+    active: false
+  MandatoryBracesLoops:
+    active: false
+  MaxChainedCallsOnSameLine:
+    active: false
+  MaxLineLength:
+    active: false
+  ModifierOrder:
+    active: false
+  MultilineRawStringIndentation:
+    active: false
+  NewLineAtEndOfFile:
+    active: false
+  NoTabs:
+    active: false
+  SpacingBetweenPackageAndImports:
+    active: false
+  TrailingWhitespace:
+    active: false
+  WildcardImport:
+    active: false
+
+  # 화면에 그리는 크기와 비율은 쓰는 자리의 이름이 뜻을 말한다. 이름을 따로 붙이면 읽는 사람이 두 곳을 오간다.
+  # enum 의 값도 그 이름이 뜻이다. benchmark 모듈은 모두 시험 코드다.
+  MagicNumber:
+    excludes: ['**/test/**', '**/androidTest/**', '**/benchmark/src/main/**', '**/*.kts']
+    # 뒤의 것은 반, 백분율, 분과 초, 천분의 일 초, 각도다. 단위가 정한 수라 이름이 필요 없다.
+    ignoreNumbers: ['-1', '0', '1', '2', '0.5', '60', '100', '1000', '3600', '90', '180', '270']
+    ignoreEnums: true
+    ignoreAnnotated: ['Composable']
+    ignorePropertyDeclaration: true
+    ignoreRanges: true
+  # 하나라도 없으면 null 을 주고 나가는 조건을 만나는 대로 적는다. 모아서 하나로 나가면 들여쓰기가 깊어진다.
+  # 함수 첫머리의 것만 excludeGuardClauses 가 빼 준다. 값을 하나 읽고 확인하기를 되풀이하는 함수(ExifPlace 의 degrees)가 있어 넷까지 둔다.
+  ReturnCount:
+    max: 4
+    excludeGuardClauses: true
+  # null 이 「아직 읽는 중」이라는 뜻이다. 이 규칙은 null 이면 바로 나가는 함수의 인자를 null 이 아니게 하라고 한다.
+  CanBeNonNullable:
+    active: false
+  # 속성과 그것을 쓰는 함수를 붙여 둔다. 선언보다 먼저 쓰는 위험은 PropertyUsedBeforeDeclaration 이 막는다.
+  ClassOrdering:
+    active: false
+  # 값의 일은 그 값을 가진 클래스가 한다(GridItems.monthOf).
+  DataClassContainsFunctions:
+    active: false
+  # data 로 바꾸면 equals 가 바뀐다. 그림과 콜백을 든 클래스는 내용이 아니라 같은 객체인지로 견줘야 한다.
+  UseDataClass:
+    active: false
+  # 지금은 @param: 이 없어도 같지만, Kotlin 을 2.2 로 올리면 적지 않은 곳에 컴파일러가 경고한다. 적어 둔 것을 지우지 않는다.
+  UnnecessaryAnnotationUseSiteTarget:
+    active: false
+  # 막을 import 가 없다. 네트워크는 app/lint 의 BannedNetworkApi 가 막는다.
+  ForbiddenImport:
+    active: false
+  # 정말 맞지 않으면 그 자리에서 까닭과 함께 끄는 것이 이 레포의 규칙이다.
+  ForbiddenSuppress:
+    active: false
+  # 자리는 왼쪽, 위, 오른쪽, 아래 넷이다.
+  DestructuringDeclarationWithTooManyEntries:
+    maxDestructuringEntries: 4
+  AlsoCouldBeApply:
+    active: true
+  CollapsibleIfStatements:
+    active: true
+  DataClassShouldBeImmutable:
+    active: true
+  DoubleNegativeLambda:
+    active: true
+  ExplicitCollectionElementAccessMethod:
+    active: true
+  ForbiddenAnnotation:
+    active: true
+  ForbiddenMethodCall:
+    active: true
+  MultilineLambdaItParameter:
+    active: true
+  NullableBooleanCheck:
+    active: true
+  OptionalUnit:
+    active: true
+  PreferToOverPairSyntax:
+    active: true
+  RedundantExplicitType:
+    active: true
+  RedundantVisibilityModifierRule:
+    active: true
+  # 줄바꿈만 있는 글은 raw string 으로 쓰면 들여쓰기가 글에 섞인다.
+  StringShouldBeRawString:
+    active: true
+    ignoredCharacters: ['\n']
+  # 린트 규칙의 테스트는 뺀다. 코드 조각을 `.indented()` 로 다듬는 것이 린트의 방식이고, `trimIndent()` 를 쓰면 Android Lint 의 `LintImplTrimIndent` 가 막는다.
+  TrimMultilineRawString:
+    active: true
+    excludes: ['**/app/lint/src/test/**']
+  UnderscoresInNumericLiterals:
+    active: true
+  UnnecessaryBackticks:
+    active: true
+  UnnecessaryBracesAroundTrailingLambda:
+    active: true
+  UnnecessaryInnerClass:
+    active: true
+  UnnecessaryLet:
+    active: true
+  # && 와 || 를 섞을 때처럼 순서가 헷갈리는 곳의 괄호는 둔다.
+  UnnecessaryParentheses:
+    active: true
+    allowForUnclearPrecedence: true
+  UntilInsteadOfRangeTo:
+    active: true
+  UnusedImports:
+    active: true
+  UseEmptyCounterpart:
+    active: true
+  UseIfEmptyOrIfBlank:
+    active: true
+  UseIfInsteadOfWhen:
+    active: true
+  UseLet:
+    active: true
+  UseSumOfInsteadOfFlatMapSize:
+    active: true
+
+Compose:
+  # 화면과 창은 창 전체를 채우거나 스스로 자리를 정한다. 놓는 자리를 부르는 곳이 정하는 것은 함께 쓰는 부품(core/ui)이라 거기서 본다.
+  ModifierMissing:
+    excludes: ['**/app/**/feature/**', '**/gallery/app/**', '**/test/**', '**/tuning/**']
+  # 화면마다 인자로 넘기면 모든 화면을 지나야 하는 것만 여기에 더한다.
+  CompositionLocalAllowlist:
+    allowedCompositionLocals: LocalGlassStyle,LocalGlassTier,LocalMenuSpace,LocalPhotoTransition
+  # Kotlin 2 의 Compose 는 목록이 같은 객체면 다시 그리지 않는다. 이 규칙이 권하는 컬렉션은 새 의존성이다.
+  UnstableCollections:
+    active: false
+  # 쓰는 디자인 시스템이 Material 3 다.
+  Material2:
+    active: true
+  PreviewNaming:
+    active: true

@@ -44,7 +44,7 @@ class PlaceClusters(
         buildList {
             var level =
                 Level(
-                    x = DoubleArray(photos.size) { (photos[it].longitude + 180) / 360 % 1 },
+                    x = DoubleArray(photos.size) { (photos[it].longitude + 180) / FULL_TURN % 1 },
                     y = DoubleArray(photos.size) { mercatorY(photos[it].latitude) },
                     count = IntArray(photos.size) { 1 },
                     cover = IntArray(photos.size) { it },
@@ -94,7 +94,7 @@ class PlaceClusters(
         // 사진이 없는 가장 넓은 틈의 건너편이다.
         var west = longitudes.first()
         var east = longitudes.last()
-        var widest = west + 360 - east
+        var widest = west + FULL_TURN - east
         for (i in 1..longitudes.lastIndex) {
             val gap = longitudes[i] - longitudes[i - 1]
             if (gap > widest) {
@@ -112,31 +112,58 @@ class PlaceClusters(
         return if (count[number] == 1) {
             PlaceCluster(cover.latitude, cover.longitude, 1, cover)
         } else {
-            PlaceCluster(latitudeOf(y[number]), x[number] * 360 - 180, count[number], cover)
+            PlaceCluster(latitudeOf(y[number]), x[number] * FULL_TURN - 180, count[number], cover)
+        }
+    }
+
+    /** 온 지도를 [cells] x [cells] 칸으로 나눠 칸마다 든 묶음을 이어 둔 것. 가까운 묶음을 이웃한 칸에서만 찾는다. */
+    private class Cells(
+        level: Level,
+        private val cells: Int,
+    ) {
+        private val first = MutableLongIntMap(level.size)
+
+        /** 같은 칸의 다음 묶음. 없으면 -1. */
+        private val next = IntArray(level.size)
+
+        init {
+            for (i in 0 until level.size) {
+                val cell = key(cellOf(level.x[i]), cellOf(level.y[i]))
+                next[i] = first.getOrDefault(cell, -1)
+                first[cell] = i
+            }
+        }
+
+        private fun cellOf(at: Double) = (at * cells).toInt().coerceIn(0, cells - 1)
+
+        private fun key(
+            cellX: Int,
+            cellY: Int,
+        ) = cellX.toLong() * cells + cellY
+
+        /** 그 자리의 칸과 둘레의 여덟 칸에 든 묶음. 지도의 왼쪽 끝과 오른쪽 끝은 이어져 있다. */
+        inline fun forEachNear(
+            x: Double,
+            y: Double,
+            action: (Int) -> Unit,
+        ) {
+            val rows = (cellOf(y) - 1).coerceAtLeast(0)..(cellOf(y) + 1).coerceAtMost(cells - 1)
+            for (column in cellOf(x) - 1..cellOf(x) + 1) {
+                for (row in rows) {
+                    var i = first.getOrDefault(key(column.mod(cells), row), -1)
+                    while (i >= 0) {
+                        action(i)
+                        i = next[i]
+                    }
+                }
+            }
         }
     }
 
     /** 장수가 많은 묶음부터, [radius] 안에 있는 것을 하나로 합친다. 합친 것의 자리는 장수로 무게를 둔 가운데다. */
     private fun Level.merged(radius: Double): Level {
-        val cells = (1 / radius).toInt()
-
-        fun cellOf(at: Double) = (at * cells).toInt().coerceIn(0, cells - 1)
-
-        fun key(
-            cellX: Int,
-            cellY: Int,
-        ) = cellX.toLong() * cells + cellY
-
-        // 칸마다 든 묶음을 이어 둔 줄. [next] 는 같은 칸의 다음 묶음이다.
-        val first = MutableLongIntMap(size)
-        val next = IntArray(size)
-        for (i in 0 until size) {
-            val cell = key(cellOf(x[i]), cellOf(y[i]))
-            next[i] = first.getOrDefault(cell, -1)
-            first[cell] = i
-        }
-
-        val bigFirst = LongArray(size) { (Int.MAX_VALUE - count[it]).toLong() shl 32 or it.toLong() }.apply { sort() }
+        val cells = Cells(this, (1 / radius).toInt())
+        val bigFirst = LongArray(size) { (Int.MAX_VALUE - count[it]).toLong() shl Int.SIZE_BITS or it.toLong() }.apply { sort() }
         val into = IntArray(size) { -1 }
         val newX = DoubleArray(size)
         val newY = DoubleArray(size)
@@ -149,31 +176,22 @@ class PlaceClusters(
             var sumX = 0.0
             var sumY = 0.0
             var total = 0
-            var cover = Int.MAX_VALUE
-            for (dx in -1..1) {
-                for (dy in -1..1) {
-                    val cellY = cellOf(y[center]) + dy
-                    if (cellY !in 0 until cells) continue
-                    // 지도의 왼쪽 끝과 오른쪽 끝은 이어져 있다.
-                    var i = first.getOrDefault(key((cellOf(x[center]) + dx).mod(cells), cellY), -1)
-                    while (i >= 0) {
-                        val offX = (x[i] - x[center]).let { it - floor(it + 0.5) }
-                        val offY = y[i] - y[center]
-                        if (into[i] < 0 && offX * offX + offY * offY <= radius * radius) {
-                            into[i] = made
-                            sumX += offX * count[i]
-                            sumY += offY * count[i]
-                            total += count[i]
-                            cover = minOf(cover, this.cover[i])
-                        }
-                        i = next[i]
-                    }
+            var newest = Int.MAX_VALUE
+            cells.forEachNear(x[center], y[center]) { i ->
+                val offX = (x[i] - x[center]).let { it - floor(it + 0.5) }
+                val offY = y[i] - y[center]
+                if (into[i] < 0 && offX * offX + offY * offY <= radius * radius) {
+                    into[i] = made
+                    sumX += offX * count[i]
+                    sumY += offY * count[i]
+                    total += count[i]
+                    newest = minOf(newest, cover[i])
                 }
             }
             newX[made] = (x[center] + sumX / total).mod(1.0)
             newY[made] = y[center] + sumY / total
             newCount[made] = total
-            newCover[made] = cover
+            newCover[made] = newest
             made++
         }
         if (made == size) return this
@@ -194,7 +212,9 @@ class PlaceClusters(
         private const val PIN_DISTANCE = 80.0
 
         /** 구글 지도에서 확대가 0 일 때 온 세계의 너비. 확대가 1 커지면 두 배가 된다. */
-        private const val WORLD_DP = 256.0
+        const val WORLD_DP = 256.0
+
+        private const val FULL_TURN = 360.0
 
         fun levelOf(zoom: Float): Int = floor(zoom).toInt().coerceIn(0, MAX_LEVEL)
     }
@@ -203,7 +223,7 @@ class PlaceClusters(
 /** 극지방은 끝없이 늘어나므로 구글 지도처럼 위도 85도쯤에서 자른다. */
 private fun mercatorY(latitude: Double): Double {
     val sine = sin(latitude * PI / 180)
-    return (0.5 - ln((1 + sine) / (1 - sine)) / (4 * PI)).coerceIn(0.0, 1.0)
+    return (0.5 - ln((1 + sine) / (1 - sine)) / (2 * PI) / 2).coerceIn(0.0, 1.0)
 }
 
 private fun latitudeOf(y: Double): Double = asin(tanh((0.5 - y) * 2 * PI)) * 180 / PI

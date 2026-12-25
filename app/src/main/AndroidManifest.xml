@@ -20,6 +20,7 @@
          minSdk=30 uses scoped storage; WRITE_EXTERNAL_STORAGE is never required. -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage"
         tools:node="remove" />
 
     <!-- 구글 지도의 그림을 받을 때만 쓴다. 앱의 코드는 네트워크를 쓰지 않는다. See docs/adr/0023. -->

@@ -1,6 +1,6 @@
 package com.zerokoo.gallery.support
 
-import android.net.Uri
+import androidx.core.net.toUri
 import com.zerokoo.gallery.data.model.Photo
 
 object TestPhotoFactory {
@@ -16,7 +16,7 @@ object TestPhotoFactory {
         expiresUtc: Long? = null,
     ) = Photo(
         mediaStoreId = id,
-        contentUri = Uri.parse("content://media/external/images/media/$id"),
+        contentUri = "content://media/external/images/media/$id".toUri(),
         displayName = displayName,
         dateTakenUtc = dateTakenUtc,
         dateModifiedUtc = dateModifiedUtc,

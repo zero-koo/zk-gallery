@@ -24,8 +24,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -45,15 +43,15 @@ import kotlin.math.tan
 @Composable
 fun FakeMap(
     drawing: MapDrawing,
-    modifier: Modifier,
     zoom: Float,
+    modifier: Modifier = Modifier,
     loads: Boolean = true,
 ) {
     val context = LocalContext.current
-    val pictures = remember { PinPictures(context, drawing.label) }
+    val pictures = remember { PinPictures(context, drawing.words.label) }
     val dark = isSystemInDarkTheme()
-    LaunchedEffect(zoom) { drawing.onMove(Viewport(MapArea(-90.0, -180.0, 90.0, 180.0), PlaceClusters.levelOf(zoom))) }
-    LaunchedEffect(loads) { drawing.onDrawn(loads) }
+    LaunchedEffect(zoom) { drawing.events.onMove(Viewport(MapArea(-90.0, -180.0, 90.0, 180.0), PlaceClusters.levelOf(zoom))) }
+    LaunchedEffect(loads) { drawing.events.onDrawn(loads) }
     BoxWithConstraints(
         modifier
             .background(if (dark) Color(0xFF1B222C) else Color(0xFFF1F3F6))
@@ -62,11 +60,11 @@ fun FakeMap(
                 val step = 60.dp.toPx()
                 for (i in -20..40) drawLine(road, Offset(i * step, 0f), Offset(i * step + size.height * 0.3f, size.height), 5.dp.toPx())
                 for (i in 0..30) drawLine(road, Offset(0f, i * step), Offset(size.width, (i - 2) * step), 5.dp.toPx())
-            }.pointerInput(Unit) { detectTapGestures { drawing.onPickNothing() } },
+            }.pointerInput(Unit) { detectTapGestures { drawing.events.onPickNothing() } },
     ) {
         val pins = drawing.pins ?: return@BoxWithConstraints
         val world = 256.0 * 2.0.pow(zoom.toDouble())
-        val middle = mercator((drawing.start.south + drawing.start.north) / 2, (drawing.start.west + drawing.start.east) / 2)
+        val middle = drawing.start.area.run { mercator((south + north) / 2, (west + east) / 2) }
         val density = LocalDensity.current.density
         val centerX = (constraints.maxWidth - drawing.covered.calculateRightPadding(LayoutDirection.Ltr).value * density) / 2
         pins.shown.sortedBy { it.count }.forEach { cluster ->
@@ -82,8 +80,8 @@ fun FakeMap(
                     )
                 Image(
                     picture.bitmap.asImageBitmap(),
-                    contentDescription = drawing.describe(cluster),
-                    modifier = Modifier.offset { at }.clickable { drawing.onPick(cluster) },
+                    contentDescription = drawing.words.describe(cluster),
+                    modifier = Modifier.offset { at }.clickable { drawing.events.onPick(cluster) },
                 )
             }
         }

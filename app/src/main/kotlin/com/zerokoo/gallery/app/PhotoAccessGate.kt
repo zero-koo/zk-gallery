@@ -26,9 +26,9 @@ import com.zerokoo.gallery.feature.permission.PermissionScreen
 @Composable
 fun PhotoAccessGate(
     onAnswer: () -> Unit,
+    viewModel: PhotoAccessViewModel = viewModel(),
     content: @Composable (partialAccess: Boolean, onRequest: () -> Unit) -> Unit,
 ) {
-    val viewModel = viewModel<PhotoAccessViewModel>()
     val access by viewModel.access.collectAsStateWithLifecycle()
     val activity = checkNotNull(LocalActivity.current)
 

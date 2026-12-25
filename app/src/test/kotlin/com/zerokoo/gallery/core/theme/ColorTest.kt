@@ -90,5 +90,5 @@ class ColorTest {
     private fun ColorScheme.roles(): Map<String, Color> =
         ColorScheme::class.java.methods
             .filter { it.name.startsWith("get") && it.returnType == Long::class.java && it.parameterCount == 0 }
-            .associate { it.name to Color((it.invoke(this) as Long).toULong()) }
+            .associate { it.name to Color((checkNotNull(it.invoke(this)) as Long).toULong()) }
 }

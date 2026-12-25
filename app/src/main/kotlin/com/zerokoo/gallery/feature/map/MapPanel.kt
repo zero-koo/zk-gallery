@@ -93,7 +93,7 @@ internal fun BottomPanel(
     selected: SelectedPlace,
     viewedId: Long?,
     actions: PanelActions,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) = Glass(backdrop, radius = 36.dp, modifier = modifier, kind = GlassKind.Sheet) {
     val title = stringResource(R.string.photos_taken_here)
     Column(Modifier.semantics { paneTitle = title }.verticalScroll(rememberScrollState()).padding(SideEdge)) {
@@ -110,36 +110,36 @@ internal fun BottomPanel(
                 horizontalArrangement = Arrangement.spacedBy(PhotoGap),
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)),
             ) {
-                items(selected.photos, key = { it.mediaStoreId }) {
+                items(selected.photos, key = { it.mediaStoreId }) { photo ->
                     PanelPhoto(
-                        it,
+                        photo,
                         selected,
-                        isViewed = it.mediaStoreId == viewedId,
-                        118.dp,
-                        Modifier.size(112.dp, 118.dp),
-                        actions.onOpenPhoto,
+                        isViewed = photo.mediaStoreId == viewedId,
+                        side = 118.dp,
+                        onOpen = actions.onOpenPhoto,
+                        modifier = Modifier.size(112.dp, 118.dp),
                     )
                 }
             }
         }
         Row(Modifier.padding(top = 26.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val modifier = Modifier.weight(1f).fillMaxHeight()
+            val half = Modifier.weight(1f).fillMaxHeight()
             val colors = MaterialTheme.colorScheme
             PanelButton(
-                R.drawable.ic_grid,
-                stringResource(R.string.show_all_photos),
-                colors.primary,
-                colors.onPrimary,
-                modifier,
-                actions.onShowAll,
+                icon = R.drawable.ic_grid,
+                text = stringResource(R.string.show_all_photos),
+                color = colors.primary,
+                contentColor = colors.onPrimary,
+                onClick = actions.onShowAll,
+                modifier = half,
             )
             PanelButton(
-                R.drawable.ic_near_me,
-                stringResource(R.string.google_maps),
-                colors.onSurface.copy(alpha = 0.1f),
-                colors.onSurface,
-                modifier,
-                actions.onOpenGoogleMaps,
+                icon = R.drawable.ic_near_me,
+                text = stringResource(R.string.google_maps),
+                color = colors.onSurface.copy(alpha = 0.1f),
+                contentColor = colors.onSurface,
+                onClick = actions.onOpenGoogleMaps,
+                modifier = half,
             )
         }
     }
@@ -175,26 +175,33 @@ internal fun SidePanel(
                         contentPadding = PaddingValues(bottom = below + 72.dp),
                         modifier = Modifier.fillMaxHeight().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
                     ) {
-                        items(selected.photos, key = { it.mediaStoreId }) {
-                            val isViewed = it.mediaStoreId == viewedId
-                            PanelPhoto(it, selected, isViewed, SidePanelWidth / SIDE_COLUMNS, Modifier.aspectRatio(1f), actions.onOpenPhoto)
+                        items(selected.photos, key = { it.mediaStoreId }) { photo ->
+                            PanelPhoto(
+                                photo,
+                                selected,
+                                isViewed = photo.mediaStoreId == viewedId,
+                                side = SidePanelWidth / SIDE_COLUMNS,
+                                onOpen = actions.onOpenPhoto,
+                                modifier = Modifier.aspectRatio(1f),
+                            )
                         }
                     }
                 }
             }
             // 사진 위에 떠 있으므로 뒤가 비치지 않는 색으로 칠한다.
             PanelButton(
-                R.drawable.ic_near_me,
-                stringResource(R.string.open_in_google_maps),
-                colors.onSurface.copy(alpha = 0.1f).compositeOver(colors.surface),
-                colors.onSurface,
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(start = SideEdge, end = SideEdge, bottom = below)
-                    .background(colors.surface, CircleShape)
-                    .padding(6.dp)
-                    .fillMaxWidth(),
-                actions.onOpenGoogleMaps,
+                icon = R.drawable.ic_near_me,
+                text = stringResource(R.string.open_in_google_maps),
+                color = colors.onSurface.copy(alpha = 0.1f).compositeOver(colors.surface),
+                contentColor = colors.onSurface,
+                onClick = actions.onOpenGoogleMaps,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(start = SideEdge, end = SideEdge, bottom = below)
+                        .background(colors.surface, CircleShape)
+                        .padding(6.dp)
+                        .fillMaxWidth(),
             )
         }
     }
@@ -206,8 +213,8 @@ private fun PanelPhoto(
     selected: SelectedPlace,
     isViewed: Boolean,
     side: Dp,
-    modifier: Modifier,
     onOpen: (photoId: Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
     val dates = rememberDateNames()
@@ -228,8 +235,8 @@ private fun PanelButton(
     text: String,
     color: Color,
     contentColor: Color,
-    modifier: Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,

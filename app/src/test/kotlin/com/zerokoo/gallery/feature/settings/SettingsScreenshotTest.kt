@@ -76,9 +76,16 @@ class SettingsScreenshotTest(
                     when (shown) {
                         SettingsPage.Settings -> {
                             val place = PlaceAccessViewModel(FakePlaces())
-                            SettingsContent(state, {}, { _, _ -> }, {}, {}, { onOpen(SettingsPage.CrashLog) }, onBack, {
-                                PlaceSwitch(partialAccess = false, onAnswer = {}, place)
-                            })
+                            SettingsContent(
+                                state,
+                                onChooseTheme = {},
+                                onChooseDensity = { _, _ -> },
+                                onRebuildIndex = {},
+                                onSwitchCrashLog = {},
+                                onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
+                                onBack,
+                                placeSwitch = { PlaceSwitch(partialAccess = false, onAnswer = {}, place) },
+                            )
                         }
 
                         SettingsPage.CrashLog -> {
@@ -133,9 +140,7 @@ class SettingsScreenshotTest(
                 press("라이선스 전문 보기")
             }
 
-            else -> {
-                Unit
-            }
+            SettingsPage.Settings, SettingsPage.About -> {}
         }
         val file = "src/test/snapshots/settings-$name.png"
         if (name == "stop-crash-log") {

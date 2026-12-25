@@ -156,6 +156,6 @@ internal fun TestMap(
         onUnselect = model::unselect,
         onOpenGoogleMaps = onOpenGoogleMaps,
         snackbar = remember { SnackbarHostState() },
-        canvas = { drawing, modifier -> FakeMap(drawing, modifier, zoom, loads) },
+        canvas = { drawing, modifier -> FakeMap(drawing, zoom, modifier, loads) },
     )
 }

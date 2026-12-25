@@ -29,8 +29,11 @@ class AlbumRepositoryImpl(
     override fun albumsFlow(): Flow<List<Album>> {
         val visible =
             source.visiblePhotos().map { rows ->
-                val folders = rows.filter { it.bucketId != null }.groupBy { it.bucketId!! }
-                rows to folders.map { (id, inFolder) -> systemAlbum(id, inFolder.map { it.photo }) }.sortedByDescending { it.count }
+                val folders =
+                    rows.groupBy { it.bucketId }.mapNotNull { (id, inFolder) ->
+                        id?.let { systemAlbum(id, inFolder.map(MediaStoreSyncRow::photo)) }
+                    }
+                rows to folders.sortedByDescending { it.count }
             }
         return combine(visible, albumDao.allAlbumsFlow(), albumDao.allMembersFlow()) { (rows, system), albums, members ->
             val inAnyAlbum = members.mapTo(HashSet()) { it.mediaStoreId }

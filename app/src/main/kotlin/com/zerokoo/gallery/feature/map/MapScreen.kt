@@ -186,15 +186,14 @@ fun MapContent(
             MapDrawing(
                 pins = state.pins,
                 selectedPhotoId = selected?.cluster?.cover?.mediaStoreId,
-                start = state.everywhere,
-                settled = state.percent == null,
+                start = MapStart(state.everywhere, settled = state.percent == null),
                 covered = covered,
-                label = remember(locale) { { count -> String.format(locale, "%,d", count) } },
-                describe = { resources.getQuantityString(R.plurals.cluster, it.count, it.count) },
-                onMove = onMove,
-                onPick = onSelect,
-                onPickNothing = onUnselect,
-                onDrawn = { drawn = it },
+                words =
+                    PinWords(
+                        label = { count -> String.format(locale, "%,d", count) },
+                        describe = { resources.getQuantityString(R.plurals.cluster, it.count, it.count) },
+                    ),
+                events = MapEvents(onMove, onPick = onSelect, onPickNothing = onUnselect, onDrawn = { drawn = it }),
             ),
             Modifier.fillMaxSize(),
         )

@@ -1,6 +1,6 @@
 package com.zerokoo.gallery.core.image
 
-import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import coil3.disk.DiskCache
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
@@ -26,7 +26,7 @@ import java.io.IOException
 class ThumbnailCacheTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+    private val bitmap = createBitmap(4, 4)
 
     private fun cache(fileSystem: FileSystem = FileSystem.SYSTEM) =
         ThumbnailCache(

@@ -19,8 +19,6 @@ import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,8 +45,8 @@ class PlaceGateTest {
                         input: I,
                         options: ActivityOptionsCompat?,
                     ) {
-                        @Suppress("UNCHECKED_CAST")
-                        requests += (input as Array<String>).toList()
+                        @Suppress("UNCHECKED_CAST") // 여러 권한을 묻는 계약만 쓰니 권한의 배열이다.
+                        requests += (checkNotNull(input) as Array<String>).toList()
                         dispatchResult(requestCode, system())
                     }
                 }

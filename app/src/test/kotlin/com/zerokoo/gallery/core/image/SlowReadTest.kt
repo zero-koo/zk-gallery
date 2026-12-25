@@ -9,6 +9,7 @@ import android.os.CancellationSignal
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import androidx.compose.ui.unit.IntSize
+import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import coil3.disk.DiskCache
 import com.zerokoo.gallery.core.image.di.ImageModule
@@ -42,7 +43,7 @@ import kotlin.time.Duration.Companion.seconds
 class SlowReadTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val uri = Uri.parse("content://slow/1")
+    private val uri = "content://slow/1".toUri()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val decoder = AndroidPhotoDecoder(context.contentResolver)
 
@@ -101,6 +102,8 @@ class SlowReadTest {
     @Test fun `사진은 한 번에 한 장만 읽는다`() {
         started = CountDownLatch(2)
         val scope = CoroutineScope(Dispatchers.IO)
+
+        @Suppress("SuspendFunSwallowedCancellation") // 읽은 결과가 아니라 함께 읽는 수만 본다.
         val reading = scope.launch { repeat(2) { launch { runCatching { decoder.whole(uri, IntSize(10, 10)) } } } }
         try {
             waitUntil { started.count == 1L }

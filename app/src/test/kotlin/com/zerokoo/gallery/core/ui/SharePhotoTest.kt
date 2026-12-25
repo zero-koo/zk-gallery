@@ -2,6 +2,7 @@ package com.zerokoo.gallery.core.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,7 +16,7 @@ class SharePhotoTest {
 
     @Test
     fun `the receiving app may only read the photo and not keep it`() {
-        val photo = Uri.parse("content://media/external/images/media/7")
+        val photo = "content://media/external/images/media/7".toUri()
         val chooser = shareIntent(photo, "image/heic")
         val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
 
@@ -29,7 +30,7 @@ class SharePhotoTest {
 
     @Test
     fun `many photos are sent together with the same permission`() {
-        val photos = (1..3).map { Uri.parse("content://media/external/images/media/$it") }
+        val photos = (1..3).map { "content://media/external/images/media/$it".toUri() }
         val chooser = shareIntent(photos)
         val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
 

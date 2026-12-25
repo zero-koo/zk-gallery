@@ -14,10 +14,10 @@ class ModuleBoundaryTest {
         val featureFiles = project.files.withPackage("com.zerokoo.gallery.feature..")
         featureFiles.assertFalse { file ->
             val ownFeature =
-                file.packagee
-                    ?.name
-                    ?.removePrefix("com.zerokoo.gallery.feature.")
-                    ?.substringBefore('.')
+                checkNotNull(file.packagee)
+                    .name
+                    .removePrefix("com.zerokoo.gallery.feature.")
+                    .substringBefore('.')
             file.imports.any { imp ->
                 val fqn = imp.name
                 fqn.startsWith("com.zerokoo.gallery.feature.") &&
@@ -31,10 +31,10 @@ class ModuleBoundaryTest {
         val featureFiles = project.files.withPackage("com.zerokoo.gallery.feature..")
         featureFiles.assertTrue { file ->
             val ownFeature =
-                file.packagee
-                    ?.name
-                    ?.removePrefix("com.zerokoo.gallery.feature.")
-                    ?.substringBefore('.')
+                checkNotNull(file.packagee)
+                    .name
+                    .removePrefix("com.zerokoo.gallery.feature.")
+                    .substringBefore('.')
             file.imports.all { imp ->
                 val fqn = imp.name
                 !fqn.startsWith("com.zerokoo.gallery.") ||

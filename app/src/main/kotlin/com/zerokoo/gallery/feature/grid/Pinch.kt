@@ -25,6 +25,10 @@ import kotlin.math.sqrt
 /** 이보다 작게 움직인 것은 열 수를 바꾸려는 것이 아니다. */
 private const val MIN_CHANGE = 0.15f
 
+/** 손가락을 아무리 벌리거나 오므려도 이 사이로만 따라간다. */
+private const val SMALLEST = 0.25f
+private const val BIGGEST = 3f
+
 /** [scale] 배로 벌렸다 놓았을 때 [choices] 가운데 고를 열 수. 손을 뗀 크기에 가장 가까운 것이고, 바꾸려는 쪽으로 적어도 한 단계는 간다. */
 fun Density.afterPinch(
     scale: Float,
@@ -78,7 +82,7 @@ class PinchState(
 
     /** 줄일 때는 손가락보다 덜 줄여야 둘레가 덜 빈다. */
     fun zoomBy(zoom: Float) {
-        fingers = (fingers * zoom).coerceIn(0.25f, 3f)
+        fingers = (fingers * zoom).coerceIn(SMALLEST, BIGGEST)
         scale = startScale * if (fingers < 1f) sqrt(fingers) else fingers
     }
 
@@ -105,6 +109,7 @@ class PinchState(
 }
 
 /** [onEnd] 는 손을 뗄 때 부른다. 처음 받은 것을 계속 쓴다. 다시 받을 때마다 갈아 끼우면 벌리던 것이 끊긴다. */
+@Suppress("CognitiveComplexMethod") // 손짓 하나를 뗄 때까지 따라가는 한 흐름이라 나누면 상태가 흩어진다.
 fun Modifier.pinch(
     state: PinchState,
     onEnd: () -> Unit,
@@ -123,7 +128,7 @@ fun Modifier.pinch(
                     val down = event.changes.filter { it.pressed }
                     if (down.size > 1) {
                         // calculateCentroid 는 방금 닿은 손가락을 세지 않는다.
-                        if (!pinching) state.start(down.fold(Offset.Zero) { sum, it -> sum + it.position } / down.size.toFloat())
+                        if (!pinching) state.start(down.fold(Offset.Zero) { sum, finger -> sum + finger.position } / down.size.toFloat())
                         pinching = true
                         state.zoomBy(event.calculateZoom())
                     }

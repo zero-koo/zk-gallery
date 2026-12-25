@@ -5,7 +5,6 @@ import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
 import android.app.Application
 import android.content.Intent
-import android.graphics.Bitmap
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -24,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -80,8 +81,8 @@ class PhotoAccessGateTest {
                         input: I,
                         options: ActivityOptionsCompat?,
                     ) {
-                        @Suppress("UNCHECKED_CAST")
-                        requests += (input as Array<String>).toList()
+                        @Suppress("UNCHECKED_CAST") // 여러 권한을 묻는 계약만 쓰니 권한의 배열이다.
+                        requests += (checkNotNull(input) as Array<String>).toList()
                         dispatchResult(requestCode, system())
                     }
                 }
@@ -163,7 +164,7 @@ class PhotoAccessGateTest {
         requests shouldHaveSize 2
         val opened: Intent = shadowOf(app).nextStartedActivity
         opened.action shouldBe Settings.ACTION_APPLICATION_DETAILS_SETTINGS
-        opened.data.toString() shouldBe "package:${app.packageName}"
+        opened.data shouldBe "package:${app.packageName}".toUri()
     }
 
     @Test
@@ -226,7 +227,7 @@ class PhotoAccessGateTest {
                 .diskCache { DiskCache.Builder().directory(app.cacheDir.resolve("thumbnails")).build() }
                 .build()
         SingletonImageLoader.setUnsafe(images)
-        images.memoryCache!![MemoryCache.Key("a")] = MemoryCache.Value(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImage())
+        images.memoryCache!![MemoryCache.Key("a")] = MemoryCache.Value(createBitmap(4, 4).asImage())
         images.diskCache!!.openEditor("a")!!.run {
             images.diskCache!!.fileSystem.write(data) { writeUtf8("photo") }
             commit()

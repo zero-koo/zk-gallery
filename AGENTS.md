@@ -9,7 +9,7 @@
 - 화면은 휴대폰 크기와 펼친 폴드 크기에서 모두 본다.
 - `feature/*` 는 `core`, `data/repository`, `data/model`, `R` 만 쓰고 서로 부르지 않는다. `:konsist:test` 가 막는다.
 - 테스트는 JUnit 4 로 쓴다. 시험 사진은 테스트가 만들고 지운다.
-- 코드의 모양은 ktlint 가 정한다. 규칙은 `.editorconfig` 한 곳에 둔다. 규칙은 도구끼리 부딪치거나 Compose 의 관례와 맞지 않을 때만 끄고, 까닭을 그 줄 위에 적는다.
+- 코드의 모양은 ktlint 가 정한다. 규칙은 `.editorconfig` 한 곳에 두고 detekt 의 모양 규칙은 켜지 않는다. 규칙은 도구끼리 부딪치거나 Compose 의 관례와 맞지 않을 때만 끄고, 까닭을 그 줄 위에 적는다.
 - 커밋과 PR 제목은 `feat: `, `fix: `, `docs: `, `chore: ` 뒤에 한국어로 쓴다. 본문은 `- ` 불릿이다.
 - 할 일은 zk-note 앱의 zk-gallery 프로젝트에 있다(`zk-gallery#번호`).
 
@@ -43,13 +43,26 @@ ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
 ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린다
 ```
 
+코드를 보는 도구마다 맡은 일이 다르다. 모두 위의 전체 검사와 CI 에서 돌고, 경고 하나에도 실패한다.
+
+| 도구 | 맡은 일 | 명령 | 설정 |
+| --- | --- | --- | --- |
+| ktlint | 코드의 모양 | `ktlintCheck`, 고치기는 `ktlintFormat` | `.editorconfig` |
+| detekt | 복잡함, 이름, 놓치기 쉬운 버그, 코루틴 | `detekt` | `detekt.yml` |
+| Compose Rules | `@Composable` 의 관례. detekt 안에서 돈다 | `detekt` | `detekt.yml` 의 `Compose` |
+| Kotlin 컴파일러 | 타입, 낡은 API, 실험 API | 컴파일할 때마다 | `build.gradle.kts`, 빌드 스크립트는 `gradle.properties` |
+| Android Lint | 안드로이드 API 와 버전, 리소스, 매니페스트 | `lint` | 켜기는 `build.gradle.kts`, 끄기는 `lint.xml` |
+
+- 위반은 고친다. baseline 파일로 덮지 않는다. 규칙이 정말 맞지 않으면 그 자리나 설정에서 까닭과 함께 끈다.
+- detekt 의 규칙을 바꾸거나 끄면 `detekt.yml` 의 그 줄 위에, 한 곳에서만 끄면 `@Suppress` 옆에 까닭을 적는다. 위반이 많다는 것은 까닭이 아니다.
+- Android Lint 는 benchmark 모듈과 `app/src/benchmark` 의 매니페스트를 보지 못한다. AGP 가 그 모듈에 린트 작업을 만들지 않고, `lint` 는 디버그만 본다.
 - 기기 테스트는 `ANDROID_SERIAL` 이 없으면 실패한다. 끝나면 그 기기의 앱과 앱 데이터를 지우니 실제 기기를 고르지 않는다.
 - 화면 그림은 `app/src/test/snapshots/` 에 두고 커밋한다. 맥에서 찍은 그림이 CI 의 리눅스에서도 맞는다. 크기는 `support/Screens.kt` 의 `PHONE`, `FOLDED`, `UNFOLDED` 를 쓴다.
 - 다른 일과 함께 돌릴 때는 `--max-workers=4 -Dorg.gradle.jvmargs=-Xmx3g` 로 낮춘다.
 
 ## CI
 
-PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돈다. 실패하면 보고서가 실행 화면에 올라온다. 흔들리는 테스트를 재시도로 가리지 않는다. `lint` 는 `ktlintCheck` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
+PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돈다. 실패하면 보고서가 실행 화면에 올라온다. 흔들리는 테스트를 재시도로 가리지 않는다. `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
 
 ## 함정
 

@@ -63,7 +63,7 @@ fun SettingsScreen(
         onChooseTheme = viewModel::choose,
         onChooseDensity = viewModel::choose,
         onRebuildIndex = viewModel::rebuildIndex,
-        onSetCrashLogEnabled = viewModel::setCrashLogEnabled,
+        onSwitchCrashLog = viewModel::setCrashLogEnabled,
         onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
         onBack = onBack,
         placeSwitch = placeSwitch,
@@ -78,7 +78,7 @@ fun SettingsContent(
     onChooseTheme: (ThemeChoice) -> Unit,
     onChooseDensity: (ScreenWidth, Density) -> Unit,
     onRebuildIndex: () -> Unit,
-    onSetCrashLogEnabled: (Boolean) -> Unit,
+    onSwitchCrashLog: (Boolean) -> Unit,
     onOpenCrashLog: () -> Unit,
     onBack: () -> Unit,
     placeSwitch: @Composable () -> Unit,
@@ -119,7 +119,7 @@ fun SettingsContent(
         placeSwitch()
 
         GroupTitle(stringResource(R.string.crash_log))
-        CrashLogSwitch(state.crashLog.enabled, hasLog = state.crashLog.text != null, onSetCrashLogEnabled)
+        CrashLogSwitch(state.crashLog.enabled, hasLog = state.crashLog.text != null, onSwitchCrashLog)
         if (state.crashLog.enabled) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.show_crash_log)) },
@@ -154,14 +154,14 @@ private fun RebuildIndex(
 private fun CrashLogSwitch(
     enabled: Boolean,
     hasLog: Boolean,
-    onSetEnabled: (Boolean) -> Unit,
+    onSwitch: (Boolean) -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(stringResource(R.string.keep_crash_log)) },
         supportingContent = { Text(stringResource(R.string.keep_crash_log_detail)) },
         trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
-        modifier = Modifier.toggleable(enabled, role = Role.Switch) { on -> if (!on && hasLog) asking = true else onSetEnabled(on) },
+        modifier = Modifier.toggleable(enabled, role = Role.Switch) { on -> if (!on && hasLog) asking = true else onSwitch(on) },
     )
     if (asking) {
         val close = { asking = false }
@@ -172,7 +172,7 @@ private fun CrashLogSwitch(
             confirmButton = {
                 TextButton({
                     close()
-                    onSetEnabled(false)
+                    onSwitch(false)
                 }) { Text(stringResource(R.string.turn_off)) }
             },
             dismissButton = { CancelButton(close) },

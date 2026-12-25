@@ -34,6 +34,7 @@ class PinPictures(
     private val loader: ImageLoader = SingletonImageLoader.get(context)
     private val painter = PinPainter(context)
     private val made = LruCache<PinLook, PinPicture>(KEPT)
+    private val PinLook.thumbnail get() = Thumbnail(photoUri(photoId), modifiedUtc, ThumbnailSize.forCell(painter.photoPx(count, selected)))
 
     /** 썸네일을 읽지 않고 바로 줄 수 있는 그림. 사진이 아직 없으면 둘째 값이 거짓이다. */
     suspend fun now(look: PinLook): Pair<PinPicture, Boolean> {
@@ -66,8 +67,6 @@ class PinPictures(
             val readable = if (photo?.config == Bitmap.Config.HARDWARE) photo.copy(Bitmap.Config.ARGB_8888, false) else photo
             painter.paint(readable, look.count, if (look.count > 1) label(look.count) else null, look.selected)
         }
-
-    private val PinLook.thumbnail get() = Thumbnail(photoUri(photoId), modifiedUtc, ThumbnailSize.forCell(painter.photoPx(count, selected)))
 
     private companion object {
         /** 그림 하나가 400KB 쯤이다. 한 화면의 핀을 다 담는다. */

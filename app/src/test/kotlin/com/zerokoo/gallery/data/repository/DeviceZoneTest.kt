@@ -30,6 +30,8 @@ class DeviceZoneTest {
                 awaitItem() shouldBe ZoneId.of("Asia/Seoul")
 
                 TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
+                // 받는 쪽은 이 시험이 등록한 것이다. Robolectric 은 다른 앱에 보내지 않는다.
+                //noinspection UnsafeImplicitIntentLaunch
                 app.sendBroadcast(Intent(Intent.ACTION_TIMEZONE_CHANGED))
                 shadowOf(app.mainLooper).idle()
 
@@ -43,8 +45,8 @@ class DeviceZoneTest {
         runTest {
             dateChangeFlow(app).test {
                 awaitItem()
-                listOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED).forEach {
-                    app.sendBroadcast(Intent(it))
+                listOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED).forEach { action ->
+                    app.sendBroadcast(Intent(action))
                     shadowOf(app.mainLooper).idle()
                     awaitItem()
                 }

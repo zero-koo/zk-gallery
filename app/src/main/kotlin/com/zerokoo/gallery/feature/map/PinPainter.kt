@@ -39,7 +39,7 @@ class PinPainter(
     /** 핀은 글자를 따라 커지지 않으므로 장수도 조금만 커진다. */
     private val fontScale =
         context.resources.configuration.fontScale
-            .coerceIn(1f, 1.3f)
+            .coerceIn(1f, MAX_FONT_SCALE)
     private val blue = LightColors.primary.toArgb()
     private val black = LightColors.secondaryContainer.toArgb()
 
@@ -67,7 +67,7 @@ class PinPainter(
         val body =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = if (selected) blue else Color.WHITE
-                setShadowLayer(7 * pxPerDp, 0f, 3 * pxPerDp, SHADOW)
+                setShadowLayer(SHADOW_BLUR * pxPerDp, 0f, SHADOW_DROP * pxPerDp, SHADOW)
             }
         canvas.drawPath(drop(center, radius, corner), body)
 
@@ -78,7 +78,7 @@ class PinPainter(
                 if (photo != null) shader = photo.filling(center, hole)
             }
         canvas.drawCircle(center, center, hole, filling)
-        if (label != null) canvas.drawBadge(label, center + radius * 0.73f, center - radius * 0.78f, selected)
+        if (label != null) canvas.drawBadge(label, center + radius * BADGE_RIGHT, center - radius * BADGE_UP, selected)
         return PinPicture(bitmap, tip / bitmap.height)
     }
 
@@ -87,23 +87,27 @@ class PinPainter(
         center: Float,
         radius: Float,
         corner: Float,
-    ) = Path().apply {
+    ): Path {
         val radii = floatArrayOf(radius, radius, radius, radius, corner, corner, radius, radius)
-        addRoundRect(RectF(center - radius, center - radius, center + radius, center + radius), radii, Path.Direction.CW)
-        transform(Matrix().apply { setRotate(45f, center, center) })
+        val square = RectF(center - radius, center - radius, center + radius, center + radius)
+        val turn = Matrix().apply { setRotate(CORNER_DOWN, center, center) }
+        return Path().apply {
+            addRoundRect(square, radii, Path.Direction.CW)
+            transform(turn)
+        }
     }
 
     private fun Bitmap.filling(
         center: Float,
         radius: Float,
-    ) = BitmapShader(this, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+    ): Shader {
         val scale = radius * 2 / minOf(width, height)
-        setLocalMatrix(
+        val fit =
             Matrix().apply {
                 setScale(scale, scale)
                 postTranslate(center - width * scale / 2, center - height * scale / 2)
-            },
-        )
+            }
+        return BitmapShader(this, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(fit) }
     }
 
     private fun Canvas.drawBadge(
@@ -116,11 +120,11 @@ class PinPainter(
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE
                 typeface = font
-                textSize = 16 * pxPerDp * fontScale
+                textSize = BADGE_TEXT * pxPerDp * fontScale
                 textAlign = Paint.Align.CENTER
             }
-        val halfHeight = 11 * pxPerDp * fontScale
-        val halfWidth = maxOf(text.measureText(label) / 2 + 7 * pxPerDp, halfHeight)
+        val halfHeight = BADGE_HEIGHT / 2 * pxPerDp * fontScale
+        val halfWidth = maxOf(text.measureText(label) / 2 + BADGE_PADDING * pxPerDp, halfHeight)
         val border = 2 * pxPerDp
         // 자리가 많은 장수는 그림 밖으로 나가지 않게 왼쪽으로 민다.
         val middle = minOf(x, width - halfWidth - border)
@@ -147,7 +151,7 @@ class PinPainter(
         count: Int,
         selected: Boolean,
     ): Float {
-        val byCount = (MIN_DIAMETER + 3 * (sqrt(count.toFloat()) - 1)).coerceAtMost(MAX_DIAMETER)
+        val byCount = (MIN_DIAMETER + GROWTH * (sqrt(count.toFloat()) - 1)).coerceAtMost(MAX_DIAMETER)
         return if (selected) maxOf(byCount, SELECTED_DIAMETER) else byCount
     }
 
@@ -155,12 +159,24 @@ class PinPainter(
         const val MIN_DIAMETER = 54f
         const val MAX_DIAMETER = 96f
         const val SELECTED_DIAMETER = 86f
+        const val GROWTH = 3
         const val BORDER = 3.5f
         const val CORNER = 8f
+        const val CORNER_DOWN = 45f
+
+        /** 장수는 사진의 가운데에서 반지름의 이만큼 오른쪽 위에 있다. */
+        const val BADGE_RIGHT = 0.73f
+        const val BADGE_UP = 0.78f
+        const val BADGE_TEXT = 16
+        const val BADGE_HEIGHT = 22f
+        const val BADGE_PADDING = 7
+        const val MAX_FONT_SCALE = 1.3f
 
         /** 그림자와 장수가 들어갈 둘레. */
         const val MARGIN = 14f
         const val EMPTY = 0xFFEBEFF6.toInt()
         const val SHADOW = 0x55081024
+        const val SHADOW_BLUR = 7
+        const val SHADOW_DROP = 3
     }
 }

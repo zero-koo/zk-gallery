@@ -143,9 +143,9 @@ private fun ManageMenu(
             AlbumNameDialog(
                 title = stringResource(R.string.rename),
                 confirm = stringResource(R.string.save),
-                onConfirm = {
+                onConfirm = { typed ->
                     done()
-                    onRename(it)
+                    onRename(typed)
                 },
                 onDismiss = done,
                 name = name,
@@ -178,8 +178,6 @@ private fun ManageMenu(
             )
         }
 
-        null -> {
-            Unit
-        }
+        null -> {}
     }
 }

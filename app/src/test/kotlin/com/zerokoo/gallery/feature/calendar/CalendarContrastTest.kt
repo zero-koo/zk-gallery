@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.get
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.model.GridPhoto
@@ -58,7 +59,7 @@ class CalendarContrastTest {
                 for (up in listOf(0.9f, 0.5f)) {
                     withClue("$day, 글자의 $up") {
                         val y = cell.bottom - with(density) { 3.dp.toPx() } - size * up
-                        val pixel = pixels.getPixel((cell.left + cell.width * 0.2f).toInt(), y.toInt())
+                        val pixel = pixels[(cell.left + cell.width * 0.2f).toInt(), y.toInt()]
                         Color(pixel).contrastWith(Color.White) shouldBeGreaterThanOrEqual 4.5
                     }
                 }

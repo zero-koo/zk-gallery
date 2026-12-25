@@ -36,6 +36,7 @@ import com.zerokoo.gallery.R
 private val StackedFrom = 600.dp
 
 /** 앨범의 이름을 묻는다. [onConfirm] 은 앞뒤의 빈칸을 빼고 줄바꿈을 빈칸으로 바꾼 이름을 받고, 빈 이름으로는 부르지 않는다. */
+@Suppress("ModifierMissing") // 따로 뜨는 창이라 부르는 곳이 자리를 정하지 않는다.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlbumNameDialog(
@@ -67,8 +68,8 @@ fun AlbumNameDialog(
             Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor) {
                 NameField(
                     typed,
-                    title,
-                    submit,
+                    label = title,
+                    onDone = submit,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     leadingIcon = { IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.cancel)) } },
                     trailingIcon = {

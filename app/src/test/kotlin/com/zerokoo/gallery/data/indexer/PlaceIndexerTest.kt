@@ -6,8 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.zerokoo.gallery.data.mediastore.PlaceReading
 import com.zerokoo.gallery.data.model.PlacedPhoto
-import com.zerokoo.gallery.data.places.IndexRepositoryImpl
-import com.zerokoo.gallery.data.places.PlaceRepositoryImpl
+import com.zerokoo.gallery.data.repository.IndexRepositoryImpl
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.FakePlaceReader
 import com.zerokoo.gallery.support.InMemoryRoomRule
@@ -41,7 +40,16 @@ class PlaceIndexerTest {
     }
 
     private val photos by lazy {
-        room.db.run { PhotoIndexer(source, this, photoIndexDao(), favoriteDao(), albumDao(), GenerationToken(store())) }
+        room.db.run {
+            PhotoIndexer(
+                source,
+                db = this,
+                photoIndexDao = photoIndexDao(),
+                favoriteDao = favoriteDao(),
+                albumDao = albumDao(),
+                generationToken = GenerationToken(store()),
+            )
+        }
     }
     private val settings by lazy { store() }
     private val places by lazy { PlaceIndexer(reader, room.db, settings, startReading = { starts++ }, batchSize = 2) }

@@ -11,6 +11,7 @@ import com.zerokoo.gallery.data.model.PlaceCluster
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.IEEErem
 
 /**
  * 지도 위의 핀. 묶음이 나뉘면 앞의 핀이 있던 자리에서 퍼지고, 합쳐지면 새 핀의 자리로 모인 뒤 사라진다.
@@ -65,9 +66,9 @@ class MarkerPins(
         val leaving = shown.keys - looks.keys
         val old = HashMap(shown)
         leaving.forEach { id ->
-            val pin = shown.remove(id)!!
+            val pin = checkNotNull(shown.remove(id))
             pin.loading?.cancel()
-            val into = if (before == null) null else pins.all.containing(id, pins.level)
+            val into = before?.let { pins.all.containing(id, pins.level) }
             if (into == null) pin.marker.remove() else moves += Move(pin.marker, into.position, leaving = true)
         }
         pins.shown.forEach { cluster ->
@@ -138,21 +139,14 @@ class MarkerPins(
 
 internal val PlaceCluster.position get() = LatLng(latitude, longitude)
 
+private const val FULL_TURN = 360.0
+
 /** 날짜 변경선을 넘는 길이 더 가까우면 넘어간다. */
 private fun between(
     from: LatLng,
     to: LatLng,
     fraction: Float,
 ): LatLng {
-    val east =
-        (to.longitude - from.longitude).let {
-            if (it > 180) {
-                it - 360
-            } else if (it < -180) {
-                it + 360
-            } else {
-                it
-            }
-        }
+    val east = (to.longitude - from.longitude).IEEErem(FULL_TURN)
     return LatLng(from.latitude + (to.latitude - from.latitude) * fraction, from.longitude + east * fraction)
 }

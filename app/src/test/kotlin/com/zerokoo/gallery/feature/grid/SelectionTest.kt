@@ -89,6 +89,7 @@ class SelectionTest {
     }
     private val hidden by lazy { HiddenPhotos(source) }
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
+    private val system = FakeSystemDialog { compose }
     private val repository by lazy {
         val real = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
         object : PhotoRepository by real {
@@ -96,7 +97,6 @@ class SelectionTest {
         }
     }
 
-    private val system = FakeSystemDialog { compose }
     private val asked get() = system.asked
 
     private fun waitToBeAsked() = system.waitToBeAsked()
@@ -135,6 +135,7 @@ class SelectionTest {
     }
 
     /** 앱이 끝났다 되살아난다. 남는 것은 Bundle 에 든 것뿐이다. */
+    @Suppress("RestrictedApi") // 공개된 길로 상태를 담고 되살리려면 가짜 SavedStateRegistryOwner 를 만들어야 한다.
     private fun restart() {
         val bundle = saved.savedStateProvider().saveState()
         saved = SavedStateHandle.createHandle(bundle, null)

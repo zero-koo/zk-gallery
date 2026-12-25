@@ -70,6 +70,7 @@ fun BoxScope.FastScroller(
     list: ScrollableState,
     firstHeight: () -> Int,
     onScrollTo: (item: Int, offset: Int) -> Unit,
+    modifier: Modifier = Modifier,
     month: (@Composable () -> String)?,
 ) {
     val handlePx = with(LocalDensity.current) { HandleSize.toPx() }
@@ -94,7 +95,7 @@ fun BoxScope.FastScroller(
         visible = shown && heights.scrollable + viewport > viewport * MIN_SCREENS,
         enter = fadeIn(),
         exit = fadeOut(),
-        modifier = Modifier.align(Alignment.TopEnd).offset { IntOffset(0, handleTop().roundToInt()) },
+        modifier = modifier.align(Alignment.TopEnd).offset { IntOffset(0, handleTop().roundToInt()) },
     ) {
         // 끄는 동안 목록이 줄어 손잡이가 사라지면 손을 뗀 것을 알 수 없다.
         DisposableEffect(Unit) { onDispose { dragged = null } }

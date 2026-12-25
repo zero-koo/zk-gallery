@@ -105,9 +105,9 @@ fun ViewerScreen(
             actions =
                 ViewerActions(
                     onToggleBars = { barsShown = !barsShown },
-                    onShow = {
-                        viewModel.onShow(it)
-                        onShow(it)
+                    onShow = { photoId ->
+                        viewModel.onShow(photoId)
+                        onShow(photoId)
                     },
                     onBack = onBack,
                     onShare = { id ->
@@ -127,6 +127,7 @@ fun ViewerScreen(
 }
 
 /** 전체 화면에서 할 수 있는 것. 받는 번호는 보고 있는 사진의 id 다. */
+@Suppress("LongParameterList") // 콜백을 인자 하나로 넘기려고 묶은 것이다.
 class ViewerActions(
     val onToggleBars: () -> Unit,
     val onShow: (photoId: Long) -> Unit,
@@ -145,7 +146,7 @@ class ViewerActions(
  */
 @Composable
 private fun ViewerWindow(barsShown: Boolean) {
-    val window = LocalActivity.current!!.window
+    val window = checkNotNull(LocalActivity.current).window
     val bars = remember(window) { WindowInsetsControllerCompat(window, window.decorView) }
     DisposableEffect(window) {
         val (darkStatusIcons, darkNavigationIcons) = bars.isAppearanceLightStatusBars to bars.isAppearanceLightNavigationBars
@@ -190,7 +191,7 @@ fun ViewerContent(
     Surface(color = MaterialTheme.colorScheme.scrim, contentColor = MaterialTheme.colorScheme.onSurface) {
         Box(Modifier.fillMaxSize()) {
             if (state != null && state.pages.pages.isNotEmpty()) {
-                ViewerPager(state.pages, decoder, barsShown, actions, onSee = { seen = it }, onClosing = { closing = it })
+                ViewerPager(pages = state.pages, decoder, barsShown, actions, onSee = { seen = it }, onClosing = { closing = it })
             }
             AnimatedVisibility(showBars, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
                 ViewerTopBar(
@@ -248,6 +249,7 @@ private fun ViewerPager(
     onClosing: (Boolean) -> Unit,
 ) {
     val latest by rememberUpdatedState(pages)
+    val latestOnSee by rememberUpdatedState(onSee)
     // Pager 가 스스로 남기는 것은 자리의 번호라, 앱이 되살아나는 사이에 사진이 바뀌면 다른 사진을 가리킨다.
     var seenId by rememberSaveable { mutableStateOf(pages.pages[pages.current].id) }
     val pager =
@@ -257,10 +259,10 @@ private fun ViewerPager(
         }
     val settledId = keepPage(pager, pages)
     LaunchedEffect(pager) {
-        snapshotFlow { latest.pages.getOrNull(pager.currentPage) }.filterNotNull().collect {
-            seenId = it.id
-            onSee(it.photo)
-            actions.onShow(it.id)
+        snapshotFlow { latest.pages.getOrNull(pager.currentPage) }.filterNotNull().collect { page ->
+            seenId = page.id
+            latestOnSee(page.photo)
+            actions.onShow(page.id)
         }
     }
 

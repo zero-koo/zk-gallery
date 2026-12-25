@@ -19,9 +19,9 @@ class SinceLaunch(
         traceSession
             .query(
                 """
-            SELECT (SELECT max(ts + dur) FROM slice WHERE name = '$section') - min(ts) AS took
-            FROM slice WHERE name LIKE 'launching: $GALLERY%'
-            """,
+                SELECT (SELECT max(ts + dur) FROM slice WHERE name = '$section') - min(ts) AS took
+                FROM slice WHERE name LIKE 'launching: $GALLERY%'
+                """.trimIndent(),
             ).map { Measurement("${section}SinceLaunchMs", it.long("took") / MILLI) }
             .toList()
 }
@@ -35,13 +35,13 @@ object ShownAfterSync : TraceMetric() {
         traceSession
             .query(
                 """
-            SELECT max(wait) AS wait FROM (
-                SELECT max(grid.ts + grid.dur) - (sync.ts + sync.dur) AS wait
-                FROM slice sync JOIN slice grid
-                  ON grid.name = 'readPhotos' AND grid.ts BETWEEN sync.ts + 1 AND sync.ts + sync.dur + 1000000000
-                WHERE sync.name = 'sync' GROUP BY sync.id
-            )
-            """,
+                SELECT max(wait) AS wait FROM (
+                    SELECT max(grid.ts + grid.dur) - (sync.ts + sync.dur) AS wait
+                    FROM slice sync JOIN slice grid
+                      ON grid.name = 'readPhotos' AND grid.ts BETWEEN sync.ts + 1 AND sync.ts + sync.dur + 1000000000
+                    WHERE sync.name = 'sync' GROUP BY sync.id
+                )
+                """.trimIndent(),
             ).map { Measurement("gridReadAfterSyncMaxMs", it.long("wait") / MILLI) }
             .toList()
 }

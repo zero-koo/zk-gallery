@@ -43,7 +43,7 @@ class AndroidMediaStorePhotoSource(
         val generation =
             try {
                 MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL)
-            } catch (e: Throwable) {
+            } catch (_: Throwable) {
                 // Robolectric or older OEM may not implement; without a number nothing can be skipped.
                 return null
             }
@@ -106,18 +106,22 @@ class AndroidMediaStorePhotoSource(
                         }
                     }
                 for (uri in uris) {
-                    val existing =
-                        try {
-                            resolver
-                                .query(uri, arrayOf(MediaStore.Images.Media._ID), args, null)
-                                .readAllOrNull { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
-                        } catch (e: IllegalArgumentException) {
-                            null // 빠진 저장소의 이름으로 물었다.
-                        }
-                    deleted -= existing?.toSet() ?: return@withContext null
+                    deleted -= idsIn(uri, args)?.toSet() ?: return@withContext null
                 }
             }
             deleted
+        }
+
+    private fun idsIn(
+        uri: Uri,
+        args: Bundle,
+    ): List<Long>? =
+        try {
+            resolver
+                .query(uri, arrayOf(MediaStore.Images.Media._ID), args, null)
+                .readAllOrNull { c -> c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)) }
+        } catch (_: IllegalArgumentException) {
+            null // 빠진 저장소의 이름으로 물었다.
         }
 
     /**
@@ -228,32 +232,28 @@ class AndroidMediaStorePhotoSource(
 
     private fun cursorToPhoto(c: Cursor): Photo {
         val id = c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID))
-        val bucketIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
-        val bucketNameIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
-        val dnIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
-        val mimeIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
-        val widthIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.WIDTH)
-        val heightIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.HEIGHT)
-        val sizeIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
-        val orientIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.ORIENTATION)
-        val trashIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.IS_TRASHED)
         return Photo(
             mediaStoreId = id,
             contentUri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id),
-            displayName = if (c.isNull(dnIdx)) null else c.getString(dnIdx),
+            displayName = c.orNull(MediaStore.Images.Media.DISPLAY_NAME, Cursor::getString),
             dateTakenUtc = takenOrModified(c),
             dateModifiedUtc = modifiedMillis(c),
-            bucketId = if (c.isNull(bucketIdx)) null else c.getLong(bucketIdx),
-            bucketDisplayName = if (c.isNull(bucketNameIdx)) null else c.getString(bucketNameIdx),
-            width = if (c.isNull(widthIdx)) null else c.getInt(widthIdx),
-            height = if (c.isNull(heightIdx)) null else c.getInt(heightIdx),
-            mimeType = if (c.isNull(mimeIdx)) null else c.getString(mimeIdx),
-            sizeBytes = if (c.isNull(sizeIdx)) null else c.getLong(sizeIdx),
-            orientationDegrees = if (c.isNull(orientIdx)) 0 else c.getInt(orientIdx),
-            isTrashed = c.getInt(trashIdx) != 0,
+            bucketId = c.orNull(MediaStore.Images.Media.BUCKET_ID, Cursor::getLong),
+            bucketDisplayName = c.orNull(MediaStore.Images.Media.BUCKET_DISPLAY_NAME, Cursor::getString),
+            width = c.orNull(MediaStore.Images.Media.WIDTH, Cursor::getInt),
+            height = c.orNull(MediaStore.Images.Media.HEIGHT, Cursor::getInt),
+            mimeType = c.orNull(MediaStore.Images.Media.MIME_TYPE, Cursor::getString),
+            sizeBytes = c.orNull(MediaStore.Images.Media.SIZE, Cursor::getLong),
+            orientationDegrees = c.orNull(MediaStore.Images.Media.ORIENTATION, Cursor::getInt) ?: 0,
+            isTrashed = c.getInt(c.getColumnIndexOrThrow(MediaStore.Images.Media.IS_TRASHED)) != 0,
             expiresUtc = expiresMillis(c),
         )
     }
+
+    private fun <T> Cursor.orNull(
+        column: String,
+        read: Cursor.(Int) -> T,
+    ): T? = getColumnIndexOrThrow(column).let { if (isNull(it)) null else read(it) }
 
     private companion object {
         const val IDS_PER_QUERY = 500

@@ -19,6 +19,11 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import javax.inject.Singleton
 
+private const val DISK_CACHE_BYTES = 100L * 1024 * 1024
+private const val MEMORY_CACHE_PERCENT = 0.15
+private const val READERS = 6
+private const val DECODERS = 4
+
 @Module
 @InstallIn(SingletonComponent::class)
 object ImageModule {
@@ -34,7 +39,7 @@ object ImageModule {
         DiskCache
             .Builder()
             .directory(ctx.cacheDir.resolve("thumbnails"))
-            .maxSizeBytes(100L * 1024 * 1024)
+            .maxSizeBytes(DISK_CACHE_BYTES)
             .build()
 
     @Provides @Singleton
@@ -48,16 +53,16 @@ object ImageModule {
     ): ImageLoader {
         // 한꺼번에 물으면 MediaStore 가 밀려, 지나간 칸을 만드느라 멈춘 자리의 칸이 늦게 나온다.
         // Coil 의 fetcherCoroutineContext 에 걸면, 그만둔 칸도 읽던 것이 끝나야 자리를 얻어 끝난다.
-        val reading = Dispatchers.IO.limitedParallelism(6)
+        val reading = Dispatchers.IO.limitedParallelism(READERS)
         return ImageLoader
             .Builder(ctx)
             // Coil 의 기본값은 전체 화면이 쓸 메모리를 남기지 않는다.
-            .memoryCache { MemoryCache.Builder().maxSizePercent(ctx, 0.15).build() }
+            .memoryCache { MemoryCache.Builder().maxSizePercent(ctx, MEMORY_CACHE_PERCENT).build() }
             .diskCache(disk)
             .components {
                 add(ThumbnailFetcher.Factory(ctx.contentResolver, thumbnails, reading))
                 add(Keyer<Thumbnail> { thumbnail, _ -> thumbnail.key })
-            }.decoderCoroutineContext(Dispatchers.IO.limitedParallelism(4))
+            }.decoderCoroutineContext(Dispatchers.IO.limitedParallelism(DECODERS))
             .build()
     }
 }

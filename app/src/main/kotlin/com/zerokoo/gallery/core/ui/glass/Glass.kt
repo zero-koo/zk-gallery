@@ -152,6 +152,7 @@ private class GlassNode(
         return source.localPositionOf(requireLayoutCoordinates())
     }
 
+    @Suppress("MagicNumber") // 빛이 놓이는 자리와 세기는 시안에 눈으로 맞춘 것이다.
     override fun ContentDrawScope.draw() {
         if (size.isEmpty()) return drawContent()
         val corner = radius.toPx().coerceAtMost(size.minDimension / 2)
@@ -159,7 +160,7 @@ private class GlassNode(
         drawShadow()
         clipPath(outline) {
             drawBody()
-            drawRect(slanted(160f, 0f to Color.White.copy(alpha = style.rim * 0.28f), 0.42f to Color.Transparent))
+            drawRect(slanted(degrees = 160f, 0f to Color.White.copy(alpha = style.rim * 0.28f), 0.42f to Color.Transparent))
         }
         drawRim(corner)
         drawContent()
@@ -237,6 +238,7 @@ private class GlassNode(
         drawLayer(layer)
     }
 
+    @Suppress("MagicNumber") // 까닭이 [draw] 와 같다.
     private fun DrawScope.drawRim(corner: Float) {
         val width = RimWidth.toPx()
         val light = Color.White

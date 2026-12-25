@@ -42,6 +42,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
 
+    @Suppress("LateinitUsage") // 시스템이 생성자 뒤에 부르는 attachBaseContext 에서 채운다.
     private lateinit var themes: ThemeRepository
 
     override fun attachBaseContext(newBase: Context) {

@@ -28,8 +28,8 @@ private val Size = 52.dp
 fun GlassButton(
     @DrawableRes icon: Int,
     name: String,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val backdrop = rememberBackdrop()
     Box(modifier.size(Size)) {

@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.SetProperty
@@ -8,6 +9,7 @@ import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -147,7 +149,6 @@ android {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
         }
-        @Suppress("UnstableApiUsage")
         unitTests.all {
             // GC 뒤에도 Robolectric 과 화면 시험이 400MB 쯤을 쓴다. 처음 값인 512MB 로는 큰 그림을 여럿 그리는 시험이 가끔 모자란다.
             it.maxHeapSize = "1g"
@@ -227,7 +228,14 @@ dependencies {
 
 // 다른 변형의 단위 테스트는 디버그와 소스가 같고, Compose 테스트용 액티비티가 없어 화면 테스트가 돌지 않는다.
 androidComponents {
-    beforeVariants { it.enableUnitTest = it.buildType == "debug" }
+    beforeVariants {
+        it.hostTests.getValue(HostTestBuilder.UNIT_TEST_TYPE).enable = it.buildType == "debug"
+    }
+}
+
+// 코루틴 테스트의 디스패처와 시간 함수는 아직 실험으로 표시되어 있다. 테스트에서만 허락한다.
+tasks.withType<KotlinCompile>().matching { it.name.contains("Test") }.configureEach {
+    compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 }
 
 tasks.named("check").configure { dependsOn("verifyRoborazziDebug") }
@@ -300,7 +308,6 @@ val mapsApiKey: Provider<String> =
         .map { it.trim() }
         .orElse("")
 
-@Suppress("UnstableApiUsage")
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
     variant.manifestPlaceholders.put("mapsApiKey", mapsApiKey)
     val task =

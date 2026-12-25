@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -173,7 +172,7 @@ private fun BoxWithConstraintsScope.MenuGlasses(
 
     val moreEnd by animateDpAsState(afterMore)
     val radius by animateDpAsState(if (moreOpen) 34.dp else RoundButton / 2)
-    val room = maxHeight - bottom - 8.dp
+    val tallest = maxHeight - bottom - 8.dp
     Glass(
         backdrop,
         radius = radius,
@@ -192,10 +191,15 @@ private fun BoxWithConstraintsScope.MenuGlasses(
             },
         ) { open ->
             if (open) {
-                MoreList(selectedMore, counts(), Modifier.heightIn(max = room)) {
-                    onMoreOpen(false)
-                    onMore(it)
-                }
+                MoreList(
+                    selectedMore,
+                    counts(),
+                    onSelect = { item ->
+                        onMoreOpen(false)
+                        onMore(item)
+                    },
+                    Modifier.heightIn(max = tallest),
+                )
             } else {
                 MoreButton(isMoreSelected) { onMoreOpen(true) }
             }
@@ -224,7 +228,7 @@ private fun RowScope.MenuTab(
         Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = color)
         val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
         Text(
-            stringResource(tab.label),
+            text = stringResource(tab.label),
             color = color,
             style = style,
             maxLines = 1,
@@ -266,8 +270,8 @@ private fun MoreButton(
 private fun MoreList(
     selected: MoreItem?,
     counts: Map<MoreItem, Int>,
-    modifier: Modifier,
     onSelect: (MoreItem) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val title = stringResource(R.string.more)
     Column(
@@ -295,10 +299,10 @@ private fun MoreList(
             ) {
                 Icon(painterResource(item.icon), contentDescription = null, tint = color)
                 Text(stringResource(item.label), Modifier.weight(1f), color, style = MaterialTheme.typography.titleMedium)
-                counts[item]?.let {
-                    val count = pluralStringResource(R.plurals.photo_count, it, it)
+                counts[item]?.let { photos ->
+                    val count = pluralStringResource(R.plurals.photo_count, photos, photos)
                     Text(
-                        text = localNumber(it),
+                        text = localNumber(photos),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.semantics { contentDescription = count },

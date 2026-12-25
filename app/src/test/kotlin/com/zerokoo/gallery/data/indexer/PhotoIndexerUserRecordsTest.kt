@@ -34,7 +34,15 @@ class PhotoIndexerUserRecordsTest {
             PreferenceDataStoreFactory.create(scope = TestScope(UnconfinedTestDispatcher())) { tokenFile },
         )
     private val indexer by lazy {
-        PhotoIndexer(source, rule.db, rule.db.photoIndexDao(), rule.db.favoriteDao(), rule.db.albumDao(), token, batchSize = 10)
+        PhotoIndexer(
+            source,
+            db = rule.db,
+            photoIndexDao = rule.db.photoIndexDao(),
+            favoriteDao = rule.db.favoriteDao(),
+            albumDao = rule.db.albumDao(),
+            generationToken = token,
+            batchSize = 10,
+        )
     }
 
     @Test fun `권한이 꺼져도 즐겨찾기와 앨범이 남고 다시 허용하면 색인이 찬다`() =

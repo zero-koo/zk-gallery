@@ -40,6 +40,8 @@ konsist = "0.16.1"
 leakcanary = "2.14"
 licensee = "1.14.1" # Gradle 8 을 받는 마지막 판
 ktlint = "2.0.0"
+detekt = "1.23.8"
+compose-rules = "0.4.28" # detekt 1.23 을 받는 마지막 판
 
 [libraries]
 androidx-core-ktx              = { module = "androidx.core:core-ktx",           version = "1.13.1" }
@@ -121,6 +123,7 @@ konsist                        = { module = "com.lemonappdev:konsist", version.r
 leakcanary-android             = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 
 # Lint
+compose-rules-detekt           = { module = "io.nlopez.compose.rules:detekt", version.ref = "compose-rules" }
 ktlint-cli                     = { module = "io.github.ktlint.core:ktlint-cli", version.ref = "ktlint" }
 android-lint-api               = { module = "com.android.tools.lint:lint-api", version.ref = "android-lint" }
 android-lint-checks            = { module = "com.android.tools.lint:lint-checks", version.ref = "android-lint" }
@@ -139,3 +142,4 @@ hilt                           = { id = "com.google.dagger.hilt.android", versio
 room                           = { id = "androidx.room", version.ref = "room" }
 licensee                       = { id = "app.cash.licensee", version.ref = "licensee" }
 roborazzi                      = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+detekt                         = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
