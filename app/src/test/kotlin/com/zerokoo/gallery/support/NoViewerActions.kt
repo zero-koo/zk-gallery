@@ -7,9 +7,10 @@ import com.zerokoo.gallery.feature.viewer.ViewerActions
 fun noViewerActions(
     details: suspend (Long) -> Photo? = { null },
     onRemoveFromAlbum: ((Long) -> Unit)? = null,
+    onShow: (Long) -> Unit = {},
 ) = ViewerActions(
     onToggleBars = {},
-    onShow = {},
+    onShow = onShow,
     onBack = {},
     onShare = {},
     onSetFavorite = { _, _ -> },

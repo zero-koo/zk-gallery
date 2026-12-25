@@ -1,17 +1,21 @@
 package com.zerokoo.gallery.feature.viewer
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.support.DrawnDecoder
+import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.PHONE
@@ -31,6 +35,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 import java.time.YearMonth
 
 @OptIn(ExperimentalRoborazziApi::class)
@@ -55,27 +60,43 @@ class ViewerScreenshotTest(
         Info(8),
         InMyAlbum(9),
         Pulled(9),
+
+        /** 다음 사진으로 반쯤 넘긴 채다. */
+        Turning(9),
+
+        /** 맨 앞의 사진이라 띠의 한쪽이 빈다. */
+        Newest(20),
+
+        /** 두 장뿐이라 띠가 짧다. */
+        OfTwo(2),
+        MyAlbumMenu(9),
     }
 
     private val compose = screenRule()
+    private val drawn = DrawnPhotos(broken = setOf(Case.Broken.photoId))
 
     @get:Rule
     val rules: RuleChain =
         RuleChain
             .outerRule(
                 object : ExternalResource() {
-                    override fun before() = RuntimeEnvironment.setQualifiers(qualifiers)
+                    override fun before() {
+                        RuntimeEnvironment.setQualifiers(qualifiers)
+                        if ("large-text" in name) RuntimeEnvironment.setFontScale(2f)
+                    }
                 },
-            ).around(compose)
+            ).around(drawn)
+            .around(compose)
 
     @Test
     fun viewer() {
-        val photos = photosByMonth(YearMonth.of(2026, 6) to 20)
+        val photos = photosByMonth(YearMonth.of(2026, 6) to if (case == Case.OfTwo) 2 else 20)
         compose.setContent {
-            GalleryTheme(darkTheme = true) {
+            GalleryTheme {
                 ViewerContent(
                     ViewerUiState(
                         ViewerPages.of(photos.zone, photos.months.single().photos, case.photoId, old = null),
+                        today = LocalDate.of(2026, 6, 28),
                         favoriteIds = setOf(Case.Landscape.photoId),
                     ),
                     decoder = DrawnDecoder(broken = setOf(Case.Broken.photoId)),
@@ -83,7 +104,7 @@ class ViewerScreenshotTest(
                     actions =
                         noViewerActions(
                             details = { photo(it, dateTakenUtc = 1_781_000_000_000L) },
-                            onRemoveFromAlbum = if (case == Case.InMyAlbum) { _ -> } else null,
+                            onRemoveFromAlbum = if (case == Case.InMyAlbum || case == Case.MyAlbumMenu) { _ -> } else null,
                         ),
                     pickAlbum = NoAlbumPicker,
                 )
@@ -97,7 +118,18 @@ class ViewerScreenshotTest(
                 moveBy(Offset(150f, 400f))
             }
         }
+        if (case == Case.Turning) {
+            compose.onRoot().performTouchInput {
+                down(center)
+                moveBy(Offset(-width * 0.45f, 0f))
+            }
+        }
         compose.waitForIdle()
+        if (case == Case.MyAlbumMenu) {
+            compose.onNodeWithContentDescription("더 보기").performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(isPopup()).captureRoboImage("src/test/snapshots/viewer-$name.png")
+            return
+        }
         if (case == Case.Info) {
             compose.onNodeWithContentDescription("정보").performClick()
             compose.onNode(isDialog()).captureRoboImage("src/test/snapshots/viewer-$name.png")
@@ -127,6 +159,16 @@ class ViewerScreenshotTest(
                 arrayOf("my-album-unfolded", "$UNFOLDED-notnight-420dpi", Case.InMyAlbum),
                 arrayOf("rtl-pulled", "${PHONE.inRtl()}-notnight-420dpi", Case.Pulled),
                 arrayOf("gone", "$PHONE-notnight-420dpi", Case.Gone),
+                arrayOf("folded-dark", "$FOLDED-night-420dpi", Case.Landscape),
+                arrayOf("large-text", "$PHONE-notnight-420dpi", Case.Landscape),
+                arrayOf("large-text-unfolded", "$UNFOLDED-night-420dpi", Case.Portrait),
+                arrayOf("small", "ko-rKR-w320dp-h640dp-notnight-320dpi", Case.Portrait),
+                arrayOf("english", "en-rUS-w360dp-h780dp-notnight-420dpi", Case.Portrait),
+                arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", Case.Portrait),
+                arrayOf("turning", "$PHONE-notnight-420dpi", Case.Turning),
+                arrayOf("newest", "$PHONE-notnight-420dpi", Case.Newest),
+                arrayOf("of-two", "$PHONE-notnight-420dpi", Case.OfTwo),
+                arrayOf("my-album-menu", "$PHONE-notnight-420dpi", Case.MyAlbumMenu),
             )
     }
 }

@@ -33,6 +33,16 @@ data class Thumbnail(
     val key: String get() = "$uri $modifiedUtc ${size.px}"
 }
 
+/** 메모리에 있는 것 가운데 가장 작은 것. 없으면 기기가 만들어 둔 것으로 채울 수 있는 가장 작은 크기다. 작은 칸 하나 때문에 원본을 읽지 않는다. */
+fun thumbnailAtHand(
+    loader: ImageLoader,
+    uri: Uri,
+    modifiedUtc: Long,
+): Thumbnail {
+    val sizes = ThumbnailSize.entries.map { Thumbnail(uri, modifiedUtc, it) }
+    return sizes.firstOrNull { loader.memoryCache?.get(MemoryCache.Key(it.key)) != null } ?: sizes.first()
+}
+
 /** 메모리에 다른 크기가 있으면 읽는 동안 그것을 보여 준다. 열 수를 바꿀 때 칸이 비지 않는다. */
 fun thumbnailRequest(
     context: Context,

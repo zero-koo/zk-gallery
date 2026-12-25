@@ -74,6 +74,7 @@ data class ViewerRoute(
 
 data class ViewerUiState(
     val pages: ViewerPages,
+    val today: LocalDate,
     val favoriteIds: Set<Long> = emptySet(),
 )
 
@@ -163,7 +164,7 @@ class ViewerViewModel
 
         /** 아직 읽지 못했으면 null. */
         val state: StateFlow<ViewerUiState?> =
-            combine(pages(), favorites.favoriteIdsFlow(), ::ViewerUiState)
+            combine(pages(), calendar.todayFlow(), favorites.favoriteIdsFlow(), ::ViewerUiState)
                 .flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 

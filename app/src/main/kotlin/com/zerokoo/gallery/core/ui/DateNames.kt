@@ -21,6 +21,13 @@ fun rememberShortDateNames(): DateTimeFormatter {
     return remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale) }
 }
 
+/** 「1월 14일 수요일」 */
+@Composable
+fun rememberDayNames(): DateTimeFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMMEEEEd"), locale) }
+}
+
 /** 「1월」 */
 @Composable
 fun rememberMonthOnlyNames(): DateTimeFormatter {

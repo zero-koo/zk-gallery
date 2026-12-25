@@ -27,7 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -35,9 +38,11 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -45,12 +50,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
@@ -116,6 +123,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.math.sign
 
 /** 격자에서 열고 돌아오는 것까지 앱의 경로로 본다. 2026년 6월에 하루 한 장씩 있고, 번호가 날짜다. */
 @RunWith(RobolectricTestRunner::class)
@@ -406,14 +414,17 @@ class ViewerScreenTest {
         compose.mainClock.advanceTimeBy(600L)
         photoOf(20).performTouchInput { up() }
         compose.mainClock.autoAdvance = true
+        // 띠와 단추를 숨기면 사진과 검은 곳만 남는다.
+        photoOf(20).performTouchInput { click() }
+        compose.waitUntil(5_000L) { !back.isDisplayed() }
         compose.waitForIdle()
-        // 사진은 화면 한가운데에 놓이므로 위아래의 검은 곳이 같다. 3/8 자리의 세로줄에는 단추가 없다.
+        // 사진은 화면 한가운데에 놓이므로 위아래의 검은 곳이 같다.
         val pixels =
             compose.runOnIdle {
                 val view = compose.activity.window.decorView
                 createBitmap(view.width, view.height).also { view.draw(Canvas(it)) }
             }
-        val lit = (0 until pixels.height).filter { Color(pixels[pixels.width * 3 / 8, it]).luminance() > 0.05f }
+        val lit = (0 until pixels.height).filter { Color(pixels[pixels.width / 2, it]).luminance() > 0.05f }
         lit.first() + lit.last() - pixels.height shouldBeInRange -6..6
     }
 
@@ -463,7 +474,8 @@ class ViewerScreenTest {
         waitForGrid()
     }
 
-    private val star get() = compose.onNodeWithContentDescription("즐겨찾기")
+    private val star get() = compose.onNode(hasText("즐겨찾기") and isToggleable())
+    private val strip get() = compose.onNodeWithContentDescription("앞뒤 사진")
     private val trash get() = compose.onNodeWithContentDescription("휴지통으로 보내기")
 
     @Test
@@ -478,6 +490,80 @@ class ViewerScreenTest {
         waitForGrid()
         compose.onNodeWithContentDescription("2026년 6월 20일 사진, 즐겨찾기").assertIsDisplayed()
         photoOf(19).assertIsDisplayed()
+    }
+
+    @Test
+    fun `touching a photo in the strip goes to it`() {
+        open(day = 20)
+        strip.assert(hasStateDescription("2026년 6월 20일 사진"))
+        strip.performTouchInput { click(center + Offset(50.dp.toPx() + 36.dp.toPx(), 0f)) }
+        compose.waitForIdle()
+        photoOf(18).assertIsDisplayed()
+        strip.assert(hasStateDescription("2026년 6월 18일 사진"))
+
+        strip.performTouchInput { click(center - Offset(50.dp.toPx(), 0f)) }
+        compose.waitForIdle()
+        photoOf(19).assertIsDisplayed()
+    }
+
+    @Test
+    fun `dragging the strip passes photos by, and only the one it stops at is read as big as the screen`() {
+        open(day = 20)
+        val before = decoder.read.toList()
+        dragStrip(photos = -5)
+        photoOf(15).assertIsDisplayed()
+        strip.assert(hasStateDescription("2026년 6월 15일 사진"))
+        (decoder.read - before.toSet()).filter { it.second != IntSize(1024, 1024) }.map { it.first } shouldBe listOf(15L)
+
+        dragStrip(photos = 30)
+        photoOf(28).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "+ar-rEG-ldrtl")
+    fun `the strip follows the reading direction`() {
+        val pages = ViewerPages.of(ZoneOffset.UTC, grid.months.single().photos, currentId = 20L, old = null)
+        var shown = 0L
+        compose.setContent {
+            GalleryTheme {
+                ViewerContent(
+                    ViewerUiState(pages, today = LocalDate.of(2026, 6, 28)),
+                    decoder,
+                    barsShown = true,
+                    noViewerActions(onShow = { shown = it }),
+                    NoAlbumPicker,
+                )
+            }
+        }
+        val strip = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+        strip.performTouchInput { click(center - Offset(50.dp.toPx(), 0f)) }
+        compose.runOnIdle { shown shouldBe 19L }
+        dragStrip(photos = 5, strip)
+        compose.runOnIdle { shown shouldBe 14L }
+    }
+
+    @Test
+    fun `a screen reader moves through the photos with the strip`() {
+        open(day = 20)
+        strip.performSemanticsAction(SemanticsActions.SetProgress) { it(10f) }
+        compose.waitForIdle()
+        photoOf(18).assertIsDisplayed()
+    }
+
+    /** 멈춘 뒤에 손을 떼어 미끄러지지 않는다. */
+    private fun dragStrip(
+        photos: Int,
+        strip: SemanticsNodeInteraction = this.strip,
+    ) {
+        strip.performTouchInput {
+            down(center)
+            // 처음 움직인 만큼은 끌기인지 가리는 데 쓰인다.
+            moveBy(Offset(viewConfiguration.touchSlop * photos.sign, 0f))
+            repeat(10) { moveBy(Offset(36.dp.toPx() * photos / 10, 0f)) }
+            advanceEventTime(500L)
+            up()
+        }
+        compose.waitForIdle()
     }
 
     @Test
@@ -649,7 +735,15 @@ class ViewerScreenTest {
         var pages = pages(listOf(5, 4, 3, 2, 1), current = 3)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            GalleryTheme { ViewerContent(ViewerUiState(pages), decoder, barsShown = true, noViewerActions(), NoAlbumPicker) }
+            GalleryTheme {
+                ViewerContent(
+                    ViewerUiState(pages, today = LocalDate.of(2026, 6, 28)),
+                    decoder,
+                    barsShown = true,
+                    noViewerActions(),
+                    NoAlbumPicker,
+                )
+            }
         }
         compose.waitForIdle()
 
@@ -665,7 +759,15 @@ class ViewerScreenTest {
             ViewerPages.of(ZoneOffset.UTC, ids.map { GridPhoto(it, dateTakenUtc = 0L, dateModifiedUtc = 0L) }, currentId = 20L, old = null)
         var pages by mutableStateOf(pages(listOf(20L)))
         compose.setContent {
-            GalleryTheme { ViewerContent(ViewerUiState(pages), decoder, barsShown = true, noViewerActions(), NoAlbumPicker) }
+            GalleryTheme {
+                ViewerContent(
+                    ViewerUiState(pages, today = LocalDate.of(2026, 6, 28)),
+                    decoder,
+                    barsShown = true,
+                    noViewerActions(),
+                    NoAlbumPicker,
+                )
+            }
         }
         compose.waitForIdle()
         compose.onRoot().performTouchInput { doubleClick(center) }
