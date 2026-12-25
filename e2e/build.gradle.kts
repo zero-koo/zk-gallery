@@ -31,6 +31,7 @@ android {
     }
 
     testOptions {
+        // 자리를 바꾸는 동안에는 사라지는 화면이 위에 남아, 새 화면을 눌러도 그쪽이 받는다.
         animationsDisabled = true
     }
 }

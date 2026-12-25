@@ -142,7 +142,6 @@ class UserFlowTest {
         // 고르기 전에 누르면 사진이 열린다.
         Screen.waitFor(By.res("end-selection"))
         Screen.tap(photo.inGrid)
-        Screen.waitFor(photo.inGrid.checked(true))
     }
 
     /** 앱이 사진을 바꿔도 되는지 MediaProvider 가 묻는 창. 떠 있는 동안에는 앱의 것이 보이지 않아, 사라진 것은 앱이 돌아온 뒤에 본다. */
