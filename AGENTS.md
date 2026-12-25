@@ -71,7 +71,7 @@ base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때�
 
 ## 함정
 
-- 디버그 앱은 StrictMode 의 VM 규칙을 어기면 죽는다. 닫지 않은 자원이나 새는 액티비티가 그렇다. 구글 지도의 코드에서 난 것만 넘긴다(`GalleryApplication`). 이유는 logcat 의 `StrictMode` 에 있다. 안드로이드 11 에서는 시스템이 스스로 새는 것이 있어 닫지 않은 자원을 보지 않는다.
+- 디버그 앱은 StrictMode 의 VM 규칙을 어기면 죽는다. 닫지 않은 자원이나 새는 액티비티가 그렇다. 구글 지도의 코드에서 난 것만 넘긴다(`GalleryApplication`). 액티비티는 StrictMode 가 의심하면 바로 죽지 않고, 다음 창이 초점을 받고 메인 스레드의 줄이 빈 뒤에도 남아 있을 때 죽는다(`ClosedActivities`). 이유는 logcat 의 `StrictMode` 에 있다. 안드로이드 11 에서는 시스템이 스스로 새는 것이 있어 닫지 않은 자원을 보지 않는다.
 - 단위 테스트는 `GalleryApplication` 대신 빈 `Application` 으로 돈다(`robolectric.properties`). Robolectric 의 시스템 컨텍스트가 위의 StrictMode 를 어겨 테스트 프로세스가 죽기 때문이다. Hilt 가 필요한 테스트는 `@Config(application = HiltTestApplication::class)` 를 단다.
 - 단위 테스트의 안드로이드 버전은 `app/build.gradle.kts` 의 `robolectricAndroid` 에 있는 것뿐이다. `@Config(sdk)` 나 `targetSdk` 에 새 버전을 쓰거나 Robolectric 을 올리면 함께 고친다. 빠지면 `no artifacts found for` 로 실패한다.
 - 단위 테스트는 디버그에서만 돈다. 릴리스에는 Compose 테스트용 액티비티가 없다.
