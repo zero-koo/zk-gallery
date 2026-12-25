@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,6 +31,8 @@ class MainActivity : ThemedActivity() {
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Navigation 은 인텐트의 덤을 읽어 화면을 고른다. 다른 앱이 넣은 것이 닿지 않게, 런처가 켠 것으로 바꾼다. See docs/adr/0028.
+        intent = Intent.makeMainActivity(componentName)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
