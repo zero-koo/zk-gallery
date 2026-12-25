@@ -60,11 +60,7 @@ class AndroidMediaStorePhotoSource(
         return PermissionChecker.checkSelfPermission(context, permission) == PermissionChecker.PERMISSION_GRANTED
     }
 
-    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? = queryVisible(::cursorToSyncRow) { it.mediaStoreId }
-
-    override suspend fun queryPhotos(): List<GridPhoto>? = queryVisible(::cursorToGridPhoto) { it.mediaStoreId }
-
-    private suspend fun <T> queryVisible(parse: (Cursor) -> T, id: (T) -> Long): List<T>? {
+    override suspend fun queryRowsForSync(): List<MediaStoreSyncRow>? {
         val selection = "${MediaStore.Images.Media.IS_TRASHED} = 0"
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
@@ -72,11 +68,11 @@ class AndroidMediaStorePhotoSource(
         }
         val rows = traced("readPhotos") {
             cancellableQuery { signal ->
-                resolver.query(imagesUri, MediaStoreColumns.SYNC, args, signal).readAllOrNull(parse)
+                resolver.query(imagesUri, MediaStoreColumns.SYNC, args, signal).readAllOrNull { c -> cursorToSyncRow(c) }
             }
         }
         // 커서는 몇만 줄마다 질의를 다시 돌린다. 그사이 사진이 더해지면 같은 줄이 두 번 온다.
-        return rows?.distinctById(id)
+        return rows?.distinctById { it.mediaStoreId }
     }
 
     private fun cursorToSyncRow(c: Cursor): MediaStoreSyncRow {

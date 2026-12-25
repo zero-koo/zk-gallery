@@ -138,6 +138,8 @@ android {
         }
         @Suppress("UnstableApiUsage")
         unitTests.all {
+            // GC 뒤에도 Robolectric 과 화면 시험이 400MB 쯤을 쓴다. 처음 값인 512MB 로는 큰 그림을 여럿 그리는 시험이 가끔 모자란다.
+            it.maxHeapSize = "1g"
             it.systemProperties["robolectric.pixelCopyRenderMode"] = "hardware"
             it.systemProperties["roborazzi.test.record"] =
                 (project.findProperty("roborazzi.test.record") ?: "false").toString()

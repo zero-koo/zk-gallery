@@ -26,17 +26,16 @@ internal fun List<GridPhoto>.byMonth(zone: ZoneId, nowUtcMillis: Long): PhotosBy
 
 /** 사진은 때의 순서로 오므로 앞 사진과 같은 달이면 날짜를 다시 셈하지 않는다. 사진마다 셈하면 버릴 객체가 다섯씩 생긴다. */
 private class Months(private val zone: ZoneId) {
-    private var month: YearMonth? = null
-    private var inMonth = LongRange.EMPTY
+    private class Span(val month: YearMonth, val millis: LongRange)
+
+    private var last: Span? = null
 
     fun monthOf(utcMillis: Long): YearMonth {
-        month?.let { if (utcMillis in inMonth) return it }
-        val date = Instant.ofEpochMilli(utcMillis).atZone(zone).toLocalDate()
-        return YearMonth.from(date).also {
-            month = it
-            // 자정에 시계를 되돌리는 곳에서는 달이 바뀐 뒤에 앞 달이 다시 온다. 달이 바뀔 때쯤의 사진은 하나씩 셈한다.
-            inMonth = it.atDay(1).startMillis() + REPEATED_MILLIS until it.plusMonths(1).atDay(1).startMillis() - REPEATED_MILLIS
-        }
+        last?.let { if (utcMillis in it.millis) return it.month }
+        val month = YearMonth.from(Instant.ofEpochMilli(utcMillis).atZone(zone))
+        // 자정에 시계를 되돌리는 곳에서는 달이 바뀐 뒤에 앞 달이 다시 온다. 달이 바뀔 때쯤의 사진은 하나씩 셈한다.
+        last = Span(month, month.atDay(1).startMillis() + REPEATED_MILLIS until month.plusMonths(1).atDay(1).startMillis() - REPEATED_MILLIS)
+        return month
     }
 
     private fun LocalDate.startMillis() = atStartOfDay(zone).toInstant().toEpochMilli()

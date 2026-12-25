@@ -94,11 +94,11 @@ class PhotoDecoderTest {
         decoder.whole(uri, IntSize(9000, 9000)).bitmap.width shouldBe ROWS * CELL
     }
 
-    /** 절반이나 4분의 1을 넘으면 한 단계 큰 그림부터 풀어야 해서 메모리를 몇 배로 쓴다. */
+    /** 절반, 4분의 1, 8분의 1 을 넘으면 한 단계 큰 그림부터 풀어야 해서 메모리를 몇 배로 쓴다. */
     @Test fun a_big_photo_a_little_over_a_clean_fraction_is_read_at_that_fraction() = runBlocking<Unit> {
         val big = Bitmap.createBitmap(4000, 3000, Bitmap.Config.RGB_565)
         file.outputStream().use { big.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        for ((asked, given) in listOf(1000 to 1000, 1080 to 1000, 1300 to 1300, 1800 to 1800, 2000 to 2000, 2200 to 2000, 2600 to 2600)) {
+        for ((asked, given) in listOf(510 to 500, 620 to 620, 1000 to 1000, 1080 to 1000, 1300 to 1300, 1800 to 1800, 2000 to 2000, 2200 to 2000, 2600 to 2600)) {
             withClue("너비 $asked") { decoder.whole(uri, IntSize(asked, asked)).bitmap.width shouldBe given }
         }
     }

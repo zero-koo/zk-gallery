@@ -41,7 +41,7 @@ class PhotoRepositoryImpl(
         kept?.takeIf { it.revision == revision }?.photos?.get()?.takeIf { it.zone == zone }
 
     private suspend fun read(revision: Int, zone: ZoneId): PhotosByMonth {
-        val read = untilAnswered(source::queryPhotos).byMonth(zone, time.nowUtcMillis())
+        val read = untilAnswered(source::queryRowsForSync).map { it.photo }.byMonth(zone, time.nowUtcMillis())
         // 같은 목록이면 화면의 StateFlow 는 앞의 것을 계속 쥔다. 새것을 기억하면 아무도 쥐지 않아 사라진다.
         val photos = kept?.photos?.get()?.takeIf { it == read } ?: read
         kept = Kept(revision, WeakReference(photos))

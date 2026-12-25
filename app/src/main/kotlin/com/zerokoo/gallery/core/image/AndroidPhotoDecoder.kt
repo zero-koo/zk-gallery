@@ -15,12 +15,14 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.isActive
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlin.math.log2
@@ -62,6 +64,8 @@ class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder 
         } catch (e: SecurityException) {
             throw IOException(e)
         }
+        // 빠르게 넘기면 다 읽기 전에 지나간다. 아무도 받지 않는 그림이 GC 를 기다리지 않게 한다.
+        if (!currentCoroutineContext().isActive) bitmap.recycle()
         WholePhoto(bitmap, source)
     }
 

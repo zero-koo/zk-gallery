@@ -91,7 +91,7 @@ fun TrashContent(
         snackbar = snackbar,
         selection = selection,
         actions = {
-            if (state != null && state.items.without(selection.gone).photoCount > 0) TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+            if (state != null && state.items.photos.months.any { month -> month.photos.any { it.mediaStoreId !in selection.gone } }) TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text(stringResource(R.string.empty_trash))
             }
         },

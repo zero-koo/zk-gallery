@@ -123,7 +123,7 @@ class ViewerViewModel @Inject constructor(
             val seen = currentId.value
             // 함께 온 값은 askingId 보다 늦을 수 있다.
             val gone = hidden.state.value.inGrids + removed.value
-            val all = byMonth.months.flatMapTo(ArrayList(byMonth.months.sumOf { it.photos.size })) { it.photos }
+            val all = byMonth.months.flatMap { it.photos }
             val left = if (gone.isEmpty()) all else all.filter { it.mediaStoreId !in gone }
             // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
             val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
