@@ -14,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** G2, G3, G4. */
+/** G2, G3, G4 와 유리의 값. */
 @RunWith(AndroidJUnit4::class)
 class ScrollBenchmark {
 
@@ -39,6 +39,13 @@ class ScrollBenchmark {
     @Test
     fun viewer() = scroll(first = { startOver(); openViewer() }) { repeat(FLINGS) { fling(Direction.RIGHT) } }
 
+    /** 격자 위에 유리 다섯을 띄운다. [gridWithoutGlass] 와 번갈아 잰다. */
+    @Test
+    fun gridWithGlass() = scroll(first = { startOver { openGlassTuning(glass = true) } }) { repeat(FLINGS) { fling(Direction.DOWN) } }
+
+    @Test
+    fun gridWithoutGlass() = scroll(first = { startOver { openGlassTuning(glass = false) } }) { repeat(FLINGS) { fling(Direction.DOWN) } }
+
     private fun scroll(
         first: MacrobenchmarkScope.() -> Unit,
         each: MacrobenchmarkScope.() -> Unit = {},
@@ -58,9 +65,9 @@ class ScrollBenchmark {
         )
     }
 
-    private fun MacrobenchmarkScope.startOver() {
+    private fun MacrobenchmarkScope.startOver(open: MacrobenchmarkScope.() -> Unit = { openGallery() }) {
         forgetEverything()
-        openGallery()
+        open()
         waitForFirstIndex()
     }
 }

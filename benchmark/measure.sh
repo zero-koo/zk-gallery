@@ -6,7 +6,7 @@
 #   install          잴 앱과 재는 앱을 만들어 넣는다. 쓰던 zk-gallery 와 이름이 달라 그 자료를 건드리지 않는다.
 #   photos <장수>    1200만 화소 사진을 그 장수가 될 때까지 더한다.
 #   rows <장수>      줄의 수만 채우는 작은 사진을 더한다.
-#   run <이름>...    start index grid grid-again calendar viewer memory sync 가운데 고른 것을 잰다.
+#   run <이름>...    start index grid grid-again calendar viewer memory sync glass no-glass 가운데 고른 것을 잰다.
 #   unfolded, folded 에뮬레이터의 화면을 펼친 폴드의 크기로 바꾸거나 되돌린다. 폴드에서는 손으로 펴고 접는다.
 #   size             G9
 #   build-time [번]  G10
@@ -80,11 +80,13 @@ measure() {
         grid-again) test=ScrollBenchmark#gridSeenBefore ;;
         calendar) test=ScrollBenchmark#calendarNeverSeen ;;
         viewer) test=ScrollBenchmark#viewer ;;
+        glass) test=ScrollBenchmark#gridWithGlass ;;
+        no-glass) test=ScrollBenchmark#gridWithoutGlass ;;
         memory) test=ViewerMemory#peak ;;
         *) die "모르는 이름: $name" ;;
     esac
     need_quiet
-    case $name in grid | calendar | viewer) forget_thumbnails ;; esac
+    case $name in grid | calendar | viewer | glass | no-glass) forget_thumbnails ;; esac
     local photos size at
     size=$(sh_ wm size | awk 'END { print $NF }')
     photos=$(sh_ "content query --uri content://media/external/images/media --projection _id | grep -c _id" || true)

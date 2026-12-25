@@ -2,5 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <profileable android:shell="true" />
+        <!-- 유리를 띄운 격자를 잴 때 이름으로 연다. -->
+        <activity
+            android:name=".tuning.GlassTuningActivity"
+            android:exported="true" />
     </application>
 </manifest>

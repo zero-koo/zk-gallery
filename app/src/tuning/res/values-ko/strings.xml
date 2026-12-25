@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="glass_tuning">유리 다듬기</string>
+    <string name="glass_controls">다듬기</string>
+    <string name="glass_refraction">휘는 정도 %s</string>
+    <string name="glass_bezel">휘는 가장자리 %s</string>
+    <string name="glass_blur">흐림 %s</string>
+    <string name="glass_saturation">채도 %s</string>
+    <string name="glass_tint">바탕의 진하기 %s</string>
+    <string name="glass_darkest">가장 어두운 밝기 %s</string>
+    <string name="glass_brightest">가장 밝은 밝기 %s</string>
+    <string name="glass_rim">테두리의 빛 %s</string>
+    <string name="glass_glow">안쪽으로 번지는 빛 %s</string>
+    <string name="glass_reset">처음 값으로</string>
+    <string name="glass_copy">값 복사</string>
+    <string name="glass_theme">라이트와 다크 바꾸기</string>
+    <string name="glass_solid">비치지 않게</string>
+    <string name="glass_translucent">진한 판</string>
+    <string name="glass_blurred">흐리게만</string>
+    <string name="glass_refracting">휘게</string>
+</resources>

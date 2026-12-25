@@ -9,6 +9,7 @@ import sys
 LIMITS = {
     "start": [("G1", "timeToInitialDisplayMs", "median", 1000), ("G1", "timeToFullDisplayMs", "median", 1000)],
     "grid": [("G2", "frameDurationCpuMs", "P50", 16.6), ("G2", "frameDurationCpuMs", "P95", 33)],
+    "glass": [("G2", "frameDurationCpuMs", "P50", 16.6), ("G2", "frameDurationCpuMs", "P95", 33)],
     "calendar": [("G3", "frameDurationCpuMs", "P50", 16.6), ("G3", "frameDurationCpuMs", "P95", 33)],
     "viewer": [("G4", "frameDurationCpuMs", "P50", 16.6), ("G4", "frameDurationCpuMs", "P95", 33)],
     "sync": [("G7", "syncMaxMs", "maximum", 200)],
