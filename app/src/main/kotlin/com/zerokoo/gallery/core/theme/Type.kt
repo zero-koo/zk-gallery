@@ -30,7 +30,7 @@ internal val GalleryTypography = Typography(
     displaySmall = Material.displaySmall.untracked(),
     headlineLarge = Material.headlineLarge.copy(fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03).em),
     headlineMedium = Material.headlineMedium.untracked(),
-    headlineSmall = Material.headlineSmall.untracked(),
+    headlineSmall = Material.headlineSmall.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03).em),
     titleLarge = Material.titleLarge.untracked(FontWeight.Bold, size = 20.sp),
     titleMedium = Material.titleMedium.untracked(FontWeight.Bold),
     titleSmall = Material.titleSmall.untracked(FontWeight.Bold),

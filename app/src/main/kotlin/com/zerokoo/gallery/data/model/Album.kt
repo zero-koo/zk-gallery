@@ -19,7 +19,11 @@ data class Album(
     val count: Int,
     /** 사용자가 고른 표지인지. */
     val hasChosenCover: Boolean = false,
+    /** 앨범 화면의 띠에 놓을 사진. 고른 표지가 있으면 그것이 먼저이고 나머지는 최근 것부터다. [STRIP_PHOTOS] 장까지 있다. */
+    val strip: List<GridPhoto>,
 )
+
+const val STRIP_PHOTOS = 4
 
 /** [album] 이 null 이면 이제 없는 앨범이다. */
 data class AlbumPhotos(val album: Album?, val photos: PhotosByMonth)

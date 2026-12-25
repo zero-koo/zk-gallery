@@ -32,7 +32,9 @@ class CalendarRowsTest {
             if (hasUnknown) check(150)
             rows.weeks.forEachIndexed { index, weeks ->
                 rows.startOf(index) shouldBe row
-                check(70)
+                // 맨 위의 달은 머리글이 없다.
+                if (index > 0 || hasUnknown) check(70)
+                rows.firstWeekOf(index) shouldBe row
                 repeat(weeks.count) { check(110) }
                 rows.monthOf(row - 1) shouldBe index
             }
@@ -50,8 +52,8 @@ class CalendarRowsTest {
         val before = rows(hasUnknown = false)
         val after = rows(hasUnknown = true, listOf(YearMonth.of(2030, 1), june.plusMonths(1)) + before.months)
 
-        before.rowOf(march, 2) shouldBe before.startOf(3) + 2
-        after.rowOf(march, 2) shouldBe after.startOf(5) + 2
+        before.rowOf(march, 2) shouldBe before.firstWeekOf(3) + 2
+        after.rowOf(march, 2) shouldBe after.firstWeekOf(5) + 2
     }
 
     @Test fun `남겨 둔 달이 없어졌으면 가까운 달로 간다`() {
@@ -59,5 +61,6 @@ class CalendarRowsTest {
 
         rows.rowOf(YearMonth.of(2028, 1), 3) shouldBe rows.startOf(1)
         rows.rowOf(YearMonth.of(1986, 3), 3) shouldBe rows.startOf(2)
+        rows.rowOf(YearMonth.of(2031, 1), 3) shouldBe 0
     }
 }

@@ -16,14 +16,14 @@ import java.time.YearMonth
 import javax.inject.Inject
 
 /** [unknown] 은 「날짜 모름」이다. 사진이 없으면 null. [indexPercent] 는 첫 색인을 만드는 동안에만 있다. */
-data class CalendarUiState(val months: List<YearMonth>, val unknown: DayBucket?, val indexPercent: Int?)
+data class CalendarUiState(val today: LocalDate, val months: List<YearMonth>, val unknown: DayBucket?, val indexPercent: Int?)
 
 @HiltViewModel
 class CalendarViewModel @Inject constructor(private val calendar: CalendarRepository, index: IndexRepository) : ViewModel() {
 
     /** 아직 읽지 못했으면 null. */
     val state: StateFlow<CalendarUiState?> =
-        combine(calendar.monthsFlow(), calendar.dateUnknownFlow(), longEnoughToTell(index.firstIndexPercent), ::CalendarUiState)
+        combine(calendar.todayFlow(), calendar.monthsFlow(), calendar.dateUnknownFlow(), longEnoughToTell(index.firstIndexPercent), ::CalendarUiState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
     private val days = HashMap<YearMonth, StateFlow<Map<LocalDate, DayBucket>?>>()

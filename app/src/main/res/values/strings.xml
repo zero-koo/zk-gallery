@@ -43,6 +43,7 @@
         <item quantity="one">%,d photo</item>
         <item quantity="other">%,d photos</item>
     </plurals>
+    <string name="today">Today</string>
     <plurals name="day_with_photos">
         <item quantity="one">%1$s, %2$,d photo</item>
         <item quantity="other">%1$s, %2$,d photos</item>
@@ -56,6 +57,7 @@
     <string name="albums_manual">My albums</string>
     <string name="album_without_name">Unnamed album</string>
     <string name="new_album">New album</string>
+    <string name="no_albums">You haven’t made an album yet</string>
     <string name="album_name">Album name</string>
     <string name="create">Create</string>
     <string name="save">Save</string>

@@ -151,6 +151,17 @@ class CalendarRepositoryImplTest {
         }
     }
 
+    @Test fun `오늘은 자정이 지나거나 시간대가 바뀌면 따라 바뀐다`() = runTest {
+        repo.todayFlow().test {
+            awaitItem() shouldBe LocalDate.of(2026, 6, 15)
+            now = Instant.parse("2026-06-16T00:00:00Z")
+            dateChanges.emit(Unit)
+            awaitItem() shouldBe LocalDate.of(2026, 6, 16)
+            zones.value = ZoneId.of("America/New_York")
+            awaitItem() shouldBe LocalDate.of(2026, 6, 15)
+        }
+    }
+
     @Test fun `휴지통으로 보낸 사진은 색인이 맞춰지기 전에도 칸에서 빠진다`() = runTest {
         takenAt("2026-06-04T00:00Z", "2026-06-04T01:00Z", "2026-06-05T00:00Z")
         rule.db.photoIndexDao().upsertAll(listOf(photo(4L, null), photo(5L, null)))

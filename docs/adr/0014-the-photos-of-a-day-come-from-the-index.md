@@ -1,6 +1,6 @@
 # 그날의 사진은 색인에서 읽는다
 
-달력에서 날짜를 누르면 나오는 격자는 MediaStore 가 아니라 색인(Room)에서 그날의 사진을 읽는다. 날짜 칸의 표지와 장수도 색인에서 나오므로([ADR 0012](0012-days-are-split-in-the-device-time-zone-outside-sql.md)), 「12장」을 누르면 언제나 12장이 나온다. 둘 다 같은 질의를 같은 시간대로 나눈다.
+달력에서 날짜를 누르면 나오는 격자는 MediaStore 가 아니라 색인(Room)에서 그날의 사진을 읽는다. 날짜 칸의 표지와 낭독기가 읽는 장수도 색인에서 나오므로([ADR 0012](0012-days-are-split-in-the-device-time-zone-outside-sql.md)), 「사진 12장」인 날을 누르면 언제나 12장이 나온다. 둘 다 같은 질의를 같은 시간대로 나눈다.
 
 [ADR 0013](0013-the-grid-reads-every-photo-as-a-slim-list.md) 은 사진 화면의 격자를 MediaStore 에서 읽게 했다. 첫 색인이 끝날 때까지 사진이 빠지면 안 되기 때문이다. 그날의 격자는 달력을 거쳐야만 열리고, 달력에 있는 날은 이미 색인에 있다.
 

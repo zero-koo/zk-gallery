@@ -174,13 +174,12 @@ class AlbumFlowTest {
     fun `an album reads its name and count, and the kinds can be seen apart`() {
         trip(1L, 4L)
         openAlbums()
-        compose.onNode(hasText("여행") and hasText("2장")).assertIsDisplayed()
-        compose.onNode(hasText("Camera") and hasText("3장")).assertIsDisplayed()
-        compose.onNode(hasText("Download") and hasText("2장")).assertIsDisplayed()
+        compose.onNode(hasText("여행") and hasContentDescription("2장")).assertIsDisplayed()
+        compose.onNode(hasText("Camera") and hasContentDescription("3장")).assertIsDisplayed()
+        compose.onNode(hasText("Download") and hasContentDescription("2장")).assertIsDisplayed()
 
         compose.onNode(hasText("기기 앨범") and isSelectable()).performClick()
         compose.onNodeWithText("여행").assertDoesNotExist()
-        compose.onNodeWithText("새 앨범").assertDoesNotExist()
         compose.onNodeWithText("Camera").assertIsDisplayed()
 
         compose.onNode(hasText("내 앨범") and isSelectable()).performClick()
@@ -191,7 +190,7 @@ class AlbumFlowTest {
     @Test
     fun `a new album needs a name, opens empty and leads to the photos`() {
         openAlbums()
-        compose.onNodeWithText("새 앨범").performClick()
+        press("새 앨범")
         inDialog("만들기").assertIsNotEnabled()
         nameField.performTextInput("   ")
         inDialog("만들기").assertIsNotEnabled()
@@ -251,7 +250,7 @@ class AlbumFlowTest {
     fun `an album made after another was opened does not take its place`() {
         trip(1L, 2L)
         openAlbums()
-        compose.onNodeWithText("새 앨범").performClick()
+        press("새 앨범")
         nameField.performTextReplacement("제주")
         saving = CompletableDeferred()
         inDialog("만들기").performClick()
@@ -269,7 +268,7 @@ class AlbumFlowTest {
     @Test
     fun `the device albums say so when there are none`() {
         (1L..5L).forEach(source::delete)
-        openAlbums(until = "새 앨범")
+        openAlbums(until = "전체")
         compose.onNode(hasText("기기 앨범") and isSelectable()).performClick()
         compose.onNodeWithText("아직 사진이 없어요").assertIsDisplayed()
     }
@@ -350,8 +349,8 @@ class AlbumFlowTest {
     @Test
     @Config(qualifiers = "+w411dp-h380dp")
     fun `a low window names an album with buttons that have names`() {
-        openAlbums(until = "새 앨범")
-        compose.onNodeWithText("새 앨범").performSemanticsAction(SemanticsActions.OnClick)
+        openAlbums(until = "전체")
+        compose.onNodeWithContentDescription("새 앨범").performSemanticsAction(SemanticsActions.OnClick)
         inDialogNamed("만들기").assertIsNotEnabled()
         inDialogNamed("취소").assertIsEnabled()
         nameField.performTextInput("제주")
@@ -526,7 +525,7 @@ class AlbumFlowTest {
         inDialog("앨범 지우기").performClick()
         waitForText("Camera")
         waitForNoText("여행")
-        compose.onNode(hasText("Camera") and hasText("3장")).assertIsDisplayed()
+        compose.onNode(hasText("Camera") and hasContentDescription("3장")).assertIsDisplayed()
     }
 
     @Test

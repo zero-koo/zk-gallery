@@ -12,6 +12,7 @@ import com.zerokoo.gallery.app.MainActivity
 import com.zerokoo.gallery.support.MediaStoreTestHelper
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
 import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -54,13 +55,20 @@ class FoldTest {
         takenAt.year in date && takenAt.dayOfMonth in date
     }
 
+    /** 사진을 못 찾은 까닭이 빈 트리인지, 다른 창인지, 사진 없는 격자인지 실패한 기록에서 가린다. */
+    private fun describe(node: AccessibilityNodeInfo?): String = when (node) {
+        null -> "없음"
+        else -> "${node.packageName}/${node.className} ${node.text ?: node.contentDescription ?: ""}" +
+            (0 until node.childCount).joinToString(prefix = "[", postfix = "]") { describe(node.getChild(it)) }
+    }
+
     private fun photoObservers() =
         shell("dumpsys content").lines().filter { "media/external/images/media" in it && "pid=${Process.myPid()} " in it }
 
     /** 액티비티가 새면 디버그 앱의 StrictMode 가 프로세스를 끝내 이 테스트도 함께 죽는다. */
     @Test fun the_photo_stays_and_nothing_leaks_when_folded_and_unfolded() = runBlocking<Unit> {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            val shown = eventually(30.seconds) { shownPhoto().shouldNotBeNull() }
+            val shown = eventually(30.seconds) { withClue({ "화면에 보인 것: ${describe(automation.rootInActiveWindow)}" }) { shownPhoto().shouldNotBeNull() } }
             generateSequence(shown) { it.parent }.first { it.isClickable }.performAction(AccessibilityNodeInfo.ACTION_CLICK) shouldBe true
             val back = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.back)
             repeat(3) {
