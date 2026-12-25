@@ -29,6 +29,9 @@ import android.graphics.Rect as PixelRect
 
 class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder {
 
+    /** 한 장을 읽는 동안 푼 그림이 수십 MB 를 쓴다. 넘길 때 세 장을 함께 읽으면 그만큼 겹친다. */
+    private val oneByOne = Dispatchers.IO.limitedParallelism(1)
+
     override suspend fun preview(uri: Uri): Bitmap? = readApart(Dispatchers.IO) {
         try {
             resolver.loadThumbnail(uri, Size(PREVIEW_PX, PREVIEW_PX), null)
@@ -39,13 +42,16 @@ class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder 
         }
     }
 
-    override suspend fun whole(uri: Uri, bounds: IntSize): WholePhoto = readApart(Dispatchers.IO) {
+    override suspend fun whole(uri: Uri, bounds: IntSize): WholePhoto = readApart(oneByOne) {
         open(uri).use { if (it.statSize > MAX_BYTES) throw IOException("너무 큰 파일") }
         var source = IntSize.Zero
         val bitmap = try {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
                 source = IntSize(info.size.width, info.size.height)
-                val scale = minOf(1f, bounds.width.toFloat() / source.width, bounds.height.toFloat() / source.height)
+                val fitting = minOf(1f, bounds.width.toFloat() / source.width, bounds.height.toFloat() / source.height)
+                // 절반보다 조금이라도 크게 읽으면 원본을 통째로 푼 뒤에 줄인다. 1200만 화소면 62MB 를 쓰고, 절반이면 12MB 다.
+                val isBig = source.width.toLong() * source.height > BIG_PIXELS
+                val scale = if (isBig && fitting > HALF && fitting < NEARLY_HALF) HALF else fitting
                 decoder.setTargetSize(
                     (source.width * scale).roundToInt().coerceAtLeast(1),
                     (source.height * scale).roundToInt().coerceAtLeast(1),
@@ -142,6 +148,11 @@ class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder 
 
     private companion object {
         const val PREVIEW_PX = 512
+        const val HALF = 0.5f
+        const val NEARLY_HALF = 0.6f
+
+        /** 화면 캡처처럼 글이 든 작은 그림은 흐려지지 않게 그대로 읽는다. */
+        const val BIG_PIXELS = 8_000_000
         const val MAX_BYTES = 4L * 1024 * 1024 * 1024
         const val SETTLE_MILLIS = 100L
     }

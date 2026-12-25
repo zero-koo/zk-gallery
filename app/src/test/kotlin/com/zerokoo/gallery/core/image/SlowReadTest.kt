@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.test.core.app.ApplicationProvider
 import coil3.disk.DiskCache
 import com.zerokoo.gallery.core.image.di.ImageModule
+import io.kotest.assertions.nondeterministic.continually
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.FileNotFoundException
 import java.util.concurrent.CountDownLatch
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** 읽기를 기다리는 동안에는 화면이 닫혀도 액티비티가 메모리에 남는다. 접고 펴기를 되풀이하면 쌓인다. */
@@ -85,6 +87,21 @@ class SlowReadTest {
         val loader = ImageModule.provideImageLoader(context, disk, ThumbnailCache(disk))
         val request = thumbnailRequest(context, loader, Thumbnail(uri, 0, ThumbnailSize.Small))
         stopsWaiting(times = 6) { loader.execute(request) }
+    }
+
+    /** 넘길 때 세 장을 한꺼번에 풀면 메모리가 그만큼 겹친다. */
+    @Test fun `사진은 한 번에 한 장만 읽는다`() {
+        started = CountDownLatch(2)
+        val scope = CoroutineScope(Dispatchers.IO)
+        val reading = scope.launch { repeat(2) { launch { runCatching { decoder.whole(uri, IntSize(10, 10)) } } } }
+        try {
+            waitUntil { started.count == 1L }
+            runBlocking { continually(300.milliseconds) { started.count shouldBe 1L } }
+        } finally {
+            finish.countDown()
+        }
+        waitUntil { reading.isCompleted }
+        started.count shouldBe 0L
     }
 
     class SlowProvider : ContentProvider() {

@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.data.indexer
 
 import androidx.room.withTransaction
+import com.zerokoo.gallery.core.common.traced
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.mediastore.MediaStoreSyncRow
 import com.zerokoo.gallery.data.room.AppDatabase
@@ -40,7 +41,9 @@ class PhotoIndexer(
     suspend fun hasFirstIndex(): Boolean = generationToken.hasFirstIndex()
 
     /** 첫 색인을 끝낸 적이 없을 때만 [populateIndex] 를 한다. */
-    suspend fun populateFirstIndex(): Unit = mutex.withLock { if (!hasFirstIndex()) populate(_firstIndexPercent) }
+    suspend fun populateFirstIndex(): Unit = mutex.withLock {
+        if (!hasFirstIndex()) traced("firstIndex") { populate(_firstIndexPercent) }
+    }
 
     /** Re-populates the index from MediaStore in batches so partial progress is visible. Idempotent. */
     suspend fun populateIndex(): Unit = mutex.withLock { populate(_rebuildPercent) }
@@ -76,10 +79,12 @@ class PhotoIndexer(
             return@withLock false
         }
 
-        val rows = source.queryRowsForSync() ?: return@withLock false
-        val changed = applyDifference(rows)
-        finishSync(token, rows)
-        changed
+        traced("sync") {
+            val rows = source.queryRowsForSync() ?: return@traced false
+            val changed = applyDifference(rows)
+            finishSync(token, rows)
+            changed
+        }
     }
 
     private suspend fun applyDifference(mediaRows: List<MediaStoreSyncRow>): Boolean {

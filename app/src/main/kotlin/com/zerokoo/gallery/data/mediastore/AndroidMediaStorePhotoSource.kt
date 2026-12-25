@@ -13,6 +13,7 @@ import android.os.OperationCanceledException
 import android.provider.MediaStore
 import androidx.core.content.PermissionChecker
 import androidx.core.content.edit
+import com.zerokoo.gallery.core.common.traced
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.TrashedPhoto
@@ -64,8 +65,10 @@ class AndroidMediaStorePhotoSource(
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
             putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaStoreColumns.newestFirst(System.currentTimeMillis()))
         }
-        val rows = cancellableQuery { signal ->
-            resolver.query(imagesUri, MediaStoreColumns.SYNC, args, signal).readAllOrNull { c -> cursorToSyncRow(c) }
+        val rows = traced("readPhotos") {
+            cancellableQuery { signal ->
+                resolver.query(imagesUri, MediaStoreColumns.SYNC, args, signal).readAllOrNull { c -> cursorToSyncRow(c) }
+            }
         }
         // 커서는 몇만 줄마다 질의를 다시 돌린다. 그사이 사진이 더해지면 같은 줄이 두 번 온다.
         return rows?.distinctBy { it.mediaStoreId }

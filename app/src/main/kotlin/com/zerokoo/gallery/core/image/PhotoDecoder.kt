@@ -21,7 +21,7 @@ interface PhotoDecoder {
     /** 기기가 만들어 둔 작은 그림. 원본보다 훨씬 빨리 나온다. 없으면 null. */
     suspend fun preview(uri: Uri): Bitmap?
 
-    /** [bounds] 안에 들게 줄인 사진. 키우지는 않는다. */
+    /** [bounds] 안에 들게 줄인 사진. 키우지는 않는다. 메모리를 아끼려고 [bounds] 보다 조금 작게 읽기도 한다. */
     suspend fun whole(uri: Uri, bounds: IntSize): WholePhoto
 
     /** [visible] 이 멈출 때마다 그곳만 읽는다. 일부만 읽을 수 없는 형식이면 아무것도 주지 않는다. */

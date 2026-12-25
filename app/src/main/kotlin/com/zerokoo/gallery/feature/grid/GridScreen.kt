@@ -3,6 +3,7 @@ package com.zerokoo.gallery.feature.grid
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.MediaStore
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,7 @@ fun GridScreen(
 ) {
     // 고른 사진이 바뀌는 것은 앱이 멈춘 동안이라, 앞으로 올 때마다 다시 읽는다.
     val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
+    ReportDrawnWhen { state != null }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
