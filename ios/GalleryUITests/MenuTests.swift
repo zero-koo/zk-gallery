@@ -48,18 +48,19 @@ import XCTest
     }
 
     func testTheLastRowStopsAboveTheMenuAndStaysThereAfterAnotherTab() {
-        launch(language: "ko")
-        let photos = app.descendants(matching: .any)["Sample photos"]
-        for _ in 0..<8 { app.swipeUp(velocity: .fast) }
+        launch(language: "ko", arguments: ["-fakePhotos", "100"])
+        XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 30))
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
 
-        let end = photos.frame.maxY
+        let end = app.lowestPhoto
         XCTAssertLessThanOrEqual(end, menuButton("사진").frame.minY)
+        XCTAssertGreaterThan(end, menuButton("사진").frame.minY - 40)
 
         app.buttons["달력"].tap()
         XCTAssertTrue(app.navigationBars["달력"].waitForExistence(timeout: 10))
         app.buttons["사진"].tap()
-        XCTAssertTrue(app.navigationBars["사진"].waitForExistence(timeout: 10))
-        XCTAssertEqual(photos.frame.maxY, end, accuracy: 1)
+        XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.lowestPhoto, end, accuracy: 1)
     }
 
     func testIsUsableWithTheLargestText() throws {

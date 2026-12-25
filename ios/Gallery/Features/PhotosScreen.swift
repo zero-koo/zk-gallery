@@ -1,26 +1,37 @@
 import SwiftUI
 
 struct PhotosScreen: View {
-    /// 일부 허용에서 고른 사진의 수. 전체 허용이면 nil 이다.
-    let picked: Int?
-    let onPick: () -> Void
+    /// 아직 읽지 못했으면 nil 이다.
+    let photos: PhotosByDay?
+    let library: any PhotoLibrary
+    /// 사용자가 고른 사진만 보인다.
+    let isPartial: Bool
+    @State private var seenMonth: Date?
 
     var body: some View {
         content
             .background(.surface)
-            .navigationTitle(Text(.photos))
+            .navigationTitle(title)
+            // 기본값은 어두운 사진이 밑에 오면 라이트에서도 막대를 회색으로, 글을 흰색으로 바꾼다.
+            .scrollEdgeEffectStyle(.hard, for: .top)
+    }
+
+    private var title: Text {
+        guard let photos, !photos.photos.isEmpty, let seenMonth else { return Text(.photos) }
+        let isThisYear = Calendar.current.isDate(seenMonth, equalTo: photos.today, toGranularity: .year)
+        return Text(seenMonth, format: isThisYear ? .dateTime.month(.wide) : .dateTime.year().month(.wide))
     }
 
     @ViewBuilder private var content: some View {
-        if picked == 0 {
-            Guide(message: .noPickedPhotos, action: .init(name: .pickPhotos, run: onPick))
+        if let photos, !photos.photos.isEmpty {
+            PhotoGrid(photos: photos, library: library, seenMonth: $seenMonth)
+                .safeAreaBar(edge: .top) { if isPartial { pickedRow(photos.photos.count) } }
+        } else if photos == nil {
+            Color(.surface)
+        } else if isPartial {
+            Guide(message: .noPickedPhotos, action: .init(name: .pickPhotos, run: library.pickPhotos))
         } else {
-            ScrollView {
-                if let picked { pickedRow(picked) }
-                #if DEBUG
-                    SamplePhotos()
-                #endif
-            }
+            Guide(message: .noPhotos)
         }
     }
 
@@ -29,7 +40,7 @@ struct PhotosScreen: View {
             Text(.pickedPhotos(count))
                 .textRole(.bodyMedium)
                 .foregroundStyle(.onSurfaceVariant)
-            Button(action: onPick) {
+            Button(action: library.pickPhotos) {
                 Text(.changePickedPhotos)
                     .textRole(.labelLarge)
                     .frame(minWidth: 48, minHeight: 48, alignment: .leading)

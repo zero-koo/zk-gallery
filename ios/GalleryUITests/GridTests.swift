@@ -1,0 +1,103 @@
+import XCTest
+
+@MainActor final class GridTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testEveryPhotoSaysItsDate() {
+        launch(photos: 100, language: "en")
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
+        let date = yesterday.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: "en_US")))
+        XCTAssertTrue(app.images["Photo, \(date)"].firstMatch.exists)
+        XCTAssertTrue(app.images["Photo, \(date), favorite"].exists)
+    }
+
+    func testFastScrollerReachesTheOldestPhoto() {
+        launch(photos: 2000)
+        let newest = app.navigationBars.firstMatch.identifier
+        app.swipeUp()
+        let window = app.windows.firstMatch.frame
+        let handle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width - 24, dy: 160))
+        handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: window.height)))
+
+        XCTAssertNotEqual(app.navigationBars.firstMatch.identifier, newest)
+        XCTAssertLessThanOrEqual(app.lowestPhoto, app.buttons["사진"].frame.minY)
+    }
+
+    func testPinchingChangesTheColumnsAndKeepsThem() {
+        launch(photos: 300)
+        func side() -> CGFloat { app.photos.firstMatch.frame.width }
+        app.pinch(withScale: 3, velocity: 3)
+        let half = (app.frame.width - 64) / 2
+        XCTAssertTrue(wait { abs(side() - half) < 2 })
+
+        app.terminate()
+        app.launchArguments += ["-keepsSettings", "YES"]
+        app.launch()
+        XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertEqual(side(), half, accuracy: 2)
+
+        // 앱 전체에서 오므리면 손가락이 상태 막대와 메뉴 위에서 시작한다.
+        app.photos.element(boundBy: 2).pinch(withScale: 0.5, velocity: -1)
+        XCTAssertTrue(wait { side() < half * 0.7 })
+    }
+
+    func testNewPhotosDoNotMoveTheOnesBeingSeen() {
+        launch(photos: 300, access: "partial")
+        app.swipeUp()
+        app.swipeUp()
+        let seen = app.photos.element(boundBy: 12)
+        let (name, frame) = (seen.label, seen.frame)
+        app.buttons["고른 사진 바꾸기"].tap()
+
+        XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.photos.matching(identifier: name).allElementsBoundByIndex.contains { abs($0.frame.minY - frame.minY) < 1 })
+    }
+
+    func testTurningTheScreenBackShowsTheSamePlace() {
+        launch(photos: 1000)
+        app.swipeUp()
+        app.swipeUp()
+        let before = app.photos.allElementsBoundByIndex.map(\.frame)
+        for _ in 0..<2 {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            XCTAssertTrue(wait { self.app.frame.width > self.app.frame.height })
+            XCUIDevice.shared.orientation = .portrait
+            XCTAssertTrue(wait { self.app.frame.width < self.app.frame.height })
+        }
+        XCTAssertTrue(
+            wait {
+                let after = self.app.photos.allElementsBoundByIndex.map(\.frame)
+                return after.count == before.count && zip(after, before).allSatisfy { abs($0.minY - $1.minY) < 1 && $0.minX == $1.minX }
+            }
+        )
+    }
+
+    private func launch(photos: Int, language: String = "ko", access: String = "full") {
+        app.launchArguments = [
+            "-AppleLanguages", "(\(language))", "-AppleLocale", language == "ko" ? "ko_KR" : "en_US",
+            "-fakePhotoAccess", access, "-fakePhotos", "\(photos)",
+        ]
+        app.launch()
+        XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 30))
+    }
+
+    private func wait(_ condition: @escaping () -> Bool) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+        return XCTWaiter.wait(for: [expectation], timeout: 15) == .completed
+    }
+}
+
+extension XCUIApplication {
+    /// 격자의 사진. 아이콘도 그림이라 읽는 글로 가린다.
+    var photos: XCUIElementQuery {
+        images.matching(NSPredicate(format: "label CONTAINS '일 사진' OR label BEGINSWITH 'Photo, '"))
+    }
+
+    var lowestPhoto: CGFloat {
+        photos.allElementsBoundByIndex.map(\.frame.maxY).max() ?? 0
+    }
+}

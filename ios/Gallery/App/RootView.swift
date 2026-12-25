@@ -1,8 +1,10 @@
 import SwiftUI
 
 struct RootView: View {
-    let picked: Int?
-    let onPick: () -> Void
+    let library: any PhotoLibrary
+    /// 사용자가 고른 사진만 보인다.
+    let isPartial: Bool
+    @State private var store = PhotoStore()
     @State private var menu = MenuState()
     @State private var menuHeight: CGFloat = 0
 
@@ -22,6 +24,8 @@ struct RootView: View {
             // 메뉴는 시스템의 탭 막대처럼 홈 표시줄의 자리까지 내려간다.
             .ignoresSafeArea(.container, edges: .bottom)
         }
+        .task { await store.follow(library) }
+        .task { await store.followClock(library) }
     }
 
     /// 탭 막대는 감추고 자리마다 보던 상태를 지키는 데만 쓴다. 메뉴는 막대로 만들 수 없다(docs/specs/ios-v1.md 의 메뉴와 테마).
@@ -41,7 +45,7 @@ struct RootView: View {
 
     @ViewBuilder private func screen(for tab: MenuTab) -> some View {
         switch tab {
-        case .photos: PhotosScreen(picked: picked, onPick: onPick)
+        case .photos: PhotosScreen(photos: store.photos, library: library, isPartial: isPartial)
         case .calendar: CalendarScreen()
         case .map: MapScreen()
         case .albums: AlbumsScreen()
