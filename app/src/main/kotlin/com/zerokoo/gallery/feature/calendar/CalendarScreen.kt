@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -313,7 +312,6 @@ private fun MonthHeader(
 private fun MonthCount(
     days: StateFlow<Map<LocalDate, DayBucket>?>,
     year: Year?,
-    modifier: Modifier = Modifier,
 ) {
     val shown by days.collectAsStateWithLifecycle()
     val count = shown?.values?.sumOf { it.count } ?: 0
@@ -326,7 +324,6 @@ private fun MonthCount(
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
-        modifier = modifier,
     )
 }
 

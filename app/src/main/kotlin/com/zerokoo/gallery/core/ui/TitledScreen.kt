@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +48,7 @@ import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 
 /** 제목의 높이. 고르는 동안의 단추도 이 안에 놓여, 고르기를 시작해도 아래의 사진이 움직이지 않는다. */
-val TitleHeight = 64.dp
+private val TitleHeight = 64.dp
 
 /** 제목과 달이 [TitleHeight] 안에 함께 들어가는 가장 큰 글자. */
 private const val MAX_TWO_LINE_FONT_SCALE = 1.3f
@@ -93,16 +94,13 @@ fun TitledScreen(
     }
 }
 
-/** 제목과 그 양옆의 단추. 유리 단추는 [backdrop] 위에 뜬다. [under] 는 제목 아래에 작게 적는다. 누른 것이 뒤로 새지 않는다. */
+/** 제목의 자리. 누른 것이 뒤로 새지 않는다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TitleBar(
-    title: String,
-    backdrop: Backdrop,
-    onBack: (() -> Unit)?,
+fun TitleRow(
     modifier: Modifier = Modifier,
-    under: String? = null,
-    actions: @Composable RowScope.() -> Unit = {},
+    side: Dp = 16.dp,
+    content: @Composable RowScope.() -> Unit,
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -112,8 +110,20 @@ fun TitleBar(
             .pointerInput(Unit) {}
             .windowInsetsPadding(TopAppBarDefaults.windowInsets)
             .height(TitleHeight)
-            .padding(horizontal = 16.dp),
-) {
+            .padding(horizontal = side),
+    content = content,
+)
+
+/** 제목과 그 양옆의 단추. 유리 단추는 [backdrop] 위에 뜬다. [under] 는 제목 아래에 작게 적는다. */
+@Composable
+fun TitleBar(
+    title: String,
+    backdrop: Backdrop,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    under: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) = TitleRow(modifier) {
     val isBig = onBack == null
     if (onBack != null) GlassButton(backdrop, R.drawable.ic_back, stringResource(R.string.back), onClick = onBack)
     Column(Modifier.weight(1f).padding(start = if (isBig) 0.dp else 4.dp)) {

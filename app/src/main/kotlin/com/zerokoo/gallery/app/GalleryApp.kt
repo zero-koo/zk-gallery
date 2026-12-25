@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -159,6 +160,9 @@ private fun MenuScreens(
                 }
             }
         }
+    val room = given?.takeIf { it.first == entry?.id }?.second ?: MenuRoom.Full
+    // 판을 연 채 접어 메뉴가 사라지면, 보이지 않는 판이 화면을 낭독기에서 가린다.
+    LaunchedEffect(room) { if (room == MenuRoom.None) moreOpen = false }
     val onMap = current?.hasRoute<MapRoute>() == true
     val backdrop = if (onMap) rememberMapBackdrop() else rememberBackdrop()
 
@@ -190,7 +194,7 @@ private fun MenuScreens(
         }
         GlassMenu(
             backdrop = backdrop,
-            room = given?.takeIf { it.first == entry?.id }?.second ?: MenuRoom.Full,
+            room = room,
             selectedTab = Tab.entries.find { current.isWithin(it.route) },
             onTab = { if (current.isWithin(it.route)) navController.returnToStart(it) else navController.switchTo(it) },
             selectedMore = MoreItem.entries.find { current.isWithin(it.route) },

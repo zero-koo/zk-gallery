@@ -23,7 +23,7 @@ import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 
 /** 화면의 위에 뜨는 둥근 단추. */
-private val Size = 52.dp
+val GlassButtonSize = 52.dp
 private val TextButtonHeight = 48.dp
 
 /** 사진 위에 뜨는 알약 모양의 유리 단추. [backdrop] 은 뒤의 사진을 담은 것이다. */
@@ -58,7 +58,7 @@ fun GlassButton(
     name: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = Size,
+    size: Dp = GlassButtonSize,
 ) = Glass(backdrop, size / 2, modifier) {
     Box(Modifier.size(size).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), name)

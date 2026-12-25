@@ -4,17 +4,11 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -40,12 +33,13 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.FittingText
 import com.zerokoo.gallery.core.ui.GlassButton
+import com.zerokoo.gallery.core.ui.GlassButtonSize
 import com.zerokoo.gallery.core.ui.MAX_SHARED
 import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.core.ui.PhotoActionBar
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.ScreenSnackbar
-import com.zerokoo.gallery.core.ui.TitleHeight
+import com.zerokoo.gallery.core.ui.TitleRow
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.shareIntent
@@ -193,29 +187,21 @@ private fun SelectionEvents(
 }
 
 /** 고르는 동안 제목 대신 뜨는 닫기와 「N장 고름」. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SelectionBar(
     backdrop: Backdrop,
     selection: GridSelection,
 ) {
     val isTight = LocalWindowInfo.current.containerDpSize.width < RoomyFrom
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .pointerInput(Unit) {}
-                .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-                .height(TitleHeight)
-                .padding(horizontal = if (isTight) 8.dp else 16.dp),
-    ) {
+    TitleRow(side = if (isTight) 8.dp else 16.dp) {
         GlassButton(backdrop, R.drawable.ic_close, stringResource(R.string.end_selection), onClick = selection.onEnd)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Glass(backdrop, BarButton / 2) {
+            Glass(backdrop, GlassButtonSize / 2) {
                 val count = selection.ids.size
-                Box(Modifier.height(BarButton).padding(horizontal = if (isTight) 12.dp else 24.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.height(GlassButtonSize).padding(horizontal = if (isTight) 12.dp else 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     FittingText(
                         pluralStringResource(R.plurals.selected_count, count, count),
                         MaterialTheme.typography.titleMedium,
@@ -225,11 +211,9 @@ internal fun SelectionBar(
             }
         }
         // 단추가 없어도 자리를 남겨 「N장 고름」이 가운데에 있게 한다.
-        Box(Modifier.size(BarButton)) { if (selection.ids.isNotEmpty()) selection.more(backdrop) }
+        Box(Modifier.size(GlassButtonSize)) { if (selection.ids.isNotEmpty()) selection.more(backdrop) }
     }
 }
-
-private val BarButton = 52.dp
 
 /** 이보다 좁은 창에서는 「N장 고름」의 자리를 넓히려고 둘레를 줄인다. */
 private val RoomyFrom = 320.dp

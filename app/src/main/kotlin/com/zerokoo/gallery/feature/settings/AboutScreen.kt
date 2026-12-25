@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.Group
 import com.zerokoo.gallery.core.ui.GroupRow
+import com.zerokoo.gallery.core.ui.GroupTitle
 
 @Composable
 fun AboutScreen(

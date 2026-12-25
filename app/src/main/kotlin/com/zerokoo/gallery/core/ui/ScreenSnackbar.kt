@@ -65,7 +65,7 @@ fun rememberScreenSnackbar(): ScreenSnackbar {
     return snackbar
 }
 
-/** 유리 단추처럼 끝이 둥근 알림. */
+/** 앱의 모서리로 둥근 알림. */
 @Composable
 fun GallerySnackbarHost(
     state: SnackbarHostState,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,13 +25,7 @@ fun Group(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) = Column(modifier.padding(horizontal = 16.dp)) {
-    if (title != null) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp).semantics { heading() },
-        )
-    }
+    if (title != null) GroupTitle(title)
     Column(
         Modifier
             .fillMaxWidth()
@@ -39,6 +34,35 @@ fun Group(
             .padding(vertical = 4.dp),
         content = content,
     )
+}
+
+@Composable
+fun GroupTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+) = Text(
+    text = text,
+    style = MaterialTheme.typography.titleMedium,
+    modifier = modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp).semantics { heading() },
+)
+
+/** 줄이 많아 보이는 것만 그리는 묶음에서 줄마다 두는 바탕. 이어 놓으면 [Group] 처럼 덩어리 하나로 보인다. */
+@Composable
+fun Modifier.groupPart(
+    isFirst: Boolean,
+    isLast: Boolean,
+): Modifier {
+    val none = CornerSize(0.dp)
+    val shape =
+        MaterialTheme.shapes.large.run {
+            copy(
+                topStart = if (isFirst) topStart else none,
+                topEnd = if (isFirst) topEnd else none,
+                bottomEnd = if (isLast) bottomEnd else none,
+                bottomStart = if (isLast) bottomStart else none,
+            )
+        }
+    return padding(horizontal = 16.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow)
 }
 
 /** 묶음 안의 한 줄. 누르는 것은 [modifier] 로 받는다. */

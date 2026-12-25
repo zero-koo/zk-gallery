@@ -129,7 +129,7 @@ class ViewerScreenshotTest(
         if (case == Case.MyAlbumMenu) {
             compose.onNodeWithContentDescription("더 보기").performSemanticsAction(SemanticsActions.OnClick)
             // 노드로 찍으면 목록의 자리만큼 본 창을 잘라 찍는다.
-            val menu = compose.onNode(isPopup()).fetchSemanticsNode().root as ViewRootForTest
+            val menu = checkNotNull(compose.onNode(isPopup()).fetchSemanticsNode().root) as ViewRootForTest
             menu.view.captureRoboImage("src/test/snapshots/viewer-$name.png")
             return
         }

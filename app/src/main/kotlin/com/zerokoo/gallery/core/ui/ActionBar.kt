@@ -32,8 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.glass.Backdrop
@@ -126,11 +126,12 @@ private fun Pill(
     room: Dp,
 ) {
     val beside = widthOf(actions.map { it.label }) + (IconSize + IconGap + 36.dp) * actions.size + PillPadding * 2 <= room
-    val each = minOf((room - PillPadding * 2) / actions.size, 160.dp)
+    // 접고 펼 때 창이 새 크기를 받기 전에 자리 없이 한 번 놓인다.
+    val each = ((room - PillPadding * 2) / actions.size).coerceIn(0.dp, 160.dp)
     // 둥근 끝이 아이콘 아래에 둔 이름의 모서리를 깎지 않을 만큼이다.
     val namePadding = each / 8
     val belowStyle = if (beside) null else sharedNameStyle(actions.map { it.label }, each - namePadding * 2)
-    val height = if (beside) ActionBarHeight else 48.dp + with(LocalDensity.current) { 16.sp.toDp() }
+    val height = if (beside) ActionBarHeight else namedIconHeight
     Glass(backdrop, height / 2) {
         Row(Modifier.padding(PillPadding)) {
             actions.forEach { action ->
