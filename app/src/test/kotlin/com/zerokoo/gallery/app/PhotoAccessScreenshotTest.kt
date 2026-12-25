@@ -69,7 +69,6 @@ class PhotoAccessScreenshotTest(
         private fun Grid(photos: PhotosByMonth, partialAccess: Boolean) =
             GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> })
 
-
         @JvmStatic
         @Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = buildList {

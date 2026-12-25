@@ -140,7 +140,6 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
             album(AlbumKind.System, 23L, null, 1),
         )
 
-
         @JvmStatic
         @Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = listOf(

@@ -3,6 +3,7 @@ package com.zerokoo.gallery.feature.grid
 import androidx.compose.ui.test.isDialog
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
@@ -25,11 +26,11 @@ class DeleteDialogScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "ko-rKR-w411dp-h914dp-notnight-420dpi")
+    @Config(qualifiers = "$PHONE-notnight-420dpi")
     fun selected() = capture("selected-light", all = false, count = 12)
 
     @Test
-    @Config(qualifiers = "ko-rKR-w411dp-h914dp-night-420dpi")
+    @Config(qualifiers = "$PHONE-night-420dpi")
     fun all() = capture("all-dark", all = true, count = 2_332)
 
     @Test

@@ -106,7 +106,8 @@ fun PhotoGrid(
     val width = constraints.maxWidth
     val scope = rememberCoroutineScope()
     val pinch = remember { PinchState(scope) }
-    KeepPlace(state, items, density, width, pinch)
+    val bottom = constraints.maxHeight - with(LocalDensity.current) { contentPadding.calculateBottomPadding().roundToPx() }
+    KeepPlace(state, items, density, width, bottom, pinch)
     val openPhoto = showViewedOnReturn(state, items, viewedId, onOpen ?: {})
 
     val latestItems by rememberUpdatedState(items)
@@ -178,17 +179,21 @@ internal fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
  * 벌리고 오므려 열 수가 바뀌면 두 손가락 사이에 있던 사진을 그 높이에 둔다. 접거나 펴서 칸의 크기가 바뀌면 맨 위에 보이던 곳을 맨 위에 둔다.
  */
 @Composable
-private fun KeepPlace(state: LazyGridState, items: GridItems, density: Density, width: Int, pinch: PinchState) {
+private fun KeepPlace(state: LazyGridState, items: GridItems, density: Density, width: Int, bottom: Int, pinch: PinchState) {
     val shown = rememberSaveable(state, saver = shownSaver(state)) { Shown() }
     val cell = cellSize(width, with(LocalDensity.current) { PhotoGap.toPx() }, density.columns)
     SideEffect {
         val old = shown.items
         val oldCell = shown.cell
+        val oldBottom = shown.bottom
         shown.items = items
         shown.cell = cell
-        if (oldCell != cell) {
-            val held = pinch.relaid(oldCell / cell) ?: shown.top(state).also { shown.top = it }
-            val item = held?.let { items.itemOf(it.id) }
+        shown.bottom = bottom
+        val pinched = if (oldCell != cell && width > 0) pinch.relaid(oldCell / cell) else null
+        // 창이 새로 붙으면 시스템 막대의 여백을 나중에 안다. 격자의 끝에서는 그때 다시 놓아야 끝에 닿는다.
+        if (oldCell != cell || oldBottom != bottom && shown.placed?.isStill(state) == true) {
+            val held = pinched ?: shown.top(state).also { shown.placed = it }
+            val item = held?.takeIf { width > 0 }?.let { items.itemOf(it.id) }
             if (item != null) return@SideEffect state.putAt(item, (held.y - held.part * cell).roundToInt())
         }
         if (old != null && old !== items) state.follow(old, items)
@@ -232,20 +237,29 @@ private fun showViewedOnReturn(state: LazyGridState, items: GridItems, viewedId:
     }
 }
 
-/** 화면에 놓인 것. [top] 은 칸의 크기가 바뀌었을 때 화면 맨 위에 둔 사진이다. */
-private class Shown(var top: HeldPhoto? = null) {
+/** 화면에 놓인 것. [placed] 는 칸의 크기가 바뀌었을 때 화면 맨 위에 두려 한 사진이다. */
+private class Shown(var placed: HeldPhoto? = null) {
     var items: GridItems? = null
     var cell = 0f
+    var bottom = 0
 
     /**
      * 지금 맨 위에 보이는 사진. 맨 위를 보고 있으면 null 이다.
-     * [top] 을 둔 뒤로 넘기지 않았으면 그대로 준다. 줄의 첫 사진으로 바꾸면 접고 펼 때마다 조금씩 앞으로 간다.
+     * [placed] 를 둔 뒤로 넘기지 않았으면 그대로 준다. 줄의 첫 사진으로 바꾸면 접고 펼 때마다 조금씩 앞으로 간다.
      */
     fun top(state: LazyGridState): HeldPhoto? {
-        val seen = state.layoutInfo.visibleItemsInfo
-        val stayed = seen.isEmpty() || top?.let { top -> seen.any { it.key == top.id && abs(it.offset.y + top.part * it.size.height - top.y) <= 1f } } == true
-        return if (stayed) top else if (state.isAtTop) null else topSeen(seen)
+        val layout = state.layoutInfo
+        val seen = layout.visibleItemsInfo
+        // 메뉴가 옮겨 가는 동안 너비가 없을 때가 있다. 그때 보이는 것은 보던 것이 아니다.
+        return if (seen.isEmpty() || layout.viewportSize.width == 0 || placed?.isStill(state) == true) placed else if (state.isAtTop) null else topSeen(seen)
     }
+}
+
+/** 두려 한 곳에 있는지. 아래에 남은 사진이 모자라면 격자가 그보다 아래에 둔다. */
+private fun HeldPhoto.isStill(state: LazyGridState): Boolean {
+    val item = state.layoutInfo.visibleItemsInfo.find { it.key == id } ?: return false
+    val below = item.offset.y + part * item.size.height - y
+    return abs(below) <= 1f || below > 0 && !state.canScrollForward
 }
 
 /** 맨 위에 붙은 달 머리글에 다 가리지 않은 첫 사진. */

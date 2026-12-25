@@ -55,7 +55,7 @@ import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
 
-/** 좁은 휴대폰에서 두 열, 펼친 폴드에서 네 열이 된다. */
+/** 좁은 휴대폰에서 두 열, 펼친 폴드에서 다섯 열이 된다. */
 private val CoverMinWidth = 144.dp
 
 /** 목록에 둘 묶음. [kinds] 의 차례대로 놓인다. */

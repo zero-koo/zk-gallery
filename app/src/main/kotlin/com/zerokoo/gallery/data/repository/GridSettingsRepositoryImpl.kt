@@ -26,7 +26,9 @@ class GridSettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) 
         dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it },
         chosen,
     ) { saved, chosen ->
-        ScreenWidth.entries.fold(Densities()) { all, width -> (chosen[width] ?: saved.density(width))?.let { all.with(width, it) } ?: all }
+        val first = Densities()
+        fun of(width: ScreenWidth) = chosen[width] ?: saved.density(width) ?: first[width]
+        Densities(narrow = of(ScreenWidth.Narrow), wide = of(ScreenWidth.Wide))
     }
         .distinctUntilChanged()
 

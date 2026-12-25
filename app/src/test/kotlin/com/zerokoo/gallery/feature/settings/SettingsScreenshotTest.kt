@@ -114,7 +114,6 @@ class SettingsScreenshotTest(private val name: String, private val qualifiers: S
             Library("Room-Runtime", "androidx.room:room-runtime", "2.7.2"),
         )
 
-
         @JvmStatic
         @Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = listOf(
@@ -127,17 +126,21 @@ class SettingsScreenshotTest(private val name: String, private val qualifiers: S
             arrayOf("rebuilding", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
             arrayOf("stop-crash-log", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
             arrayOf("crash-log-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),
+            arrayOf("crash-log-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.CrashLog),
             arrayOf("crash-log-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.CrashLog),
             arrayOf("crash-log-none", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),
             arrayOf("about-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.About),
             arrayOf("about-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.About),
             arrayOf("about-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.About),
             arrayOf("privacy-phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.Privacy),
+            arrayOf("privacy-folded-dark", "$FOLDED-night-420dpi", 1f, SettingsPage.Privacy),
             arrayOf("privacy-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.Privacy),
             arrayOf("privacy-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Privacy),
             arrayOf("libraries-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.Libraries),
+            arrayOf("libraries-folded-light", "$FOLDED-notnight-420dpi", 1f, SettingsPage.Libraries),
             arrayOf("libraries-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Libraries),
             arrayOf("license-phone-dark", "$PHONE-night-420dpi", 1f, SettingsPage.License),
+            arrayOf("license-folded-dark", "$FOLDED-night-420dpi", 1f, SettingsPage.License),
             arrayOf("license-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.License),
         )
     }

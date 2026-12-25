@@ -2,6 +2,7 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -36,6 +37,7 @@ import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.PhotoMonth
 import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.assertions.withClue
@@ -63,6 +65,7 @@ class PhotoGridTest {
     private var shown by mutableStateOf(true)
     private var viewedId by mutableStateOf<Long?>(null)
     private var width by mutableStateOf(411.dp)
+    private var bottomBar by mutableStateOf(24.dp)
 
     private fun show() {
         compose.setContent {
@@ -71,8 +74,8 @@ class PhotoGridTest {
             GalleryTheme {
                 if (shown) holder.SaveableStateProvider("photos") {
                     state = rememberLazyGridState()
-                    Box(Modifier.width(width)) {
-                        PhotoGrid(GridItems(photos), density, Density.entries, { density = it }, state, Color.White, PaddingValues(), emptySet(), viewedId, { viewedId = it })
+                    Box(if (width == 0.dp) Modifier.size(0.dp) else Modifier.width(width)) {
+                        PhotoGrid(GridItems(photos), density, Density.entries, { density = it }, state, Color.White, PaddingValues(bottom = bottomBar), emptySet(), viewedId, { viewedId = it })
                     }
                 }
             }
@@ -211,10 +214,28 @@ class PhotoGridTest {
             shown = true
         },
         "크기만 바뀜" to ::resize,
+        // 창이 새로 붙으면 시스템 막대의 여백을 첫 화면을 놓은 뒤에 안다.
+        "여백이 늦게 들어옴" to {
+            shown = false
+            compose.waitForIdle()
+            resize(it)
+            bottomBar = 0.dp
+            shown = true
+            compose.waitForIdle()
+            bottomBar = 24.dp
+        },
+        // 메뉴가 아래에서 옆으로 옮겨 가는 동안 격자에 자리를 주지 않는 때가 있다.
+        "잠깐 자리가 없음" to {
+            width = 0.dp
+            bottomBar = 0.dp
+            compose.waitForIdle()
+            resize(it)
+            bottomBar = 24.dp
+        },
     )
 
     @Test
-    @Config(qualifiers = "ko-rKR-w932dp-h704dp-land-420dpi")
+    @Config(qualifiers = "$UNFOLDED-420dpi")
     fun `접고 펴도 맨 위에 보이던 곳이 맨 위에 남고, 여러 번 되풀이해도 밀리지 않는다`() {
         show()
         // -3 은 앞의 줄이 머리글에 막 가려지고 다음 줄이 머리글에 조금 걸친 자리다.
@@ -239,7 +260,29 @@ class PhotoGridTest {
     }
 
     @Test
-    @Config(qualifiers = "ko-rKR-w932dp-h704dp-land-420dpi")
+    @Config(qualifiers = "$UNFOLDED-420dpi")
+    fun `맨 아래를 보다가 폈다 접으면 맨 아래에 남고, 펼쳐서 한 화면에 다 들어와도 그렇다`() {
+        show()
+        val short = photosByMonth(YearMonth.of(2026, 6) to 25)
+        for (list in listOf(photos, short)) {
+            change(list)
+            for ((name, fold) in ways) withClue("$name, ${list.months.size}") {
+                scrollTo(id = 1)
+                val before = topRow()
+                repeat(3) {
+                    fold(wide)
+                    compose.waitForIdle()
+                    state.canScrollForward shouldBe false
+                    fold(narrow)
+                    compose.waitForIdle()
+                    topRow() shouldBe before
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "$UNFOLDED-420dpi")
     fun `맨 위를 보다가 접고 펴면 맨 위에 남는다`() {
         show()
         for ((name, fold) in ways) withClue(name) {

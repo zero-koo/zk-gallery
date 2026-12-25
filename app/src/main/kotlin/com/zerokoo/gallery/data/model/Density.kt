@@ -25,9 +25,4 @@ data class Densities(val narrow: Density = Density.Three, val wide: Density = De
         ScreenWidth.Narrow -> narrow
         ScreenWidth.Wide -> wide
     }
-
-    fun with(width: ScreenWidth, density: Density): Densities = when (width) {
-        ScreenWidth.Narrow -> copy(narrow = density)
-        ScreenWidth.Wide -> copy(wide = density)
-    }
 }

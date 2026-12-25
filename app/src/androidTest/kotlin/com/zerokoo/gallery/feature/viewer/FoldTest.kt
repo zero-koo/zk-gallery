@@ -1,4 +1,4 @@
-package com.zerokoo.gallery.app
+package com.zerokoo.gallery.feature.viewer
 
 import android.Manifest
 import android.os.Build
@@ -8,6 +8,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.app.MainActivity
 import com.zerokoo.gallery.support.MediaStoreTestHelper
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
 import io.kotest.assertions.nondeterministic.eventually
@@ -28,17 +29,18 @@ class FoldTest {
 
     private val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
 
-    /** 빌린 권한으로는 테스트가 만든 사진만 보인다. 날짜로 이 사진을 알아본다. */
-    private val photo = MediaStoreTestHelper.insertTestJpeg(takenAt = OffsetDateTime.parse("2001-02-03T12:00:00Z"))
+    /** 막 찍은 사진은 격자의 맨 앞에 놓인다. 날짜로 이 사진을 알아본다. */
+    private val takenAt = OffsetDateTime.now()
+    private val photo = MediaStoreTestHelper.insertTestJpeg(takenAt = takenAt)
 
-    /** 권한을 정말로 주면 권한 없는 때를 보는 다른 테스트가 깨진다. 이렇게 빌린 권한은 돌려줄 수 있다. */
-    @Before fun borrowPermission() = automation.adoptShellPermissionIdentity(
+    /** 허용한 것은 되돌릴 수 없어, 권한 없는 때를 보는 UserRecordsSurviveTest 보다 뒤에 돌아야 한다. 테스트는 클래스의 전체 이름 차례로 돈다. */
+    @Before fun allowPhotos() = automation.grantRuntimePermission(
+        InstrumentationRegistry.getInstrumentation().targetContext.packageName,
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE,
     )
 
     @After fun cleanup() {
         shell("wm size reset")
-        automation.dropShellPermissionIdentity()
         MediaStoreTestHelper.delete(photo)
     }
 
@@ -47,7 +49,10 @@ class FoldTest {
         else -> (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it), matches) }
     }
 
-    private fun shownPhoto() = find(automation.rootInActiveWindow) { "2001" in "${it.contentDescription}" }
+    private fun shownPhoto() = find(automation.rootInActiveWindow) {
+        val date = Regex("""\d+""").findAll("${it.contentDescription}").map { it.value.toInt() }.toList()
+        takenAt.year in date && takenAt.dayOfMonth in date
+    }
 
     private fun photoObservers() =
         shell("dumpsys content").lines().filter { "media/external/images/media" in it && "pid=${Process.myPid()} " in it }
