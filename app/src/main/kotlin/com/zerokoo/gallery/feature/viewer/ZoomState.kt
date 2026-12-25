@@ -93,7 +93,12 @@ class ZoomState private constructor(private var wanted: Seen) {
     }
 
     private val seen: Seen
-        get() = if (scale to offset == placed) wanted else Seen(scale, -offset / (photo.width * scale))
+        get() = when {
+            scale to offset == placed -> wanted
+            // 원본을 읽기 전에도 벌릴 수 있다.
+            photo.isEmpty() -> Seen(scale, wanted.center)
+            else -> Seen(scale, -offset / (photo.width * scale))
+        }
 
     fun reset() {
         scale = 1f

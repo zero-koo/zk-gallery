@@ -9,7 +9,7 @@ import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** 달력의 위에서 [y] 만큼 내려온 곳에 보이는 주. [part] 는 그 주에서 [y] 보다 위에 있는 만큼이고, 주의 높이가 1이다. */
+/** 달력의 위에서 [y] 만큼 내려온 곳에 보이는 주. [line] 은 그 달의 줄이고 머리글이 0이다. [part] 는 그 주에서 [y] 보다 위에 있는 만큼이고, 주의 높이가 1이다. */
 private data class HeldWeek(val month: YearMonth, val line: Int, val y: Int, val part: Float)
 
 /** 화면에 놓인 것. [placed] 는 주의 높이가 바뀌었을 때 화면 맨 위에 두려 한 주이다. */

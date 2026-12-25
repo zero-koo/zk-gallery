@@ -1,6 +1,8 @@
 package com.zerokoo.gallery.feature.calendar
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +78,7 @@ class CalendarScreenTest {
     private val opened = mutableListOf<LocalDate?>()
     private var shown by mutableStateOf(true)
     private var width by mutableStateOf(411.dp)
+    private var bottomBar by mutableStateOf(24.dp)
     @Volatile private var readsHang = false
 
     private fun add(vararg photos: Pair<Long, String?>) = runBlocking {
@@ -110,7 +113,7 @@ class CalendarScreenTest {
         compose.setContent {
             val places = rememberSaveableStateHolder()
             GalleryTheme {
-                Box(Modifier.width(width)) { if (shown) places.SaveableStateProvider("calendar") { CalendarScreen({ opened += it }, viewModel!!) } }
+                Box(if (width == 0.dp) Modifier.size(0.dp) else Modifier.width(width).padding(bottom = bottomBar)) { if (shown) places.SaveableStateProvider("calendar") { CalendarScreen({ opened += it }, viewModel!!) } }
             }
         }
         waitFor(waitFor)
@@ -235,6 +238,7 @@ class CalendarScreenTest {
             if (viewModel == null) show() else compose.waitForIdle()
             compose.onNode(hasScrollToIndexAction()).performScrollToIndex(if (toEnd) 200 else 60)
             compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY + 150f, endY = centerY) }
+            if (toEnd) repeat(4) { compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
             compose.waitForIdle()
             val (week, hidden) = firstWeek()
 
@@ -243,7 +247,15 @@ class CalendarScreenTest {
                     shown = false
                     compose.waitForIdle()
                     width = to
+                    // 창이 새로 붙으면 시스템 막대의 여백을 나중에 알고, 메뉴가 옮겨 가는 동안 자리가 없는 때가 있다.
+                    bottomBar = 0.dp
                     shown = true
+                    compose.waitForIdle()
+                    bottomBar = 24.dp
+                    compose.waitForIdle()
+                    width = 0.dp
+                    compose.waitForIdle()
+                    width = to
                     compose.waitForIdle()
                     if (!toEnd) firstWeek().first shouldBe week
                 }

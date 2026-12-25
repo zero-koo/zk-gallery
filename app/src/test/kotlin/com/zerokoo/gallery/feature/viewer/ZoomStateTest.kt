@@ -108,6 +108,18 @@ class ZoomStateTest {
         unfolded.y shouldBe (seen.y plusOrMinus 0.001f)
     }
 
+    @Test
+    fun `a photo spread before its size is known is still there when it is`() {
+        val early = ZoomState()
+        early.pinch(Offset(-300f, 200f), Offset(10f, 10f), by = 3f)
+
+        early.fit(Size(1000f, 2000f), IntSize(12_000, 9_000))
+
+        early.scale shouldBe 3f
+        early.offset.getDistance() shouldBe 0f
+        early.sharpPart.shouldNotBeNull()
+    }
+
     private fun saveAndRestore(zoom: ZoomState): ZoomState = with(ZoomState.Saver) {
         restore(SaverScope { true }.save(zoom).shouldNotBeNull()).shouldNotBeNull()
     }
