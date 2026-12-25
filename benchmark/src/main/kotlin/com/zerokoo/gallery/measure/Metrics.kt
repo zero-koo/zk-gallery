@@ -26,6 +26,34 @@ object WholeTrace : TraceMetric() {
     }
 }
 
+/**
+ * 화면에 내보내는 쪽(SurfaceFlinger)이 본 가장 긴 프레임과, 기록을 잃은 추적인지(1).
+ * [androidx.benchmark.macro.FrameTimingMetric] 은 앱이 적은 구간으로 센다. 그리는 일이 많은 화면에서는 버퍼가 넘쳐 구간의 끝이 빠지고,
+ * 이어진 프레임 수백 개가 몇 초짜리 하나로 보인다.
+ */
+object LongestFrame : TraceMetric() {
+    override fun getMeasurements(
+        captureInfo: CaptureInfo,
+        traceSession: TraceProcessor.Session,
+    ): List<Measurement> {
+        val lost =
+            traceSession
+                .query("SELECT 1 FROM stats WHERE name IN ('ftrace_cpu_has_data_loss', 'traced_buf_bytes_overwritten') AND value > 0")
+                .any()
+        val longest =
+            traceSession
+                .query(
+                    """
+                    SELECT max(frame.dur) AS longest FROM actual_frame_timeline_slice frame JOIN process USING (upid)
+                    WHERE process.name = '$GALLERY'
+                    """.trimIndent(),
+                ).single()
+                .nullableLong("longest")
+        // 안드로이드 11 에는 이 기록이 없다.
+        return listOfNotNull(longest?.let { Measurement("longestFrameMs", it / MILLI) }, Measurement("traceLost", if (lost) 1.0 else 0.0))
+    }
+}
+
 /** 앱을 누른 때부터 [section] 이 끝날 때까지. */
 class SinceLaunch(
     private val section: String,

@@ -5,6 +5,7 @@ import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
 import okio.Path
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 목록 없이 파일의 이름으로 찾고, 고친 때가 오래된 것부터 지운다.
@@ -15,7 +16,8 @@ class FileDiskCache(
     override val maxSize: Long,
     override val fileSystem: FileSystem = FileSystem.SYSTEM,
 ) : DiskCache {
-    private val drafts = ConcurrentHashMap.newKeySet<Path>()
+    private val drafts = ConcurrentHashMap<Path, Draft>()
+    private val draftNumber = AtomicInteger()
 
     /** 처음 쓸 때 센다. 읽기만 하는 동안에는 폴더를 훑지 않는다. */
     private var counted: Long? = null
@@ -32,7 +34,8 @@ class FileDiskCache(
     override fun openEditor(key: String): DiskCache.Editor? {
         fileSystem.createDirectories(directory)
         val file = fileOf(key)
-        return if (drafts.add(file)) Draft(key, file) else null
+        val draft = Draft(key, file)
+        return if (drafts.putIfAbsent(file, draft) == null) draft else null
     }
 
     @Synchronized
@@ -53,13 +56,11 @@ class FileDiskCache(
     override fun shutdown() = Unit
 
     @Synchronized
-    private fun commit(
-        draft: Path,
-        file: Path,
-    ) {
-        if (!drafts.remove(file)) return fileSystem.delete(draft)
-        val grown = draft.toFile().length() - file.toFile().length()
-        fileSystem.atomicMove(draft, file)
+    private fun commit(draft: Draft) {
+        val file = draft.file
+        if (!drafts.remove(file, draft)) return fileSystem.delete(draft.data)
+        val grown = draft.data.toFile().length() - file.toFile().length()
+        fileSystem.atomicMove(draft.data, file)
         counted = counted?.plus(grown)
         if (size > maxSize) trim()
     }
@@ -91,12 +92,14 @@ class FileDiskCache(
 
     private inner class Draft(
         private val key: String,
-        private val file: Path,
+        val file: Path,
     ) : DiskCache.Editor {
         override val metadata: Path get() = noMetadata()
-        override val data = directory / "${file.name}.tmp"
 
-        override fun commit() = commit(data, file)
+        /** 비운 뒤에 다른 이가 같은 것을 새로 쓰고 있을 수 있어 이름을 나눈다. */
+        override val data = directory / "${file.name}.${draftNumber.incrementAndGet()}.tmp"
+
+        override fun commit() = commit(this)
 
         override fun commitAndOpenSnapshot(): DiskCache.Snapshot? {
             commit()
@@ -104,7 +107,7 @@ class FileDiskCache(
         }
 
         override fun abort() {
-            drafts.remove(file)
+            drafts.remove(file, this)
             fileSystem.delete(data)
         }
     }

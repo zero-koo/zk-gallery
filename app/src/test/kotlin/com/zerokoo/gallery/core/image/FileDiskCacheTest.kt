@@ -91,4 +91,23 @@ class FileDiskCacheTest {
         cache.has("a") shouldBe false
         folder.root.listFiles()!!.size shouldBe 0
     }
+
+    @Test fun `비우기 전에 쓰던 것이 끝나도 새로 쓰는 것을 건드리지 않는다`() {
+        val cache = cache()
+        val before = cache.openEditor("a")!!
+        cache.fileSystem.write(before.data) { write(ByteArray(10)) }
+        cache.clear()
+        val after = cache.openEditor("a")!!
+        cache.fileSystem.write(after.data) { write(ByteArray(3)) }
+
+        before.commit()
+        cache.has("a") shouldBe false
+
+        after.commit()
+        cache
+            .openSnapshot("a")!!
+            .data
+            .toFile()
+            .length() shouldBe 3L
+    }
 }
