@@ -117,6 +117,22 @@ class AlbumRepositoryImplTest {
         manual(id).coverId shouldBe 3L
     }
 
+    @Test fun `띠에는 고른 표지가 먼저, 그 뒤로 최근 사진이 네 장까지 겹치지 않게 놓인다`() = runTest {
+        source.setPhotos((1L..6L).map { photo(it, bucketId = 100L, dateTakenUtc = it) })
+        val id = repo.createAlbum("여행")
+        addLater(id, 1L, 2L, 3L, 4L, 5L)
+        fun Album.stripIds() = strip.map { it.mediaStoreId }
+
+        albums(AlbumKind.System).single().stripIds() shouldBe listOf(6L, 5L, 4L, 3L)
+        manual(id).stripIds() shouldBe listOf(5L, 4L, 3L, 2L)
+        repo.setCustomCover(id, 1L)
+        manual(id).stripIds() shouldBe listOf(1L, 5L, 4L, 3L)
+        repo.setCustomCover(id, 4L)
+        manual(id).stripIds() shouldBe listOf(4L, 5L, 3L, 2L)
+        repo.removeFromAlbum(id, listOf(1L, 2L, 3L, 4L))
+        manual(id).stripIds() shouldBe listOf(5L)
+    }
+
     @Test fun `고른 표지를 쓰다가, 그 사진이 안 보이거나 앨범에서 빠지면 저절로 정해지는 표지로 돌아간다`() = runTest {
         source.setPhotos((1L..3L).map { photo(it, dateTakenUtc = it) })
         val id = repo.createAlbum("여행")

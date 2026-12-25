@@ -42,7 +42,7 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 인터�
 • 사진을 누르면 전체 화면으로 열립니다. 옆으로 넘기고, 확대하고, 아래로 쓸어 닫습니다.
 
 달력
-• 날짜마다 그날의 사진 한 장과 장수를 보여 줍니다.
+• 날짜마다 그날의 사진 한 장을, 달마다 장수를 보여 줍니다.
 • 날짜를 누르면 그날 찍은 사진만 봅니다.
 
 앨범과 즐겨찾기
@@ -101,7 +101,7 @@ Photos
 • Tap a photo to open it in full screen. Swipe to the next one, zoom in, or swipe down to close.
 
 Calendar
-• Each day shows one of its photos and how many there are.
+• Each day shows one of its photos, and each month shows how many it has.
 • Tap a day to see only the photos from that day.
 
 Albums and favorites

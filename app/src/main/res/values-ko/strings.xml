@@ -34,6 +34,7 @@
     <plurals name="photo_count">
         <item quantity="other">%,d장</item>
     </plurals>
+    <string name="today">오늘</string>
     <plurals name="day_with_photos">
         <item quantity="other">%1$s, 사진 %2$,d장</item>
     </plurals>
@@ -46,6 +47,7 @@
     <string name="albums_manual">내 앨범</string>
     <string name="album_without_name">이름 없는 앨범</string>
     <string name="new_album">새 앨범</string>
+    <string name="no_albums">아직 만든 앨범이 없어요</string>
     <string name="album_name">앨범 이름</string>
     <string name="create">만들기</string>
     <string name="save">저장</string>

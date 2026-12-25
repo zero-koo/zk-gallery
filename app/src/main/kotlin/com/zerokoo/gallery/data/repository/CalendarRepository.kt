@@ -8,6 +8,8 @@ import java.time.YearMonth
 
 /** 색인의 사진을 날짜로 본다. 날짜는 기기의 시간대로 나누고, 시간대가 바뀌면 다시 나눠 보낸다. */
 interface CalendarRepository {
+    fun todayFlow(): Flow<LocalDate>
+
     /**
      * 달력에 놓을 달. 최근 것부터 가장 오래된 사진의 달까지 빠짐없이 있다.
      * 앞날의 달은 사진이 있는 것만 있다. 시계가 틀린 사진 한 장 때문에 빈 달 수백 개가 맨 위에 놓이지 않게 한다.

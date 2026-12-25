@@ -25,9 +25,9 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** 사진의 번호로 하늘과 언덕을 그려 주는 이미지 로더. [broken] 에 든 번호는 읽지 못한다. */
+/** 사진의 번호로 하늘과 언덕을 그려 주는 이미지 로더. [broken] 에 든 번호는 읽지 못한다. [plain] 이 있으면 모두 그 색으로 칠한다. */
 @OptIn(DelicateCoilApi::class)
-class DrawnPhotos(private val broken: Set<Long> = emptySet()) : ExternalResource() {
+class DrawnPhotos(private val broken: Set<Long> = emptySet(), private val plain: Int? = null) : ExternalResource() {
 
     override fun before() {
         SingletonImageLoader.setUnsafe(
@@ -53,6 +53,7 @@ class DrawnPhotos(private val broken: Set<Long> = emptySet()) : ExternalResource
         val hue = (id * 47 % 360).toFloat()
         return Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { bitmap ->
             val canvas = Canvas(bitmap)
+            if (plain != null) return@also canvas.drawColor(plain)
             val paint = Paint()
             paint.shader = LinearGradient(
                 0f, 0f, 0f, side.toFloat(),

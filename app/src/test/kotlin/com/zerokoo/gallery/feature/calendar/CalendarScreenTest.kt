@@ -13,10 +13,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -46,6 +44,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -197,9 +196,11 @@ class CalendarScreenTest {
         val handle = compose.onNodeWithTag("fast-scroller")
         handle.performTouchInput { down(center); moveBy(Offset(0f, 5_000f)) }
         compose.mainClock.advanceTimeBy(100L)
-        val pinned = compose.onAllNodes(hasText("1986년", substring = true) and !hasTestTag("fast-scroller-month")).fetchSemanticsNodes()
-            .minBy { it.positionInRoot.y }.config[SemanticsProperties.Text].single().text
-        compose.onNodeWithTag("fast-scroller-month").assertTextEquals(pinned)
+        val month = compose.onNodeWithTag("fast-scroller-month").fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+        month shouldStartWith "1986년 "
+        // 화면의 제목은 가장 위에 보이는 달이다.
+        val texts = compose.onAllNodes(hasText("월", substring = true)).fetchSemanticsNodes().sortedBy { it.positionInRoot.y }
+        texts.first().config[SemanticsProperties.Text].single().text shouldBe month.removePrefix("1986년 ")
         handle.performTouchInput { up() }
         compose.mainClock.autoAdvance = true
 
@@ -221,9 +222,9 @@ class CalendarScreenTest {
         topOf("2022년 5월 18일 수요일, 사진 없음") shouldBe top
     }
 
-    /** 요일 줄과 달 머리글 아래에 보이는 첫 주의 토요일과, 그 칸의 얼마가 가려졌는지. */
+    /** 요일 줄 아래에 보이는 첫 주의 토요일과, 그 칸의 얼마가 가려졌는지. */
     private fun firstWeek(): Pair<String, Float> {
-        val header = compose.onAllNodes(hasText("년 ", substring = true)).fetchSemanticsNodes().minBy { it.positionInRoot.y }.boundsInRoot.bottom
+        val header = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().positionInRoot.y
         val day = compose.onAllNodesWithContentDescription("토요일", substring = true).fetchSemanticsNodes()
             .filter { it.positionInRoot.y + it.size.height > header + 3f }.minBy { it.positionInRoot.y }
         return day.config[SemanticsProperties.ContentDescription].single() to (header - day.positionInRoot.y).coerceAtLeast(0f) / day.size.height

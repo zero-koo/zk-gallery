@@ -21,6 +21,20 @@ fun rememberShortDateNames(): DateTimeFormatter {
     return remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale) }
 }
 
+/** 「1월」 */
+@Composable
+fun rememberMonthOnlyNames(): DateTimeFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "LLLL"), locale) }
+}
+
+/** 「2026년」 */
+@Composable
+fun rememberYearNames(): DateTimeFormatter {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "y"), locale) }
+}
+
 /** 「2026년 1월」 */
 @Composable
 fun rememberMonthNames(): DateTimeFormatter {

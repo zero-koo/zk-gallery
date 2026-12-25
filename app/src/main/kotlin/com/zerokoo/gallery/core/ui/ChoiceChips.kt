@@ -4,19 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.zerokoo.gallery.R
 
-/** 하나를 고르는 칩의 줄. */
+/** 하나를 고르는 칩의 줄. 고른 것만 바탕을 채운다. */
 @Composable
 fun <T> ChoiceChips(choices: List<T>, chosen: T, onChoose: (T) -> Unit, modifier: Modifier = Modifier, label: @Composable (T) -> String) {
     FlowRow(
@@ -27,10 +24,9 @@ fun <T> ChoiceChips(choices: List<T>, chosen: T, onChoose: (T) -> Unit, modifier
             FilterChip(
                 selected = it == chosen,
                 onClick = { onChoose(it) },
-                label = { Text(label(it)) },
-                leadingIcon = if (it != chosen) null else {
-                    { Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
-                },
+                label = { Text(label(it), style = MaterialTheme.typography.labelLarge) },
+                shape = CircleShape,
+                border = null,
             )
         }
     }
