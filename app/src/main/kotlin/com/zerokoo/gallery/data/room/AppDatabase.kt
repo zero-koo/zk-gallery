@@ -27,8 +27,11 @@ import com.zerokoo.gallery.data.room.entity.PhotoPlaceEntity
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun favoriteDao(): FavoriteDao
+
     abstract fun albumDao(): AlbumDao
+
     abstract fun photoIndexDao(): PhotoIndexDao
+
     abstract fun photoPlaceDao(): PhotoPlaceDao
 
     companion object {

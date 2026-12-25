@@ -39,10 +39,11 @@ fun Guide(
 ) {
     Box(modifier.fillMaxSize().padding(bottom = LocalMenuSpace.current), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 24.dp)
-                .widthIn(max = 400.dp),
+            modifier =
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 24.dp)
+                    .widthIn(max = 400.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

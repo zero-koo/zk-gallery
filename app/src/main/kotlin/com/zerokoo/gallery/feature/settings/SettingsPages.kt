@@ -26,7 +26,11 @@ import com.zerokoo.gallery.core.ui.TitledScreen
 enum class SettingsPage { Settings, CrashLog, About, Privacy, Libraries, License }
 
 @Composable
-fun SettingsPages(page: SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) {
+fun SettingsPages(
+    page: SettingsPage,
+    onOpen: (SettingsPage) -> Unit,
+    onBack: () -> Unit,
+) {
     when (page) {
         SettingsPage.Settings -> SettingsScreen(onOpen, onBack)
         SettingsPage.CrashLog -> CrashLogScreen(onBack)
@@ -60,12 +64,15 @@ internal fun ScrollingPage(
 }
 
 @Composable
-internal fun GroupTitle(text: String) = Text(
-    text = text,
-    style = MaterialTheme.typography.titleMedium,
-    modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp).semantics { heading() },
-)
+internal fun GroupTitle(text: String) =
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp).semantics { heading() },
+    )
 
 @Composable
-internal fun BodyText(text: String, padding: PaddingValues = PaddingValues(horizontal = 16.dp)) =
-    Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(padding))
+internal fun BodyText(
+    text: String,
+    padding: PaddingValues = PaddingValues(horizontal = 16.dp),
+) = Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(padding))

@@ -24,11 +24,19 @@ class MarkerPins(
     private val describe: (PlaceCluster) -> String,
     onPick: (PlaceCluster) -> Unit,
 ) {
-    private class Shown(val marker: Marker, var cluster: PlaceCluster, var look: PinLook) {
+    private class Shown(
+        val marker: Marker,
+        var cluster: PlaceCluster,
+        var look: PinLook,
+    ) {
         var loading: Job? = null
     }
 
-    private class Move(val marker: Marker, val to: LatLng, val leaving: Boolean) {
+    private class Move(
+        val marker: Marker,
+        val to: LatLng,
+        val leaving: Boolean,
+    ) {
         val from: LatLng = marker.position
     }
 
@@ -44,7 +52,10 @@ class MarkerPins(
         }
     }
 
-    suspend fun show(pins: Pins, selectedPhotoId: Long?) {
+    suspend fun show(
+        pins: Pins,
+        selectedPhotoId: Long?,
+    ) {
         val looks = pins.shown.associate { it.cover.mediaStoreId to PinLook(it, it.cover.mediaStoreId == selectedPhotoId) }
         val changed = looks.filter { (id, look) -> shown[id]?.look != look }.mapValues { (_, look) -> pictures.now(look) }
 
@@ -61,10 +72,11 @@ class MarkerPins(
         }
         pins.shown.forEach { cluster ->
             val id = cluster.cover.mediaStoreId
-            val pin = shown.getOrPut(id) {
-                val from = before?.all?.containing(id, before.level)?.let { old[it.cover.mediaStoreId]?.marker?.position }
-                Shown(add(cluster, from ?: cluster.position, changed.getValue(id).first), cluster, looks.getValue(id))
-            }
+            val pin =
+                shown.getOrPut(id) {
+                    val from = before?.all?.containing(id, before.level)?.let { old[it.cover.mediaStoreId]?.marker?.position }
+                    Shown(add(cluster, from ?: cluster.position, changed.getValue(id).first), cluster, looks.getValue(id))
+                }
             pin.cluster = cluster
             pin.look = looks.getValue(id)
             changed[id]?.let { (picture, whole) -> pin.dress(picture, whole) }
@@ -74,11 +86,19 @@ class MarkerPins(
         move(moves)
     }
 
-    private fun add(cluster: PlaceCluster, at: LatLng, picture: PinPicture): Marker = checkNotNull(
-        map.addMarker(MarkerOptions().position(at).icon(BitmapDescriptorFactory.fromBitmap(picture.bitmap)).anchor(0.5f, picture.tip)),
-    ).apply { tag = cluster.cover.mediaStoreId }
+    private fun add(
+        cluster: PlaceCluster,
+        at: LatLng,
+        picture: PinPicture,
+    ): Marker =
+        checkNotNull(
+            map.addMarker(MarkerOptions().position(at).icon(BitmapDescriptorFactory.fromBitmap(picture.bitmap)).anchor(0.5f, picture.tip)),
+        ).apply { tag = cluster.cover.mediaStoreId }
 
-    private fun Shown.dress(picture: PinPicture, whole: Boolean) {
+    private fun Shown.dress(
+        picture: PinPicture,
+        whole: Boolean,
+    ) {
         loading?.cancel()
         marker.wear(picture)
         marker.title = describe(cluster)
@@ -94,15 +114,16 @@ class MarkerPins(
 
     private fun move(moves: List<Move>) {
         if (moves.isEmpty()) return
-        moving = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = MOVE_MILLIS
-            addUpdateListener { moves.forEach { move -> move.marker.position = between(move.from, move.to, it.animatedFraction) } }
-            doOnEnd {
-                moves.forEach { move -> if (move.leaving) move.marker.remove() else move.marker.position = move.to }
-                moving = null
+        moving =
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = MOVE_MILLIS
+                addUpdateListener { moves.forEach { move -> move.marker.position = between(move.from, move.to, it.animatedFraction) } }
+                doOnEnd {
+                    moves.forEach { move -> if (move.leaving) move.marker.remove() else move.marker.position = move.to }
+                    moving = null
+                }
+                start()
             }
-            start()
-        }
     }
 
     /** 지도를 닫을 때. 핀은 지도와 함께 없어진다. */
@@ -118,7 +139,20 @@ class MarkerPins(
 internal val PlaceCluster.position get() = LatLng(latitude, longitude)
 
 /** 날짜 변경선을 넘는 길이 더 가까우면 넘어간다. */
-private fun between(from: LatLng, to: LatLng, fraction: Float): LatLng {
-    val east = (to.longitude - from.longitude).let { if (it > 180) it - 360 else if (it < -180) it + 360 else it }
+private fun between(
+    from: LatLng,
+    to: LatLng,
+    fraction: Float,
+): LatLng {
+    val east =
+        (to.longitude - from.longitude).let {
+            if (it > 180) {
+                it - 360
+            } else if (it < -180) {
+                it + 360
+            } else {
+                it
+            }
+        }
     return LatLng(from.latitude + (to.latitude - from.latitude) * fraction, from.longitude + east * fraction)
 }

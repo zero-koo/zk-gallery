@@ -45,12 +45,13 @@ fun TrashScreen(
     }
 
     var deleting by rememberSaveable { mutableStateOf<SystemChange?>(null) }
-    val selection = rememberSelection(selectionViewModel, state, snackbar, Hidden::inTrash) { ids ->
-        TrashActions(
-            onRestore = { selectionViewModel.ask(SystemChange.Restore, ids) },
-            onDelete = { deleting = SystemChange.DeletePermanently },
-        )
-    }
+    val selection =
+        rememberSelection(selectionViewModel, state, snackbar, Hidden::inTrash) { ids ->
+            TrashActions(
+                onRestore = { selectionViewModel.ask(SystemChange.Restore, ids) },
+                onDelete = { deleting = SystemChange.DeletePermanently },
+            )
+        }
     TrashContent(state, viewModel::choose, onBack, onEmpty = { deleting = SystemChange.EmptyTrash }, snackbar, selection)
 
     val change = deleting ?: return
@@ -92,8 +93,13 @@ fun TrashContent(
         snackbar = snackbar,
         selection = selection,
         actions = {
-            if (state != null && state.items.photos.months.any { month -> month.photos.any { it.mediaStoreId !in selection.gone } }) TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
-                Text(stringResource(R.string.empty_trash))
+            if (state != null &&
+                state.items.photos.months
+                    .any { month -> month.photos.any { it.mediaStoreId !in selection.gone } }
+            ) {
+                TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+                    Text(stringResource(R.string.empty_trash))
+                }
             }
         },
         whenEmpty = { Guide(message = stringResource(R.string.no_trashed_photos)) },
@@ -101,14 +107,22 @@ fun TrashContent(
 }
 
 @Composable
-internal fun TrashActions(onRestore: () -> Unit, onDelete: () -> Unit) {
+internal fun TrashActions(
+    onRestore: () -> Unit,
+    onDelete: () -> Unit,
+) {
     BarButton(R.drawable.ic_restore, R.string.restore, onRestore)
     BarButton(R.drawable.ic_delete_forever, R.string.delete_permanently, onDelete)
 }
 
 /** 완전히 지우기 전에 앱이 먼저 묻는다. [all] 이면 휴지통을 비운다. */
 @Composable
-internal fun DeleteDialog(all: Boolean, count: Int, onDelete: () -> Unit, onDismiss: () -> Unit) {
+internal fun DeleteDialog(
+    all: Boolean,
+    count: Int,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {

@@ -20,27 +20,41 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** 핀의 그림. 핀이 가리키는 곳은 가로의 가운데, 세로의 [tip] 배 되는 자리다. */
-class PinPicture(val bitmap: Bitmap, val tip: Float)
+class PinPicture(
+    val bitmap: Bitmap,
+    val tip: Float,
+)
 
 /**
  * 물방울 모양의 핀을 그린다. 둥근 사진, 흰 테두리, 오른쪽 위의 장수다. 고른 핀은 테두리와 장수가 파랗다.
  * 지도의 핀은 그림이어야 해서 Compose 로 그리지 않는다. 핀은 흰 물체라서 라이트와 다크에서 같다.
  */
-class PinPainter(context: Context) {
-
+class PinPainter(
+    context: Context,
+) {
     private val density = context.resources.displayMetrics.density
     private val font = ResourcesCompat.getFont(context, R.font.barlow_semi_condensed_digits)
 
     /** 핀은 글자를 따라 커지지 않으므로 장수도 조금만 커진다. */
-    private val fontScale = context.resources.configuration.fontScale.coerceIn(1f, 1.3f)
+    private val fontScale =
+        context.resources.configuration.fontScale
+            .coerceIn(1f, 1.3f)
     private val blue = LightColors.primary.toArgb()
     private val black = LightColors.secondaryContainer.toArgb()
 
     /** 사진이 차지하는 픽셀. 썸네일의 크기를 고를 때 쓴다. */
-    fun photoPx(count: Int, selected: Boolean): Int = ((diameter(count, selected) - BORDER * 2) * density).roundToInt()
+    fun photoPx(
+        count: Int,
+        selected: Boolean,
+    ): Int = ((diameter(count, selected) - BORDER * 2) * density).roundToInt()
 
     /** [photo] 가 null 이면 자리만 회색으로 둔다. [label] 이 null 이면 장수를 적지 않는다. */
-    fun paint(photo: Bitmap?, count: Int, label: String?, selected: Boolean): PinPicture {
+    fun paint(
+        photo: Bitmap?,
+        count: Int,
+        label: String?,
+        selected: Boolean,
+    ): PinPicture {
         val radius = diameter(count, selected) / 2 * density
         val corner = CORNER * density * (radius / (MAX_DIAMETER / 2 * density))
         val center = MARGIN * density + radius
@@ -49,30 +63,39 @@ class PinPainter(context: Context) {
         val bitmap = createBitmap(ceil(center * 2).toInt(), ceil(height).toInt())
         val canvas = Canvas(bitmap)
 
-        val body = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (selected) blue else Color.WHITE
-            setShadowLayer(7 * density, 0f, 3 * density, SHADOW)
-        }
+        val body =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (selected) blue else Color.WHITE
+                setShadowLayer(7 * density, 0f, 3 * density, SHADOW)
+            }
         canvas.drawPath(drop(center, radius, corner), body)
 
         val hole = radius - BORDER * density
-        val filling = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            color = EMPTY
-            if (photo != null) shader = photo.filling(center, hole)
-        }
+        val filling =
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                color = EMPTY
+                if (photo != null) shader = photo.filling(center, hole)
+            }
         canvas.drawCircle(center, center, hole, filling)
         if (label != null) canvas.drawBadge(label, center + radius * 0.73f, center - radius * 0.78f, selected)
         return PinPicture(bitmap, tip / bitmap.height)
     }
 
     /** 세 모서리가 둥근 정사각형을 45도 돌려 남은 모서리가 아래를 가리키게 한 것이다. */
-    private fun drop(center: Float, radius: Float, corner: Float) = Path().apply {
+    private fun drop(
+        center: Float,
+        radius: Float,
+        corner: Float,
+    ) = Path().apply {
         val radii = floatArrayOf(radius, radius, radius, radius, corner, corner, radius, radius)
         addRoundRect(RectF(center - radius, center - radius, center + radius, center + radius), radii, Path.Direction.CW)
         transform(Matrix().apply { setRotate(45f, center, center) })
     }
 
-    private fun Bitmap.filling(center: Float, radius: Float) = BitmapShader(this, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+    private fun Bitmap.filling(
+        center: Float,
+        radius: Float,
+    ) = BitmapShader(this, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
         val scale = radius * 2 / minOf(width, height)
         setLocalMatrix(
             Matrix().apply {
@@ -82,21 +105,36 @@ class PinPainter(context: Context) {
         )
     }
 
-    private fun Canvas.drawBadge(label: String, x: Float, y: Float, selected: Boolean) {
-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            typeface = font
-            textSize = 16 * density * fontScale
-            textAlign = Paint.Align.CENTER
-        }
+    private fun Canvas.drawBadge(
+        label: String,
+        x: Float,
+        y: Float,
+        selected: Boolean,
+    ) {
+        val text =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                typeface = font
+                textSize = 16 * density * fontScale
+                textAlign = Paint.Align.CENTER
+            }
         val halfHeight = 11 * density * fontScale
         val halfWidth = maxOf(text.measureText(label) / 2 + 7 * density, halfHeight)
         val border = 2 * density
         // 자리가 많은 장수는 그림 밖으로 나가지 않게 왼쪽으로 민다.
         val middle = minOf(x, width - halfWidth - border)
-        fun plate(grow: Float, fill: Int) = drawRoundRect(
-            middle - halfWidth - grow, y - halfHeight - grow, middle + halfWidth + grow, y + halfHeight + grow,
-            halfHeight + grow, halfHeight + grow, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill },
+
+        fun plate(
+            grow: Float,
+            fill: Int,
+        ) = drawRoundRect(
+            middle - halfWidth - grow,
+            y - halfHeight - grow,
+            middle + halfWidth + grow,
+            y + halfHeight + grow,
+            halfHeight + grow,
+            halfHeight + grow,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill },
         )
         plate(border, Color.WHITE)
         plate(0f, if (selected) blue else black)
@@ -104,7 +142,10 @@ class PinPainter(context: Context) {
     }
 
     /** 장수가 많을수록 조금 크다. 고른 것은 한 장이어도 크다. */
-    private fun diameter(count: Int, selected: Boolean): Float {
+    private fun diameter(
+        count: Int,
+        selected: Boolean,
+    ): Float {
         val byCount = (MIN_DIAMETER + 3 * (sqrt(count.toFloat()) - 1)).coerceAtMost(MAX_DIAMETER)
         return if (selected) maxOf(byCount, SELECTED_DIAMETER) else byCount
     }

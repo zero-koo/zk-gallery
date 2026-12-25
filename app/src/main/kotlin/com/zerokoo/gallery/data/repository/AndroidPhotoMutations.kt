@@ -25,8 +25,7 @@ class AndroidPhotoMutations(
     fun buildRestoreRequest(ids: List<Long>): IntentSender =
         MediaStore.createTrashRequest(resolver, urisFor(ids), /* value = */ false).intentSender
 
-    fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender =
-        MediaStore.createDeleteRequest(resolver, urisFor(ids)).intentSender
+    fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender = MediaStore.createDeleteRequest(resolver, urisFor(ids)).intentSender
 
     companion object {
         /** targetSdk 36 부터 MediaStore 가 이보다 많은 사진을 한 번에 받지 않는다. */

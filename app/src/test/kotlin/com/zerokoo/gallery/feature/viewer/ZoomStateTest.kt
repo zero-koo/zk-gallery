@@ -11,7 +11,6 @@ import org.junit.Test
 
 /** 1000×2000 화면에 놓인 12000×9000 사진. 화면에서는 1000×750 이다. */
 class ZoomStateTest {
-
     private val zoom = ZoomState().apply { fit(Size(1000f, 2000f), IntSize(12_000, 9_000)) }
 
     @Test
@@ -120,7 +119,8 @@ class ZoomStateTest {
         early.sharpPart.shouldNotBeNull()
     }
 
-    private fun saveAndRestore(zoom: ZoomState): ZoomState = with(ZoomState.Saver) {
-        restore(SaverScope { true }.save(zoom).shouldNotBeNull()).shouldNotBeNull()
-    }
+    private fun saveAndRestore(zoom: ZoomState): ZoomState =
+        with(ZoomState.Saver) {
+            restore(SaverScope { true }.save(zoom).shouldNotBeNull()).shouldNotBeNull()
+        }
 }

@@ -6,25 +6,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
-class LicenseRepositoryImpl(private val context: Context) : LicenseRepository {
+class LicenseRepositoryImpl(
+    private val context: Context,
+) : LicenseRepository {
+    override suspend fun libraries(): List<Library> =
+        withContext(Dispatchers.IO) {
+            val artifacts = JSONArray(read(ARTIFACTS))
+            List(artifacts.length(), artifacts::getJSONObject)
+                .map {
+                    val coordinates = "${it.getString("groupId")}:${it.getString("artifactId")}"
+                    Library(it.optString("name").ifEmpty { coordinates }, coordinates, it.getString("version"))
+                }
+                // 멀티플랫폼 라이브러리는 같은 이름으로 공통과 안드로이드의 것이 따로 있다.
+                .distinctBy { it.name to it.coordinates.substringBefore(':') }
+                .sortedBy { it.name.lowercase() }
+        }
 
-    override suspend fun libraries(): List<Library> = withContext(Dispatchers.IO) {
-        val artifacts = JSONArray(read(ARTIFACTS))
-        List(artifacts.length(), artifacts::getJSONObject)
-            .map {
-                val coordinates = "${it.getString("groupId")}:${it.getString("artifactId")}"
-                Library(it.optString("name").ifEmpty { coordinates }, coordinates, it.getString("version"))
-            }
-            // 멀티플랫폼 라이브러리는 같은 이름으로 공통과 안드로이드의 것이 따로 있다.
-            .distinctBy { it.name to it.coordinates.substringBefore(':') }
-            .sortedBy { it.name.lowercase() }
-    }
+    override suspend fun licenseText(): String =
+        withContext(Dispatchers.IO) {
+            LICENSES.joinToString("\n\n") { read(it).trim() }
+        }
 
-    override suspend fun licenseText(): String = withContext(Dispatchers.IO) {
-        LICENSES.joinToString("\n\n") { read(it).trim() }
-    }
-
-    private fun read(asset: String): String = context.assets.open(asset).bufferedReader().use { it.readText() }
+    private fun read(asset: String): String =
+        context.assets
+            .open(asset)
+            .bufferedReader()
+            .use { it.readText() }
 
     private companion object {
         /** Licensee 플러그인이 빌드할 때 넣는다. */

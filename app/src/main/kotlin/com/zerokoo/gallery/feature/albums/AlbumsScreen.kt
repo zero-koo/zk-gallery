@@ -76,7 +76,10 @@ private val StripShape = RoundedCornerShape(30.dp)
 private const val PHOTO_RATIO = 0.86f
 
 /** 목록에 둘 묶음. [kinds] 의 차례대로 놓인다. */
-private enum class Shown(@param:StringRes val label: Int, val kinds: List<AlbumKind>) {
+private enum class Shown(
+    @param:StringRes val label: Int,
+    val kinds: List<AlbumKind>,
+) {
     All(R.string.albums_all, listOf(AlbumKind.Manual, AlbumKind.System)),
     Manual(R.string.albums_manual, listOf(AlbumKind.Manual)),
     System(R.string.albums_system, listOf(AlbumKind.System)),
@@ -84,7 +87,10 @@ private enum class Shown(@param:StringRes val label: Int, val kinds: List<AlbumK
 
 /** [onOpen] 은 연 앨범과 그 이름을 받는다. 새로 만든 앨범도 바로 연다. */
 @Composable
-fun AlbumsScreen(onOpen: (AlbumKey, name: String?) -> Unit, viewModel: AlbumsViewModel = hiltViewModel()) {
+fun AlbumsScreen(
+    onOpen: (AlbumKey, name: String?) -> Unit,
+    viewModel: AlbumsViewModel = hiltViewModel(),
+) {
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     AlbumsContent(
         albums = albums,
@@ -95,7 +101,11 @@ fun AlbumsScreen(onOpen: (AlbumKey, name: String?) -> Unit, viewModel: AlbumsVie
 
 /** [albums] 가 null 이면 아직 읽는 중이다. */
 @Composable
-fun AlbumsContent(albums: List<Album>?, onOpen: (AlbumKey, name: String?) -> Unit, onCreate: (name: String) -> Unit) {
+fun AlbumsContent(
+    albums: List<Album>?,
+    onOpen: (AlbumKey, name: String?) -> Unit,
+    onCreate: (name: String) -> Unit,
+) {
     var naming by rememberSaveable { mutableStateOf(false) }
 
     Box {
@@ -112,14 +122,20 @@ fun AlbumsContent(albums: List<Album>?, onOpen: (AlbumKey, name: String?) -> Uni
         AlbumNameDialog(
             title = stringResource(R.string.new_album),
             confirm = stringResource(R.string.create),
-            onConfirm = { naming = false; onCreate(it) },
+            onConfirm = {
+                naming = false
+                onCreate(it)
+            },
             onDismiss = { naming = false },
         )
     }
 }
 
 @Composable
-private fun AlbumList(albums: List<Album>?, onOpen: (AlbumKey, name: String?) -> Unit) {
+private fun AlbumList(
+    albums: List<Album>?,
+    onOpen: (AlbumKey, name: String?) -> Unit,
+) {
     val grid = rememberLazyGridState()
     val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
     var shown by rememberSaveable { mutableStateOf(Shown.All) }
@@ -127,7 +143,11 @@ private fun AlbumList(albums: List<Album>?, onOpen: (AlbumKey, name: String?) ->
         if (albums == null) return@TitledScreen
         ChoiceChips(Shown.entries, shown, onChoose = { shown = it }, Modifier.background(barColor)) { stringResource(it.label) }
         val listed = shown.kinds.flatMap { kind -> albums.filter { it.key.kind == kind } }
-        if (listed.isEmpty()) return@TitledScreen Guide(stringResource(if (shown == Shown.System) R.string.no_photos else R.string.no_albums))
+        if (listed.isEmpty()) {
+            return@TitledScreen Guide(
+                stringResource(if (shown == Shown.System) R.string.no_photos else R.string.no_albums),
+            )
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (currentScreenWidth() == ScreenWidth.Narrow) 1 else 2),
             state = grid,
@@ -143,21 +163,28 @@ private fun AlbumList(albums: List<Album>?, onOpen: (AlbumKey, name: String?) ->
 
 /** 사진을 이은 띠와 그 위의 이름표. 사진이 [STRIP_PHOTOS] 장보다 적으면 남은 자리는 비워 둔다. */
 @Composable
-private fun AlbumStrip(album: Album, onClick: () -> Unit) {
+private fun AlbumStrip(
+    album: Album,
+    onClick: () -> Unit,
+) {
     val backdrop = rememberBackdrop()
     Box(Modifier.clip(StripShape).clickable(role = Role.Button, onClick = onClick)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(PHOTO_RATIO * STRIP_PHOTOS)
-                .backdropSource(backdrop)
-                .background(MaterialTheme.colorScheme.surfaceContainer),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(PHOTO_RATIO * STRIP_PHOTOS)
+                    .backdropSource(backdrop)
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
         ) {
             val size = ThumbnailSize.forCell(with(LocalDensity.current) { 140.dp.roundToPx() })
-            if (album.strip.isEmpty()) IconCover(R.drawable.ic_photos)
-            else repeat(STRIP_PHOTOS) { index ->
-                Box(Modifier.weight(1f).fillMaxHeight()) { album.strip.getOrNull(index)?.let { Cover(it, size) } }
+            if (album.strip.isEmpty()) {
+                IconCover(R.drawable.ic_photos)
+            } else {
+                repeat(STRIP_PHOTOS) { index ->
+                    Box(Modifier.weight(1f).fillMaxHeight()) { album.strip.getOrNull(index)?.let { Cover(it, size) } }
+                }
             }
         }
         val count = pluralStringResource(R.plurals.photo_count, album.count, album.count)
@@ -187,11 +214,15 @@ private fun AlbumStrip(album: Album, onClick: () -> Unit) {
 private val NameHeight = 42.dp
 
 @Composable
-internal fun Cover(photo: GridPhoto, size: ThumbnailSize) =
-    ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, Modifier.fillMaxSize())
+internal fun Cover(
+    photo: GridPhoto,
+    size: ThumbnailSize,
+) = ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, Modifier.fillMaxSize())
 
 @Composable
-internal fun IconCover(@DrawableRes icon: Int) {
+internal fun IconCover(
+    @DrawableRes icon: Int,
+) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

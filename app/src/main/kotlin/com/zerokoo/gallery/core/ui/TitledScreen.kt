@@ -54,33 +54,45 @@ fun TitledScreen(
     val barColor = MaterialTheme.colorScheme.run { if (scrolled) surfaceContainer else surface }
     Scaffold(
         topBar = {
-            if (bar != null) bar(barColor) else TopAppBar(
-                title = {
-                    val style = if (onBack == null) bigTitleStyle() else LocalTextStyle.current
-                    // 큰 제목은 옆의 글에 밀리면 줄어들고, 그래도 모자라면 끝을 줄인다.
-                    val shrinking = if (onBack == null) TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = style.fontSize) else null
-                    Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinking)
-                },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
+            if (bar != null) {
+                bar(barColor)
+            } else {
+                TopAppBar(
+                    title = {
+                        val style = if (onBack == null) bigTitleStyle() else LocalTextStyle.current
+                        // 큰 제목은 옆의 글에 밀리면 줄어들고, 그래도 모자라면 끝을 줄인다.
+                        val shrinking =
+                            if (onBack ==
+                                null
+                            ) {
+                                TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = style.fontSize)
+                            } else {
+                                null
+                            }
+                        Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinking)
+                    },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
+                            }
                         }
-                    }
-                },
-                actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor),
-            )
+                    },
+                    actions = actions,
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor),
+                )
+            }
         },
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets(bottom = LocalMenuSpace.current)),
     ) { padding ->
         val direction = LocalLayoutDirection.current
-        val aboveBottom = PaddingValues(
-            start = padding.calculateStartPadding(direction),
-            top = padding.calculateTopPadding(),
-            end = padding.calculateEndPadding(direction),
-        )
+        val aboveBottom =
+            PaddingValues(
+                start = padding.calculateStartPadding(direction),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(direction),
+            )
         Column(Modifier.padding(aboveBottom).consumeWindowInsets(aboveBottom)) {
             content(barColor, PaddingValues(bottom = padding.calculateBottomPadding()))
         }
@@ -89,6 +101,7 @@ fun TitledScreen(
 
 /** 아랍어처럼 이어 쓰는 글자는 자간을 좁히면 넓이를 모자라게 재어 끝 글자가 잘린다. */
 @Composable
-private fun bigTitleStyle(): TextStyle = MaterialTheme.typography.headlineLarge.run {
-    if (LocalLayoutDirection.current == LayoutDirection.Rtl) copy(letterSpacing = 0.sp) else this
-}
+private fun bigTitleStyle(): TextStyle =
+    MaterialTheme.typography.headlineLarge.run {
+        if (LocalLayoutDirection.current == LayoutDirection.Rtl) copy(letterSpacing = 0.sp) else this
+    }

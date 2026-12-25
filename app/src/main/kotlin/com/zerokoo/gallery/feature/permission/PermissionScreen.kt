@@ -11,7 +11,11 @@ import com.zerokoo.gallery.core.ui.Guide
 
 /** 볼 수 있는 사진이 허락되지 않았을 때 메뉴와 격자 대신 나오는 화면. */
 @Composable
-fun PermissionScreen(canAsk: Boolean, onAllow: () -> Unit, onOpenSettings: () -> Unit) {
+fun PermissionScreen(
+    canAsk: Boolean,
+    onAllow: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     Surface(color = MaterialTheme.colorScheme.surface) {
         Guide(
             message = stringResource(R.string.permission_message),

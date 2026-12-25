@@ -20,11 +20,9 @@ import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
-import com.zerokoo.gallery.support.screenRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -33,20 +31,27 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.ZoneOffset
 
 /** 2026년 6월 1일부터 하루 한 장씩 다섯 장이 있고, 번호가 날짜다. 1, 2, 4일에 별이 있다. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class FavoritesScreenTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos()
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = screenRule()
+    @get:Rule(order = 0)
+    val room = InMemoryRoomRule()
+
+    @get:Rule(order = 1)
+    val compose = screenRule()
 
     private val settings = FakeGridSettings()
-    private val source = FakeMediaStorePhotoSource().apply {
-        setPhotos((1L..5L).map { photo(it, dateTakenUtc = Instant.parse("2026-06-0${it}T12:00:00Z").toEpochMilli()) })
-    }
+    private val source =
+        FakeMediaStorePhotoSource().apply {
+            setPhotos((1L..5L).map { photo(it, dateTakenUtc = Instant.parse("2026-06-0${it}T12:00:00Z").toEpochMilli()) })
+        }
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
 
     @Before
@@ -55,15 +60,21 @@ class FavoritesScreenTest {
         val photos = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
         val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, HiddenPhotos(source))
         val viewModel = FavoritesViewModel(photos, favorites, settings)
-        compose.setContent { GalleryTheme { FavoritesScreen(viewedId = null, onOpen = {}, onBack = {}, NoAlbumPicker, viewModel, selecting) } }
+        compose.setContent {
+            GalleryTheme { FavoritesScreen(viewedId = null, onOpen = {}, onBack = {}, NoAlbumPicker, viewModel, selecting) }
+        }
         waitForDays(4, 2, 1)
     }
 
-    private fun shownDays(): List<Int> = compose.onAllNodes(hasContentDescription("일 사진", substring = true)).fetchSemanticsNodes()
-        .map { it.config[SemanticsProperties.ContentDescription].single() }
-        .map { Regex("(\\d+)일").find(it)!!.groupValues[1].toInt() }
+    private fun shownDays(): List<Int> =
+        compose
+            .onAllNodes(hasContentDescription("일 사진", substring = true))
+            .fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.ContentDescription].single() }
+            .map { Regex("(\\d+)일").find(it)!!.groupValues[1].toInt() }
 
     private fun waitForDays(vararg days: Int) = compose.waitUntil(5_000L) { shownDays() == days.toList() }
+
     private fun longPress(day: Int) = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진, 즐겨찾기").performTouchInput { longClick() }
 
     @Test

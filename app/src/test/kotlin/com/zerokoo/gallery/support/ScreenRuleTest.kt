@@ -2,19 +2,18 @@ package com.zerokoo.gallery.support
 
 import androidx.compose.runtime.LaunchedEffect
 import io.kotest.matchers.collections.shouldContainExactly
-import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ScreenRuleTest {
-
     @get:Rule val compose = screenRule()
 
     @Test

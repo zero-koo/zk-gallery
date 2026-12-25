@@ -9,7 +9,10 @@ import androidx.compose.ui.Modifier
 
 /** 격자와 전체 화면이 바뀌는 동안. */
 @OptIn(ExperimentalSharedTransitionApi::class)
-class PhotoTransition(val shared: SharedTransitionScope, val screen: AnimatedVisibilityScope)
+class PhotoTransition(
+    val shared: SharedTransitionScope,
+    val screen: AnimatedVisibilityScope,
+)
 
 /** 없으면 사진이 이어지지 않고 화면만 바뀐다. */
 val LocalPhotoTransition = compositionLocalOf<PhotoTransition?> { null }

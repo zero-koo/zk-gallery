@@ -20,7 +20,6 @@ class TrashRepositoryImpl(
     private val zones: Flow<ZoneId>,
     private val mutations: AndroidPhotoMutations?,
 ) : TrashRepository {
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun photosFlow(): Flow<TrashedPhotos> =
         combine(source.revision.mapLatest { untilAnswered(source::queryTrashed) }, zones) { trashed, zone ->
@@ -28,8 +27,7 @@ class TrashRepositoryImpl(
                 photos = trashed.map { it.photo }.byMonth(zone, time.nowUtcMillis()),
                 expiresUtc = buildMap { trashed.forEach { (photo, expires) -> if (expires != null) put(photo.mediaStoreId, expires) } },
             )
-        }
-            .distinctUntilChanged()
+        }.distinctUntilChanged()
             .flowOn(Dispatchers.Default)
 
     override suspend fun stillTrashed(ids: Collection<Long>): Set<Long> {
@@ -41,8 +39,10 @@ class TrashRepositoryImpl(
 
     override suspend fun buildRestoreRequest(ids: List<Long>): IntentSender = requireMutations().buildRestoreRequest(ids)
 
-    override suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender = requireMutations().buildDeletePermanentlyRequest(ids)
+    override suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender =
+        requireMutations().buildDeletePermanentlyRequest(ids)
 
-    private fun requireMutations(): AndroidPhotoMutations = mutations
-        ?: throw UnsupportedOperationException("Unit tests use mutations=null; instrumented tests provide it")
+    private fun requireMutations(): AndroidPhotoMutations =
+        mutations
+            ?: throw UnsupportedOperationException("Unit tests use mutations=null; instrumented tests provide it")
 }

@@ -27,7 +27,16 @@ fun DayScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    DayContent(viewModel.date, state, viewModel::choose, onBack, viewedId, onOpen, snackbar, rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum))
+    DayContent(
+        viewModel.date,
+        state,
+        viewModel::choose,
+        onBack,
+        viewedId,
+        onOpen,
+        snackbar,
+        rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
+    )
 }
 
 /** [date] 가 null 이면 「날짜 모름」이고, [state] 가 null 이면 아직 읽는 중이다. */

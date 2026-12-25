@@ -40,7 +40,6 @@ import kotlin.time.Duration.Companion.seconds
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class SlowReadTest {
-
     @get:Rule val folder = TemporaryFolder()
 
     private val uri = Uri.parse("content://slow/1")
@@ -55,7 +54,10 @@ class SlowReadTest {
     @After fun letItFinish() = finish.countDown()
 
     /** [read] 를 [times] 개 한꺼번에 시작하고, 모두 막혀 있을 때 그만둔다. */
-    private fun stopsWaiting(times: Int = 1, read: suspend () -> Unit) {
+    private fun stopsWaiting(
+        times: Int = 1,
+        read: suspend () -> Unit,
+    ) {
         started = CountDownLatch(times)
         val scope = CoroutineScope(Dispatchers.IO)
         val reading = scope.launch { repeat(times) { launch { read() } } }
@@ -69,12 +71,13 @@ class SlowReadTest {
     }
 
     /** Coil 은 메인 스레드에서도 일한다. */
-    private fun waitUntil(condition: () -> Boolean) = runBlocking {
-        eventually(5.seconds) {
-            shadowOf(Looper.getMainLooper()).idle()
-            condition() shouldBe true
+    private fun waitUntil(condition: () -> Boolean) =
+        runBlocking {
+            eventually(5.seconds) {
+                shadowOf(Looper.getMainLooper()).idle()
+                condition() shouldBe true
+            }
         }
-    }
 
     @Test fun `작은 그림을 읽는 중에 그만두면 기다리지 않는다`() = stopsWaiting { decoder.preview(uri) }
 
@@ -83,7 +86,12 @@ class SlowReadTest {
     @Test fun `확대한 곳을 읽는 중에 그만두면 기다리지 않는다`() = stopsWaiting { decoder.parts(uri, emptyFlow()).collect { } }
 
     @Test fun `한꺼번에 읽을 수 있는 만큼 썸네일을 만드는 중에 그만두어도 기다리지 않는다`() {
-        val disk = DiskCache.Builder().directory(folder.root.toOkioPath()).maxSizeBytes(1_000_000L).build()
+        val disk =
+            DiskCache
+                .Builder()
+                .directory(folder.root.toOkioPath())
+                .maxSizeBytes(1_000_000L)
+                .build()
         val loader = ImageModule.provideImageLoader(context, disk, ThumbnailCache(disk))
         val request = thumbnailRequest(context, loader, Thumbnail(uri, 0, ThumbnailSize.Small))
         stopsWaiting(times = 6) { loader.execute(request) }
@@ -111,14 +119,47 @@ class SlowReadTest {
             throw FileNotFoundException()
         }
 
-        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = wait()
-        override fun openTypedAssetFile(uri: Uri, type: String, opts: Bundle?, signal: CancellationSignal?) = wait()
+        override fun openFile(
+            uri: Uri,
+            mode: String,
+        ): ParcelFileDescriptor = wait()
+
+        override fun openTypedAssetFile(
+            uri: Uri,
+            type: String,
+            opts: Bundle?,
+            signal: CancellationSignal?,
+        ) = wait()
+
         override fun onCreate() = true
-        override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?) = null
+
+        override fun query(
+            uri: Uri,
+            columns: Array<String>?,
+            where: String?,
+            args: Array<String>?,
+            order: String?,
+        ) = null
+
         override fun getType(uri: Uri) = "image/jpeg"
-        override fun insert(uri: Uri, values: ContentValues?) = null
-        override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
-        override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
+
+        override fun insert(
+            uri: Uri,
+            values: ContentValues?,
+        ) = null
+
+        override fun delete(
+            uri: Uri,
+            where: String?,
+            args: Array<String>?,
+        ) = 0
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            where: String?,
+            args: Array<String>?,
+        ) = 0
     }
 
     private companion object {

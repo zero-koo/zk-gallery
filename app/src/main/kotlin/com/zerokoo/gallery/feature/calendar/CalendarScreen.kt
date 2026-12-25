@@ -118,7 +118,10 @@ internal enum class RowType { Unknown, Header, Week }
 
 /** [onOpenDay] 는 누른 날을 받는다. null 이면 「날짜 모름」이다. */
 @Composable
-fun CalendarScreen(onOpenDay: (LocalDate?) -> Unit, viewModel: CalendarViewModel = hiltViewModel()) {
+fun CalendarScreen(
+    onOpenDay: (LocalDate?) -> Unit,
+    viewModel: CalendarViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CalendarContent(state, viewModel::daysIn, onOpenDay)
 }
@@ -135,7 +138,9 @@ fun CalendarContent(
     val rows = state?.run { remember(months, unknown != null, firstDayOfWeek) { CalendarRows(months, unknown != null, firstDayOfWeek) } }
     val list = rows?.let { rememberLazyListState() }
     val scrolled by remember(list) { derivedStateOf { list?.canScrollBackward == true } }
-    val top by remember(rows, list) { derivedStateOf { if (list == null) null else rows.monthOf(list.firstVisibleItemIndex)?.let(rows.months::get) } }
+    val top by remember(rows, list) {
+        derivedStateOf { if (list == null) null else rows.monthOf(list.firstVisibleItemIndex)?.let(rows.months::get) }
+    }
     // 글자가 크면 긴 달 이름이 들어가게 해를 뺀다. 빠른 넘기기의 표에는 해가 있다.
     val showsYear = LocalDensity.current.fontScale <= 1.3f || currentScreenWidth() == ScreenWidth.Wide
     TitledScreen(
@@ -149,12 +154,24 @@ fun CalendarContent(
                 WeekdayNames(firstDayOfWeek)
             }
             BoxWithConstraints {
-                val weekHeight = with(LocalDensity.current) { ((constraints.maxWidth - 2 * SideMargin.roundToPx()).coerceAtLeast(0) / 7 / cellRatio).roundToInt() }
+                val weekHeight =
+                    with(LocalDensity.current) {
+                        ((constraints.maxWidth - 2 * SideMargin.roundToPx()).coerceAtLeast(0) / 7 / cellRatio).roundToInt()
+                    }
                 val headerPx = with(LocalDensity.current) { headerHeight.roundToPx() }
                 val unknownPx = with(LocalDensity.current) { unknownHeight(weekHeight.toDp()).roundToPx() }
-                val bottom = constraints.maxHeight - with(LocalDensity.current) { (TopRoom + listPadding.calculateBottomPadding()).roundToPx() }
+                val bottom =
+                    constraints.maxHeight - with(LocalDensity.current) { (TopRoom + listPadding.calculateBottomPadding()).roundToPx() }
                 KeepPlace(list, rows, weekHeight, bottom)
-                MonthList(rows, state, daysIn, onOpenDay, list, PaddingValues(top = TopRoom, bottom = listPadding.calculateBottomPadding()), with(LocalDensity.current) { weekHeight.toDp() })
+                MonthList(
+                    rows,
+                    state,
+                    daysIn,
+                    onOpenDay,
+                    list,
+                    PaddingValues(top = TopRoom, bottom = listPadding.calculateBottomPadding()),
+                    with(LocalDensity.current) { weekHeight.toDp() },
+                )
                 if (weekHeight > 0) CalendarFastScroller(rows, list, CalendarMeasure(bottom, unknownPx, headerPx, weekHeight))
             }
         }
@@ -162,7 +179,11 @@ fun CalendarContent(
 }
 
 @Composable
-private fun BoxScope.CalendarFastScroller(rows: CalendarRows, list: LazyListState, measure: CalendarMeasure) {
+private fun BoxScope.CalendarFastScroller(
+    rows: CalendarRows,
+    list: LazyListState,
+    measure: CalendarMeasure,
+) {
     val heights = remember(rows, measure) { CalendarHeights(rows, measure) }
     val month by remember(rows) { derivedStateOf { rows.monthOf(list.firstVisibleItemIndex) } }
     val monthNames = rememberMonthNames()
@@ -204,12 +225,16 @@ private fun MonthList(
     val coverSize = ThumbnailSize.forCell(LocalWindowInfo.current.containerSize.width / 7)
     LazyColumn(state = list, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
         if (state.unknown != null) {
-            item(key = "unknown", contentType = RowType.Unknown) { UnknownRow(state.unknown, coverSize, unknownHeight(weekHeight)) { onOpenDay(null) } }
+            item(key = "unknown", contentType = RowType.Unknown) {
+                UnknownRow(state.unknown, coverSize, unknownHeight(weekHeight)) { onOpenDay(null) }
+            }
         }
         rows.months.forEachIndexed { index, month ->
             val weeks = rows.weeks[index]
-            if (rows.hasHeader(index)) item(key = "$month", contentType = RowType.Header) {
-                MonthHeader(month, daysIn(month), Year.from(month).takeIf { index == 0 || rows.months[index - 1].year != month.year })
+            if (rows.hasHeader(index)) {
+                item(key = "$month", contentType = RowType.Header) {
+                    MonthHeader(month, daysIn(month), Year.from(month).takeIf { index == 0 || rows.months[index - 1].year != month.year })
+                }
             }
             items(weeks.count, key = { "$month $it" }, contentType = { RowType.Week }) { week ->
                 val days by daysIn(month).collectAsStateWithLifecycle()
@@ -218,11 +243,22 @@ private fun MonthList(
                 Row(Modifier.zIndex(if (state.today in inWeek) 1f else 0f).height(weekHeight).padding(horizontal = SideMargin)) {
                     inWeek.forEach { date ->
                         val isToday = date == state.today
-                        val cell = Modifier.zIndex(if (isToday) 1f else 0f).weight(1f).fillMaxHeight().padding(CellMargin)
+                        val cell =
+                            Modifier
+                                .zIndex(if (isToday) 1f else 0f)
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .padding(CellMargin)
                         val day = days?.get(date)
                         when {
-                            date == null -> Spacer(cell)
-                            day != null -> DayCell(date, day, dates, coverSize, isToday, cell) { onOpenDay(date) }
+                            date == null -> {
+                                Spacer(cell)
+                            }
+
+                            day != null -> {
+                                DayCell(date, day, dates, coverSize, isToday, cell) { onOpenDay(date) }
+                            }
+
                             else -> {
                                 val name = date.format(dates)
                                 val description = if (days == null) name else stringResource(R.string.day_without_photos, name)
@@ -238,11 +274,20 @@ private fun MonthList(
 
 /** 낭독기는 「5월, 132장」으로 한 번에 읽는다. [year] 는 바로 위의 달과 해가 다를 때만 있다. */
 @Composable
-private fun MonthHeader(month: YearMonth, days: StateFlow<Map<LocalDate, DayBucket>?>, year: Year?) {
+private fun MonthHeader(
+    month: YearMonth,
+    days: StateFlow<Map<LocalDate, DayBucket>?>,
+    year: Year?,
+) {
     val shown by days.collectAsStateWithLifecycle()
     Row(
         verticalAlignment = Alignment.Bottom,
-        modifier = Modifier.fillMaxWidth().height(headerHeight).padding(start = 16.dp, end = 16.dp, bottom = 6.dp).semantics(mergeDescendants = true) { heading() },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(headerHeight)
+                .padding(start = 16.dp, end = 16.dp, bottom = 6.dp)
+                .semantics(mergeDescendants = true) { heading() },
     ) {
         Text(
             text = month.format(rememberMonthOnlyNames()),
@@ -258,14 +303,19 @@ private fun MonthHeader(month: YearMonth, days: StateFlow<Map<LocalDate, DayBuck
 
 /** 「2026년 · 132장」. [year] 가 null 이면 장수만 적는다. */
 @Composable
-private fun MonthCount(days: StateFlow<Map<LocalDate, DayBucket>?>, year: Year?, modifier: Modifier = Modifier) {
+private fun MonthCount(
+    days: StateFlow<Map<LocalDate, DayBucket>?>,
+    year: Year?,
+    modifier: Modifier = Modifier,
+) {
     val shown by days.collectAsStateWithLifecycle()
     val count = shown?.values?.sumOf { it.count } ?: 0
     Text(
-        text = listOfNotNull(
-            year?.format(rememberYearNames()),
-            if (count > 0) pluralStringResource(R.plurals.photo_count, count, count) else null,
-        ).joinToString(" · "),
+        text =
+            listOfNotNull(
+                year?.format(rememberYearNames()),
+                if (count > 0) pluralStringResource(R.plurals.photo_count, count, count) else null,
+            ).joinToString(" · "),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
@@ -278,12 +328,30 @@ private fun emptyDayColor(days: Map<LocalDate, DayBucket>?): Color =
     MaterialTheme.colorScheme.run { if (days?.isEmpty() == true) onSurfaceVariant else onSurface }
 
 @Composable
-private fun UnknownRow(unknown: DayBucket, coverSize: ThumbnailSize, height: Dp, onClick: () -> Unit) {
+private fun UnknownRow(
+    unknown: DayBucket,
+    coverSize: ThumbnailSize,
+    height: Dp,
+    onClick: () -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().height(height).clickable(role = Role.Button, onClick = onClick).padding(horizontal = SideMargin),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = SideMargin),
     ) {
-        Cover(unknown.cover, coverSize, Modifier.weight(1f).aspectRatio(cellRatio).padding(CellMargin).clip(CellShape))
+        Cover(
+            unknown.cover,
+            coverSize,
+            Modifier
+                .weight(1f)
+                .aspectRatio(cellRatio)
+                .padding(CellMargin)
+                .clip(CellShape),
+        )
         Column(Modifier.weight(6f).padding(horizontal = 12.dp)) {
             Text(stringResource(R.string.date_unknown), style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Text(
@@ -296,16 +364,34 @@ private fun UnknownRow(unknown: DayBucket, coverSize: ThumbnailSize, height: Dp,
 }
 
 @Composable
-private fun EmptyDay(number: Int, description: String, isToday: Boolean, modifier: Modifier) {
+private fun EmptyDay(
+    number: Int,
+    description: String,
+    isToday: Boolean,
+    modifier: Modifier,
+) {
     val today = stringResource(R.string.today)
-    Box(modifier.semantics { contentDescription = description; if (isToday) stateDescription = today }) {
+    Box(
+        modifier.semantics {
+            contentDescription = description
+            if (isToday) stateDescription = today
+        },
+    ) {
         if (isToday) Today { Box(it.background(MaterialTheme.colorScheme.surface)) }
         DayNumber(number, MaterialTheme.colorScheme.run { if (isToday) primary else onSurfaceVariant })
     }
 }
 
 @Composable
-private fun DayCell(date: LocalDate, day: DayBucket, dates: DateTimeFormatter, coverSize: ThumbnailSize, isToday: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun DayCell(
+    date: LocalDate,
+    day: DayBucket,
+    dates: DateTimeFormatter,
+    coverSize: ThumbnailSize,
+    isToday: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val resources = LocalResources.current
     val today = stringResource(R.string.today)
     val touches = remember { MutableInteractionSource() }
@@ -318,8 +404,11 @@ private fun DayCell(date: LocalDate, day: DayBucket, dates: DateTimeFormatter, c
                 if (isToday) stateDescription = today
             },
     ) {
-        if (isToday) Today(Modifier.indication(touches, ripple())) { Cover(day.cover, coverSize, it.numberShade(below = DropletOverhang)) }
-        else Cover(day.cover, coverSize, Modifier.fillMaxSize().numberShade())
+        if (isToday) {
+            Today(Modifier.indication(touches, ripple())) { Cover(day.cover, coverSize, it.numberShade(below = DropletOverhang)) }
+        } else {
+            Cover(day.cover, coverSize, Modifier.fillMaxSize().numberShade())
+        }
         DayNumber(date.dayOfMonth, Color.White)
     }
 }
@@ -334,7 +423,9 @@ private fun Modifier.numberShade(below: Dp = 0.dp): Modifier {
         val top = size.height - number
         drawRect(
             Brush.verticalGradient(
-                0f to scrim.copy(alpha = 0f), 0.3f to scrim.copy(alpha = 0.6f), 1f to scrim.copy(alpha = 0.7f),
+                0f to scrim.copy(alpha = 0f),
+                0.3f to scrim.copy(alpha = 0.6f),
+                1f to scrim.copy(alpha = 0.7f),
                 startY = top - number * 0.42f,
                 endY = size.height,
             ),
@@ -347,13 +438,17 @@ private val NumberMargin = 3.dp
 
 /** 오늘은 볼록한 물방울 안에 있다. 물방울이 칸보다 커서 사진도 그만큼 크게 깔고 그 안에서만 휜다. */
 @Composable
-private fun BoxScope.Today(modifier: Modifier = Modifier, photo: @Composable (Modifier) -> Unit) {
+private fun BoxScope.Today(
+    modifier: Modifier = Modifier,
+    photo: @Composable (Modifier) -> Unit,
+) {
     val backdrop = rememberBackdrop()
-    val bounds = Modifier.matchParentSize().layout { measurable, constraints ->
-        val over = DropletOverhang.roundToPx()
-        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth + 2 * over, constraints.maxHeight + 2 * over))
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-over, -over) }
-    }
+    val bounds =
+        Modifier.matchParentSize().layout { measurable, constraints ->
+            val over = DropletOverhang.roundToPx()
+            val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth + 2 * over, constraints.maxHeight + 2 * over))
+            layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-over, -over) }
+        }
     photo(bounds.clip(RoundedCornerShape(DropletRadius)).backdropSource(backdrop))
     Glass(backdrop, DropletRadius, bounds, GlassKind.Droplet) {}
     Box(bounds.clip(RoundedCornerShape(DropletRadius)).then(modifier))
@@ -363,16 +458,27 @@ private val DropletRadius = 26.dp
 
 /** 칸은 글자 크기를 따라 커지지 않으므로, 넘치면 들어갈 때까지만 줄인다. */
 @Composable
-private fun BoxScope.DayNumber(number: Int, color: Color) {
+private fun BoxScope.DayNumber(
+    number: Int,
+    color: Color,
+) {
     BasicText(
         text = localNumber(number),
         style = DateNumber.copy(color = color, textAlign = TextAlign.Center),
         maxLines = 1,
         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = NumberSize),
-        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = NumberMargin).clearAndSetSemantics {},
+        modifier =
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(bottom = NumberMargin)
+                .clearAndSetSemantics {},
     )
 }
 
 @Composable
-private fun Cover(photo: GridPhoto, size: ThumbnailSize, modifier: Modifier) =
-    ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, modifier)
+private fun Cover(
+    photo: GridPhoto,
+    size: ThumbnailSize,
+    modifier: Modifier,
+) = ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, modifier)

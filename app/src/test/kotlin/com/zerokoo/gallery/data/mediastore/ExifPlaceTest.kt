@@ -6,7 +6,6 @@ import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class ExifPlaceTest {
-
     @Test fun `도 분 초를 도로 바꾸고 남쪽과 서쪽은 음수다`() {
         val place = exifPlace("10/1,30/1,3600/100", "S", "20/1,15/1,0/1", "W")!!
         place.latitude shouldBe (-10.51 plusOrMinus 1e-9)

@@ -40,31 +40,42 @@ import java.time.YearMonth
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
-class CalendarScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val scrollTo: Int) {
-
+class CalendarScreenshotTest(
+    private val name: String,
+    private val qualifiers: String,
+    private val fontScale: Float,
+    private val scrollTo: Int,
+) {
     private val compose = screenRule()
 
     @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(object : ExternalResource() {
-            override fun before() {
-                RuntimeEnvironment.setQualifiers(qualifiers)
-                RuntimeEnvironment.setFontScale(fontScale)
-            }
-        })
-        .around(DrawnPhotos(broken = setOf(BROKEN)))
-        .around(compose)
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(
+                object : ExternalResource() {
+                    override fun before() {
+                        RuntimeEnvironment.setQualifiers(qualifiers)
+                        RuntimeEnvironment.setFontScale(fontScale)
+                    }
+                },
+            ).around(DrawnPhotos(broken = setOf(BROKEN)))
+            .around(compose)
 
     @Test
     fun calendar() {
-        val state = when (name) {
-            "indexing-phone-dark", "indexing-unfolded-light" -> STATE.copy(indexPercent = 42)
-            // 15일에는 사진이 없다.
-            "today-without-photos" -> STATE.copy(today = JUNE.atDay(15))
-            "first-week" -> STATE.copy(today = JUNE.atDay(2), unknown = null)
-            "large-text-long-month" -> STATE.copy(months = STATE.months.map { it.plusMonths(3) }, unknown = null)
-            else -> STATE
-        }
+        val state =
+            when (name) {
+                "indexing-phone-dark", "indexing-unfolded-light" -> STATE.copy(indexPercent = 42)
+
+                // 15일에는 사진이 없다.
+                "today-without-photos" -> STATE.copy(today = JUNE.atDay(15))
+
+                "first-week" -> STATE.copy(today = JUNE.atDay(2), unknown = null)
+
+                "large-text-long-month" -> STATE.copy(months = STATE.months.map { it.plusMonths(3) }, unknown = null)
+
+                else -> STATE
+            }
         compose.setContent {
             GalleryTheme { PlaceholderApp(calendar = { CalendarContent(state, { MutableStateFlow(daysIn(it)) }, onOpenDay = {}) }) }
         }
@@ -81,7 +92,10 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
         compose.mainClock.autoAdvance = false
         compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
         compose.mainClock.advanceTimeBy(500L)
-        compose.onNodeWithTag("fast-scroller").performTouchInput { down(center); moveBy(Offset(0f, 700f)) }
+        compose.onNodeWithTag("fast-scroller").performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 700f))
+        }
         compose.mainClock.advanceTimeBy(500L)
     }
 
@@ -89,40 +103,51 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
         private val JUNE = YearMonth.of(2026, 6)
         private val EMPTY = YearMonth.of(2026, 5)
         private const val BROKEN = 607L
-        private val STATE = CalendarUiState(
-            today = JUNE.atDay(17),
-            months = (0L..23L).map(JUNE::minusMonths),
-            unknown = DayBucket(2, GridPhoto(3L, null, 0L)),
-            indexPercent = null,
-        )
+        private val STATE =
+            CalendarUiState(
+                today = JUNE.atDay(17),
+                months = (0L..23L).map(JUNE::minusMonths),
+                unknown = DayBucket(2, GridPhoto(3L, null, 0L)),
+                indexPercent = null,
+            )
 
         /** 사흘에 하루는 비우고, 오월은 모두 비운다. */
         private fun daysIn(month: YearMonth): Map<LocalDate, DayBucket> =
-            if (month == EMPTY) emptyMap() else (1..month.lengthOfMonth()).filter { it % 3 != 0 }.associate { day ->
-                val count = when (day) { 4 -> 1234; 5 -> 1; else -> day }
-                month.atDay(day) to DayBucket(count, GridPhoto(month.monthValue * 100L + day, 0L, 0L))
+            if (month == EMPTY) {
+                emptyMap()
+            } else {
+                (1..month.lengthOfMonth()).filter { it % 3 != 0 }.associate { day ->
+                    val count =
+                        when (day) {
+                            4 -> 1234;
+                            5 -> 1;
+                            else -> day
+                        }
+                    month.atDay(day) to DayBucket(count, GridPhoto(month.monthValue * 100L + day, 0L, 0L))
+                }
             }
 
         /** 5 는 유월의 가운데다. 유월과 비어 있는 오월이 함께 보인다. */
         @JvmStatic
         @Parameters(name = "{0}")
-        fun cases(): List<Array<Any>> = listOf(
-            arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, 0),
-            arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, 5),
-            arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, 5),
-            arrayOf("folded-dark", "$FOLDED-night-420dpi", 1f, 0),
-            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 5),
-            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
-            arrayOf("fast-scroll-phone-light", "$PHONE-notnight-420dpi", 1f, 0),
-            arrayOf("fast-scroll-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
-            arrayOf("indexing-phone-dark", "$PHONE-night-420dpi", 1f, 0),
-            arrayOf("indexing-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 0),
-            arrayOf("today-without-photos", "$PHONE-notnight-420dpi", 1f, 0),
-            arrayOf("first-week", "$PHONE-night-420dpi", 1f, 0),
-            arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, 1),
-            arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, 1),
-            arrayOf("large-text-long-month", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
-            arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
-        )
+        fun cases(): List<Array<Any>> =
+            listOf(
+                arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, 0),
+                arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, 5),
+                arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, 5),
+                arrayOf("folded-dark", "$FOLDED-night-420dpi", 1f, 0),
+                arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 5),
+                arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
+                arrayOf("fast-scroll-phone-light", "$PHONE-notnight-420dpi", 1f, 0),
+                arrayOf("fast-scroll-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
+                arrayOf("indexing-phone-dark", "$PHONE-night-420dpi", 1f, 0),
+                arrayOf("indexing-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 0),
+                arrayOf("today-without-photos", "$PHONE-notnight-420dpi", 1f, 0),
+                arrayOf("first-week", "$PHONE-night-420dpi", 1f, 0),
+                arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, 1),
+                arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, 1),
+                arrayOf("large-text-long-month", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
+                arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
+            )
     }
 }

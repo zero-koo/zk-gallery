@@ -91,7 +91,10 @@ typealias MapCanvas = @Composable (MapDrawing, Modifier) -> Unit
 
 /** 구글 지도. 이 부품을 두는 순간부터 구글과 연결된다. */
 @Composable
-fun GoogleMapCanvas(drawing: MapDrawing, modifier: Modifier) {
+fun GoogleMapCanvas(
+    drawing: MapDrawing,
+    modifier: Modifier,
+) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val direction = LocalLayoutDirection.current
@@ -108,7 +111,11 @@ fun GoogleMapCanvas(drawing: MapDrawing, modifier: Modifier) {
     }
 }
 
-private fun mapOptions(context: Context, camera: CameraPosition?, dark: Boolean) = GoogleMapOptions()
+private fun mapOptions(
+    context: Context,
+    camera: CameraPosition?,
+    dark: Boolean,
+) = GoogleMapOptions()
     .camera(camera ?: CameraPosition.fromLatLngZoom(LatLng(0.0, 0.0), 0f))
     // 다크는 우리의 스타일로 그린다. 두 번 어두워지지 않게 늘 밝은 쪽을 고른다.
     .mapColorScheme(MapColorScheme.LIGHT)
@@ -135,40 +142,44 @@ private class MapOnScreen(
     private var picked: PlaceCluster? = null
     private var lastCovered: Rect? = null
 
-    suspend fun run() = coroutineScope {
-        map.isIndoorEnabled = false
-        map.setOnCameraMoveStartedListener { reason ->
-            if (reason == REASON_GESTURE) {
-                touched = true
-                picked = null
+    suspend fun run() =
+        coroutineScope {
+            map.isIndoorEnabled = false
+            map.setOnCameraMoveStartedListener { reason ->
+                if (reason == REASON_GESTURE) {
+                    touched = true
+                    picked = null
+                }
+            }
+            map.setOnCameraMoveListener { tellMove() }
+            map.setOnCameraIdleListener {
+                tellMove()
+                if (touched) onTouched(map.cameraPosition)
+                stops.trySend(Unit)
+            }
+            map.setOnMapClickListener { now().onPickNothing() }
+
+            cover(now().covered.toRect())
+            launch { snapshotFlow { now().covered.toRect() }.collect(::keepPlaceUnder) }
+            launch { snapshotFlow { now().settled }.collect { if (!touched) showAll(now().start) } }
+            launch { stops.receiveAsFlow().collectLatest { watchDrawing() } }
+
+            val pins =
+                MarkerPins(map, PinPictures(context, now().label), this, now().describe) {
+                    touched = true
+                    picked = it
+                    now().onPick(it)
+                    // 판이 이미 열려 있으면 보이는 자리가 바뀌지 않는다.
+                    if (now().selectedPhotoId != null) goTo(it)
+                }
+            try {
+                snapshotFlow {
+                    now().pins to now().selectedPhotoId
+                }.conflate().collect { (shown, selected) -> if (shown != null) pins.show(shown, selected) }
+            } finally {
+                pins.stop()
             }
         }
-        map.setOnCameraMoveListener { tellMove() }
-        map.setOnCameraIdleListener {
-            tellMove()
-            if (touched) onTouched(map.cameraPosition)
-            stops.trySend(Unit)
-        }
-        map.setOnMapClickListener { now().onPickNothing() }
-
-        cover(now().covered.toRect())
-        launch { snapshotFlow { now().covered.toRect() }.collect(::keepPlaceUnder) }
-        launch { snapshotFlow { now().settled }.collect { if (!touched) showAll(now().start) } }
-        launch { stops.receiveAsFlow().collectLatest { watchDrawing() } }
-
-        val pins = MarkerPins(map, PinPictures(context, now().label), this, now().describe) {
-            touched = true
-            picked = it
-            now().onPick(it)
-            // 판이 이미 열려 있으면 보이는 자리가 바뀌지 않는다.
-            if (now().selectedPhotoId != null) goTo(it)
-        }
-        try {
-            snapshotFlow { now().pins to now().selectedPhotoId }.conflate().collect { (shown, selected) -> if (shown != null) pins.show(shown, selected) }
-        } finally {
-            pins.stop()
-        }
-    }
 
     private fun tellMove() = now().onMove(viewport())
 
@@ -229,14 +240,15 @@ private class MapOnScreen(
         now().onDrawn(true)
     }
 
-    private fun PaddingValues.toRect() = with(density) {
-        Rect(
-            calculateLeftPadding(direction).roundToPx(),
-            calculateTopPadding().roundToPx(),
-            calculateRightPadding(direction).roundToPx(),
-            calculateBottomPadding().roundToPx(),
-        )
-    }
+    private fun PaddingValues.toRect() =
+        with(density) {
+            Rect(
+                calculateLeftPadding(direction).roundToPx(),
+                calculateTopPadding().roundToPx(),
+                calculateRightPadding(direction).roundToPx(),
+                calculateBottomPadding().roundToPx(),
+            )
+        }
 }
 
 /** 크기가 정해진 뒤의 지도. */
@@ -252,18 +264,19 @@ private fun KeepInStep(view: MapView) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(view, lifecycle) {
         var at = Lifecycle.State.INITIALIZED
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_CREATE -> view.onCreate(Bundle())
-                Lifecycle.Event.ON_START -> view.onStart()
-                Lifecycle.Event.ON_RESUME -> view.onResume()
-                Lifecycle.Event.ON_PAUSE -> view.onPause()
-                Lifecycle.Event.ON_STOP -> view.onStop()
-                Lifecycle.Event.ON_DESTROY -> view.onDestroy()
-                Lifecycle.Event.ON_ANY -> Unit
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_CREATE -> view.onCreate(Bundle())
+                    Lifecycle.Event.ON_START -> view.onStart()
+                    Lifecycle.Event.ON_RESUME -> view.onResume()
+                    Lifecycle.Event.ON_PAUSE -> view.onPause()
+                    Lifecycle.Event.ON_STOP -> view.onStop()
+                    Lifecycle.Event.ON_DESTROY -> view.onDestroy()
+                    Lifecycle.Event.ON_ANY -> Unit
+                }
+                at = event.targetState
             }
-            at = event.targetState
-        }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)

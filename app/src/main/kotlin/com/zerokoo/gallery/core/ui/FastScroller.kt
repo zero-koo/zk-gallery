@@ -80,8 +80,8 @@ fun BoxScope.FastScroller(
 
     /** 끄는 손잡이의 높이. 끌지 않으면 null. */
     var dragged by remember { mutableStateOf<Float?>(null) }
-    fun handleTop(): Float =
-        dragged ?: firstHeight().toFloat().div(heights.scrollable.coerceAtLeast(1)).coerceIn(0f, 1f) * track
+
+    fun handleTop(): Float = dragged ?: firstHeight().toFloat().div(heights.scrollable.coerceAtLeast(1)).coerceIn(0f, 1f) * track
 
     var shown by remember { mutableStateOf(false) }
     val moving = dragged != null || list.isScrollInProgress
@@ -104,39 +104,43 @@ fun BoxScope.FastScroller(
                     text = month(),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .testTag("fast-scroller-month")
-                        .semantics { hideFromAccessibility() }
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .testTag("fast-scroller-month")
+                            .semantics { hideFromAccessibility() }
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
             Box(
                 contentAlignment = Alignment.CenterEnd,
-                modifier = Modifier
-                    .testTag("fast-scroller")
-                    // 낭독기는 목록을 스스로 넘긴다. 나타났다 사라지는 손잡이에는 멈추지 않는다.
-                    .semantics { hideFromAccessibility() }
-                    .size(HandleSize)
-                    .systemGestureExclusion()
-                    .draggable(
-                        orientation = Orientation.Vertical,
-                        startDragImmediately = true,
-                        state = rememberDraggableState { delta ->
-                            val top = ((dragged ?: handleTop()) + delta).coerceIn(0f, track)
-                            dragged = top
-                            val (item, offset) = heights.itemAt((top / track * heights.scrollable).roundToInt())
-                            onScrollTo(item, offset)
-                        },
-                        onDragStarted = { dragged = handleTop() },
-                        onDragStopped = { dragged = null },
-                    ),
+                modifier =
+                    Modifier
+                        .testTag("fast-scroller")
+                        // 낭독기는 목록을 스스로 넘긴다. 나타났다 사라지는 손잡이에는 멈추지 않는다.
+                        .semantics { hideFromAccessibility() }
+                        .size(HandleSize)
+                        .systemGestureExclusion()
+                        .draggable(
+                            orientation = Orientation.Vertical,
+                            startDragImmediately = true,
+                            state =
+                                rememberDraggableState { delta ->
+                                    val top = ((dragged ?: handleTop()) + delta).coerceIn(0f, track)
+                                    dragged = top
+                                    val (item, offset) = heights.itemAt((top / track * heights.scrollable).roundToInt())
+                                    onScrollTo(item, offset)
+                                },
+                            onDragStarted = { dragged = handleTop() },
+                            onDragStopped = { dragged = null },
+                        ),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(width = 32.dp, height = HandleSize)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, HandleShape),
+                    modifier =
+                        Modifier
+                            .size(width = 32.dp, height = HandleSize)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, HandleShape),
                 ) {
                     Icon(painterResource(R.drawable.ic_fast_scroll), null, tint = MaterialTheme.colorScheme.onSurface)
                 }

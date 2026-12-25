@@ -120,7 +120,10 @@ fun GridContent(
 }
 
 @Composable
-private fun PickedPhotos(count: Int, onPickPhotos: () -> Unit) {
+private fun PickedPhotos(
+    count: Int,
+    onPickPhotos: () -> Unit,
+) {
     Row(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

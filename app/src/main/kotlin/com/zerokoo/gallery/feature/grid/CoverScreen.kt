@@ -22,7 +22,10 @@ import com.zerokoo.gallery.data.model.Density
 
 /** 내 앨범의 격자에서 누른 사진을 표지로 정하고 돌아간다. */
 @Composable
-fun CoverScreen(onBack: () -> Unit, viewModel: CoverViewModel = hiltViewModel()) {
+fun CoverScreen(
+    onBack: () -> Unit,
+    viewModel: CoverViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CoverContent(
         state = state,
@@ -34,7 +37,12 @@ fun CoverScreen(onBack: () -> Unit, viewModel: CoverViewModel = hiltViewModel())
 
 /** [state] 가 null 이면 아직 읽는 중이다. [onPick] 이 null 을 받으면 저절로 정해지는 표지로 돌아간다. */
 @Composable
-fun CoverContent(state: AlbumUiState?, onChooseDensity: (ScreenWidth, Density) -> Unit, onPick: (photoId: Long?) -> Unit, onBack: () -> Unit) {
+fun CoverContent(
+    state: AlbumUiState?,
+    onChooseDensity: (ScreenWidth, Density) -> Unit,
+    onPick: (photoId: Long?) -> Unit,
+    onBack: () -> Unit,
+) {
     GridScaffold(
         title = stringResource(R.string.pick_cover),
         state = state?.grid,

@@ -18,7 +18,10 @@ import com.zerokoo.gallery.R
 /** 제목만 있는 화면. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlaceholderScreen(@StringRes title: Int, onBack: (() -> Unit)? = null) {
+fun PlaceholderScreen(
+    @StringRes title: Int,
+    onBack: (() -> Unit)? = null,
+) {
     Scaffold(
         topBar = {
             TopAppBar(

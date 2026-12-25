@@ -20,7 +20,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "en-w360dp-h800dp-420dpi", fontScale = 2f)
 class LargeTextScreenshotTest {
-
     @get:Rule
     val compose = screenRule()
 

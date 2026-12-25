@@ -14,15 +14,23 @@ const val MAX_IDS_PER_QUERY = 500
 
 @Dao
 interface AlbumDao {
-
     @Query("INSERT INTO albums (name, customCoverMediaStoreId, createdAt) VALUES (:name, NULL, :createdAt)")
-    suspend fun createAlbum(name: String, createdAt: Long): Long
+    suspend fun createAlbum(
+        name: String,
+        createdAt: Long,
+    ): Long
 
     @Query("UPDATE albums SET name = :name WHERE id = :id")
-    suspend fun renameAlbum(id: Long, name: String)
+    suspend fun renameAlbum(
+        id: Long,
+        name: String,
+    )
 
     @Query("UPDATE albums SET customCoverMediaStoreId = :coverId WHERE id = :id")
-    suspend fun setCustomCover(id: Long, coverId: Long?)
+    suspend fun setCustomCover(
+        id: Long,
+        coverId: Long?,
+    )
 
     @Query("DELETE FROM albums WHERE id = :id")
     suspend fun deleteAlbum(id: Long)
@@ -41,20 +49,27 @@ interface AlbumDao {
     suspend fun addMembers(members: List<AlbumMemberEntity>): List<Long>
 
     @Transaction
-    suspend fun removeMembers(albumId: Long, ids: List<Long>) =
-        ids.chunked(MAX_IDS_PER_QUERY).forEach { removeMembersInOneQuery(albumId, it) }
+    suspend fun removeMembers(
+        albumId: Long,
+        ids: List<Long>,
+    ) = ids.chunked(MAX_IDS_PER_QUERY).forEach { removeMembersInOneQuery(albumId, it) }
 
     @Query("DELETE FROM album_members WHERE albumId = :albumId AND mediaStoreId IN (:ids)")
-    suspend fun removeMembersInOneQuery(albumId: Long, ids: List<Long>)
+    suspend fun removeMembersInOneQuery(
+        albumId: Long,
+        ids: List<Long>,
+    )
 
     @Query("SELECT * FROM album_members WHERE albumId = :albumId")
     fun membersFlow(albumId: Long): Flow<List<AlbumMemberEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT mediaStoreId FROM album_members
         UNION
         SELECT customCoverMediaStoreId FROM albums WHERE customCoverMediaStoreId IS NOT NULL
-    """)
+    """,
+    )
     suspend fun referencedIds(): List<Long>
 
     @Query("DELETE FROM album_members WHERE mediaStoreId IN (:ids)")

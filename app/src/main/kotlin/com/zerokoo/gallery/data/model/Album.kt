@@ -7,7 +7,10 @@ import androidx.annotation.Keep
 enum class AlbumKind { System, Manual }
 
 /** 앨범 하나를 가리킨다. [id] 는 [kind] 안에서만 겹치지 않는다. */
-data class AlbumKey(val kind: AlbumKind, val id: Long)
+data class AlbumKey(
+    val kind: AlbumKind,
+    val id: Long,
+)
 
 /** 장수와 표지는 지금 볼 수 있는 사진만으로 센다. */
 data class Album(
@@ -26,4 +29,7 @@ data class Album(
 const val STRIP_PHOTOS = 4
 
 /** [album] 이 null 이면 이제 없는 앨범이다. */
-data class AlbumPhotos(val album: Album?, val photos: PhotosByMonth)
+data class AlbumPhotos(
+    val album: Album?,
+    val photos: PhotosByMonth,
+)

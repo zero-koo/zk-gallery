@@ -38,7 +38,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h600dp-160dpi")
 class MenuContrastTest {
-
     @get:Rule
     val compose = screenRule()
 
@@ -48,7 +47,11 @@ class MenuContrastTest {
 
     @Test fun `dark`() = check(dark = true, selected = DarkColors.onSurface, count = DarkColors.onSurfaceVariant)
 
-    private fun check(dark: Boolean, selected: Color, count: Color) {
+    private fun check(
+        dark: Boolean,
+        selected: Color,
+        count: Color,
+    ) {
         compose.setContent {
             GalleryTheme(darkTheme = dark) { PlaceholderApp(photos = { Box(Modifier.fillMaxSize().background(photo)) }) }
         }
@@ -70,10 +73,17 @@ class MenuContrastTest {
     }
 
     /** 가운데 높이에서 왼쪽부터 [across] 만큼 간 곳의 바탕. 글과 아이콘이 없는 자리를 고른다. */
-    private fun behind(node: SemanticsNodeInteraction, across: Float): Color {
+    private fun behind(
+        node: SemanticsNodeInteraction,
+        across: Float,
+    ): Color {
         compose.waitForIdle()
         val bounds = node.fetchSemanticsNode().boundsInWindow
         val at = Offset(bounds.left + bounds.width * across, bounds.center.y)
-        return Color(compose.activity.window.pixels().getPixel(at.x.toInt(), at.y.toInt()))
+        return Color(
+            compose.activity.window
+                .pixels()
+                .getPixel(at.x.toInt(), at.y.toInt()),
+        )
     }
 }

@@ -19,7 +19,10 @@ import androidx.compose.ui.node.requireGraphicsContext
 
 /** 유리 뒤의 그림. [backdropSource] 가 한 번 담고, 그 위의 유리들이 나눠 쓴다. */
 @Stable
-class Backdrop internal constructor(internal val tier: GlassTier, internal val opacity: Float = TRANSLUCENT_ALPHA) {
+class Backdrop internal constructor(
+    internal val tier: GlassTier,
+    internal val opacity: Float = TRANSLUCENT_ALPHA,
+) {
     internal var layer: GraphicsLayer? by mutableStateOf(null)
     internal var coordinates: LayoutCoordinates? by mutableStateOf(null, neverEqualPolicy())
 
@@ -43,16 +46,21 @@ fun rememberMapBackdrop(): Backdrop {
 }
 
 /** 유리 뒤에 놓일 그림에 붙인다. 유리는 이 안에 두면 안 된다. 스스로를 비추게 된다. */
-fun Modifier.backdropSource(backdrop: Backdrop): Modifier =
-    if (backdrop.isSeenThrough) this then BackdropSourceElement(backdrop) else this
+fun Modifier.backdropSource(backdrop: Backdrop): Modifier = if (backdrop.isSeenThrough) this then BackdropSourceElement(backdrop) else this
 
-private data class BackdropSourceElement(val backdrop: Backdrop) : ModifierNodeElement<BackdropSourceNode>() {
+private data class BackdropSourceElement(
+    val backdrop: Backdrop,
+) : ModifierNodeElement<BackdropSourceNode>() {
     override fun create() = BackdropSourceNode(backdrop)
+
     override fun update(node: BackdropSourceNode) = node.move(backdrop)
 }
 
-private class BackdropSourceNode(private var backdrop: Backdrop) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
-
+private class BackdropSourceNode(
+    private var backdrop: Backdrop,
+) : Modifier.Node(),
+    DrawModifierNode,
+    GlobalPositionAwareModifierNode {
     private var layer: GraphicsLayer? = null
     private var coordinates: LayoutCoordinates? = null
 

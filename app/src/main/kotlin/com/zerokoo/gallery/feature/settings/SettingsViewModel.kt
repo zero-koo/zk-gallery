@@ -33,39 +33,43 @@ data class SettingsUiState(
 )
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(
-    private val themes: ThemeRepository,
-    private val grid: GridSettingsRepository,
-    private val crashLogs: CrashLogRepository,
-    private val index: IndexRepository,
-) : ViewModel() {
+class SettingsViewModel
+    @Inject
+    constructor(
+        private val themes: ThemeRepository,
+        private val grid: GridSettingsRepository,
+        private val crashLogs: CrashLogRepository,
+        private val index: IndexRepository,
+    ) : ViewModel() {
+        /** 아직 읽지 못했으면 null. */
+        val state: StateFlow<SettingsUiState?> =
+            combine(themes.theme, grid.densities, crashLogs.log, longEnoughToTell(index.rebuildPercent), ::SettingsUiState)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
-    /** 아직 읽지 못했으면 null. */
-    val state: StateFlow<SettingsUiState?> =
-        combine(themes.theme, grid.densities, crashLogs.log, longEnoughToTell(index.rebuildPercent), ::SettingsUiState)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
+        private val _rebuilt = Channel<Boolean>(Channel.CONFLATED)
 
-    private val _rebuilt = Channel<Boolean>(Channel.CONFLATED)
+        /** 색인을 다시 만드는 일이 끝날 때마다, 끝까지 만들었는지. */
+        val rebuilt: Flow<Boolean> = _rebuilt.receiveAsFlow()
 
-    /** 색인을 다시 만드는 일이 끝날 때마다, 끝까지 만들었는지. */
-    val rebuilt: Flow<Boolean> = _rebuilt.receiveAsFlow()
+        private var rebuilding: Job? = null
 
-    private var rebuilding: Job? = null
+        fun choose(theme: ThemeChoice) {
+            viewModelScope.launch { themes.choose(theme) }
+        }
 
-    fun choose(theme: ThemeChoice) {
-        viewModelScope.launch { themes.choose(theme) }
+        fun choose(
+            width: ScreenWidth,
+            density: Density,
+        ) {
+            viewModelScope.launch { grid.setDensity(width, density) }
+        }
+
+        fun setCrashLogEnabled(enabled: Boolean) {
+            viewModelScope.launch { crashLogs.setEnabled(enabled) }
+        }
+
+        fun rebuildIndex() {
+            if (rebuilding?.isActive == true) return
+            rebuilding = viewModelScope.launch { _rebuilt.send(index.rebuild()) }
+        }
     }
-
-    fun choose(width: ScreenWidth, density: Density) {
-        viewModelScope.launch { grid.setDensity(width, density) }
-    }
-
-    fun setCrashLogEnabled(enabled: Boolean) {
-        viewModelScope.launch { crashLogs.setEnabled(enabled) }
-    }
-
-    fun rebuildIndex() {
-        if (rebuilding?.isActive == true) return
-        rebuilding = viewModelScope.launch { _rebuilt.send(index.rebuild()) }
-    }
-}

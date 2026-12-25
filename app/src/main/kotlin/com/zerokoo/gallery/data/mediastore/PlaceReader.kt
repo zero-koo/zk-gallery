@@ -11,7 +11,9 @@ interface PlaceReader {
 }
 
 sealed interface PlaceReading {
-    data class Found(val place: Place) : PlaceReading
+    data class Found(
+        val place: Place,
+    ) : PlaceReading
 
     /** 읽었고, 찍은 곳이 적혀 있지 않다. */
     data object NoPlace : PlaceReading

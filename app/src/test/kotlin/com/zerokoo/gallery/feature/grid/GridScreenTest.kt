@@ -40,10 +40,6 @@ import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
-import java.io.File
-import java.io.IOException
-import java.time.YearMonth
-import java.time.ZoneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import okio.FileSystem
@@ -56,13 +52,19 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
+import java.time.YearMonth
+import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class GridScreenTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos()
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 0) val room = InMemoryRoomRule()
+    @get:Rule(order = 0)
+    val room = InMemoryRoomRule()
 
     @get:Rule(order = 1)
     val compose = screenRule()
@@ -70,20 +72,32 @@ class GridScreenTest {
     private var picks = 0
     private var cameras = 0
 
-    private val index = object : IndexRepository {
-        override val firstIndexPercent = MutableStateFlow<Int?>(null)
-        var started = 0
-        override suspend fun startFirstIndex() { started++ }
-        override val rebuildPercent = MutableStateFlow<Int?>(null)
-        override suspend fun rebuild() = true
-    }
-    private val failingDisk = DiskCache.Builder()
-        .fileSystem(object : ForwardingFileSystem(FileSystem.SYSTEM) {
-            override fun sink(file: Path, mustCreate: Boolean): Sink = throw IOException("ENOSPC")
-        })
-        .directory(File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "full").toOkioPath())
-        .maxSizeBytes(1_000_000L)
-        .build()
+    private val index =
+        object : IndexRepository {
+            override val firstIndexPercent = MutableStateFlow<Int?>(null)
+            var started = 0
+
+            override suspend fun startFirstIndex() {
+                started++
+            }
+
+            override val rebuildPercent = MutableStateFlow<Int?>(null)
+
+            override suspend fun rebuild() = true
+        }
+    private val failingDisk =
+        DiskCache
+            .Builder()
+            .fileSystem(
+                object : ForwardingFileSystem(FileSystem.SYSTEM) {
+                    override fun sink(
+                        file: Path,
+                        mustCreate: Boolean,
+                    ): Sink = throw IOException("ENOSPC")
+                },
+            ).directory(File(ApplicationProvider.getApplicationContext<Context>().cacheDir, "full").toOkioPath())
+            .maxSizeBytes(1_000_000L)
+            .build()
     private val thumbnails = ThumbnailCache(failingDisk)
 
     private val settings = FakeGridSettings()
@@ -95,11 +109,17 @@ class GridScreenTest {
     private val viewModel by lazy { GridViewModel(photos, index, favorites, settings, thumbnails) }
     private val selecting by lazy { SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, hidden) }
 
-    private fun show(count: Int, partialAccess: Boolean) = compose.setContent {
+    private fun show(
+        count: Int,
+        partialAccess: Boolean,
+    ) = compose.setContent {
         GalleryTheme {
             GridContent(
-                GridUiState(GridItems(if (count == 0) photosByMonth() else photosByMonth(YearMonth.of(2026, 6) to count))), partialAccess,
-                onPickPhotos = { picks++ }, onOpenCamera = { cameras++ }, onChooseDensity = { _, _ -> },
+                GridUiState(GridItems(if (count == 0) photosByMonth() else photosByMonth(YearMonth.of(2026, 6) to count))),
+                partialAccess,
+                onPickPhotos = { picks++ },
+                onOpenCamera = { cameras++ },
+                onChooseDensity = { _, _ -> },
             )
         }
     }
@@ -110,7 +130,11 @@ class GridScreenTest {
     @Test
     fun `picked photos are read again every time the screen comes back to the front`() {
         source.allowOnly(1L, 2L)
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = true, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
+        compose.setContent {
+            GalleryTheme {
+                GridScreen(partialAccess = true, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+            }
+        }
         waitForText("고른 사진 2장 ·")
 
         // 시스템의 권한 창은 앱을 멈추기만 한다.
@@ -128,7 +152,19 @@ class GridScreenTest {
         compose.setContent {
             val screens = rememberSaveableStateHolder()
             GalleryTheme {
-                if (open) screens.SaveableStateProvider("photos") { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) }
+                if (open) {
+                    screens.SaveableStateProvider("photos") {
+                        GridScreen(
+                            partialAccess = false,
+                            onPickPhotos = {},
+                            viewedId = null,
+                            onOpen = {},
+                            NoAlbumPicker,
+                            viewModel,
+                            selecting,
+                        )
+                    }
+                }
             }
         }
         val grid = compose.onNode(hasScrollToIndexAction())
@@ -140,7 +176,12 @@ class GridScreenTest {
         compose.waitForIdle()
         source.setPhotos((1L..900L).map { photo(it, dateTakenUtc = it * 86_400_000L) })
         open = true
-        compose.waitUntil(5_000L) { compose.waitForIdle(); viewModel.state.value?.items?.photoCount == 900 }
+        compose.waitUntil(5_000L) {
+            compose.waitForIdle()
+            viewModel.state.value
+                ?.items
+                ?.photoCount == 900
+        }
         compose.waitForIdle()
 
         firstPhoto() shouldBe seen
@@ -151,7 +192,11 @@ class GridScreenTest {
         source.setPhotos((1L..3L).map { photo(it, dateTakenUtc = it * 86_400_000L) })
         var open by mutableStateOf(true)
         compose.setContent {
-            if (open) GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) }
+            if (open) {
+                GalleryTheme {
+                    GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+                }
+            }
         }
         val trashed = compose.onNode(hasContentDescription("1970년 1월 3일 사진"))
         compose.waitUntil(5_000L) { trashed.runCatching { assertExists() }.isSuccess }
@@ -169,14 +214,20 @@ class GridScreenTest {
 
     /** 화면 맨 위 사진이 읽는 날짜와 높이. 사진마다 날짜가 다르다. */
     private fun firstPhoto(): Pair<String, Float> =
-        compose.onAllNodes(hasContentDescription("사진", substring = true)).fetchSemanticsNodes()
+        compose
+            .onAllNodes(hasContentDescription("사진", substring = true))
+            .fetchSemanticsNodes()
             .filter { it.positionInRoot.y + it.size.height > 0 }
             .minWith(compareBy({ it.positionInRoot.y }, { it.positionInRoot.x }))
             .let { it.config[SemanticsProperties.ContentDescription].single() to it.positionInRoot.y }
 
     @Test
     fun `the notice shows how far the first index is and leaves when it is done`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
+        compose.setContent {
+            GalleryTheme {
+                GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+            }
+        }
         compose.waitForIdle()
         index.started shouldBe 1
 
@@ -189,32 +240,50 @@ class GridScreenTest {
 
     @Test
     fun `pinching the grid sets the density`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
+        compose.setContent {
+            GalleryTheme {
+                GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+            }
+        }
         compose.waitUntil(5_000L) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
             pinch(center - Offset(0f, 200f), center - Offset(0f, 300f), center + Offset(0f, 200f), center + Offset(0f, 300f))
         }
 
-        compose.waitUntil(5_000L) { compose.waitForIdle(); settings.densities.value == Densities(narrow = Density.Two) }
+        compose.waitUntil(5_000L) {
+            compose.waitForIdle()
+            settings.densities.value == Densities(narrow = Density.Two)
+        }
     }
 
     @Test
     @Config(qualifiers = "$UNFOLDED-420dpi")
     fun `pinching a wide grid sets the density of wide screens only`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
+        compose.setContent {
+            GalleryTheme {
+                GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+            }
+        }
         compose.waitUntil(5_000L) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
             pinch(center - Offset(0f, 200f), center - Offset(0f, 300f), center + Offset(0f, 200f), center + Offset(0f, 300f))
         }
 
-        compose.waitUntil(5_000L) { compose.waitForIdle(); settings.densities.value == Densities(wide = Density.Four) }
+        compose.waitUntil(5_000L) {
+            compose.waitForIdle()
+            settings.densities.value == Densities(wide = Density.Four)
+        }
     }
 
     @Test
     fun `a full disk is told once`() {
-        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
+        compose.setContent {
+            GalleryTheme {
+                GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
+            }
+        }
         val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
         val message = "저장 공간이 모자라"
 

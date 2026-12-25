@@ -12,14 +12,27 @@ import androidx.compose.ui.semantics.Role
 import com.zerokoo.gallery.R
 
 @Composable
-fun AboutScreen(onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) {
+fun AboutScreen(
+    onOpen: (SettingsPage) -> Unit,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
-    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
+    val version =
+        remember(context) {
+            context.packageManager
+                .getPackageInfo(context.packageName, 0)
+                .versionName
+                .orEmpty()
+        }
     AboutContent(version, onOpen, onBack)
 }
 
 @Composable
-fun AboutContent(version: String, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) {
+fun AboutContent(
+    version: String,
+    onOpen: (SettingsPage) -> Unit,
+    onBack: () -> Unit,
+) {
     ScrollingPage(stringResource(R.string.about), onBack) {
         ListItem(
             headlineContent = { Text(stringResource(R.string.app_name)) },
@@ -38,14 +51,15 @@ fun AboutContent(version: String, onOpen: (SettingsPage) -> Unit, onBack: () -> 
     }
 }
 
-private val PrivacyParts = listOf(
-    R.string.privacy_kept to R.string.privacy_kept_detail,
-    R.string.privacy_permissions to R.string.privacy_permissions_detail,
-    R.string.privacy_sharing to R.string.privacy_sharing_detail,
-    R.string.privacy_crash_log to R.string.privacy_crash_log_detail,
-    R.string.privacy_capture to R.string.privacy_capture_detail,
-    R.string.privacy_store to R.string.privacy_store_detail,
-)
+private val PrivacyParts =
+    listOf(
+        R.string.privacy_kept to R.string.privacy_kept_detail,
+        R.string.privacy_permissions to R.string.privacy_permissions_detail,
+        R.string.privacy_sharing to R.string.privacy_sharing_detail,
+        R.string.privacy_crash_log to R.string.privacy_crash_log_detail,
+        R.string.privacy_capture to R.string.privacy_capture_detail,
+        R.string.privacy_store to R.string.privacy_store_detail,
+    )
 
 /** 앱이 실제로 하는 일만 적는다. 하는 일을 바꾸면 글도 바꾼다. */
 @Composable

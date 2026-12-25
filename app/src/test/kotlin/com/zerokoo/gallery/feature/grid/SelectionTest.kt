@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotSelected
@@ -30,7 +31,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.lifecycle.SavedStateHandle
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
@@ -66,15 +66,26 @@ import java.time.ZoneOffset
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class SelectionTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos()
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = screenRule()
+    @get:Rule(order = 0)
+    val room = InMemoryRoomRule()
+
+    @get:Rule(order = 1)
+    val compose = screenRule()
 
     private var grid = photosByMonth(YearMonth.of(2026, 6) to 28)
     private var items by mutableStateOf(GridItems(grid))
     private val source by lazy {
-        FakeMediaStorePhotoSource().apply { setPhotos(grid.months.single().photos.map { photo(it.mediaStoreId) }) }
+        FakeMediaStorePhotoSource().apply {
+            setPhotos(
+                grid.months
+                    .single()
+                    .photos
+                    .map { photo(it.mediaStoreId) },
+            )
+        }
     }
     private val hidden by lazy { HiddenPhotos(source) }
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
@@ -87,7 +98,9 @@ class SelectionTest {
 
     private val system = FakeSystemDialog { compose }
     private val asked get() = system.asked
+
     private fun waitToBeAsked() = system.waitToBeAsked()
+
     private fun answer(result: Int) = system.answer(result)
 
     private var saved = SavedStateHandle()
@@ -105,8 +118,14 @@ class SelectionTest {
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
                     GalleryTheme {
                         GridContent(
-                            state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> },
-                            onOpen = { opened = it }, snackbar = snackbar, selection = rememberPhotoSelection(viewModel, state, snackbar, NoAlbumPicker),
+                            state,
+                            partialAccess = false,
+                            onPickPhotos = {},
+                            onOpenCamera = {},
+                            onChooseDensity = { _, _ -> },
+                            onOpen = { opened = it },
+                            snackbar = snackbar,
+                            selection = rememberPhotoSelection(viewModel, state, snackbar, NoAlbumPicker),
                         )
                     }
                 }
@@ -124,8 +143,11 @@ class SelectionTest {
     }
 
     private fun photoOf(day: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진", substring = true)
+
     private fun button(name: String) = compose.onNodeWithContentDescription(name)
+
     private fun longPress(day: Int) = photoOf(day).performTouchInput { longClick() }
+
     private fun waitForText(text: String) = compose.waitUntil(5_000L) { compose.onNodeWithText(text).isDisplayed() }
 
     @Test
@@ -169,12 +191,21 @@ class SelectionTest {
     fun `selecting with the screen reader does not turn the next scroll into a drag`() {
         show()
         photoOf(28).performSemanticsAction(SemanticsActions.OnLongClick)
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { down(center); repeat(10) { moveBy(Offset(0f, -60f)) }; up() }
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, -60f)) }
+            up()
+        }
         compose.onNodeWithText("1장 고름").assertExists()
     }
 
     private fun centerOf(day: Int) = photoOf(day).fetchSemanticsNode().boundsInRoot.center
-    private val gridTop get() = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.topLeft
+
+    private val gridTop get() =
+        compose
+            .onNode(hasScrollToIndexAction())
+            .fetchSemanticsNode()
+            .boundsInRoot.topLeft
 
     @Test
     fun `dragging after a long press selects everything between, and dragging back lets go of it`() {
@@ -187,7 +218,10 @@ class SelectionTest {
             moveTo(far)
         }
         compose.onNodeWithText("6장 고름").assertExists()
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { moveTo(near); up() }
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            moveTo(near)
+            up()
+        }
         compose.onNodeWithText("3장 고름").assertExists()
         for (day in listOf(28, 27, 20)) photoOf(day).assertIsSelected()
     }
@@ -211,9 +245,19 @@ class SelectionTest {
     fun `a pinch does not select, and swiping does not either`() {
         show()
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
-            pinch(center - Offset(0f, 200f), center - Offset(0f, 300f), center + Offset(0f, 200f), center + Offset(0f, 300f), durationMillis = 1_500L)
+            pinch(
+                center - Offset(0f, 200f),
+                center - Offset(0f, 300f),
+                center + Offset(0f, 200f),
+                center + Offset(0f, 300f),
+                durationMillis = 1_500L,
+            )
         }
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { down(center); repeat(20) { moveBy(Offset(0f, -30f), delayMillis = 60L) }; up() }
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            down(center)
+            repeat(20) { moveBy(Offset(0f, -30f), delayMillis = 60L) }
+            up()
+        }
         compose.waitForIdle()
         viewModel.state.value.ids shouldBe emptySet()
     }
@@ -264,7 +308,11 @@ class SelectionTest {
 
     private fun shared(): Intent {
         var chooser: Intent? = null
-        compose.waitUntil(5_000L) { compose.waitForIdle(); chooser = shadowOf(compose.activity).nextStartedActivity; chooser != null }
+        compose.waitUntil(5_000L) {
+            compose.waitForIdle()
+            chooser = shadowOf(compose.activity).nextStartedActivity
+            chooser != null
+        }
         return chooser!!.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
     }
 

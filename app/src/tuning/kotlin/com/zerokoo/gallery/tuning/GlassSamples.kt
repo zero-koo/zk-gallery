@@ -30,7 +30,10 @@ import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 
 /** [hasGlass] 가 false 이면 [behind] 만 그대로 그린다. 메뉴, 둥근 단추, 이름표, 빠른 넘기기, 물방울을 시안의 크기와 자리로 [behind] 위에 띄운다. */
 @Composable
-fun GlassSamples(hasGlass: Boolean, behind: @Composable () -> Unit) {
+fun GlassSamples(
+    hasGlass: Boolean,
+    behind: @Composable () -> Unit,
+) {
     if (!hasGlass) return behind()
     val backdrop = rememberBackdrop()
     Box(Modifier.fillMaxSize()) {
@@ -58,7 +61,10 @@ fun GlassSamples(hasGlass: Boolean, behind: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Labeled(@DrawableRes icon: Int, @StringRes label: Int) {
+private fun Labeled(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Icon(painterResource(icon), null)
         Text(stringResource(label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)

@@ -33,7 +33,6 @@ class PlaceRepositoryImpl(
     hidden: Flow<Set<Long>>,
     scope: CoroutineScope = CoroutineScope(Dispatchers.Default),
 ) : PlaceRepository {
-
     override val isOn: Flow<Boolean> = indexer.isOn
 
     override val percent: Flow<Int?> = indexer.percent
@@ -45,8 +44,7 @@ class PlaceRepositoryImpl(
             .transform { photos ->
                 emit(traced("clusterPlaces") { PlaceClusters(photos) })
                 delay(CLUSTER_PAUSE_MILLIS)
-            }
-            .shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0), replay = 1)
+            }.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0), replay = 1)
 
     override fun isPermitted(): Boolean = indexer.isPermitted()
 
@@ -57,7 +55,12 @@ class PlaceRepositoryImpl(
     override fun photosFlow(key: PlaceKey): Flow<PhotosByMonth> {
         val finder = ClusterFinder(key.photoId)
         return combine(clusters, zones) { clusters, zone ->
-            val photos = finder.find(clusters, key.level)?.photos.orEmpty().map { it.toGridPhoto() }
+            val photos =
+                finder
+                    .find(clusters, key.level)
+                    ?.photos
+                    .orEmpty()
+                    .map { it.toGridPhoto() }
             // 격자에서는 「날짜 모름」이 맨 앞이다.
             photos.sortedBy { it.dateTakenUtc != null }.byMonth(zone, time.nowUtcMillis())
         }.distinctUntilChanged().flowOn(Dispatchers.Default)

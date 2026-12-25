@@ -13,9 +13,11 @@ class InMemoryRoomRule : TestWatcher() {
 
     override fun starting(description: Description) {
         val context: Context = ApplicationProvider.getApplicationContext()
-        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
     }
 
     override fun finished(description: Description) {

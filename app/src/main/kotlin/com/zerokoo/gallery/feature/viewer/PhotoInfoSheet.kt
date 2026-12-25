@@ -29,7 +29,11 @@ import java.time.format.FormatStyle
 /** 사진의 정보. 모르는 것은 줄을 두지 않는다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhotoInfoSheet(photo: Photo, zone: ZoneId, onDismiss: () -> Unit) {
+fun PhotoInfoSheet(
+    photo: Photo,
+    zone: ZoneId,
+    onDismiss: () -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val locale = LocalConfiguration.current.locales[0]
         val times = remember(locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.FULL, FormatStyle.SHORT).withLocale(locale) }
@@ -54,7 +58,10 @@ private val Photo.uprightSize: String?
     }
 
 @Composable
-private fun InfoRow(label: String, value: String) = ListItem(
+private fun InfoRow(
+    label: String,
+    value: String,
+) = ListItem(
     overlineContent = { Text(label) },
     headlineContent = { Text(value) },
     colors = ListItemDefaults.colors(containerColor = Color.Transparent),

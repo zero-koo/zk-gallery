@@ -20,18 +20,23 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PhotoIndexerCancellationTest {
-
     @get:Rule val rule = InMemoryRoomRule()
 
     private val source = FakeMediaStorePhotoSource()
-    private val tokenFile = java.io.File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
-    private val token = GenerationToken(
-        androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(
-            scope = TestScope(UnconfinedTestDispatcher()),
-        ) { tokenFile }
-    )
+    private val tokenFile =
+        java.io.File
+            .createTempFile("gen", ".preferences_pb")
+            .apply { deleteOnExit() }
+    private val token =
+        GenerationToken(
+            androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(
+                scope = TestScope(UnconfinedTestDispatcher()),
+            ) { tokenFile },
+        )
 
-    private class SlowDao(private val real: PhotoIndexDao) : PhotoIndexDao by real {
+    private class SlowDao(
+        private val real: PhotoIndexDao,
+    ) : PhotoIndexDao by real {
         override suspend fun rowsForSync(): List<PhotoIndexEntity> {
             delay(1000L)
             return real.rowsForSync()
@@ -39,24 +44,33 @@ class PhotoIndexerCancellationTest {
     }
 
     @Test
-    fun `cancellation mid-sync releases the mutex so a subsequent sync proceeds`() = runBlocking {
-        val slow = SlowDao(rule.db.photoIndexDao())
-        val indexer = PhotoIndexer(
-            source, rule.db, slow, rule.db.favoriteDao(), rule.db.albumDao(), token, batchSize = 10,
-        )
+    fun `cancellation mid-sync releases the mutex so a subsequent sync proceeds`() =
+        runBlocking {
+            val slow = SlowDao(rule.db.photoIndexDao())
+            val indexer =
+                PhotoIndexer(
+                    source,
+                    rule.db,
+                    slow,
+                    rule.db.favoriteDao(),
+                    rule.db.albumDao(),
+                    token,
+                    batchSize = 10,
+                )
 
-        source.setPhotos(listOf(photo(1L)))
-        indexer.populateIndex()
-        source.add(photo(2L))
+            source.setPhotos(listOf(photo(1L)))
+            indexer.populateIndex()
+            source.add(photo(2L))
 
-        val first = async { indexer.incrementalSync() }
-        delay(100L)
-        first.cancel(CancellationException("test cancel"))
+            val first = async { indexer.incrementalSync() }
+            delay(100L)
+            first.cancel(CancellationException("test cancel"))
 
-        val secondCompleted = withTimeoutOrNull(2000L) {
-            indexer.incrementalSync()
+            val secondCompleted =
+                withTimeoutOrNull(2000L) {
+                    indexer.incrementalSync()
+                }
+            (secondCompleted != null).shouldBeTrue()
+            Unit
         }
-        (secondCompleted != null).shouldBeTrue()
-        Unit
-    }
 }

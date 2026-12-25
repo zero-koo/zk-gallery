@@ -20,22 +20,33 @@ internal fun Density.blurEffect(style: GlassStyle): RenderEffect {
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-internal fun Density.refractionEffect(style: GlassStyle, size: Size, radius: Float): RenderEffect {
-    val shader = RuntimeShader(REFRACTION).apply {
-        setFloatUniform("size", size.width, size.height)
-        setFloatUniform("radius", radius)
-        // 둥근 모서리의 반지름보다 넓으면 안쪽에 꺾인 자국이 생긴다.
-        setFloatUniform("bezel", style.bezel.toPx().coerceIn(1f, radius.coerceAtLeast(1f)))
-        setFloatUniform("refraction", style.refraction.toPx())
-        setFloatUniform("saturation", style.saturation)
-        setFloatUniform("brightness", style.darkest, style.brightest)
-        setFloatUniform("tint", style.tint.red, style.tint.green, style.tint.blue, style.tint.alpha)
-        setFloatUniform("glow", style.glow * style.rim)
-        setFloatUniform("glowWidth", GlowWidth.toPx())
-    }
+internal fun Density.refractionEffect(
+    style: GlassStyle,
+    size: Size,
+    radius: Float,
+): RenderEffect {
+    val shader =
+        RuntimeShader(REFRACTION).apply {
+            setFloatUniform("size", size.width, size.height)
+            setFloatUniform("radius", radius)
+            // 둥근 모서리의 반지름보다 넓으면 안쪽에 꺾인 자국이 생긴다.
+            setFloatUniform("bezel", style.bezel.toPx().coerceIn(1f, radius.coerceAtLeast(1f)))
+            setFloatUniform("refraction", style.refraction.toPx())
+            setFloatUniform("saturation", style.saturation)
+            setFloatUniform("brightness", style.darkest, style.brightest)
+            setFloatUniform("tint", style.tint.red, style.tint.green, style.tint.blue, style.tint.alpha)
+            setFloatUniform("glow", style.glow * style.rim)
+            setFloatUniform("glowWidth", GlowWidth.toPx())
+        }
     val refract = RenderEffect.createRuntimeShaderEffect(shader, "backdrop")
     val blur = style.blur.toPx()
-    return if (blur > 0) RenderEffect.createChainEffect(refract, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)) else refract
+    return if (blur >
+        0
+    ) {
+        RenderEffect.createChainEffect(refract, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP))
+    } else {
+        refract
+    }
 }
 
 /**

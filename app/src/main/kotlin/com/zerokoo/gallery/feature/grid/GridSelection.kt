@@ -81,9 +81,10 @@ fun rememberSelection(
 ): GridSelection {
     val selection by viewModel.state.collectAsStateWithLifecycle()
     // 다른 앱이 지웠거나 볼 수 없게 된 사진은 세지도 보내지도 않는다.
-    val ids = remember(selection.ids, state?.items) {
-        state?.items?.let { items -> selection.ids.filterTo(LinkedHashSet()) { items.itemOf(it) != null } } ?: selection.ids
-    }
+    val ids =
+        remember(selection.ids, state?.items) {
+            state?.items?.let { items -> selection.ids.filterTo(LinkedHashSet()) { items.itemOf(it) != null } } ?: selection.ids
+        }
     SelectionEvents(viewModel, snackbar)
     return GridSelection(ids, viewModel::select, viewModel::end, hidden(selection.hidden)) { actions(ids) }
 }
@@ -123,43 +124,64 @@ fun rememberPhotoSelection(
         )
         val done = { asking = null }
         when (asking) {
-            Asking.Album -> pickAlbum(ids) { added ->
-                done()
-                if (added != null) scope.launch { snackbar.showSnackbar(added) }
+            Asking.Album -> {
+                pickAlbum(ids) { added ->
+                    done()
+                    if (added != null) scope.launch { snackbar.showSnackbar(added) }
+                }
             }
-            Asking.Remove -> RemoveFromAlbumDialog(
-                count = ids.size,
-                onConfirm = {
-                    onRemove?.invoke(ids)
-                    viewModel.end()
-                },
-                onDismiss = done,
-            )
-            null -> Unit
+
+            Asking.Remove -> {
+                RemoveFromAlbumDialog(
+                    count = ids.size,
+                    onConfirm = {
+                        onRemove?.invoke(ids)
+                        viewModel.end()
+                    },
+                    onDismiss = done,
+                )
+            }
+
+            null -> {
+                Unit
+            }
         }
     }
 }
 
 @Composable
-private fun SelectionEvents(viewModel: SelectionViewModel, snackbar: SnackbarHostState) {
+private fun SelectionEvents(
+    viewModel: SelectionViewModel,
+    snackbar: SnackbarHostState,
+) {
     val resources = LocalResources.current
-    val askSystem = rememberLauncherForActivityResult(StartIntentSenderForResult()) { viewModel.onAnswer(it.resultCode == Activity.RESULT_OK) }
+    val askSystem =
+        rememberLauncherForActivityResult(StartIntentSenderForResult()) { viewModel.onAnswer(it.resultCode == Activity.RESULT_OK) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is SelectionEvent.Ask -> if (viewModel.onAsk()) askSystem.launch(IntentSenderRequest.Builder(event.request).build())
-                is SelectionEvent.NotInTrash -> launch {
-                    snackbar.showSnackbar(resources.getQuantityString(R.plurals.not_in_trash, event.count, event.count))
+                is SelectionEvent.Ask -> {
+                    if (viewModel.onAsk()) askSystem.launch(IntentSenderRequest.Builder(event.request).build())
                 }
-                is SelectionEvent.Refused -> launch {
-                    val (none, partly) = when (event.change) {
-                        SystemChange.Trash -> R.string.not_trashed to R.string.partly_trashed
-                        SystemChange.Restore -> R.string.not_restored to R.string.partly_restored
-                        SystemChange.DeletePermanently, SystemChange.EmptyTrash -> R.string.not_deleted to R.string.partly_deleted
+
+                is SelectionEvent.NotInTrash -> {
+                    launch {
+                        snackbar.showSnackbar(resources.getQuantityString(R.plurals.not_in_trash, event.count, event.count))
                     }
-                    snackbar.showSnackbar(
-                        if (event.done == 0) resources.getString(none) else resources.getString(partly, event.done, event.left),
-                    )
+                }
+
+                is SelectionEvent.Refused -> {
+                    launch {
+                        val (none, partly) =
+                            when (event.change) {
+                                SystemChange.Trash -> R.string.not_trashed to R.string.partly_trashed
+                                SystemChange.Restore -> R.string.not_restored to R.string.partly_restored
+                                SystemChange.DeletePermanently, SystemChange.EmptyTrash -> R.string.not_deleted to R.string.partly_deleted
+                            }
+                        snackbar.showSnackbar(
+                            if (event.done == 0) resources.getString(none) else resources.getString(partly, event.done, event.left),
+                        )
+                    }
                 }
             }
         }
@@ -173,7 +195,10 @@ private val isTight @Composable get() = LocalWindowInfo.current.containerDpSize.
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SelectionBar(selection: GridSelection, barColor: Color) {
+internal fun SelectionBar(
+    selection: GridSelection,
+    barColor: Color,
+) {
     TopAppBar(
         title = {
             val count = selection.ids.size
@@ -184,16 +209,19 @@ internal fun SelectionBar(selection: GridSelection, barColor: Color) {
                 // 기기의 글자를 크게 하면 단추 넷 옆에 다 들어가지 않는다. 두 줄이 되어도 막대가 높아지지 않게 줄 사이를 좁힌다.
                 maxLines = 2,
                 style = LocalTextStyle.current.copy(lineHeight = 1.2.em),
-                autoSize = TextAutoSize.StepBased(minFontSize = if (isTight) 8.sp else 12.sp, maxFontSize = LocalTextStyle.current.fontSize),
+                autoSize =
+                    TextAutoSize
+                        .StepBased(minFontSize = if (isTight) 8.sp else 12.sp, maxFontSize = LocalTextStyle.current.fontSize),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         },
         navigationIcon = { BarButton(R.drawable.ic_close, R.string.end_selection, selection.onEnd) },
         actions = selection.actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = barColor,
-            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = barColor,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
     )
 }
 
@@ -216,10 +244,11 @@ internal fun PhotoActions(
     IconToggleButton(
         checked = areFavorites,
         onCheckedChange = onSetFavorite,
-        colors = IconButtonDefaults.iconToggleButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            checkedContentColor = MaterialTheme.colorScheme.tertiary,
-        ),
+        colors =
+            IconButtonDefaults.iconToggleButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                checkedContentColor = MaterialTheme.colorScheme.tertiary,
+            ),
     ) {
         Icon(
             painterResource(if (areFavorites) R.drawable.ic_favorites_selected else R.drawable.ic_favorites),
@@ -229,14 +258,35 @@ internal fun PhotoActions(
     if (!isTight) BarButton(R.drawable.ic_trash, R.string.move_to_trash, onTrash)
     if (isTight || onRemove != null) {
         MoreMenu(R.string.more_actions) { close ->
-            if (isTight) DropdownMenuItem({ Text(stringResource(R.string.share)) }, onClick = { close(); onShare() })
-            DropdownMenuItem({ Text(stringResource(R.string.add_to_album)) }, onClick = { close(); onAddToAlbum() })
-            if (onRemove != null) DropdownMenuItem({ Text(stringResource(R.string.remove_from_album)) }, onClick = { close(); onRemove() })
-            if (isTight) DropdownMenuItem({ Text(stringResource(R.string.move_to_trash)) }, onClick = { close(); onTrash() })
+            if (isTight) {
+                DropdownMenuItem({ Text(stringResource(R.string.share)) }, onClick = {
+                    close()
+                    onShare()
+                })
+            }
+            DropdownMenuItem({ Text(stringResource(R.string.add_to_album)) }, onClick = {
+                close()
+                onAddToAlbum()
+            })
+            if (onRemove != null) {
+                DropdownMenuItem({ Text(stringResource(R.string.remove_from_album)) }, onClick = {
+                    close()
+                    onRemove()
+                })
+            }
+            if (isTight) {
+                DropdownMenuItem({ Text(stringResource(R.string.move_to_trash)) }, onClick = {
+                    close()
+                    onTrash()
+                })
+            }
         }
     }
 }
 
 @Composable
-internal fun BarButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
-    IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }
+internal fun BarButton(
+    @DrawableRes icon: Int,
+    @StringRes label: Int,
+    onClick: () -> Unit,
+) = IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }

@@ -48,10 +48,11 @@ import kotlin.math.sin
 internal val GlowWidth = 14.dp
 private val RimWidth = 1.4.dp
 private val ShadowColor = Color(0xFF081024)
-private val Shadows = listOf(
-    Shadow(radius = 30.dp, color = ShadowColor.copy(alpha = 0.22f), offset = DpOffset(0.dp, 10.dp)),
-    Shadow(radius = 4.dp, color = ShadowColor.copy(alpha = 0.14f), offset = DpOffset(0.dp, 1.dp)),
-)
+private val Shadows =
+    listOf(
+        Shadow(radius = 30.dp, color = ShadowColor.copy(alpha = 0.22f), offset = DpOffset(0.dp, 10.dp)),
+        Shadow(radius = 4.dp, color = ShadowColor.copy(alpha = 0.14f), offset = DpOffset(0.dp, 1.dp)),
+    )
 
 /** 흐림이 없으면 사진의 무늬가 글과 섞인다. */
 internal const val TRANSLUCENT_ALPHA = 0.88f
@@ -88,14 +89,25 @@ fun Glass(
     }
 }
 
-private data class GlassElement(val backdrop: Backdrop, val radius: Dp, val kind: GlassKind, val style: GlassStyle) : ModifierNodeElement<GlassNode>() {
+private data class GlassElement(
+    val backdrop: Backdrop,
+    val radius: Dp,
+    val kind: GlassKind,
+    val style: GlassStyle,
+) : ModifierNodeElement<GlassNode>() {
     override fun create() = GlassNode(backdrop, radius, kind, style)
+
     override fun update(node: GlassNode) = node.change(backdrop, radius, kind, style)
 }
 
-private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, private var kind: GlassKind, private var style: GlassStyle) :
-    Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
-
+private class GlassNode(
+    private var backdrop: Backdrop,
+    private var radius: Dp,
+    private var kind: GlassKind,
+    private var style: GlassStyle,
+) : Modifier.Node(),
+    DrawModifierNode,
+    GlobalPositionAwareModifierNode {
     private var layer: GraphicsLayer? = null
     private var shadows: List<Painter> = emptyList()
 
@@ -104,7 +116,12 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
     private var outline = Path()
     private var place = Offset.Unspecified
 
-    fun change(backdrop: Backdrop, radius: Dp, kind: GlassKind, style: GlassStyle) {
+    fun change(
+        backdrop: Backdrop,
+        radius: Dp,
+        kind: GlassKind,
+        style: GlassStyle,
+    ) {
         if (radius != this.radius) shadows = emptyList()
         this.backdrop = backdrop
         this.radius = radius
@@ -152,11 +169,24 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
         outline = Path().apply { addRoundRect(RoundRect(size.toRect(), CornerRadius(corner))) }
         if (backdrop.isSeenThrough) {
             val layer = layer ?: requireGraphicsContext().createGraphicsLayer().also { layer = it }
-            layer.renderEffect = when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop.tier == GlassTier.Refracting -> refractionEffect(style, size, corner)
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> blurEffect(style)
-                else -> error("API ${Build.VERSION.SDK_INT} 은 흐리게 하지 못한다")
-            }.asComposeRenderEffect()
+            layer.renderEffect =
+                when {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backdrop.tier == GlassTier.Refracting -> {
+                        refractionEffect(
+                            style,
+                            size,
+                            corner,
+                        )
+                    }
+
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                        blurEffect(style)
+                    }
+
+                    else -> {
+                        error("API ${Build.VERSION.SDK_INT} 은 흐리게 하지 못한다")
+                    }
+                }.asComposeRenderEffect()
         }
         drawnFor = size to density
     }
@@ -173,15 +203,28 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
     private fun DrawScope.drawBody() {
         when (backdrop.tier) {
             // 휘지 않는 물방울은 테두리만 남긴다. 바탕을 칠하면 감싼 것이 가려진다.
-            GlassTier.Solid -> if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = 1f))
-            GlassTier.Translucent -> if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = if (kind == GlassKind.Sheet) TRANSLUCENT_ALPHA else backdrop.opacity))
+            GlassTier.Solid -> {
+                if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = 1f))
+            }
+
+            GlassTier.Translucent -> {
+                if (kind !=
+                    GlassKind.Droplet
+                ) {
+                    drawRect(style.tint.copy(alpha = if (kind == GlassKind.Sheet) TRANSLUCENT_ALPHA else backdrop.opacity))
+                }
+            }
+
             GlassTier.Blurred -> {
                 drawBackdrop()
                 drawRect(Color.White.copy(alpha = style.darkest))
                 drawRect(Color.Black.copy(alpha = 1 - style.brightest))
                 drawRect(style.tint)
             }
-            GlassTier.Refracting -> drawBackdrop()
+
+            GlassTier.Refracting -> {
+                drawBackdrop()
+            }
         }
     }
 
@@ -198,13 +241,14 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
         val width = RimWidth.toPx()
         val light = Color.White
         drawRoundRect(
-            brush = slanted(
-                150f,
-                0f to light.copy(alpha = style.rim),
-                0.34f to light.copy(alpha = 0.12f),
-                0.62f to light.copy(alpha = 0.06f),
-                1f to light.copy(alpha = style.rim),
-            ),
+            brush =
+                slanted(
+                    150f,
+                    0f to light.copy(alpha = style.rim),
+                    0.34f to light.copy(alpha = 0.12f),
+                    0.62f to light.copy(alpha = 0.06f),
+                    1f to light.copy(alpha = style.rim),
+                ),
             topLeft = Offset(width / 2, width / 2),
             size = Size(size.width - width, size.height - width),
             cornerRadius = CornerRadius(corner - width / 2),
@@ -214,7 +258,10 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
 }
 
 /** [degrees] 는 위가 0 이고 시계 방향이다. 양 끝이 모서리에 닿는다. 빛은 글의 방향과 상관없이 왼쪽 위에서 온다. */
-private fun DrawScope.slanted(degrees: Float, vararg stops: Pair<Float, Color>): Brush {
+private fun DrawScope.slanted(
+    degrees: Float,
+    vararg stops: Pair<Float, Color>,
+): Brush {
     val angle = degrees * PI.toFloat() / 180
     val direction = Offset(sin(angle), -cos(angle))
     val half = direction * ((abs(size.width * direction.x) + abs(size.height * direction.y)) / 2)

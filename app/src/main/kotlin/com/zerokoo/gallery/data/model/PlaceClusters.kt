@@ -9,7 +9,12 @@ import kotlin.math.sin
 import kotlin.math.tanh
 
 /** 지도 위의 핀 하나. [cover] 는 묶음에서 가장 최근에 찍은 사진이고, 같은 단계의 다른 묶음에는 없다. */
-data class PlaceCluster(val latitude: Double, val longitude: Double, val count: Int, val cover: PlacedPhoto)
+data class PlaceCluster(
+    val latitude: Double,
+    val longitude: Double,
+    val count: Int,
+    val cover: PlacedPhoto,
+)
 
 /**
  * 찍은 곳이 가까운 사진끼리 묶은 것. 지도를 키우는 단계마다 하나씩 미리 묶어 두어, 지도를 움직일 때는 찾기만 한다.
@@ -18,48 +23,69 @@ data class PlaceCluster(val latitude: Double, val longitude: Double, val count: 
  * 만드는 데 사진 2만 장이면 수십 ms 가 걸리니 화면 스레드에서 만들지 않는다.
  * @param photos 최근에 찍은 것부터.
  */
-class PlaceClusters(private val photos: List<PlacedPhoto>) {
-
+class PlaceClusters(
+    private val photos: List<PlacedPhoto>,
+) {
     /** 한 단계의 묶음. 자리는 온 세계를 1x1 로 편 메르카토르 지도의 것이다. [clusterOf] 는 사진마다 든 묶음의 번호다. */
-    private class Level(val x: DoubleArray, val y: DoubleArray, val count: IntArray, val cover: IntArray, val clusterOf: IntArray) {
+    private class Level(
+        val x: DoubleArray,
+        val y: DoubleArray,
+        val count: IntArray,
+        val cover: IntArray,
+        val clusterOf: IntArray,
+    ) {
         val size get() = count.size
     }
 
     private val placeOf = MutableLongIntMap(photos.size).apply { photos.forEachIndexed { place, photo -> set(photo.mediaStoreId, place) } }
 
     /** 자리는 단계의 번호다. */
-    private val levels: List<Level> = buildList {
-        var level = Level(
-            x = DoubleArray(photos.size) { (photos[it].longitude + 180) / 360 % 1 },
-            y = DoubleArray(photos.size) { mercatorY(photos[it].latitude) },
-            count = IntArray(photos.size) { 1 },
-            cover = IntArray(photos.size) { it },
-            clusterOf = IntArray(photos.size) { it },
-        )
-        for (number in MAX_LEVEL downTo 0) {
-            level = level.merged(radius = PIN_DISTANCE / (WORLD_DP * (1 shl number)))
-            add(level)
-        }
-    }.asReversed()
+    private val levels: List<Level> =
+        buildList {
+            var level =
+                Level(
+                    x = DoubleArray(photos.size) { (photos[it].longitude + 180) / 360 % 1 },
+                    y = DoubleArray(photos.size) { mercatorY(photos[it].latitude) },
+                    count = IntArray(photos.size) { 1 },
+                    cover = IntArray(photos.size) { it },
+                    clusterOf = IntArray(photos.size) { it },
+                )
+            for (number in MAX_LEVEL downTo 0) {
+                level = level.merged(radius = PIN_DISTANCE / (WORLD_DP * (1 shl number)))
+                add(level)
+            }
+        }.asReversed()
 
     val photoCount: Int get() = photos.size
 
     /** [area] 안의 묶음. */
-    fun within(area: MapArea, level: Int): List<PlaceCluster> = levels[level].run {
-        (0 until size).map { cluster(it) }.filter { area.contains(it.latitude, it.longitude) }
-    }
+    fun within(
+        area: MapArea,
+        level: Int,
+    ): List<PlaceCluster> =
+        levels[level].run {
+            (0 until size).map { cluster(it) }.filter { area.contains(it.latitude, it.longitude) }
+        }
 
     /** 그 사진이 든 묶음. 없는 사진이면 null. */
-    fun containing(photoId: Long, level: Int): PlaceCluster? = levels[level].run {
-        val place = placeOf.getOrDefault(photoId, -1)
-        if (place < 0) null else cluster(clusterOf[place])
-    }
+    fun containing(
+        photoId: Long,
+        level: Int,
+    ): PlaceCluster? =
+        levels[level].run {
+            val place = placeOf.getOrDefault(photoId, -1)
+            if (place < 0) null else cluster(clusterOf[place])
+        }
 
     /** 최근에 찍은 것부터. */
-    fun photosOf(cluster: PlaceCluster, level: Int): List<PlacedPhoto> = levels[level].run {
-        val number = clusterOf[placeOf[cluster.cover.mediaStoreId]]
-        photos.filterIndexed { place, _ -> clusterOf[place] == number }
-    }
+    fun photosOf(
+        cluster: PlaceCluster,
+        level: Int,
+    ): List<PlacedPhoto> =
+        levels[level].run {
+            val number = clusterOf[placeOf[cluster.cover.mediaStoreId]]
+            photos.filterIndexed { place, _ -> clusterOf[place] == number }
+        }
 
     /** 모든 사진이 드는 가장 좁은 영역. 사진이 없으면 null. 날짜 변경선의 양쪽에 있으면 변경선을 걸친다. */
     fun area(): MapArea? {
@@ -83,15 +109,23 @@ class PlaceClusters(private val photos: List<PlacedPhoto>) {
     private fun Level.cluster(number: Int): PlaceCluster {
         val cover = photos[cover[number]]
         // 한 장이면 셈하며 생긴 오차 없이 적힌 그대로다.
-        return if (count[number] == 1) PlaceCluster(cover.latitude, cover.longitude, 1, cover)
-        else PlaceCluster(latitudeOf(y[number]), x[number] * 360 - 180, count[number], cover)
+        return if (count[number] == 1) {
+            PlaceCluster(cover.latitude, cover.longitude, 1, cover)
+        } else {
+            PlaceCluster(latitudeOf(y[number]), x[number] * 360 - 180, count[number], cover)
+        }
     }
 
     /** 장수가 많은 묶음부터, [radius] 안에 있는 것을 하나로 합친다. 합친 것의 자리는 장수로 무게를 둔 가운데다. */
     private fun Level.merged(radius: Double): Level {
         val cells = (1 / radius).toInt()
+
         fun cellOf(at: Double) = (at * cells).toInt().coerceIn(0, cells - 1)
-        fun key(cellX: Int, cellY: Int) = cellX.toLong() * cells + cellY
+
+        fun key(
+            cellX: Int,
+            cellY: Int,
+        ) = cellX.toLong() * cells + cellY
 
         // 칸마다 든 묶음을 이어 둔 줄. [next] 는 같은 칸의 다음 묶음이다.
         val first = MutableLongIntMap(size)
@@ -116,22 +150,24 @@ class PlaceClusters(private val photos: List<PlacedPhoto>) {
             var sumY = 0.0
             var total = 0
             var cover = Int.MAX_VALUE
-            for (dx in -1..1) for (dy in -1..1) {
-                val cellY = cellOf(y[center]) + dy
-                if (cellY !in 0 until cells) continue
-                // 지도의 왼쪽 끝과 오른쪽 끝은 이어져 있다.
-                var i = first.getOrDefault(key((cellOf(x[center]) + dx).mod(cells), cellY), -1)
-                while (i >= 0) {
-                    val offX = (x[i] - x[center]).let { it - floor(it + 0.5) }
-                    val offY = y[i] - y[center]
-                    if (into[i] < 0 && offX * offX + offY * offY <= radius * radius) {
-                        into[i] = made
-                        sumX += offX * count[i]
-                        sumY += offY * count[i]
-                        total += count[i]
-                        cover = minOf(cover, this.cover[i])
+            for (dx in -1..1) {
+                for (dy in -1..1) {
+                    val cellY = cellOf(y[center]) + dy
+                    if (cellY !in 0 until cells) continue
+                    // 지도의 왼쪽 끝과 오른쪽 끝은 이어져 있다.
+                    var i = first.getOrDefault(key((cellOf(x[center]) + dx).mod(cells), cellY), -1)
+                    while (i >= 0) {
+                        val offX = (x[i] - x[center]).let { it - floor(it + 0.5) }
+                        val offY = y[i] - y[center]
+                        if (into[i] < 0 && offX * offX + offY * offY <= radius * radius) {
+                            into[i] = made
+                            sumX += offX * count[i]
+                            sumY += offY * count[i]
+                            total += count[i]
+                            cover = minOf(cover, this.cover[i])
+                        }
+                        i = next[i]
                     }
-                    i = next[i]
                 }
             }
             newX[made] = (x[center] + sumX / total).mod(1.0)
@@ -142,7 +178,10 @@ class PlaceClusters(private val photos: List<PlacedPhoto>) {
         }
         if (made == size) return this
         return Level(
-            newX.copyOf(made), newY.copyOf(made), newCount.copyOf(made), newCover.copyOf(made),
+            newX.copyOf(made),
+            newY.copyOf(made),
+            newCount.copyOf(made),
+            newCover.copyOf(made),
             clusterOf = IntArray(clusterOf.size) { into[clusterOf[it]] },
         )
     }

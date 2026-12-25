@@ -38,18 +38,22 @@ internal fun currentGlassTier(): GlassTier {
     return remember(context, LocalWindowInfo.current.isWindowFocused) { if (context.prefersSolid()) GlassTier.Solid else best }
 }
 
-internal fun bestGlassTier(sdk: Int): GlassTier = when {
-    sdk >= Build.VERSION_CODES.TIRAMISU -> GlassTier.Refracting
-    sdk >= Build.VERSION_CODES.S -> GlassTier.Blurred
-    else -> GlassTier.Translucent
-}
+internal fun bestGlassTier(sdk: Int): GlassTier =
+    when {
+        sdk >= Build.VERSION_CODES.TIRAMISU -> GlassTier.Refracting
+        sdk >= Build.VERSION_CODES.S -> GlassTier.Blurred
+        else -> GlassTier.Translucent
+    }
 
 /** 고대비 글자, 높인 색 대비, 삼성의 「투명도 및 흐림 효과 줄이기」, 안드로이드의 「흐림 효과 줄이기」. */
 private fun Context.prefersSolid(): Boolean = hasHighContrastText() || hasRaisedContrast() || reducesTransparency()
 
 private fun Context.hasHighContrastText(): Boolean =
-    if (Build.VERSION.SDK_INT >= 36) getSystemService(AccessibilityManager::class.java).isHighContrastTextEnabled
-    else isOn { Settings.Secure.getInt(contentResolver, "high_text_contrast_enabled", 0) }
+    if (Build.VERSION.SDK_INT >= 36) {
+        getSystemService(AccessibilityManager::class.java).isHighContrastTextEnabled
+    } else {
+        isOn { Settings.Secure.getInt(contentResolver, "high_text_contrast_enabled", 0) }
+    }
 
 /** 안드로이드 14 의 색 대비. 처음 값은 0 이고 「보통」이 0.5, 「높음」이 1 이다. */
 private fun Context.hasRaisedContrast(): Boolean =
@@ -60,4 +64,9 @@ private fun Context.reducesTransparency(): Boolean =
     listOf("accessibility_reduce_transparency", "disable_window_blurs").any { isOn { Settings.Global.getInt(contentResolver, it, 0) } }
 
 /** 공개된 이름이 아니라서 읽지 못하게 막은 기기가 있을 수 있다. 그때는 꺼진 것으로 본다. */
-private inline fun isOn(read: () -> Int): Boolean = try { read() == 1 } catch (_: SecurityException) { false }
+private inline fun isOn(read: () -> Int): Boolean =
+    try {
+        read() == 1
+    } catch (_: SecurityException) {
+        false
+    }

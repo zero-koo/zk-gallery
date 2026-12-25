@@ -38,10 +38,20 @@ private val StackedFrom = 600.dp
 /** 앨범의 이름을 묻는다. [onConfirm] 은 앞뒤의 빈칸을 빼고 줄바꿈을 빈칸으로 바꾼 이름을 받고, 빈 이름으로는 부르지 않는다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AlbumNameDialog(title: String, confirm: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit, name: String = "") {
+fun AlbumNameDialog(
+    title: String,
+    confirm: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    name: String = "",
+) {
     val typed = rememberTextFieldState(name, initialSelection = TextRange(0, name.length))
     // 한 줄 글 칸도 붙여넣은 줄바꿈은 그대로 지닌다.
-    val trimmed = typed.text.toString().replace('\n', ' ').trim()
+    val trimmed =
+        typed.text
+            .toString()
+            .replace('\n', ' ')
+            .trim()
     val submit = { if (trimmed.isNotEmpty()) onConfirm(trimmed) }
 
     if (LocalWindowInfo.current.containerDpSize.height >= StackedFrom) {
@@ -56,10 +66,14 @@ fun AlbumNameDialog(title: String, confirm: String, onConfirm: (String) -> Unit,
         BasicAlertDialog(onDismiss) {
             Surface(shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor) {
                 NameField(
-                    typed, title, submit,
+                    typed,
+                    title,
+                    submit,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     leadingIcon = { IconButton(onDismiss) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.cancel)) } },
-                    trailingIcon = { IconButton(submit, enabled = trimmed.isNotEmpty()) { Icon(painterResource(R.drawable.ic_check), confirm) } },
+                    trailingIcon = {
+                        IconButton(submit, enabled = trimmed.isNotEmpty()) { Icon(painterResource(R.drawable.ic_check), confirm) }
+                    },
                 )
             }
         }

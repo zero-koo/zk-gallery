@@ -26,7 +26,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-160dpi")
 class FastScrollerTest {
-
     @get:Rule
     val compose = screenRule()
 
@@ -38,8 +37,16 @@ class FastScrollerTest {
             val list = rememberLazyListState()
             GalleryTheme {
                 Box(Modifier.size(width = 300.dp, height = height.dp)) {
-                    LazyColumn(state = list, modifier = Modifier.testTag("list")) { items(500) { Box(Modifier.fillMaxWidth().height(20.dp)) } }
-                    FastScroller(Rows(height), list, firstHeight = { list.firstVisibleItemIndex * 20 }, list::requestScrollToItem, month = null)
+                    LazyColumn(state = list, modifier = Modifier.testTag("list")) {
+                        items(500) { Box(Modifier.fillMaxWidth().height(20.dp)) }
+                    }
+                    FastScroller(
+                        Rows(height),
+                        list,
+                        firstHeight = { list.firstVisibleItemIndex * 20 },
+                        list::requestScrollToItem,
+                        month = null,
+                    )
                 }
             }
         }
@@ -59,8 +66,11 @@ class FastScrollerTest {
     }
 
     /** 20px 짜리 줄 오백. */
-    private class Rows(override val viewport: Int) : ScrollHeights {
+    private class Rows(
+        override val viewport: Int,
+    ) : ScrollHeights {
         override val scrollable = 500 * 20 - viewport
+
         override fun itemAt(height: Int) = height / 20 to height % 20
     }
 }

@@ -18,18 +18,22 @@ internal fun deviceZoneFlow(context: Context): Flow<ZoneId> =
     context.broadcasts(Intent.ACTION_TIMEZONE_CHANGED).map { ZoneId.systemDefault() }.distinctUntilChanged()
 
 /** 처음에 한 번, 그리고 자정이 지나거나 시계를 고칠 때마다 보낸다. */
-internal fun dateChangeFlow(context: Context): Flow<Unit> =
-    context.broadcasts(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED)
+internal fun dateChangeFlow(context: Context): Flow<Unit> = context.broadcasts(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED)
 
 /** 듣기 시작한 뒤에 한 번 보낸다. 받는 쪽이 그때 읽으면 그 사이에 바뀐 것을 놓치지 않는다. */
-private fun Context.broadcasts(vararg actions: String): Flow<Unit> = callbackFlow {
-    val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            trySend(Unit)
-        }
-    }
-    val filter = IntentFilter().apply { actions.forEach(::addAction) }
-    ContextCompat.registerReceiver(this@broadcasts, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-    send(Unit)
-    awaitClose { unregisterReceiver(receiver) }
-}.conflate()
+private fun Context.broadcasts(vararg actions: String): Flow<Unit> =
+    callbackFlow {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    context: Context,
+                    intent: Intent,
+                ) {
+                    trySend(Unit)
+                }
+            }
+        val filter = IntentFilter().apply { actions.forEach(::addAction) }
+        ContextCompat.registerReceiver(this@broadcasts, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        send(Unit)
+        awaitClose { unregisterReceiver(receiver) }
+    }.conflate()

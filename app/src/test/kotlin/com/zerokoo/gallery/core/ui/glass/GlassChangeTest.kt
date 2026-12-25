@@ -32,7 +32,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w400dp-h300dp-160dpi")
 class GlassChangeTest {
-
     @get:Rule
     val compose = screenRule()
 
@@ -42,28 +41,38 @@ class GlassChangeTest {
     private var photos by mutableStateOf(listOf(0))
 
     @Before
-    fun show() = compose.setContent {
-        GalleryTheme(darkTheme = false) {
-            CompositionLocalProvider(LocalGlassTier provides tier) {
-                val backdrop = rememberBackdrop()
-                Box {
-                    photos.forEach { photo -> key(photo) { Row(Modifier.backdropSource(backdrop)) {
-                        Box(Modifier.size(200.dp, 100.dp).background(left))
-                        Box(Modifier.size(200.dp, 100.dp).background(Color.Blue))
-                    } } }
-                    Glass(backdrop, 32.dp, Modifier.offset(x, 18.dp).size(120.dp, 64.dp)) {}
+    fun show() =
+        compose.setContent {
+            GalleryTheme(darkTheme = false) {
+                CompositionLocalProvider(LocalGlassTier provides tier) {
+                    val backdrop = rememberBackdrop()
+                    Box {
+                        photos.forEach { photo ->
+                            key(photo) {
+                                Row(Modifier.backdropSource(backdrop)) {
+                                    Box(Modifier.size(200.dp, 100.dp).background(left))
+                                    Box(Modifier.size(200.dp, 100.dp).background(Color.Blue))
+                                }
+                            }
+                        }
+                        Glass(backdrop, 32.dp, Modifier.offset(x, 18.dp).size(120.dp, 64.dp)) {}
+                    }
                 }
             }
         }
-    }
 
     /** 유리 한가운데의 색. */
     private fun seen(): Color {
         compose.waitForIdle()
-        return Color(compose.activity.window.pixels().getPixel((x.value + 60).toInt(), 50))
+        return Color(
+            compose.activity.window
+                .pixels()
+                .getPixel((x.value + 60).toInt(), 50),
+        )
     }
 
     private fun Color.isReddish() = red shouldBeGreaterThan blue
+
     private fun Color.isBluish() = red shouldBeLessThan blue
 
     @Test

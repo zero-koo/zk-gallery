@@ -39,9 +39,9 @@ import com.zerokoo.gallery.feature.grid.AlbumLinks
 import com.zerokoo.gallery.feature.grid.AlbumRoute
 import com.zerokoo.gallery.feature.grid.CoverRoute
 import com.zerokoo.gallery.feature.grid.DayRoute
+import com.zerokoo.gallery.feature.settings.SettingsPage
 import com.zerokoo.gallery.feature.viewer.OpenedFrom
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
-import com.zerokoo.gallery.feature.settings.SettingsPage
 import java.time.LocalDate
 
 /**
@@ -205,17 +205,24 @@ private fun GalleryNavHost(
             composable<FavoritesRoute> { favorites(navController::leaveMore) }
             composable<TrashRoute> { trash(navController::leaveMore) }
             composable<SettingsRoute> { settings(SettingsPage.Settings, navController::open, navController::leaveMore) }
-            composable<CrashLogRoute> { settings(SettingsPage.CrashLog, navController::open) { navController.popBackStack<CrashLogRoute>(inclusive = true) } }
+            composable<CrashLogRoute> {
+                settings(SettingsPage.CrashLog, navController::open) { navController.popBackStack<CrashLogRoute>(inclusive = true) }
+            }
             composable<AboutRoute> { settings(SettingsPage.About, navController::open, navController::leaveMore) }
-            composable<PrivacyRoute> { settings(SettingsPage.Privacy, navController::open) { navController.popBackStack<PrivacyRoute>(inclusive = true) } }
-            composable<LibrariesRoute> { settings(SettingsPage.Libraries, navController::open) { navController.popBackStack<LibrariesRoute>(inclusive = true) } }
-            composable<LicenseRoute> { settings(SettingsPage.License, navController::open) { navController.popBackStack<LicenseRoute>(inclusive = true) } }
+            composable<PrivacyRoute> {
+                settings(SettingsPage.Privacy, navController::open) { navController.popBackStack<PrivacyRoute>(inclusive = true) }
+            }
+            composable<LibrariesRoute> {
+                settings(SettingsPage.Libraries, navController::open) { navController.popBackStack<LibrariesRoute>(inclusive = true) }
+            }
+            composable<LicenseRoute> {
+                settings(SettingsPage.License, navController::open) { navController.popBackStack<LicenseRoute>(inclusive = true) }
+            }
         }
     }
 }
 
-private fun NavDestination?.isWithin(route: Route): Boolean =
-    this?.hierarchy?.any { it.hasRoute(route::class) } == true
+private fun NavDestination?.isWithin(route: Route): Boolean = this?.hierarchy?.any { it.hasRoute(route::class) } == true
 
 /** 자리마다 보던 상태를 남긴다. 자리의 첫 화면에서 뒤로 가면 사진이고, 거기서 한 번 더 가면 앱을 나간다. */
 private fun NavHostController.switchTo(tab: Tab) {
@@ -239,14 +246,15 @@ private fun NavHostController.open(item: MoreItem) {
 }
 
 private fun NavHostController.open(page: SettingsPage) {
-    val route = when (page) {
-        SettingsPage.Settings -> SettingsRoute
-        SettingsPage.CrashLog -> CrashLogRoute
-        SettingsPage.About -> AboutRoute
-        SettingsPage.Privacy -> PrivacyRoute
-        SettingsPage.Libraries -> LibrariesRoute
-        SettingsPage.License -> LicenseRoute
-    }
+    val route =
+        when (page) {
+            SettingsPage.Settings -> SettingsRoute
+            SettingsPage.CrashLog -> CrashLogRoute
+            SettingsPage.About -> AboutRoute
+            SettingsPage.Privacy -> PrivacyRoute
+            SettingsPage.Libraries -> LibrariesRoute
+            SettingsPage.License -> LicenseRoute
+        }
     navigate(route) { launchSingleTop = true }
 }
 

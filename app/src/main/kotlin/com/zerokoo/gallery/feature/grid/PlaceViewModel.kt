@@ -24,31 +24,38 @@ import javax.inject.Inject
 
 /** 지도에서 고른 묶음의 격자. [photoId] 와 [level] 은 [PlaceKey] 의 것이다. */
 @Serializable
-data class PlaceRoute(val photoId: Long, val level: Int) {
+data class PlaceRoute(
+    val photoId: Long,
+    val level: Int,
+) {
     constructor(key: PlaceKey) : this(key.photoId, key.level)
 
     val key: PlaceKey get() = PlaceKey(photoId, level)
 }
 
 @HiltViewModel
-class PlaceViewModel @Inject constructor(
-    saved: SavedStateHandle,
-    places: PlaceRepository,
-    favorites: FavoritesRepository,
-    private val settings: GridSettingsRepository,
-) : ViewModel() {
+class PlaceViewModel
+    @Inject
+    constructor(
+        saved: SavedStateHandle,
+        places: PlaceRepository,
+        favorites: FavoritesRepository,
+        private val settings: GridSettingsRepository,
+    ) : ViewModel() {
+        /** 아직 읽지 못했으면 null. */
+        val state: StateFlow<GridUiState?> =
+            combine(
+                places.photosFlow(saved.toRoute<PlaceRoute>().key).map { GridItems(it) },
+                settings.densities,
+                favorites.favoriteIdsFlow(),
+            ) { items, densities, favoriteIds -> GridUiState(items, densities, favoriteIds = favoriteIds) }
+                .flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
-    /** 아직 읽지 못했으면 null. */
-    val state: StateFlow<GridUiState?> =
-        combine(
-            places.photosFlow(saved.toRoute<PlaceRoute>().key).map { GridItems(it) },
-            settings.densities,
-            favorites.favoriteIdsFlow(),
-        ) { items, densities, favoriteIds -> GridUiState(items, densities, favoriteIds = favoriteIds) }
-            .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
-
-    fun choose(width: ScreenWidth, density: Density) {
-        viewModelScope.launch { settings.setDensity(width, density) }
+        fun choose(
+            width: ScreenWidth,
+            density: Density,
+        ) {
+            viewModelScope.launch { settings.setDensity(width, density) }
+        }
     }
-}

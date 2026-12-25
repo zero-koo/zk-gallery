@@ -12,12 +12,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private interface Greeter { fun greet(name: String): String }
+private interface Greeter {
+    fun greet(name: String): String
+}
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE])  // API 34 — modern but stable on Robolectric
+@Config(sdk = [Build.VERSION_CODES.UPSIDE_DOWN_CAKE]) // API 34 — modern but stable on Robolectric
 class TestStackSmokeTest {
-
     @Test
     fun robolectric_provides_Build_VERSION() {
         // Robolectric provides Android SDK at compile + run time.
@@ -32,15 +33,16 @@ class TestStackSmokeTest {
     }
 
     @Test
-    fun coroutines_test_and_turbine_observe_flows() = runTest {
-        val flow = MutableStateFlow(0)
-        flow.test {
-            awaitItem() shouldBe 0
-            flow.value = 1
-            awaitItem() shouldBe 1
-            flow.value = 42
-            awaitItem() shouldBe 42
-            cancelAndIgnoreRemainingEvents()
+    fun coroutines_test_and_turbine_observe_flows() =
+        runTest {
+            val flow = MutableStateFlow(0)
+            flow.test {
+                awaitItem() shouldBe 0
+                flow.value = 1
+                awaitItem() shouldBe 1
+                flow.value = 42
+                awaitItem() shouldBe 42
+                cancelAndIgnoreRemainingEvents()
+            }
         }
-    }
 }

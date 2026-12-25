@@ -43,12 +43,22 @@ fun GridScaffold(
     val width = currentScreenWidth()
     BackHandler(enabled = selecting, onBack = selection.onEnd)
     TitledScreen(
-        title, scrolled, onBack, snackbar, actions,
+        title,
+        scrolled,
+        onBack,
+        snackbar,
+        actions,
         bar = if (selecting) { barColor -> SelectionBar(selection, barColor) } else null,
     ) { barColor, listPadding ->
         when {
-            shown == null -> Unit
-            shown.items.photoCount == 0 -> whenEmpty()
+            shown == null -> {
+                Unit
+            }
+
+            shown.items.photoCount == 0 -> {
+                whenEmpty()
+            }
+
             else -> {
                 Column(Modifier.fillMaxWidth().background(barColor)) { notice(shown) }
                 PhotoGrid(

@@ -138,17 +138,22 @@ fun PhotoGrid(
         modifier = Modifier.fillMaxSize().pinch(pinch) { endPinch() }.dragSelect(drag),
     ) {
         items.photos.months.forEachIndexed { index, (month, photos) ->
-            if (items.hasHeaders) stickyHeader(key = month?.toString() ?: "unknown", contentType = ItemType.Header) {
-                val pinned by remember(items, index) {
-                    derivedStateOf { items.monthOf(state.firstVisibleItemIndex) == index }
+            if (items.hasHeaders) {
+                stickyHeader(key = month?.toString() ?: "unknown", contentType = ItemType.Header) {
+                    val pinned by remember(items, index) {
+                        derivedStateOf { items.monthOf(state.firstVisibleItemIndex) == index }
+                    }
+                    MonthHeader(month.name(monthNames), if (pinned) barColor else MaterialTheme.colorScheme.surface)
                 }
-                MonthHeader(month.name(monthNames), if (pinned) barColor else MaterialTheme.colorScheme.surface)
             }
             items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) {
                 val photo = photos[it]
                 val id = photo.mediaStoreId
                 PhotoCell(
-                    photo, items.photos.zone, dates, thumbnailSize,
+                    photo,
+                    items.photos.zone,
+                    dates,
+                    thumbnailSize,
                     isFavorite = id in favoriteIds,
                     isViewed = id == viewedId,
                     isSelected = if (selecting) id in selectedIds else null,
@@ -161,11 +166,16 @@ fun PhotoGrid(
             }
         }
     }
-    GridFastScroller(items, density.columns, state) { items.photos.months[it].month.name(monthNames) }
+    GridFastScroller(items, density.columns, state) {
+        items.photos.months[it]
+            .month
+            .name(monthNames)
+    }
 }
 
 internal fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
-    layoutInfo.visibleItemsInfo.filter { it.contentType == ItemType.Photo }
+    layoutInfo.visibleItemsInfo
+        .filter { it.contentType == ItemType.Photo }
         .minByOrNull { (IntRect(it.offset, it.size).center.toOffset() - point).getDistanceSquared() }
         ?.let {
             // 가운데가 머리글이나 틈이면 사진의 가까운 끝을 잡는다.
@@ -179,7 +189,14 @@ internal fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
  * 벌리고 오므려 열 수가 바뀌면 두 손가락 사이에 있던 사진을 그 높이에 둔다. 접거나 펴서 칸의 크기가 바뀌면 맨 위에 보이던 곳을 맨 위에 둔다.
  */
 @Composable
-private fun KeepPlace(state: LazyGridState, items: GridItems, density: Density, width: Int, bottom: Int, pinch: PinchState) {
+private fun KeepPlace(
+    state: LazyGridState,
+    items: GridItems,
+    density: Density,
+    width: Int,
+    bottom: Int,
+    pinch: PinchState,
+) {
     val shown = rememberSaveable(state, saver = shownSaver(state)) { Shown() }
     val cell = cellSize(width, with(LocalDensity.current) { PhotoGap.toPx() }, density.columns)
     SideEffect {
@@ -201,9 +218,15 @@ private fun KeepPlace(state: LazyGridState, items: GridItems, density: Density, 
 }
 
 /** [item] 의 위가 격자의 위에서 [y] 만큼 내려온 곳에 오게 한다. */
-private fun LazyGridState.putAt(item: Int, y: Int) = requestScrollToItem(item, -y)
+private fun LazyGridState.putAt(
+    item: Int,
+    y: Int,
+) = requestScrollToItem(item, -y)
 
-private fun LazyGridState.follow(old: GridItems, new: GridItems) {
+private fun LazyGridState.follow(
+    old: GridItems,
+    new: GridItems,
+) {
     if (isAtTop) return requestScrollToItem(0)
     val top = topPhoto
     val from = top?.index ?: firstVisibleItemIndex
@@ -218,17 +241,27 @@ private fun LazyGridState.follow(old: GridItems, new: GridItems) {
  * 준 것으로 사진을 열어야 전체 화면에서 돌아온 것을 안다.
  */
 @Composable
-private fun showViewedOnReturn(state: LazyGridState, items: GridItems, viewedId: Long?, onOpen: (Long) -> Unit): (Long) -> Unit {
+private fun showViewedOnReturn(
+    state: LazyGridState,
+    items: GridItems,
+    viewedId: Long?,
+    onOpen: (Long) -> Unit,
+): (Long) -> Unit {
     var left by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state) {
         if (!left) return@LaunchedEffect
         left = false
         val item = viewedId?.let(items::itemOf) ?: return@LaunchedEffect
         val layout = snapshotFlow { state.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
-        val header = layout.visibleItemsInfo.firstOrNull { it.contentType == ItemType.Header }?.size?.height ?: 0
-        val isSeen = layout.visibleItemsInfo.any {
-            it.index == item && it.offset.y >= header && it.offset.y + it.size.height <= layout.viewportEndOffset
-        }
+        val header =
+            layout.visibleItemsInfo
+                .firstOrNull { it.contentType == ItemType.Header }
+                ?.size
+                ?.height ?: 0
+        val isSeen =
+            layout.visibleItemsInfo.any {
+                it.index == item && it.offset.y >= header && it.offset.y + it.size.height <= layout.viewportEndOffset
+            }
         if (!isSeen) state.scrollToItem(item, -(layout.viewportSize.height / 3))
     }
     return { id ->
@@ -238,7 +271,9 @@ private fun showViewedOnReturn(state: LazyGridState, items: GridItems, viewedId:
 }
 
 /** 화면에 놓인 것. [placed] 는 칸의 크기가 바뀌었을 때 화면 맨 위에 두려 한 사진이다. */
-private class Shown(var placed: HeldPhoto? = null) {
+private class Shown(
+    var placed: HeldPhoto? = null,
+) {
     var items: GridItems? = null
     var cell = 0f
     var bottom = 0
@@ -251,7 +286,13 @@ private class Shown(var placed: HeldPhoto? = null) {
         val layout = state.layoutInfo
         val seen = layout.visibleItemsInfo
         // 메뉴가 옮겨 가는 동안 너비가 없을 때가 있다. 그때 보이는 것은 보던 것이 아니다.
-        return if (seen.isEmpty() || layout.viewportSize.width == 0 || placed?.isStill(state) == true) placed else if (state.isAtTop) null else topSeen(seen)
+        return if (seen.isEmpty() || layout.viewportSize.width == 0 || placed?.isStill(state) == true) {
+            placed
+        } else if (state.isAtTop) {
+            null
+        } else {
+            topSeen(seen)
+        }
     }
 }
 
@@ -266,14 +307,18 @@ private fun HeldPhoto.isStill(state: LazyGridState): Boolean {
 private fun topSeen(items: List<LazyGridItemInfo>): HeldPhoto? {
     val header = items.firstOrNull { it.contentType == ItemType.Header && it.offset.y <= 0 }?.size?.height ?: 0
     val photo = items.firstOrNull { it.contentType == ItemType.Photo && it.offset.y + it.size.height > header } ?: return null
-    val y = photo.offset.y.coerceAtLeast(header).toFloat()
+    val y =
+        photo.offset.y
+            .coerceAtLeast(header)
+            .toFloat()
     return HeldPhoto(photo.key as Long, y, (y - photo.offset.y) / photo.size.height)
 }
 
-private fun shownSaver(state: LazyGridState) = Saver<Shown, ArrayList<Any>>(
-    save = { shown -> shown.top(state)?.let { arrayListOf(it.id, it.y, it.part) } },
-    restore = { (id, y, part) -> Shown(HeldPhoto(id as Long, y as Float, part as Float)) },
-)
+private fun shownSaver(state: LazyGridState) =
+    Saver<Shown, ArrayList<Any>>(
+        save = { shown -> shown.top(state)?.let { arrayListOf(it.id, it.y, it.part) } },
+        restore = { (id, y, part) -> Shown(HeldPhoto(id as Long, y as Float, part as Float)) },
+    )
 
 private val LazyGridState.isAtTop get() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
@@ -283,14 +328,18 @@ private val LazyGridState.topPhoto get() = layoutInfo.visibleItemsInfo.firstOrNu
 private fun YearMonth?.name(names: DateTimeFormatter): String = this?.format(names) ?: stringResource(R.string.date_unknown)
 
 @Composable
-private fun SelectionMark(isSelected: Boolean, modifier: Modifier) {
+private fun SelectionMark(
+    isSelected: Boolean,
+    modifier: Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(24.dp)
-            .background(if (isSelected) colors.primary else colors.scrim.copy(alpha = 0.3f), CircleShape)
-            .border(2.dp, if (isSelected) colors.onPrimary else Color.White, CircleShape),
+        modifier =
+            modifier
+                .size(24.dp)
+                .background(if (isSelected) colors.primary else colors.scrim.copy(alpha = 0.3f), CircleShape)
+                .border(2.dp, if (isSelected) colors.onPrimary else Color.White, CircleShape),
     ) {
         if (isSelected) Icon(painterResource(R.drawable.ic_check), null, tint = colors.onPrimary, modifier = Modifier.size(16.dp))
     }
@@ -317,19 +366,26 @@ private fun PhotoCell(
             .aspectRatio(1f)
             .then(if (isViewed) Modifier.sharedPhoto(photo.mediaStoreId) else Modifier)
             .combinedClickable(
-                onClickLabel = if (isSelected != null || tapSelects) stringResource(if (isSelected == true) R.string.deselect else R.string.select) else null,
+                onClickLabel =
+                    if (isSelected != null ||
+                        tapSelects
+                    ) {
+                        stringResource(if (isSelected == true) R.string.deselect else R.string.select)
+                    } else {
+                        null
+                    },
                 onLongClickLabel = onLongClick?.let { stringResource(R.string.select) },
                 onClick = onClick,
                 onLongClick = onLongClick,
-            )
-            .semantics {
+            ).semantics {
                 if (isSelected != null) selected = isSelected
                 val description = resources.photoDescription(photo.dateTakenUtc, zone, dates)
-                contentDescription = when {
-                    expires != null -> resources.getString(R.string.photo_expires, description, expires.format(dates))
-                    isFavorite -> resources.getString(R.string.photo_favorite, description)
-                    else -> description
-                }
+                contentDescription =
+                    when {
+                        expires != null -> resources.getString(R.string.photo_expires, description, expires.format(dates))
+                        isFavorite -> resources.getString(R.string.photo_favorite, description)
+                        else -> description
+                    }
             },
     ) {
         ThumbnailImage(
@@ -346,12 +402,13 @@ private fun PhotoCell(
                 painter = painterResource(R.drawable.ic_favorites_selected),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.tertiaryFixedDim,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(4.dp)
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f), CircleShape)
-                    .padding(4.dp)
-                    .size(16.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(4.dp)
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f), CircleShape)
+                        .padding(4.dp)
+                        .size(16.dp),
             )
         }
     }
