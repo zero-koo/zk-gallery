@@ -1,0 +1,61 @@
+import Foundation
+
+/// 메뉴에서 바로 가는 자리.
+enum MenuTab: CaseIterable {
+    case photos, calendar, map, albums
+
+    var name: LocalizedStringResource {
+        switch self {
+        case .photos: .photos
+        case .calendar: .calendar
+        case .map: .map
+        case .albums: .albums
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .photos: "photo"
+        case .calendar: "calendar"
+        case .map: "map"
+        case .albums: "rectangle.stack"
+        }
+    }
+}
+
+/// 더보기에서 여는 화면.
+enum MoreItem: CaseIterable {
+    case favorites, trash, settings, about
+
+    var name: LocalizedStringResource {
+        switch self {
+        case .favorites: .favorites
+        case .trash: .trash
+        case .settings: .settings
+        case .about: .about
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .favorites: "star"
+        case .trash: "trash"
+        case .settings: "gearshape"
+        case .about: "info.circle"
+        }
+    }
+}
+
+/// 지금 보고 있는 곳. 더보기의 화면은 그것을 연 자리 위에 놓이고, 자리를 고르면 닫힌다.
+struct Place: Equatable {
+    private(set) var tab = MenuTab.photos
+    var more: MoreItem?
+
+    /// 메뉴에서 고른 것으로 보일 자리. 더보기의 화면에 있는 동안은 없다.
+    var selectedTab: MenuTab? { more == nil ? tab : nil }
+
+    mutating func go(to tab: MenuTab) {
+        self.tab = tab
+        more = nil
+    }
+}

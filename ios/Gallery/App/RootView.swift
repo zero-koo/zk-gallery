@@ -1,0 +1,55 @@
+import SwiftUI
+
+struct RootView: View {
+    @State private var place = Place()
+    @State private var menuHeight: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { window in
+            ZStack(alignment: .bottom) {
+                tabs
+                    // 안전 영역에 더하면 TabView 안의 목록까지 전해지지 않는다. 목록은 홈 표시줄의 자리를 스스로 비운다.
+                    .contentMargins(.bottom, max(0, menuHeight + 12 - window.safeAreaInsets.bottom), for: .scrollContent)
+                GlassMenu(place: $place)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        menuHeight = $0
+                    }
+            }
+            // 메뉴는 시스템의 탭 막대처럼 홈 표시줄의 자리까지 내려간다.
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
+    }
+
+    /// 탭 막대는 감추고 자리마다 보던 상태를 지키는 데만 쓴다. 메뉴는 막대로 만들 수 없다(docs/specs/ios-v1.md 의 메뉴와 테마).
+    private var tabs: some View {
+        TabView(selection: .constant(place.tab)) {
+            ForEach(MenuTab.allCases, id: \.self) { tab in
+                Tab(value: tab) {
+                    NavigationStack {
+                        screen(for: tab)
+                            .navigationDestination(item: more(on: tab)) { MoreScreen(item: $0) }
+                    }
+                    .toolbarVisibility(.hidden, for: .tabBar)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func screen(for tab: MenuTab) -> some View {
+        switch tab {
+        case .photos: PhotosScreen()
+        case .calendar: CalendarScreen()
+        case .map: MapScreen()
+        case .albums: AlbumsScreen()
+        }
+    }
+
+    private func more(on tab: MenuTab) -> Binding<MoreItem?> {
+        Binding(
+            get: { place.tab == tab ? place.more : nil },
+            set: { if place.tab == tab { place.more = $0 } }
+        )
+    }
+}
