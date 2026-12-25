@@ -24,7 +24,11 @@ class FakePlaceReader : PlaceReader {
         return answers[mediaStoreId] ?: PlaceReading.NoPlace
     }
 
-    fun place(id: Long, latitude: Double, longitude: Double) {
+    fun place(
+        id: Long,
+        latitude: Double,
+        longitude: Double,
+    ) {
         answers[id] = PlaceReading.Found(checkNotNull(Place.of(latitude, longitude)))
     }
 }

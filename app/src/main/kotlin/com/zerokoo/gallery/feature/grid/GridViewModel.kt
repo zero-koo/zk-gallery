@@ -33,36 +33,39 @@ data class GridUiState(
 )
 
 @HiltViewModel
-class GridViewModel @Inject constructor(
-    photos: PhotoRepository,
-    index: IndexRepository,
-    favorites: FavoritesRepository,
-    private val settings: GridSettingsRepository,
-    thumbnails: ThumbnailCache,
-) : ViewModel() {
+class GridViewModel
+    @Inject
+    constructor(
+        photos: PhotoRepository,
+        index: IndexRepository,
+        favorites: FavoritesRepository,
+        private val settings: GridSettingsRepository,
+        thumbnails: ThumbnailCache,
+    ) : ViewModel() {
+        /**
+         * 아직 읽지 못했으면 null. 보는 화면이 다시 나타나면 다시 읽는다. 그때 화면이 떠날 때의 목록을 먼저 주므로,
+         * 화면은 남겨 둔 자리를 그 목록에서 찾은 뒤 새 목록으로 옮길 수 있다.
+         */
+        val state: StateFlow<GridUiState?> =
+            combine(
+                photos.photosByMonthFlow().map(::GridItems),
+                settings.densities,
+                longEnoughToTell(index.firstIndexPercent),
+                favorites.favoriteIdsFlow(),
+                ::GridUiState,
+            ).flowOn(Dispatchers.Default)
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
-    /**
-     * 아직 읽지 못했으면 null. 보는 화면이 다시 나타나면 다시 읽는다. 그때 화면이 떠날 때의 목록을 먼저 주므로,
-     * 화면은 남겨 둔 자리를 그 목록에서 찾은 뒤 새 목록으로 옮길 수 있다.
-     */
-    val state: StateFlow<GridUiState?> =
-        combine(
-            photos.photosByMonthFlow().map(::GridItems),
-            settings.densities,
-            longEnoughToTell(index.firstIndexPercent),
-            favorites.favoriteIdsFlow(),
-            ::GridUiState,
-        )
-            .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
+        val thumbnailWriteFailure: Flow<Unit> = thumbnails.writeFailure
 
-    val thumbnailWriteFailure: Flow<Unit> = thumbnails.writeFailure
+        init {
+            viewModelScope.launch { index.startFirstIndex() }
+        }
 
-    init {
-        viewModelScope.launch { index.startFirstIndex() }
+        fun choose(
+            width: ScreenWidth,
+            density: Density,
+        ) {
+            viewModelScope.launch { settings.setDensity(width, density) }
+        }
     }
-
-    fun choose(width: ScreenWidth, density: Density) {
-        viewModelScope.launch { settings.setDensity(width, density) }
-    }
-}

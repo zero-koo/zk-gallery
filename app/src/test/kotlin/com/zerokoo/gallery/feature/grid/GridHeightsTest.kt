@@ -6,7 +6,6 @@ import org.junit.Test
 import java.time.YearMonth
 
 class GridHeightsTest {
-
     private val items = GridItems(photosByMonth(YearMonth.of(2026, 3) to 7, YearMonth.of(2026, 2) to 3, YearMonth.of(2026, 1) to 100))
 
     /** 세 열이면 칸은 100, 줄은 102, 머리글은 52 다. */

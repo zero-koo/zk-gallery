@@ -67,10 +67,14 @@ import java.util.Collections
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class CalendarScreenTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos()
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = screenRule()
+    @get:Rule(order = 0)
+    val room = InMemoryRoomRule()
+
+    @get:Rule(order = 1)
+    val compose = screenRule()
 
     private val zones = MutableStateFlow<ZoneId>(ZoneId.of("Asia/Seoul"))
     private val monthsRead: MutableSet<YearMonth> = Collections.synchronizedSet(HashSet())
@@ -78,20 +82,25 @@ class CalendarScreenTest {
     private var shown by mutableStateOf(true)
     private var width by mutableStateOf(411.dp)
     private var bottomBar by mutableStateOf(24.dp)
+
     @Volatile private var readsHang = false
 
-    private fun add(vararg photos: Pair<Long, String?>) = runBlocking {
-        room.db.photoIndexDao().upsertAll(
-            photos.map { (id, taken) -> PhotoIndexEntity(id, taken?.let { Instant.parse(it).toEpochMilli() }, 1L, 1L) },
-        )
-    }
+    private fun add(vararg photos: Pair<Long, String?>) =
+        runBlocking {
+            room.db.photoIndexDao().upsertAll(
+                photos.map { (id, taken) -> PhotoIndexEntity(id, taken?.let { Instant.parse(it).toEpochMilli() }, 1L, 1L) },
+            )
+        }
 
-    private val index = object : IndexRepository {
-        override val firstIndexPercent = MutableStateFlow<Int?>(null)
-        override val rebuildPercent = flowOf(null)
-        override suspend fun startFirstIndex() = Unit
-        override suspend fun rebuild() = true
-    }
+    private val index =
+        object : IndexRepository {
+            override val firstIndexPercent = MutableStateFlow<Int?>(null)
+            override val rebuildPercent = flowOf(null)
+
+            override suspend fun startFirstIndex() = Unit
+
+            override suspend fun rebuild() = true
+        }
 
     private fun newViewModel(): CalendarViewModel {
         val now = FixedTimeProvider(Clock.fixed(Instant.parse("2026-01-20T00:00:00Z"), ZoneOffset.UTC))
@@ -99,7 +108,10 @@ class CalendarScreenTest {
         return CalendarViewModel(
             object : CalendarRepository by repository {
                 override fun daysFlow(month: YearMonth): Flow<Map<LocalDate, DayBucket>> =
-                    repository.daysFlow(month).onStart { monthsRead += month; if (readsHang) awaitCancellation() }
+                    repository.daysFlow(month).onStart {
+                        monthsRead += month
+                        if (readsHang) awaitCancellation()
+                    }
             },
             index,
         )
@@ -112,7 +124,15 @@ class CalendarScreenTest {
         compose.setContent {
             val places = rememberSaveableStateHolder()
             GalleryTheme {
-                Box(if (width == 0.dp) Modifier.size(0.dp) else Modifier.width(width).padding(bottom = bottomBar)) { if (shown) places.SaveableStateProvider("calendar") { CalendarScreen({ opened += it }, viewModel!!) } }
+                Box(
+                    if (width ==
+                        0.dp
+                    ) {
+                        Modifier.size(0.dp)
+                    } else {
+                        Modifier.width(width).padding(bottom = bottomBar)
+                    },
+                ) { if (shown) places.SaveableStateProvider("calendar") { CalendarScreen({ opened += it }, viewModel!!) } }
             }
         }
         waitFor(waitFor)
@@ -164,7 +184,10 @@ class CalendarScreenTest {
 
         add(1L to null, 2L to null)
 
-        compose.waitUntil(5_000L) { compose.waitForIdle(); compose.onAllNodesWithText("날짜 모름").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000L) {
+            compose.waitForIdle()
+            compose.onAllNodesWithText("날짜 모름").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("날짜 모름").assertHasClickAction().performClick()
         compose.onNodeWithText("2장", substring = true).assertExists()
         opened shouldBe listOf(null)
@@ -194,13 +217,26 @@ class CalendarScreenTest {
         compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
         compose.mainClock.advanceTimeBy(500L)
         val handle = compose.onNodeWithTag("fast-scroller")
-        handle.performTouchInput { down(center); moveBy(Offset(0f, 5_000f)) }
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 5_000f))
+        }
         compose.mainClock.advanceTimeBy(100L)
-        val month = compose.onNodeWithTag("fast-scroller-month").fetchSemanticsNode().config[SemanticsProperties.Text].single().text
+        val month =
+            compose
+                .onNodeWithTag("fast-scroller-month")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Text]
+                .single()
+                .text
         month shouldStartWith "1986년 "
         // 화면의 제목은 가장 위에 보이는 달이다.
         val texts = compose.onAllNodes(hasText("월", substring = true)).fetchSemanticsNodes().sortedBy { it.positionInRoot.y }
-        texts.first().config[SemanticsProperties.Text].single().text shouldBe month.removePrefix("1986년 ")
+        texts
+            .first()
+            .config[SemanticsProperties.Text]
+            .single()
+            .text shouldBe month.removePrefix("1986년 ")
         handle.performTouchInput { up() }
         compose.mainClock.autoAdvance = true
 
@@ -224,44 +260,57 @@ class CalendarScreenTest {
 
     /** 요일 줄 아래에 보이는 첫 주의 토요일과, 그 칸의 얼마가 가려졌는지. */
     private fun firstWeek(): Pair<String, Float> {
-        val header = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().positionInRoot.y
-        val day = compose.onAllNodesWithContentDescription("토요일", substring = true).fetchSemanticsNodes()
-            .filter { it.positionInRoot.y + it.size.height > header + 3f }.minBy { it.positionInRoot.y }
-        return day.config[SemanticsProperties.ContentDescription].single() to (header - day.positionInRoot.y).coerceAtLeast(0f) / day.size.height
+        val header =
+            compose
+                .onNode(hasScrollToIndexAction())
+                .fetchSemanticsNode()
+                .positionInRoot.y
+        val day =
+            compose
+                .onAllNodesWithContentDescription("토요일", substring = true)
+                .fetchSemanticsNodes()
+                .filter { it.positionInRoot.y + it.size.height > header + 3f }
+                .minBy { it.positionInRoot.y }
+        return day.config[SemanticsProperties.ContentDescription].single() to
+            (header - day.positionInRoot.y).coerceAtLeast(0f) / day.size.height
     }
 
     @Test
     @Config(qualifiers = "$UNFOLDED-420dpi")
     fun `folding and unfolding keeps the week that was seen, in the middle and at the end`() {
         add(1L to "2023-01-14T03:00:00Z")
-        for (from in listOf(411.dp, 852.dp)) for (toEnd in listOf(false, true)) withClue("$from, $toEnd") {
-            width = from
-            if (viewModel == null) show() else compose.waitForIdle()
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(if (toEnd) 200 else 60)
-            compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY + 150f, endY = centerY) }
-            if (toEnd) repeat(4) { compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
-            compose.waitForIdle()
-            val (week, hidden) = firstWeek()
+        for (from in listOf(411.dp, 852.dp)) {
+            for (toEnd in listOf(false, true)) {
+                withClue("$from, $toEnd") {
+                    width = from
+                    if (viewModel == null) show() else compose.waitForIdle()
+                    compose.onNode(hasScrollToIndexAction()).performScrollToIndex(if (toEnd) 200 else 60)
+                    compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY + 150f, endY = centerY) }
+                    if (toEnd) repeat(4) { compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
+                    compose.waitForIdle()
+                    val (week, hidden) = firstWeek()
 
-            repeat(2) {
-                for (to in listOf(1263.dp - from, from)) {
-                    shown = false
-                    compose.waitForIdle()
-                    width = to
-                    // 창이 새로 붙으면 시스템 막대의 여백을 나중에 알고, 메뉴가 옮겨 가는 동안 자리가 없는 때가 있다.
-                    bottomBar = 0.dp
-                    shown = true
-                    compose.waitForIdle()
-                    bottomBar = 24.dp
-                    compose.waitForIdle()
-                    width = 0.dp
-                    compose.waitForIdle()
-                    width = to
-                    compose.waitForIdle()
-                    if (!toEnd) firstWeek().first shouldBe week
+                    repeat(2) {
+                        for (to in listOf(1263.dp - from, from)) {
+                            shown = false
+                            compose.waitForIdle()
+                            width = to
+                            // 창이 새로 붙으면 시스템 막대의 여백을 나중에 알고, 메뉴가 옮겨 가는 동안 자리가 없는 때가 있다.
+                            bottomBar = 0.dp
+                            shown = true
+                            compose.waitForIdle()
+                            bottomBar = 24.dp
+                            compose.waitForIdle()
+                            width = 0.dp
+                            compose.waitForIdle()
+                            width = to
+                            compose.waitForIdle()
+                            if (!toEnd) firstWeek().first shouldBe week
+                        }
+                        firstWeek().first shouldBe week
+                        firstWeek().second shouldBe (hidden plusOrMinus 0.03f)
+                    }
                 }
-                firstWeek().first shouldBe week
-                firstWeek().second shouldBe (hidden plusOrMinus 0.03f)
             }
         }
     }

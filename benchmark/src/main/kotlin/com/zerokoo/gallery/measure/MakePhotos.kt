@@ -8,7 +8,6 @@ import org.junit.runner.RunWith
 /** 재는 것이 아니라 준비다. measure.sh 가 `-e photos 20000` 이나 `-e rows 50000` 으로 부른다. */
 @RunWith(AndroidJUnit4::class)
 class MakePhotos {
-
     @Test
     fun fill() {
         val arguments = InstrumentationRegistry.getArguments()

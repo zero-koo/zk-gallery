@@ -12,14 +12,20 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class AlbumsViewModel @Inject constructor(private val repository: AlbumRepository) : ViewModel() {
+class AlbumsViewModel
+    @Inject
+    constructor(
+        private val repository: AlbumRepository,
+    ) : ViewModel() {
+        /** 아직 읽지 못했으면 null. */
+        val albums: StateFlow<List<Album>?> =
+            repository.albumsFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
-    /** 아직 읽지 못했으면 null. */
-    val albums: StateFlow<List<Album>?> =
-        repository.albumsFlow().stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
-
-    /** [onCreated] 는 만든 앨범의 id 를 받는다. */
-    fun create(name: String, onCreated: (id: Long) -> Unit) {
-        viewModelScope.launch { onCreated(repository.createAlbum(name)) }
+        /** [onCreated] 는 만든 앨범의 id 를 받는다. */
+        fun create(
+            name: String,
+            onCreated: (id: Long) -> Unit,
+        ) {
+            viewModelScope.launch { onCreated(repository.createAlbum(name)) }
+        }
     }
-}

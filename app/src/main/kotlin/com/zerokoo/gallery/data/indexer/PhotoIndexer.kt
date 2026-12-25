@@ -41,9 +41,10 @@ class PhotoIndexer(
     suspend fun hasFirstIndex(): Boolean = generationToken.hasFirstIndex()
 
     /** 첫 색인을 끝낸 적이 없을 때만 [populateIndex] 를 한다. */
-    suspend fun populateFirstIndex(): Unit = mutex.withLock {
-        if (!hasFirstIndex()) traced("firstIndex") { populate(_firstIndexPercent) }
-    }
+    suspend fun populateFirstIndex(): Unit =
+        mutex.withLock {
+            if (!hasFirstIndex()) traced("firstIndex") { populate(_firstIndexPercent) }
+        }
 
     /** Re-populates the index from MediaStore in batches so partial progress is visible. Idempotent. */
     suspend fun populateIndex(): Unit = mutex.withLock { populate(_rebuildPercent) }
@@ -73,19 +74,20 @@ class PhotoIndexer(
      *
      * Returns true if the index changed.
      */
-    suspend fun incrementalSync(): Boolean = mutex.withLock {
-        val token = source.generationToken()
-        if (token != null && token == generationToken.last()) {
-            return@withLock false
-        }
+    suspend fun incrementalSync(): Boolean =
+        mutex.withLock {
+            val token = source.generationToken()
+            if (token != null && token == generationToken.last()) {
+                return@withLock false
+            }
 
-        traced("sync") {
-            val rows = source.queryRowsForSync() ?: return@traced false
-            val changed = applyDifference(rows)
-            finishSync(token, rows)
-            changed
+            traced("sync") {
+                val rows = source.queryRowsForSync() ?: return@traced false
+                val changed = applyDifference(rows)
+                finishSync(token, rows)
+                changed
+            }
         }
-    }
 
     private suspend fun applyDifference(mediaRows: List<MediaStoreSyncRow>): Boolean {
         val mediaIds = mediaRows.mapTo(HashSet()) { it.mediaStoreId }
@@ -107,7 +109,10 @@ class PhotoIndexer(
     }
 
     /** [readToken] 은 사진을 읽기 전의 판이다. 읽는 사이에 권한이나 저장소가 바뀌었으면 다음에 다시 맞춘다. */
-    private suspend fun finishSync(readToken: String?, rows: List<MediaStoreSyncRow>) {
+    private suspend fun finishSync(
+        readToken: String?,
+        rows: List<MediaStoreSyncRow>,
+    ) {
         // 권한이 없을 때도 빈 목록이 온다. 그것을 첫 색인으로 치면 허용한 뒤의 진행률이 보이지 않는다.
         if (rows.isNotEmpty() && !hasFirstIndex()) generationToken.finishFirstIndex()
         val orphansRemoved = removeOrphans()
@@ -133,10 +138,11 @@ class PhotoIndexer(
         return true
     }
 
-    private fun MediaStoreSyncRow.toEntity(): PhotoIndexEntity = PhotoIndexEntity(
-        mediaStoreId = mediaStoreId,
-        dateTakenUtc = photo.dateTakenUtc,
-        dateModified = photo.dateModifiedUtc,
-        bucketId = bucketId,
-    )
+    private fun MediaStoreSyncRow.toEntity(): PhotoIndexEntity =
+        PhotoIndexEntity(
+            mediaStoreId = mediaStoreId,
+            dateTakenUtc = photo.dateTakenUtc,
+            dateModified = photo.dateModifiedUtc,
+            bucketId = bucketId,
+        )
 }

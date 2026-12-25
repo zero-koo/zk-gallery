@@ -5,9 +5,9 @@ import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
 import android.app.Application
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Build
 import android.provider.Settings
-import android.graphics.Bitmap
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -52,13 +52,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-w411dp-h914dp-420dpi")
 class PhotoAccessGateTest {
-
     @get:Rule
     val compose = screenRule()
 
     class PhotosInMemory : ViewModel() {
         var cleared = false
-        override fun onCleared() { cleared = true }
+
+        override fun onCleared() {
+            cleared = true
+        }
     }
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
@@ -68,20 +70,22 @@ class PhotoAccessGateTest {
     private var system: () -> Map<String, Boolean> = { emptyMap() }
 
     /** 시스템의 권한 창. [system] 이 사용자의 답이다. */
-    private val registryOwner = object : ActivityResultRegistryOwner {
-        override val activityResultRegistry = object : ActivityResultRegistry() {
-            override fun <I, O> onLaunch(
-                requestCode: Int,
-                contract: ActivityResultContract<I, O>,
-                input: I,
-                options: ActivityOptionsCompat?,
-            ) {
-                @Suppress("UNCHECKED_CAST")
-                requests += (input as Array<String>).toList()
-                dispatchResult(requestCode, system())
-            }
+    private val registryOwner =
+        object : ActivityResultRegistryOwner {
+            override val activityResultRegistry =
+                object : ActivityResultRegistry() {
+                    override fun <I, O> onLaunch(
+                        requestCode: Int,
+                        contract: ActivityResultContract<I, O>,
+                        input: I,
+                        options: ActivityOptionsCompat?,
+                    ) {
+                        @Suppress("UNCHECKED_CAST")
+                        requests += (input as Array<String>).toList()
+                        dispatchResult(requestCode, system())
+                    }
+                }
         }
-    }
 
     private fun show() {
         compose.setContent {
@@ -102,6 +106,7 @@ class PhotoAccessGateTest {
     }
 
     private fun grant(vararg permissions: String) = shadowOf(app).grantPermissions(*permissions)
+
     private fun revoke(vararg permissions: String) = shadowOf(app).denyPermissions(*permissions)
 
     private fun leaveAndReturn(whileAway: () -> Unit) {
@@ -123,7 +128,9 @@ class PhotoAccessGateTest {
         compose.waitForIdle()
     }
 
-    private fun assertShown(label: String) { compose.onNodeWithText(label).assertExists() }
+    private fun assertShown(label: String) {
+        compose.onNodeWithText(label).assertExists()
+    }
 
     @Test
     fun `does not ask until the button is pressed, then asks for both permissions at once`() {
@@ -212,10 +219,12 @@ class PhotoAccessGateTest {
 
     @Test
     fun `losing all access empties the thumbnails in memory and on disk`() {
-        val images = ImageLoader.Builder(app)
-            .memoryCache { MemoryCache.Builder().maxSizeBytes(1_000_000L).build() }
-            .diskCache { DiskCache.Builder().directory(app.cacheDir.resolve("thumbnails")).build() }
-            .build()
+        val images =
+            ImageLoader
+                .Builder(app)
+                .memoryCache { MemoryCache.Builder().maxSizeBytes(1_000_000L).build() }
+                .diskCache { DiskCache.Builder().directory(app.cacheDir.resolve("thumbnails")).build() }
+                .build()
         SingletonImageLoader.setUnsafe(images)
         images.memoryCache!![MemoryCache.Key("a")] = MemoryCache.Value(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImage())
         images.diskCache!!.openEditor("a")!!.run {

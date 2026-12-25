@@ -19,8 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** 지금의 권한과, 권한이 있는 동안만 사는 화면들의 ViewModel. */
-class PhotoAccessViewModel(app: Application) : AndroidViewModel(app), ViewModelStoreOwner {
-
+class PhotoAccessViewModel(
+    app: Application,
+) : AndroidViewModel(app),
+    ViewModelStoreOwner {
     override val viewModelStore = ViewModelStore()
 
     private val _access = MutableStateFlow(read(refused = false))
@@ -46,8 +48,9 @@ class PhotoAccessViewModel(app: Application) : AndroidViewModel(app), ViewModelS
     override fun onCleared() = viewModelStore.clear()
 
     private fun read(refused: Boolean): PhotoAccess {
-        val granted = photoPermissions(Build.VERSION.SDK_INT)
-            .filter { ContextCompat.checkSelfPermission(getApplication(), it) == PERMISSION_GRANTED }
+        val granted =
+            photoPermissions(Build.VERSION.SDK_INT)
+                .filter { ContextCompat.checkSelfPermission(getApplication(), it) == PERMISSION_GRANTED }
         return photoAccess(Build.VERSION.SDK_INT, granted.toSet(), refused)
     }
 }

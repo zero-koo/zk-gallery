@@ -26,17 +26,21 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
-class GalleryAppScreenshotTest(private val name: String, private val qualifiers: String) {
-
+class GalleryAppScreenshotTest(
+    private val name: String,
+    private val qualifiers: String,
+) {
     private val compose = screenRule()
 
     // 크기와 테마는 액티비티가 뜨기 전에 정해야 한다.
     @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(object : ExternalResource() {
-            override fun before() = RuntimeEnvironment.setQualifiers(qualifiers)
-        })
-        .around(compose)
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(
+                object : ExternalResource() {
+                    override fun before() = RuntimeEnvironment.setQualifiers(qualifiers)
+                },
+            ).around(compose)
 
     @Test
     fun menu() {
@@ -56,13 +60,14 @@ class GalleryAppScreenshotTest(private val name: String, private val qualifiers:
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
-        fun devices(): List<Array<String>> = listOf(
-            arrayOf("phone-light", "$PHONE-notnight-420dpi"),
-            arrayOf("phone-dark", "$PHONE-night-420dpi"),
-            arrayOf("folded-light", "$FOLDED-notnight-420dpi"),
-            arrayOf("folded-dark", "$FOLDED-night-420dpi"),
-            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi"),
-            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi"),
-        )
+        fun devices(): List<Array<String>> =
+            listOf(
+                arrayOf("phone-light", "$PHONE-notnight-420dpi"),
+                arrayOf("phone-dark", "$PHONE-night-420dpi"),
+                arrayOf("folded-light", "$FOLDED-notnight-420dpi"),
+                arrayOf("folded-dark", "$FOLDED-night-420dpi"),
+                arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi"),
+                arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi"),
+            )
     }
 }

@@ -16,7 +16,6 @@ class IndexRepositoryImpl(
     private val places: PlaceIndexer,
     private val workManager: () -> WorkManager,
 ) : IndexRepository {
-
     override val firstIndexPercent: Flow<Int?> = indexer.firstIndexPercent
 
     override suspend fun startFirstIndex() {
@@ -26,15 +25,16 @@ class IndexRepositoryImpl(
 
     override val rebuildPercent: Flow<Int?> = indexer.rebuildPercent
 
-    override suspend fun rebuild(): Boolean = withContext(NonCancellable) {
-        try {
-            indexer.populateIndex()
-            places.readAllAgain()
-            true
-        } catch (_: IOException) {
-            false
-        } catch (_: SQLException) {
-            false
+    override suspend fun rebuild(): Boolean =
+        withContext(NonCancellable) {
+            try {
+                indexer.populateIndex()
+                places.readAllAgain()
+                true
+            } catch (_: IOException) {
+                false
+            } catch (_: SQLException) {
+                false
+            }
         }
-    }
 }

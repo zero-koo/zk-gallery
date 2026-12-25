@@ -12,18 +12,18 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ManifestHardeningTest {
-
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val packageInfo get() = context.packageManager.getPackageInfo(context.packageName, GET_PERMISSIONS)
 
     @Test
     fun manifest_declares_only_expected_permissions() {
         val declared = packageInfo.requestedPermissions?.toList().orEmpty()
-        declared shouldContainAll listOf(
-            "android.permission.READ_MEDIA_IMAGES",
-            "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
-            "android.permission.ACCESS_MEDIA_LOCATION",
-        )
+        declared shouldContainAll
+            listOf(
+                "android.permission.READ_MEDIA_IMAGES",
+                "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+                "android.permission.ACCESS_MEDIA_LOCATION",
+            )
         // Critical: must NOT declare INTERNET, the device's location, or write-side.
         declared shouldNotContain "android.permission.INTERNET"
         declared shouldNotContain "android.permission.ACCESS_FINE_LOCATION"

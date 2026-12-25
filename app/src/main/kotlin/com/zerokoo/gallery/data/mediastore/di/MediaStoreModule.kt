@@ -15,11 +15,13 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object MediaStoreModule {
+    @Provides @Singleton
+    fun providePhotoSource(
+        @ApplicationContext context: Context,
+    ): MediaStorePhotoSource = AndroidMediaStorePhotoSource(context)
 
     @Provides @Singleton
-    fun providePhotoSource(@ApplicationContext context: Context): MediaStorePhotoSource =
-        AndroidMediaStorePhotoSource(context)
-
-    @Provides @Singleton
-    fun providePlaceReader(@ApplicationContext context: Context): PlaceReader = AndroidPlaceReader(context)
+    fun providePlaceReader(
+        @ApplicationContext context: Context,
+    ): PlaceReader = AndroidPlaceReader(context)
 }

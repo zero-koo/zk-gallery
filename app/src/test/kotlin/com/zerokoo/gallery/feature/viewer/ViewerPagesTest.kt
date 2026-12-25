@@ -6,9 +6,11 @@ import org.junit.Test
 import java.time.ZoneOffset
 
 class ViewerPagesTest {
-
-    private fun pages(vararg ids: Long, current: Long, old: ViewerPages? = null) =
-        ViewerPages.of(ZoneOffset.UTC, ids.map { GridPhoto(it, dateTakenUtc = 0L, dateModifiedUtc = 0L) }, current, old)
+    private fun pages(
+        vararg ids: Long,
+        current: Long,
+        old: ViewerPages? = null,
+    ) = ViewerPages.of(ZoneOffset.UTC, ids.map { GridPhoto(it, dateTakenUtc = 0L, dateModifiedUtc = 0L) }, current, old)
 
     private val ViewerPages.order get() = pages.map { if (it.photo == null) -it.id else it.id }
 

@@ -116,10 +116,11 @@ internal fun GlassMenu(
     Glass(
         backdrop,
         radius = height / 2,
-        modifier = Modifier
-            .align(Alignment.BottomStart)
-            .padding(start = side, bottom = bottom)
-            .size(min(maxWidth - side * 2 - RoundButton - 8.dp, TabWidth * Tab.entries.size + MenuPadding * 2), height),
+        modifier =
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = side, bottom = bottom)
+                .size(min(maxWidth - side * 2 - RoundButton - 8.dp, TabWidth * Tab.entries.size + MenuPadding * 2), height),
     ) {
         Row(Modifier.fillMaxSize().padding(MenuPadding).selectableGroup()) {
             Tab.entries.forEach { MenuTab(it, selected = it == selectedTab) { onTab(it) } }
@@ -135,7 +136,10 @@ internal fun GlassMenu(
                 .pointerInput(Unit) { detectTapGestures { onMoreOpen(false) } }
                 .semantics {
                     contentDescription = close
-                    onClick { onMoreOpen(false); true }
+                    onClick {
+                        onMoreOpen(false)
+                        true
+                    }
                 },
         )
     }
@@ -146,35 +150,48 @@ internal fun GlassMenu(
         backdrop,
         radius = radius,
         kind = if (moreOpen) GlassKind.Sheet else GlassKind.Pane,
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(start = side, end = side, bottom = bottom + if (moreOpen) 0.dp else (height - RoundButton) / 2),
+        modifier =
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(start = side, end = side, bottom = bottom + if (moreOpen) 0.dp else (height - RoundButton) / 2),
     ) {
         AnimatedContent(
             targetState = moreOpen,
             contentAlignment = Alignment.BottomEnd,
             transitionSpec = {
-                fadeIn(tween(durationMillis = 180, delayMillis = 70)) togetherWith fadeOut(tween(durationMillis = 90)) using SizeTransform(clip = false)
+                fadeIn(tween(durationMillis = 180, delayMillis = 70)) togetherWith fadeOut(tween(durationMillis = 90)) using
+                    SizeTransform(clip = false)
             },
         ) { open ->
-            if (open) MoreList(selectedMore, counts(), Modifier.heightIn(max = room)) { onMoreOpen(false); onMore(it) }
-            else MoreButton(isMoreSelected) { onMoreOpen(true) }
+            if (open) {
+                MoreList(selectedMore, counts(), Modifier.heightIn(max = room)) {
+                    onMoreOpen(false)
+                    onMore(it)
+                }
+            } else {
+                MoreButton(isMoreSelected) { onMoreOpen(true) }
+            }
         }
     }
 }
 
 @Composable
-private fun RowScope.MenuTab(tab: Tab, selected: Boolean, onClick: () -> Unit) {
+private fun RowScope.MenuTab(
+    tab: Tab,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     val color = if (selected) selectedColor else LocalContentColor.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .clip(CircleShape)
-            .background(selectedPlate(selected))
-            .selectable(selected, role = Role.Tab, onClick = onClick),
+        modifier =
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(selectedPlate(selected))
+                .selectable(selected, role = Role.Tab, onClick = onClick),
     ) {
         Icon(painterResource(if (selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = color)
         val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
@@ -193,24 +210,37 @@ private fun RowScope.MenuTab(tab: Tab, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MoreButton(selected: Boolean, onClick: () -> Unit) {
+private fun MoreButton(
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     val name = stringResource(R.string.more)
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(RoundButton)
-            .padding(MenuPadding)
-            .clip(CircleShape)
-            .background(selectedPlate(selected))
-            .selectable(selected, role = Role.Tab, onClick = onClick)
-            .semantics { contentDescription = name },
+        modifier =
+            Modifier
+                .size(RoundButton)
+                .padding(MenuPadding)
+                .clip(CircleShape)
+                .background(selectedPlate(selected))
+                .selectable(selected, role = Role.Tab, onClick = onClick)
+                .semantics { contentDescription = name },
     ) {
-        Icon(painterResource(R.drawable.ic_more), contentDescription = null, tint = if (selected) selectedColor else LocalContentColor.current)
+        Icon(
+            painterResource(R.drawable.ic_more),
+            contentDescription = null,
+            tint = if (selected) selectedColor else LocalContentColor.current,
+        )
     }
 }
 
 @Composable
-private fun MoreList(selected: MoreItem?, counts: Map<MoreItem, Int>, modifier: Modifier, onSelect: (MoreItem) -> Unit) {
+private fun MoreList(
+    selected: MoreItem?,
+    counts: Map<MoreItem, Int>,
+    modifier: Modifier,
+    onSelect: (MoreItem) -> Unit,
+) {
     val title = stringResource(R.string.more)
     Column(
         modifier
@@ -225,14 +255,15 @@ private fun MoreList(selected: MoreItem?, counts: Map<MoreItem, Int>, modifier: 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .clip(CircleShape)
-                    .background(selectedPlate(item == selected))
-                    .clickable(role = Role.Button) { onSelect(item) }
-                    .semantics { this.selected = item == selected }
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 54.dp)
+                        .clip(CircleShape)
+                        .background(selectedPlate(item == selected))
+                        .clickable(role = Role.Button) { onSelect(item) }
+                        .semantics { this.selected = item == selected }
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
             ) {
                 Icon(painterResource(item.icon), contentDescription = null, tint = color)
                 Text(stringResource(item.label), Modifier.weight(1f), color, style = MaterialTheme.typography.titleMedium)

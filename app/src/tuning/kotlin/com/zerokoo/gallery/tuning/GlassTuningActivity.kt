@@ -29,7 +29,6 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class GlassTuningActivity : ComponentActivity() {
-
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
 
     override fun onCreate(savedInstanceState: Bundle?) {

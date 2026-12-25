@@ -19,10 +19,16 @@ fun photoUri(mediaStoreId: Long): Uri = ContentUris.withAppendedId(MediaStore.Im
 val GridPhoto.contentUri: Uri get() = photoUri(mediaStoreId)
 
 /** 한 달의 사진. 최근 것부터 놓인다. [month] 가 null 이면 「날짜 모름」이다. */
-data class PhotoMonth(val month: YearMonth?, val photos: List<GridPhoto>)
+data class PhotoMonth(
+    val month: YearMonth?,
+    val photos: List<GridPhoto>,
+)
 
 /** 볼 수 있는 모든 사진. 「날짜 모름」이 맨 앞이고 그 뒤로 최근 달부터다. 같은 달은 한 번만 나온다. */
-data class PhotosByMonth(val zone: ZoneId, val months: List<PhotoMonth>)
+data class PhotosByMonth(
+    val zone: ZoneId,
+    val months: List<PhotoMonth>,
+)
 
 /** 남은 사진이 없는 달은 빠진다. */
 fun PhotosByMonth.filter(keep: (GridPhoto) -> Boolean): PhotosByMonth =

@@ -25,7 +25,15 @@ fun FavoritesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    FavoritesContent(state, viewModel::choose, onBack, viewedId, onOpen, snackbar, rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum))
+    FavoritesContent(
+        state,
+        viewModel::choose,
+        onBack,
+        viewedId,
+        onOpen,
+        snackbar,
+        rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
+    )
 }
 
 /** [state] 가 null 이면 아직 읽는 중이다. */

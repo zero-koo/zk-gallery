@@ -97,12 +97,6 @@ import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -115,21 +109,37 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** 격자에서 열고 돌아오는 것까지 앱의 경로로 본다. 2026년 6월에 하루 한 장씩 있고, 번호가 날짜다. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class ViewerScreenTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos()
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = screenRule()
+    @get:Rule(order = 0)
+    val room = InMemoryRoomRule()
+
+    @get:Rule(order = 1)
+    val compose = screenRule()
 
     private val grid = photosByMonth(YearMonth.of(2026, 6) to 28)
-    private val source = FakeMediaStorePhotoSource().apply {
-        setPhotos(grid.months.single().photos.map { photo(it.mediaStoreId, dateTakenUtc = it.dateTakenUtc) })
-    }
+    private val source =
+        FakeMediaStorePhotoSource().apply {
+            setPhotos(
+                grid.months
+                    .single()
+                    .photos
+                    .map { photo(it.mediaStoreId, dateTakenUtc = it.dateTakenUtc) },
+            )
+        }
     private val hidden = HiddenPhotos(source)
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private val repository by lazy {
@@ -147,20 +157,29 @@ class ViewerScreenTest {
     private val asked = CopyOnWriteArrayList<Long>()
     private var answer: Int? = Activity.RESULT_OK
     private var reply: ((Int) -> Unit)? = null
-    private val system = object : ActivityResultRegistryOwner {
-        override val activityResultRegistry = object : ActivityResultRegistry() {
-            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
-                val send: (Int) -> Unit = { answer ->
-                    if (answer == Activity.RESULT_OK) source.mutate(asked.last()) { it.copy(isTrashed = true) }
-                    dispatchResult(requestCode, answer, null)
+    private val system =
+        object : ActivityResultRegistryOwner {
+            override val activityResultRegistry =
+                object : ActivityResultRegistry() {
+                    override fun <I, O> onLaunch(
+                        requestCode: Int,
+                        contract: ActivityResultContract<I, O>,
+                        input: I,
+                        options: ActivityOptionsCompat?,
+                    ) {
+                        val send: (Int) -> Unit = { answer ->
+                            if (answer == Activity.RESULT_OK) source.mutate(asked.last()) { it.copy(isTrashed = true) }
+                            dispatchResult(requestCode, answer, null)
+                        }
+                        answer?.let(send) ?: run { reply = send }
+                    }
                 }
-                answer?.let(send) ?: run { reply = send }
-            }
         }
-    }
     private val settings = FakeGridSettings()
     private val zones = MutableStateFlow<ZoneId>(ZoneOffset.UTC)
-    private val calendar by lazy { CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones, flowOf(Unit), flowOf(emptySet())) }
+    private val calendar by lazy {
+        CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones, flowOf(Unit), flowOf(emptySet()))
+    }
     private val albums by lazy { AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, zones) }
     private var decoder = DrawnDecoder()
 
@@ -172,7 +191,9 @@ class ViewerScreenTest {
         photoOf(day).performClick()
         waitForViewer()
         // 누른 사진이 먼저 오고, 목록이 오면 옆 사진도 읽는다.
-        compose.waitUntil(5_000L) { decoder.read.any { it.first == day.toLong() } && (!hasOthers || decoder.read.any { it.first != day.toLong() }) }
+        compose.waitUntil(5_000L) {
+            decoder.read.any { it.first == day.toLong() } && (!hasOthers || decoder.read.any { it.first != day.toLong() })
+        }
         compose.waitForIdle()
     }
 
@@ -184,21 +205,32 @@ class ViewerScreenTest {
                         val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
                         val photos by remember { repository.photosByMonthFlow() }.collectAsState(grid)
                         GridContent(
-                            GridUiState(GridItems(photos), favoriteIds = favoriteIds), partialAccess = false,
-                            onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> }, viewedId, onOpen,
+                            GridUiState(GridItems(photos), favoriteIds = favoriteIds),
+                            partialAccess = false,
+                            onPickPhotos = {},
+                            onOpenCamera = {},
+                            onChooseDensity = { _, _ -> },
+                            viewedId,
+                            onOpen,
                         )
                     },
                     calendar = { onOpenDay -> TextButton({ onOpenDay(LocalDate.of(2026, 6, 20)) }) { Text("그날 열기") } },
                     day = { viewedId, onOpen, onBack ->
                         DayScreen(
-                            viewedId, onOpen, onBack, NoAlbumPicker,
+                            viewedId,
+                            onOpen,
+                            onBack,
+                            NoAlbumPicker,
                             viewModel { DayViewModel(createSavedStateHandle(), calendar, favorites, settings) },
                             viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, NoTrash, hidden) },
                         )
                     },
                     favorites = { viewedId, onOpen, onBack ->
                         FavoritesScreen(
-                            viewedId, onOpen, onBack, NoAlbumPicker,
+                            viewedId,
+                            onOpen,
+                            onBack,
+                            NoAlbumPicker,
                             viewModel { FavoritesViewModel(repository, favorites, settings) },
                             viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, NoTrash, hidden) },
                         )
@@ -210,7 +242,14 @@ class ViewerScreenTest {
                     settings = { _, _, _ -> },
                     viewer = { onShow, onBack ->
                         CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
-                            ViewerScreen(onShow, onBack, NoAlbumPicker, viewModel { ViewerViewModel(createSavedStateHandle(), repository, favorites, calendar, albums, hidden, decoder) })
+                            ViewerScreen(
+                                onShow,
+                                onBack,
+                                NoAlbumPicker,
+                                viewModel {
+                                    ViewerViewModel(createSavedStateHandle(), repository, favorites, calendar, albums, hidden, decoder)
+                                },
+                            )
                         }
                     },
                 )
@@ -219,14 +258,18 @@ class ViewerScreenTest {
     }
 
     private fun photoOf(day: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진")
+
     private val menu get() = compose.onNode(hasText("달력") and isSelectable())
     private val back get() = compose.onNodeWithContentDescription("뒤로")
     private val isSecure get() = compose.activity.window.attributes.flags and FLAG_SECURE != 0
 
     private val isStatusBarShown
-        get() = compose.activity.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.statusBars())
+        get() =
+            compose.activity.window.decorView.rootWindowInsets
+                .isVisible(WindowInsets.Type.statusBars())
 
     private fun waitForViewer() = compose.waitUntil(5_000L) { menu.runCatching { assertDoesNotExist() }.isSuccess }
+
     private fun waitForGrid() = compose.waitUntil(5_000L) { !isSecure && menu.isDisplayed() }
 
     /** 다른 앱이 지운 뒤 맞추기가 끝난 것과 같다. */
@@ -260,7 +303,9 @@ class ViewerScreenTest {
     @Test
     fun `the photo is read as big as the screen and the ones beside it smaller`() {
         open(day = 20)
-        val screen = compose.activity.window.decorView.run { IntSize(width, height) }
+        val screen =
+            compose.activity.window.decorView
+                .run { IntSize(width, height) }
         decoder.read shouldContain (20L to screen)
         decoder.read.filter { it.first != 20L }.toSet() shouldBe
             setOf(19L to IntSize(1024, 1024), 21L to IntSize(1024, 1024))
@@ -270,7 +315,10 @@ class ViewerScreenTest {
     fun `pictures that left the screen are let go at once`() {
         val given = CopyOnWriteArrayList<Pair<Long, Bitmap>>().also { decoder.given = it }
         open(day = 20)
-        repeat(3) { compose.onRoot().performTouchInput { swipeLeft() }; compose.waitForIdle() }
+        repeat(3) {
+            compose.onRoot().performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+        }
         photoOf(17).assertIsDisplayed()
         given.filter { !it.second.isRecycled }.map { it.first }.sorted() shouldBe listOf(16L, 17L, 18L)
     }
@@ -314,10 +362,17 @@ class ViewerScreenTest {
         val ready = Job()
         decoder.ready = ready
         open(day = 20)
-        photoOf(20).performTouchInput { down(center); moveBy(Offset(0f, 200f)); moveBy(Offset(0f, 200f)) }
+        photoOf(20).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 200f))
+            moveBy(Offset(0f, 200f))
+        }
         ready.complete()
         compose.waitForIdle()
-        photoOf(20).performTouchInput { moveBy(Offset(0f, 400f)); up() }
+        photoOf(20).performTouchInput {
+            moveBy(Offset(0f, 400f))
+            up()
+        }
         waitForGrid()
     }
 
@@ -334,9 +389,11 @@ class ViewerScreenTest {
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         // 사진은 화면 한가운데에 놓이므로 위아래의 검은 곳이 같다. 3/8 자리의 세로줄에는 단추가 없다.
-        val pixels = compose.runOnIdle {
-            compose.activity.window.decorView.run { createBitmap(width, height).also { draw(Canvas(it)) } }
-        }
+        val pixels =
+            compose.runOnIdle {
+                compose.activity.window.decorView
+                    .run { createBitmap(width, height).also { draw(Canvas(it)) } }
+            }
         val lit = (0 until pixels.height).filter { Color(pixels[pixels.width * 3 / 8, it]).luminance() > 0.05f }
         (lit.first() + lit.last() - pixels.height) shouldBeInRange -6..6
     }
@@ -344,7 +401,11 @@ class ViewerScreenTest {
     @Test
     fun `the buttons come back when the photo is deleted while being pulled`() {
         open(day = 20)
-        photoOf(20).performTouchInput { down(center); moveBy(Offset(0f, 100f)); moveBy(Offset(0f, 100f)) }
+        photoOf(20).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 100f))
+            moveBy(Offset(0f, 100f))
+        }
         deleteElsewhere(day = 20)
         compose.waitUntil(5_000L) { compose.onNodeWithText("더 이상 없는 사진이에요").isDisplayed() }
         compose.waitForIdle()
@@ -363,7 +424,9 @@ class ViewerScreenTest {
         compose.waitForIdle()
         isSecure shouldBe true
         photoOf(20).assertIsDisplayed()
-        decoder.parts.last().area.left shouldBeGreaterThan before.left
+        decoder.parts
+            .last()
+            .area.left shouldBeGreaterThan before.left
     }
 
     @Test
@@ -476,6 +539,7 @@ class ViewerScreenTest {
     @Test
     fun `the next photo comes even when the app was killed while asking`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
+
         fun viewer() = ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder)
         var viewer by mutableStateOf(viewer())
         compose.setContent { GalleryTheme { key(viewer) { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, viewer) } } }
@@ -544,14 +608,23 @@ class ViewerScreenTest {
     fun `the last seen photo opens again after the app was killed`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
         ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder).onShow(19L)
-        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, remember { ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder) }) }
+        compose.setContent {
+            ViewerScreen(
+                onShow = {},
+                onBack = {},
+                NoAlbumPicker,
+                remember { ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder) },
+            )
+        }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
     }
 
     @Test
     fun `a photo deleted while the app was dead is told instead of showing another`() {
-        fun pages(ids: List<Long>, current: Long) =
-            ViewerPages.of(ZoneOffset.UTC, ids.map { GridPhoto(it, dateTakenUtc = 0L, dateModifiedUtc = 0L) }, current, old = null)
+        fun pages(
+            ids: List<Long>,
+            current: Long,
+        ) = ViewerPages.of(ZoneOffset.UTC, ids.map { GridPhoto(it, dateTakenUtc = 0L, dateModifiedUtc = 0L) }, current, old = null)
         var pages = pages(listOf(5, 4, 3, 2, 1), current = 3)
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
@@ -582,9 +655,15 @@ class ViewerScreenTest {
             compose.waitForIdle()
             decoder.read shouldNotContain (20L to IntSize(1024, 1024))
             val before = decoder.parts.last().area
-            compose.onRoot().performTouchInput { down(center); repeat(2) { moveBy(Offset(drag, 0f)) }; up() }
+            compose.onRoot().performTouchInput {
+                down(center)
+                repeat(2) { moveBy(Offset(drag, 0f)) }
+                up()
+            }
             compose.waitForIdle()
-            decoder.parts.last().area.left shouldNotBe before.left
+            decoder.parts
+                .last()
+                .area.left shouldNotBe before.left
         }
     }
 
@@ -628,7 +707,9 @@ class ViewerScreenTest {
         // 19일과 21일의 사진은 앞뒤에 있고, 20일에는 두 장이 있다.
         runBlocking {
             room.db.photoIndexDao().upsertAll(
-                listOf(19L to noon - DAY, 20L to noon, 120L to noon - 1_000L, 21L to noon + DAY).map { (id, taken) -> PhotoIndexEntity(id, taken, 1L, 1L) },
+                listOf(19L to noon - DAY, 20L to noon, 120L to noon - 1_000L, 21L to noon + DAY).map { (id, taken) ->
+                    PhotoIndexEntity(id, taken, 1L, 1L)
+                },
             )
         }
         showApp()
@@ -639,8 +720,14 @@ class ViewerScreenTest {
         waitForViewer()
         compose.waitUntil(5_000L) { decoder.read.any { it.first == 120L } }
 
-        repeat(3) { compose.onRoot().performTouchInput { swipeLeft() }; compose.waitForIdle() }
-        repeat(3) { compose.onRoot().performTouchInput { swipeRight() }; compose.waitForIdle() }
+        repeat(3) {
+            compose.onRoot().performTouchInput { swipeLeft() }
+            compose.waitForIdle()
+        }
+        repeat(3) {
+            compose.onRoot().performTouchInput { swipeRight() }
+            compose.waitForIdle()
+        }
 
         decoder.read.map { it.first }.toSet() shouldBe setOf(20L, 120L)
         back.performClick()
@@ -670,7 +757,10 @@ class ViewerScreenTest {
         compose.onAllNodesWithContentDescription("2026년 6월 20일 사진").fetchSemanticsNodes().size shouldBe 1
     }
 
-    private fun openFromFavorites(day: Int, vararg starred: Long) {
+    private fun openFromFavorites(
+        day: Int,
+        vararg starred: Long,
+    ) {
         runBlocking { favorites.addAll(starred.toList()) }
         showApp()
         compose.onNode(hasContentDescription("더보기") and isSelectable()).performClick()
@@ -711,8 +801,12 @@ class ViewerScreenTest {
     fun `the star can be given back even after the app was killed`() {
         runBlocking { favorites.addAll(listOf(20L, 3L)) }
         val saved = SavedStateHandle(mapOf("photoId" to 20L, "from" to OpenedFrom.Favorites))
+
         fun viewer() = ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder)
-        viewer().run { setFavorite(20L, isFavorite = false); onShow(3L) }
+        viewer().run {
+            setFavorite(20L, isFavorite = false)
+            onShow(3L)
+        }
 
         compose.setContent { GalleryTheme { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, remember { viewer() }) } }
         compose.waitUntil(5_000L) { decoder.read.any { it.first == 20L } }
@@ -739,7 +833,9 @@ class ViewerScreenTest {
 
     @Test
     fun `trashing the only photo of a day closes the viewer`() {
-        runBlocking { room.db.photoIndexDao().upsertAll(listOf(PhotoIndexEntity(20L, Instant.parse("2026-06-20T12:00:00Z").toEpochMilli(), 1L, 1L))) }
+        runBlocking {
+            room.db.photoIndexDao().upsertAll(listOf(PhotoIndexEntity(20L, Instant.parse("2026-06-20T12:00:00Z").toEpochMilli(), 1L, 1L)))
+        }
         showApp()
         menu.performClick()
         compose.onNodeWithText("그날 열기").performClick()
@@ -764,10 +860,19 @@ class ViewerScreenTest {
 
         zones.value = ZoneId.of("Asia/Seoul")
 
-        compose.waitUntil(5_000L) { viewModel.state.value?.pages?.zone == zones.value }
+        compose.waitUntil(5_000L) {
+            viewModel.state.value
+                ?.pages
+                ?.zone == zones.value
+        }
         compose.waitForIdle()
         compose.onNodeWithText("더 이상 없는 사진이에요").assertDoesNotExist()
-        viewModel.state.value?.pages?.pages?.single()?.photo?.mediaStoreId shouldBe 20L
+        viewModel.state.value
+            ?.pages
+            ?.pages
+            ?.single()
+            ?.photo
+            ?.mediaStoreId shouldBe 20L
     }
 
     private companion object {

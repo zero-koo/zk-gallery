@@ -8,31 +8,36 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Density
-import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
+import java.io.IOException
 
-class GridSettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : GridSettingsRepository {
-
+class GridSettingsRepositoryImpl(
+    private val dataStore: DataStore<Preferences>,
+) : GridSettingsRepository {
     /** 앱을 켠 뒤에 고른 것. */
     private val chosen = MutableStateFlow(emptyMap<ScreenWidth, Density>())
 
-    override val densities: Flow<Densities> = combine(
-        // 읽지 못해도 사진은 보여야 한다.
-        dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it },
-        chosen,
-    ) { saved, chosen ->
-        val first = Densities()
-        fun of(width: ScreenWidth) = chosen[width] ?: saved.density(width) ?: first[width]
-        Densities(narrow = of(ScreenWidth.Narrow), wide = of(ScreenWidth.Wide))
-    }
-        .distinctUntilChanged()
+    override val densities: Flow<Densities> =
+        combine(
+            // 읽지 못해도 사진은 보여야 한다.
+            dataStore.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it },
+            chosen,
+        ) { saved, chosen ->
+            val first = Densities()
 
-    override suspend fun setDensity(width: ScreenWidth, density: Density) {
+            fun of(width: ScreenWidth) = chosen[width] ?: saved.density(width) ?: first[width]
+            Densities(narrow = of(ScreenWidth.Narrow), wide = of(ScreenWidth.Wide))
+        }.distinctUntilChanged()
+
+    override suspend fun setDensity(
+        width: ScreenWidth,
+        density: Density,
+    ) {
         chosen.update { it + (width to density) }
         try {
             dataStore.edit { it[width.key] = density.columns }
@@ -51,9 +56,10 @@ class GridSettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) 
         val BOTH = intPreferencesKey("grid_columns")
 
         val ScreenWidth.key
-            get() = when (this) {
-                ScreenWidth.Narrow -> intPreferencesKey("grid_columns_narrow")
-                ScreenWidth.Wide -> intPreferencesKey("grid_columns_wide")
-            }
+            get() =
+                when (this) {
+                    ScreenWidth.Narrow -> intPreferencesKey("grid_columns_narrow")
+                    ScreenWidth.Wide -> intPreferencesKey("grid_columns_wide")
+                }
     }
 }

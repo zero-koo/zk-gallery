@@ -27,7 +27,6 @@ private const val ALBUMS = 12
 
 /** 만들어 넣는 사진. 기기에 있던 사진은 건드리지 않는다. 지우는 것은 measure.sh 가 폴더째로 한다. */
 object PhotoLibrary {
-
     private val resolver get() = InstrumentationRegistry.getInstrumentation().context.contentResolver
     private val images: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 
@@ -46,39 +45,59 @@ object PhotoLibrary {
         }
     }
 
-    private fun add(kind: String, total: Int, drawn: List<ByteArray>) {
+    private fun add(
+        kind: String,
+        total: Int,
+        drawn: List<ByteArray>,
+    ) {
         val newest = OffsetDateTime.now(ZoneOffset.UTC)
         val existing = names(kind)
         val workers = Executors.newFixedThreadPool(4)
-        val writes: List<Future<*>> = (0 until total).filter { name(kind, it) !in existing }.map { i ->
-            workers.submit {
-                // 5천 장만 있을 때도 10년에 흩어지도록 순서를 섞는다. 소수를 곱하면 겹치지 않는다.
-                val place = i * 7_919L % MAX_PHOTOS
-                val takenAt = newest.minus(Duration.ofMinutes(SPAN_HOURS * 60 * place / MAX_PHOTOS))
-                insert(name(kind, i), "album-%02d".format(i % ALBUMS), takenAt, drawn[i % drawn.size])
+        val writes: List<Future<*>> =
+            (0 until total).filter { name(kind, it) !in existing }.map { i ->
+                workers.submit {
+                    // 5천 장만 있을 때도 10년에 흩어지도록 순서를 섞는다. 소수를 곱하면 겹치지 않는다.
+                    val place = i * 7_919L % MAX_PHOTOS
+                    val takenAt = newest.minus(Duration.ofMinutes(SPAN_HOURS * 60 * place / MAX_PHOTOS))
+                    insert(name(kind, i), "album-%02d".format(i % ALBUMS), takenAt, drawn[i % drawn.size])
+                }
             }
-        }
         writes.forEach { it.get() }
         workers.shutdown()
         check(names(kind).size >= total) { "사진이 모자란다: ${names(kind).size} / $total" }
     }
 
-    private fun name(kind: String, i: Int) = "$kind-%05d.jpg".format(i)
+    private fun name(
+        kind: String,
+        i: Int,
+    ) = "$kind-%05d.jpg".format(i)
 
-    private fun names(kind: String): Set<String> = buildSet {
-        resolver.query(
-            images, arrayOf(MediaStore.Images.Media.DISPLAY_NAME),
-            "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?", arrayOf("$FOLDER%", "$kind-%"), null,
-        )!!.use { while (it.moveToNext()) add(it.getString(0)) }
-    }
-
-    private fun insert(name: String, album: String, takenAt: OffsetDateTime, jpeg: ByteArray) {
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "$FOLDER$album/")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
+    private fun names(kind: String): Set<String> =
+        buildSet {
+            resolver
+                .query(
+                    images,
+                    arrayOf(MediaStore.Images.Media.DISPLAY_NAME),
+                    "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?",
+                    arrayOf("$FOLDER%", "$kind-%"),
+                    null,
+                )!!
+                .use { while (it.moveToNext()) add(it.getString(0)) }
         }
+
+    private fun insert(
+        name: String,
+        album: String,
+        takenAt: OffsetDateTime,
+        jpeg: ByteArray,
+    ) {
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "$FOLDER$album/")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
         val uri = checkNotNull(resolver.insert(images, values))
         val date = takenAt.format(EXIF_DATE).toByteArray()
         resolver.openOutputStream(uri)!!.use { out ->
@@ -91,12 +110,22 @@ object PhotoLibrary {
     }
 
     /** 찍은 때의 자리에 [PLACEHOLDER] 가 든 JPEG. MediaStore 는 시간대가 없는 때를 버린다. */
-    private fun drawn(kind: Int, width: Int, height: Int): ByteArray {
+    private fun drawn(
+        kind: Int,
+        width: Int,
+        height: Int,
+    ): ByteArray {
         val random = Random(kind)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        fun color(alpha: Int = 255) = Color.HSVToColor(alpha, floatArrayOf((kind * 45f + random.nextInt(60)) % 360, 0.3f + random.nextFloat() / 2, 0.4f + random.nextFloat() / 2))
+
+        fun color(alpha: Int = 255) =
+            Color
+                .HSVToColor(
+                    alpha,
+                    floatArrayOf((kind * 45f + random.nextInt(60)) % 360, 0.3f + random.nextFloat() / 2, 0.4f + random.nextFloat() / 2),
+                )
         paint.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), color(), color(), Shader.TileMode.CLAMP)
         canvas.drawPaint(paint)
         paint.shader = null

@@ -24,9 +24,11 @@ class PhotoRepositoryImpl(
     private val zones: Flow<ZoneId>,
     private val mutations: AndroidPhotoMutations? = null,
 ) : PhotoRepository {
-
     /** 마지막으로 읽은 목록. 그것을 보이던 격자가 쥐고 있는 동안만 남는다. */
-    private class Kept(val revision: Int, val photos: WeakReference<PhotosByMonth>)
+    private class Kept(
+        val revision: Int,
+        val photos: WeakReference<PhotosByMonth>,
+    )
 
     @Volatile private var kept: Kept? = null
 
@@ -37,10 +39,20 @@ class PhotoRepositoryImpl(
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
 
-    private fun keptOf(revision: Int, zone: ZoneId): PhotosByMonth? =
-        kept?.takeIf { it.revision == revision }?.photos?.get()?.takeIf { it.zone == zone }
+    private fun keptOf(
+        revision: Int,
+        zone: ZoneId,
+    ): PhotosByMonth? =
+        kept
+            ?.takeIf { it.revision == revision }
+            ?.photos
+            ?.get()
+            ?.takeIf { it.zone == zone }
 
-    private suspend fun read(revision: Int, zone: ZoneId): PhotosByMonth {
+    private suspend fun read(
+        revision: Int,
+        zone: ZoneId,
+    ): PhotosByMonth {
         val read = untilAnswered(source::queryRowsForSync).map { it.photo }.byMonth(zone, time.nowUtcMillis())
         // 같은 목록이면 화면의 StateFlow 는 앞의 것을 계속 쥔다. 새것을 기억하면 아무도 쥐지 않아 사라진다.
         val photos = kept?.photos?.get()?.takeIf { it == read } ?: read
@@ -54,11 +66,11 @@ class PhotoRepositoryImpl(
         return photo.copy(isFavorite = isFav)
     }
 
-    override suspend fun buildTrashRequest(ids: List<Long>): IntentSender =
-        requireMutations().buildTrashRequest(ids)
+    override suspend fun buildTrashRequest(ids: List<Long>): IntentSender = requireMutations().buildTrashRequest(ids)
 
-    private fun requireMutations(): AndroidPhotoMutations = mutations
-        ?: throw UnsupportedOperationException(
-            "Unit tests construct with mutations=null; instrumented tests provide it via Hilt",
-        )
+    private fun requireMutations(): AndroidPhotoMutations =
+        mutations
+            ?: throw UnsupportedOperationException(
+                "Unit tests construct with mutations=null; instrumented tests provide it via Hilt",
+            )
 }

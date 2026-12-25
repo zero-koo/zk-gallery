@@ -4,13 +4,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -33,7 +33,6 @@ private const val PHONE = "w411dp-h914dp-420dpi"
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-$PHONE")
 class GalleryAppTest {
-
     @get:Rule
     val compose = screenRule()
 
@@ -194,8 +193,14 @@ class GalleryAppTest {
     @Test
     @Config(qualifiers = "en-w932dp-h704dp-420dpi")
     fun `on a wide screen the menu stays at the bottom left and more at the bottom right`() {
-        menu("Photos").getBoundsInRoot().run { left shouldBeLessThan 40.dp; top shouldBeGreaterThan 580.dp }
-        menu("More").getBoundsInRoot().run { right shouldBeGreaterThan 890.dp; top shouldBeGreaterThan 580.dp }
+        menu("Photos").getBoundsInRoot().run {
+            left shouldBeLessThan 40.dp
+            top shouldBeGreaterThan 580.dp
+        }
+        menu("More").getBoundsInRoot().run {
+            right shouldBeGreaterThan 890.dp
+            top shouldBeGreaterThan 580.dp
+        }
     }
 
     @Test
@@ -207,7 +212,11 @@ class GalleryAppTest {
     @Test
     fun `pressing outside closes the more panel without pressing what is behind it`() {
         menu("Calendar").performClick()
-        val day = compose.onNodeWithText("open 2026-01-14").fetchSemanticsNode().boundsInRoot.center
+        val day =
+            compose
+                .onNodeWithText("open 2026-01-14")
+                .fetchSemanticsNode()
+                .boundsInRoot.center
         menu("More").performClick()
         compose.onRoot().performTouchInput { click(day) }
         compose.onNode(hasText("Favorites") and button).assertDoesNotExist()

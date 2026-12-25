@@ -10,7 +10,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NoInternetPermissionTest {
-
     @Test
     fun installed_package_does_not_request_INTERNET() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -19,57 +19,77 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PhotoIndexerOrphanReaperTest {
-
     @get:Rule val rule = InMemoryRoomRule()
 
     private val source = FakeMediaStorePhotoSource()
-    private val tokenFile = java.io.File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
-    private val token = GenerationToken(
-        PreferenceDataStoreFactory.create(
-            scope = TestScope(UnconfinedTestDispatcher()),
-        ) { tokenFile }
-    )
+    private val tokenFile =
+        java.io.File
+            .createTempFile("gen", ".preferences_pb")
+            .apply { deleteOnExit() }
+    private val token =
+        GenerationToken(
+            PreferenceDataStoreFactory.create(
+                scope = TestScope(UnconfinedTestDispatcher()),
+            ) { tokenFile },
+        )
     private val indexer by lazy {
         PhotoIndexer(source, rule.db, rule.db.photoIndexDao(), rule.db.favoriteDao(), rule.db.albumDao(), token, batchSize = 10)
     }
 
-    @Test fun `incrementalSync reaps favorites referencing deleted photos`() = runTest {
-        source.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
-        indexer.populateIndex()
-        rule.db.favoriteDao().insert(FavoriteEntity(1L, 100L))
-        rule.db.favoriteDao().insert(FavoriteEntity(2L, 100L))
+    @Test fun `incrementalSync reaps favorites referencing deleted photos`() =
+        runTest {
+            source.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
+            indexer.populateIndex()
+            rule.db.favoriteDao().insert(FavoriteEntity(1L, 100L))
+            rule.db.favoriteDao().insert(FavoriteEntity(2L, 100L))
 
-        source.delete(2L)
-        indexer.incrementalSync()
+            source.delete(2L)
+            indexer.incrementalSync()
 
-        rule.db.favoriteDao().favoriteIdsFlow().first() shouldContainExactlyInAnyOrder listOf(1L)
-    }
+            rule.db
+                .favoriteDao()
+                .favoriteIdsFlow()
+                .first() shouldContainExactlyInAnyOrder listOf(1L)
+        }
 
-    @Test fun `incrementalSync reaps album_members referencing deleted photos`() = runTest {
-        source.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
-        indexer.populateIndex()
-        val albumId = rule.db.albumDao().createAlbum("Test", 100L)
-        rule.db.albumDao().addMembers(listOf(
-            AlbumMemberEntity(albumId, 1L, 1L),
-            AlbumMemberEntity(albumId, 2L, 1L),
-            AlbumMemberEntity(albumId, 3L, 1L),
-        ))
+    @Test fun `incrementalSync reaps album_members referencing deleted photos`() =
+        runTest {
+            source.setPhotos(listOf(photo(1L), photo(2L), photo(3L)))
+            indexer.populateIndex()
+            val albumId = rule.db.albumDao().createAlbum("Test", 100L)
+            rule.db.albumDao().addMembers(
+                listOf(
+                    AlbumMemberEntity(albumId, 1L, 1L),
+                    AlbumMemberEntity(albumId, 2L, 1L),
+                    AlbumMemberEntity(albumId, 3L, 1L),
+                ),
+            )
 
-        source.delete(2L)
-        indexer.incrementalSync()
+            source.delete(2L)
+            indexer.incrementalSync()
 
-        rule.db.albumDao().membersFlow(albumId).first().map { it.mediaStoreId } shouldContainExactlyInAnyOrder listOf(1L, 3L)
-    }
+            rule.db
+                .albumDao()
+                .membersFlow(albumId)
+                .first()
+                .map { it.mediaStoreId } shouldContainExactlyInAnyOrder listOf(1L, 3L)
+        }
 
-    @Test fun `incrementalSync nulls a custom cover that points to a deleted photo`() = runTest {
-        source.setPhotos(listOf(photo(1L), photo(2L)))
-        indexer.populateIndex()
-        val albumId = rule.db.albumDao().createAlbum("Test", 100L)
-        rule.db.albumDao().setCustomCover(albumId, 2L)
+    @Test fun `incrementalSync nulls a custom cover that points to a deleted photo`() =
+        runTest {
+            source.setPhotos(listOf(photo(1L), photo(2L)))
+            indexer.populateIndex()
+            val albumId = rule.db.albumDao().createAlbum("Test", 100L)
+            rule.db.albumDao().setCustomCover(albumId, 2L)
 
-        source.delete(2L)
-        indexer.incrementalSync()
+            source.delete(2L)
+            indexer.incrementalSync()
 
-        rule.db.albumDao().allAlbumsFlow().first().single().customCoverMediaStoreId shouldBe null
-    }
+            rule.db
+                .albumDao()
+                .allAlbumsFlow()
+                .first()
+                .single()
+                .customCoverMediaStoreId shouldBe null
+        }
 }

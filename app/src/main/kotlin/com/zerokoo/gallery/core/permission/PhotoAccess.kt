@@ -22,19 +22,24 @@ enum class PhotoAccess {
 }
 
 /** 기기의 모든 사진을 보는 권한. */
-fun fullAccessPermission(apiLevel: Int): String =
-    if (apiLevel >= TIRAMISU) READ_MEDIA_IMAGES else READ_EXTERNAL_STORAGE
+fun fullAccessPermission(apiLevel: Int): String = if (apiLevel >= TIRAMISU) READ_MEDIA_IMAGES else READ_EXTERNAL_STORAGE
 
 /** 한 번에 요청할 권한. 함께 요청해야 시스템이 사진을 고르는 화면을 연다. See docs/adr/0006. */
-fun photoPermissions(apiLevel: Int): List<String> = buildList {
-    add(fullAccessPermission(apiLevel))
-    if (apiLevel >= UPSIDE_DOWN_CAKE) add(READ_MEDIA_VISUAL_USER_SELECTED)
-}
+fun photoPermissions(apiLevel: Int): List<String> =
+    buildList {
+        add(fullAccessPermission(apiLevel))
+        if (apiLevel >= UPSIDE_DOWN_CAKE) add(READ_MEDIA_VISUAL_USER_SELECTED)
+    }
 
 /** [refused] 는 요청의 답을 받은 자리에서만 알 수 있다. 권한이 있으면 보지 않는다. */
-fun photoAccess(apiLevel: Int, granted: Set<String>, refused: Boolean): PhotoAccess = when {
-    fullAccessPermission(apiLevel) in granted -> PhotoAccess.Full
-    apiLevel >= UPSIDE_DOWN_CAKE && READ_MEDIA_VISUAL_USER_SELECTED in granted -> PhotoAccess.Partial
-    refused -> PhotoAccess.Refused
-    else -> PhotoAccess.Denied
-}
+fun photoAccess(
+    apiLevel: Int,
+    granted: Set<String>,
+    refused: Boolean,
+): PhotoAccess =
+    when {
+        fullAccessPermission(apiLevel) in granted -> PhotoAccess.Full
+        apiLevel >= UPSIDE_DOWN_CAKE && READ_MEDIA_VISUAL_USER_SELECTED in granted -> PhotoAccess.Partial
+        refused -> PhotoAccess.Refused
+        else -> PhotoAccess.Denied
+    }

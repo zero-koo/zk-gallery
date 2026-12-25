@@ -17,10 +17,13 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
 class DeleteDialogScreenshotTest {
-
     @get:Rule val compose = screenRule()
 
-    private fun capture(name: String, all: Boolean, count: Int) {
+    private fun capture(
+        name: String,
+        all: Boolean,
+        count: Int,
+    ) {
         compose.setContent { GalleryTheme { DeleteDialog(all, count, onDelete = {}, onDismiss = {}) } }
         compose.onNode(isDialog()).captureRoboImage("src/test/snapshots/delete-dialog-$name.png")
     }

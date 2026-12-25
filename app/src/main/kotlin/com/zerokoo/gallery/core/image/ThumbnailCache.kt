@@ -10,8 +10,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** 썸네일을 두는 디스크. 쓰지 못해도 던지지 않는다. 없으면 다시 만들면 된다. */
-class ThumbnailCache(private val disk: DiskCache) {
-
+class ThumbnailCache(
+    private val disk: DiskCache,
+) {
     private val told = AtomicBoolean()
     private val writing = ConcurrentHashMap.newKeySet<String>()
     private val failures = Channel<Unit>(Channel.CONFLATED)
@@ -21,13 +22,17 @@ class ThumbnailCache(private val disk: DiskCache) {
 
     val fileSystem get() = disk.fileSystem
 
-    fun open(key: String): DiskCache.Snapshot? = try {
-        disk.openSnapshot(key)
-    } catch (_: IOException) {
-        null
-    }
+    fun open(key: String): DiskCache.Snapshot? =
+        try {
+            disk.openSnapshot(key)
+        } catch (_: IOException) {
+            null
+        }
 
-    fun write(key: String, bitmap: Bitmap) {
+    fun write(
+        key: String,
+        bitmap: Bitmap,
+    ) {
         if (!writing.add(key)) return
         var editor: DiskCache.Editor? = null
         try {
@@ -49,8 +54,7 @@ class ThumbnailCache(private val disk: DiskCache) {
         }
     }
 
-    private fun formatOf(bitmap: Bitmap) =
-        if (bitmap.hasAlpha()) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.JPEG
+    private fun formatOf(bitmap: Bitmap) = if (bitmap.hasAlpha()) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.JPEG
 
     private companion object {
         const val QUALITY = 85

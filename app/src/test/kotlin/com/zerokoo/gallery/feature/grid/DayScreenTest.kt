@@ -29,8 +29,6 @@ import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
-import java.time.Instant
-import java.time.ZoneId
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -38,39 +36,63 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class DayScreenTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos()
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = screenRule()
+    @get:Rule(order = 0)
+    val room = InMemoryRoomRule()
+
+    @get:Rule(order = 1)
+    val compose = screenRule()
 
     private val settings = FakeGridSettings()
     private val hidden = HiddenPhotos(FakeMediaStorePhotoSource())
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private var backs = 0
 
-    private fun add(ids: LongRange, taken: String?) = runBlocking {
+    private fun add(
+        ids: LongRange,
+        taken: String?,
+    ) = runBlocking {
         room.db.photoIndexDao().upsertAll(ids.map { PhotoIndexEntity(it, taken?.let(Instant::parse)?.toEpochMilli(), 1L, 1L) })
     }
 
     private fun show(day: String?) {
-        val calendar = CalendarRepositoryImpl(
-            room.db.photoIndexDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")), flowOf(Unit), flowOf(emptySet()),
-        )
-        val photos = PhotoRepositoryImpl(FakeMediaStorePhotoSource(), room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
+        val calendar =
+            CalendarRepositoryImpl(
+                room.db.photoIndexDao(),
+                DefaultTimeProvider,
+                flowOf(ZoneId.of("Asia/Seoul")),
+                flowOf(Unit),
+                flowOf(emptySet()),
+            )
+        val photos =
+            PhotoRepositoryImpl(FakeMediaStorePhotoSource(), room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneId.of("Asia/Seoul")))
         val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, hidden)
         val viewModel = DayViewModel(SavedStateHandle(mapOf("day" to day)), calendar, favorites, settings)
-        compose.setContent { GalleryTheme { DayScreen(viewedId = null, onOpen = {}, onBack = { backs++ }, NoAlbumPicker, viewModel, selecting) } }
+        compose.setContent {
+            GalleryTheme { DayScreen(viewedId = null, onOpen = {}, onBack = { backs++ }, NoAlbumPicker, viewModel, selecting) }
+        }
     }
 
     private val scrolled
-        get() = compose.onNode(hasScrollToIndexAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        get() =
+            compose
+                .onNode(hasScrollToIndexAction())
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.VerticalScrollAxisRange]
+                .value()
 
-    private fun waitForPhotos(description: String, count: Int) =
-        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().size == count }
+    private fun waitForPhotos(
+        description: String,
+        count: Int,
+    ) = compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().size == count }
 
     @Test
     fun `only the photos of that day are shown, under its date`() {
@@ -142,7 +164,10 @@ class DayScreenTest {
         compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
         compose.mainClock.advanceTimeBy(500L)
         val before = scrolled
-        compose.onNodeWithTag("fast-scroller").performTouchInput { down(center); moveBy(Offset(0f, 900f)) }
+        compose.onNodeWithTag("fast-scroller").performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 900f))
+        }
         compose.mainClock.advanceTimeBy(500L)
 
         scrolled shouldBeGreaterThan before * 10

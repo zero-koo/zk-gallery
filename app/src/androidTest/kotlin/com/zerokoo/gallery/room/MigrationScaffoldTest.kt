@@ -13,12 +13,12 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class MigrationScaffoldTest {
-
     @get:Rule
-    val helper: MigrationTestHelper = MigrationTestHelper(
-        InstrumentationRegistry.getInstrumentation(),
-        AppDatabase::class.java,
-    )
+    val helper: MigrationTestHelper =
+        MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDatabase::class.java,
+        )
 
     @Test
     fun version_1_schema_loads_from_exported_snapshot() {
@@ -31,17 +31,22 @@ class MigrationScaffoldTest {
     @Test
     fun version_1_records_survive_the_move_to_version_2() {
         helper.createDatabase(TEST_DB, 1).use { db ->
-            db.execSQL("INSERT INTO photo_index (mediaStoreId, dateTakenUtc, dateModified, bucketId) VALUES (1, 100, 200, 300), (2, NULL, 0, NULL)")
+            db
+                .execSQL(
+                    "INSERT INTO photo_index (mediaStoreId, dateTakenUtc, dateModified, bucketId) VALUES (1, 100, 200, 300), (2, NULL, 0, NULL)",
+                )
             db.execSQL("INSERT INTO favorites (mediaStoreId, addedAt) VALUES (1, 10)")
             db.execSQL("INSERT INTO albums (id, name, customCoverMediaStoreId, createdAt) VALUES (7, '여행', 2, 20)")
             db.execSQL("INSERT INTO album_members (albumId, mediaStoreId, addedAt) VALUES (7, 1, 30), (7, 2, 31)")
         }
 
         helper.runMigrationsAndValidate(TEST_DB, 2, true).use { db ->
-            fun rows(sql: String) = db.query(sql).use { c ->
-                buildList { while (c.moveToNext()) add((0 until c.columnCount).joinToString("|") { c.getString(it) ?: "-" }) }
-            }
-            rows("SELECT mediaStoreId, dateTakenUtc, dateModified, bucketId FROM photo_index ORDER BY 1") shouldBe listOf("1|100|200|300", "2|-|0|-")
+            fun rows(sql: String) =
+                db.query(sql).use { c ->
+                    buildList { while (c.moveToNext()) add((0 until c.columnCount).joinToString("|") { c.getString(it) ?: "-" }) }
+                }
+            rows("SELECT mediaStoreId, dateTakenUtc, dateModified, bucketId FROM photo_index ORDER BY 1") shouldBe
+                listOf("1|100|200|300", "2|-|0|-")
             rows("SELECT mediaStoreId, addedAt FROM favorites") shouldBe listOf("1|10")
             rows("SELECT id, name, customCoverMediaStoreId, createdAt FROM albums") shouldBe listOf("7|여행|2|20")
             rows("SELECT albumId, mediaStoreId, addedAt FROM album_members ORDER BY 2") shouldBe listOf("7|1|30", "7|2|31")
@@ -51,11 +56,14 @@ class MigrationScaffoldTest {
 
     @Test
     fun fresh_database_open_succeeds() {
-        val db = Room.databaseBuilder(
-            InstrumentationRegistry.getInstrumentation().targetContext,
-            AppDatabase::class.java,
-            TEST_DB_FRESH,
-        ).openHelperFactory(FrameworkSQLiteOpenHelperFactory()).build()
+        val db =
+            Room
+                .databaseBuilder(
+                    InstrumentationRegistry.getInstrumentation().targetContext,
+                    AppDatabase::class.java,
+                    TEST_DB_FRESH,
+                ).openHelperFactory(FrameworkSQLiteOpenHelperFactory())
+                .build()
         db.openHelper.writableDatabase.use { /* touch to confirm */ }
         db.close()
     }

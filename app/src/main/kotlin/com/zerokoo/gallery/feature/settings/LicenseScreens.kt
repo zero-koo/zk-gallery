@@ -36,19 +36,31 @@ import javax.inject.Inject
 
 /** 아직 읽지 못한 것은 null 이다. */
 @HiltViewModel
-class LicenseViewModel @Inject constructor(licenses: LicenseRepository) : ViewModel() {
-    val libraries: StateFlow<List<Library>?> = flow { emit(licenses.libraries()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
-    val text: StateFlow<String?> = flow { emit(licenses.licenseText()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
-}
+class LicenseViewModel
+    @Inject
+    constructor(
+        licenses: LicenseRepository,
+    ) : ViewModel() {
+        val libraries: StateFlow<List<Library>?> = flow { emit(licenses.libraries()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+        val text: StateFlow<String?> = flow { emit(licenses.licenseText()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+    }
 
 @Composable
-fun LibrariesScreen(onOpen: (SettingsPage) -> Unit, onBack: () -> Unit, viewModel: LicenseViewModel = hiltViewModel()) {
+fun LibrariesScreen(
+    onOpen: (SettingsPage) -> Unit,
+    onBack: () -> Unit,
+    viewModel: LicenseViewModel = hiltViewModel(),
+) {
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
     LibrariesContent(libraries, onShowLicense = { onOpen(SettingsPage.License) }, onBack)
 }
 
 @Composable
-fun LibrariesContent(libraries: List<Library>?, onShowLicense: () -> Unit, onBack: () -> Unit) {
+fun LibrariesContent(
+    libraries: List<Library>?,
+    onShowLicense: () -> Unit,
+    onBack: () -> Unit,
+) {
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.canScrollBackward } }
     TitledScreen(stringResource(R.string.open_source_licenses), scrolled, onBack) { _, listPadding ->
@@ -57,7 +69,9 @@ fun LibrariesContent(libraries: List<Library>?, onShowLicense: () -> Unit, onBac
             LazyColumn(Modifier.widthIn(max = MaxTextWidth).fillMaxWidth(), list, contentPadding = listPadding) {
                 item(contentType = "intro") {
                     BodyText(stringResource(R.string.libraries_intro), PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp))
-                    TextButton(onShowLicense, contentPadding = PaddingValues(horizontal = 16.dp)) { Text(stringResource(R.string.show_license)) }
+                    TextButton(onShowLicense, contentPadding = PaddingValues(horizontal = 16.dp)) {
+                        Text(stringResource(R.string.show_license))
+                    }
                 }
                 items(libraries, key = { it.coordinates }, contentType = { "library" }) {
                     ListItem(
@@ -71,12 +85,18 @@ fun LibrariesContent(libraries: List<Library>?, onShowLicense: () -> Unit, onBac
 }
 
 @Composable
-fun LicenseScreen(onBack: () -> Unit, viewModel: LicenseViewModel = hiltViewModel()) {
+fun LicenseScreen(
+    onBack: () -> Unit,
+    viewModel: LicenseViewModel = hiltViewModel(),
+) {
     val text by viewModel.text.collectAsStateWithLifecycle()
     LicenseContent(text, onBack)
 }
 
 @Composable
-fun LicenseContent(text: String?, onBack: () -> Unit) {
+fun LicenseContent(
+    text: String?,
+    onBack: () -> Unit,
+) {
     ScrollingPage(stringResource(R.string.license_text), onBack) { text?.let { BodyText(it, PaddingValues(16.dp)) } }
 }

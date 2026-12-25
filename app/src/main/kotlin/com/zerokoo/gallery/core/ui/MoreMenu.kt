@@ -17,7 +17,10 @@ import com.zerokoo.gallery.R
 
 /** 막대의 끝에 두는 메뉴. [items] 는 고른 뒤에 부를 닫기를 받는다. */
 @Composable
-fun MoreMenu(@StringRes label: Int, items: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+fun MoreMenu(
+    @StringRes label: Int,
+    items: @Composable ColumnScope.(close: () -> Unit) -> Unit,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(label)) }

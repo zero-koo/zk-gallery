@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
 /** G2, G3, G4 와 유리의 값. */
 @RunWith(AndroidJUnit4::class)
 class ScrollBenchmark {
-
     @get:Rule val benchmark = MacrobenchmarkRule()
 
     /** 되풀이할 때마다 이어서 내려가므로 늘 처음 보는 사진이다. 미리보기를 모두 지우고 시작한다. */
@@ -26,25 +25,45 @@ class ScrollBenchmark {
 
     /** 뒤에서 찍은 곳을 읽는 동안의 [gridNeverSeen]. 되풀이마다 처음부터 다시 읽는다. */
     @Test
-    fun gridWhileReadingPlaces() = scroll(
-        first = { startOver() },
-        each = { readPlacesAgain(); openGallery() },
-    ) { repeat(FLINGS) { fling(Direction.DOWN) } }
+    fun gridWhileReadingPlaces() =
+        scroll(
+            first = { startOver() },
+            each = {
+                readPlacesAgain()
+                openGallery()
+            },
+        ) { repeat(FLINGS) { fling(Direction.DOWN) } }
 
     /** 미리보기를 이미 만들어 둔 곳을 다시 본다. */
     @Test
-    fun gridSeenBefore() = scroll(
-        first = { startOver(); repeat(FLINGS) { fling(Direction.DOWN) } },
-        each = { openTab("photos"); Thread.sleep(1_500) },
-    ) { repeat(FLINGS) { fling(Direction.DOWN) } }
+    fun gridSeenBefore() =
+        scroll(
+            first = {
+                startOver()
+                repeat(FLINGS) { fling(Direction.DOWN) }
+            },
+            each = {
+                openTab("photos")
+                Thread.sleep(1_500)
+            },
+        ) { repeat(FLINGS) { fling(Direction.DOWN) } }
 
     @Test
-    fun calendarNeverSeen() = scroll(first = { startOver(); openTab("calendar"); Thread.sleep(2_000) }) {
-        repeat(FLINGS) { fling(Direction.DOWN) }
-    }
+    fun calendarNeverSeen() =
+        scroll(first = {
+            startOver()
+            openTab("calendar")
+            Thread.sleep(2_000)
+        }) {
+            repeat(FLINGS) { fling(Direction.DOWN) }
+        }
 
     @Test
-    fun viewer() = scroll(first = { startOver(); openViewer() }) { repeat(FLINGS) { fling(Direction.RIGHT) } }
+    fun viewer() =
+        scroll(first = {
+            startOver()
+            openViewer()
+        }) { repeat(FLINGS) { fling(Direction.RIGHT) } }
 
     /** 격자 위에 유리 다섯을 띄운다. [gridWithoutGlass] 와 번갈아 잰다. */
     @Test

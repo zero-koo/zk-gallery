@@ -40,15 +40,17 @@ class PhotoAccessScreenshotTest(
     private val compose = screenRule()
 
     @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(object : ExternalResource() {
-            override fun before() {
-                RuntimeEnvironment.setQualifiers(qualifiers)
-                RuntimeEnvironment.setFontScale(fontScale)
-            }
-        })
-        .around(DrawnPhotos())
-        .around(compose)
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(
+                object : ExternalResource() {
+                    override fun before() {
+                        RuntimeEnvironment.setQualifiers(qualifiers)
+                        RuntimeEnvironment.setFontScale(fontScale)
+                    }
+                },
+            ).around(DrawnPhotos())
+            .around(compose)
 
     @Test
     fun screen() {
@@ -57,7 +59,9 @@ class PhotoAccessScreenshotTest(
         captureScreenRoboImage("src/test/snapshots/$name.png")
     }
 
-    enum class Screen(val content: @Composable () -> Unit) {
+    enum class Screen(
+        val content: @Composable () -> Unit,
+    ) {
         Ask({ PermissionScreen(canAsk = true, onAllow = {}, onOpenSettings = {}) }),
         Settings({ PermissionScreen(canAsk = false, onAllow = {}, onOpenSettings = {}) }),
         Picked({ Grid(photosByMonth(YearMonth.of(2026, 6) to 5, YearMonth.of(2026, 5) to 7), partialAccess = true) }),
@@ -66,23 +70,26 @@ class PhotoAccessScreenshotTest(
 
     companion object {
         @Composable
-        private fun Grid(photos: PhotosByMonth, partialAccess: Boolean) =
-            GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> })
+        private fun Grid(
+            photos: PhotosByMonth,
+            partialAccess: Boolean,
+        ) = GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> })
 
         @JvmStatic
         @Parameters(name = "{0}")
-        fun cases(): List<Array<Any>> = buildList {
-            listOf("permission" to Screen.Ask, "picked" to Screen.Picked).forEach { (name, screen) ->
-                add(arrayOf("$name-phone-light", "$PHONE-notnight-420dpi", 1f, screen))
-                add(arrayOf("$name-phone-dark", "$PHONE-night-420dpi", 1f, screen))
-                add(arrayOf("$name-folded-light", "$FOLDED-notnight-420dpi", 1f, screen))
-                add(arrayOf("$name-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, screen))
-                add(arrayOf("$name-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, screen))
+        fun cases(): List<Array<Any>> =
+            buildList {
+                listOf("permission" to Screen.Ask, "picked" to Screen.Picked).forEach { (name, screen) ->
+                    add(arrayOf("$name-phone-light", "$PHONE-notnight-420dpi", 1f, screen))
+                    add(arrayOf("$name-phone-dark", "$PHONE-night-420dpi", 1f, screen))
+                    add(arrayOf("$name-folded-light", "$FOLDED-notnight-420dpi", 1f, screen))
+                    add(arrayOf("$name-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, screen))
+                    add(arrayOf("$name-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, screen))
+                }
+                add(arrayOf("permission-settings", "$PHONE-notnight-420dpi", 1f, Screen.Settings))
+                add(arrayOf("picked-none", "$PHONE-notnight-420dpi", 1f, Screen.NonePicked))
+                add(arrayOf("permission-large-text", "en-w360dp-h800dp-420dpi", 2f, Screen.Ask))
+                add(arrayOf("picked-large-text", "en-w360dp-h800dp-420dpi", 2f, Screen.Picked))
             }
-            add(arrayOf("permission-settings", "$PHONE-notnight-420dpi", 1f, Screen.Settings))
-            add(arrayOf("picked-none", "$PHONE-notnight-420dpi", 1f, Screen.NonePicked))
-            add(arrayOf("permission-large-text", "en-w360dp-h800dp-420dpi", 2f, Screen.Ask))
-            add(arrayOf("picked-large-text", "en-w360dp-h800dp-420dpi", 2f, Screen.Picked))
-        }
     }
 }

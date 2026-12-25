@@ -32,8 +32,8 @@ import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.FakeSystemDialog
 import com.zerokoo.gallery.support.InMemoryRoomRule
-import com.zerokoo.gallery.support.screenRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flowOf
@@ -51,25 +51,35 @@ import java.time.ZoneOffset
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class TrashScreenTest {
+    @get:Rule(order = 0)
+    val drawn = DrawnPhotos()
 
-    @get:Rule(order = 0) val drawn = DrawnPhotos()
-    @get:Rule(order = 0) val room = InMemoryRoomRule()
-    @get:Rule(order = 1) val compose = screenRule()
+    @get:Rule(order = 0)
+    val room = InMemoryRoomRule()
+
+    @get:Rule(order = 1)
+    val compose = screenRule()
 
     private val now = Instant.parse("2026-06-28T12:00:00Z")
     private val expires = (1L..5L).associateWith { now.plusSeconds(it * 5 * 86_400).toEpochMilli() }.toMutableMap()
     private val source = FakeMediaStorePhotoSource()
-    private fun fill(trashed: Int = 5) = source.setPhotos((1L..trashed + 1L).map {
-        photo(it, now.minusSeconds((28 - it) * 86_400).toEpochMilli(), isTrashed = it <= trashed, expiresUtc = expires[it])
-    })
+
+    private fun fill(trashed: Int = 5) =
+        source.setPhotos(
+            (1L..trashed + 1L).map {
+                photo(it, now.minusSeconds((28 - it) * 86_400).toEpochMilli(), isTrashed = it <= trashed, expiresUtc = expires[it])
+            },
+        )
 
     private val system = FakeSystemDialog { compose }
     private val hidden by lazy { HiddenPhotos(source) }
     private val time = FixedTimeProvider(Clock.fixed(now, ZoneOffset.UTC))
-    private val trash = object : TrashRepository by TrashRepositoryImpl(source, time, flowOf(ZoneOffset.UTC), mutations = null) {
-        override suspend fun buildRestoreRequest(ids: List<Long>) = system.request("restore", ids)
-        override suspend fun buildDeletePermanentlyRequest(ids: List<Long>) = system.request("delete", ids)
-    }
+    private val trash =
+        object : TrashRepository by TrashRepositoryImpl(source, time, flowOf(ZoneOffset.UTC), mutations = null) {
+            override suspend fun buildRestoreRequest(ids: List<Long>) = system.request("restore", ids)
+
+            override suspend fun buildDeletePermanentlyRequest(ids: List<Long>) = system.request("delete", ids)
+        }
 
     private var saved = SavedStateHandle()
     private var savedSelection = SavedStateHandle()
@@ -97,22 +107,32 @@ class TrashScreenTest {
         compose.waitForIdle()
     }
 
-    private fun shown(): List<String> = compose.onAllNodes(hasContentDescription("일 사진", substring = true)).fetchSemanticsNodes()
-        .map { it.config[SemanticsProperties.ContentDescription].single() }
+    private fun shown(): List<String> =
+        compose
+            .onAllNodes(hasContentDescription("일 사진", substring = true))
+            .fetchSemanticsNodes()
+            .map { it.config[SemanticsProperties.ContentDescription].single() }
 
-    private fun waitForDays(vararg days: Int) = compose.waitUntil(5_000L) {
-        shown().map { Regex("(\\d+)일").find(it)!!.groupValues[1].toInt() } == days.toList()
-    }
+    private fun waitForDays(vararg days: Int) =
+        compose.waitUntil(5_000L) {
+            shown().map { Regex("(\\d+)일").find(it)!!.groupValues[1].toInt() } == days.toList()
+        }
 
     private fun photoOf(day: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진", substring = true)
+
     private fun press(name: String) = compose.onNodeWithContentDescription(name).performClick()
+
     private fun confirm() = compose.onNodeWithText("완전히 지우기").performClick()
+
     private fun waitForText(text: String) = compose.waitUntil(5_000L) { compose.onNodeWithText(text).isDisplayed() }
 
     /** 시스템이 허락받은 대로 했다. */
     private fun allow(done: (Long) -> Unit) {
         system.waitToBeAsked()
-        system.asked.last().second.forEach(done)
+        system.asked
+            .last()
+            .second
+            .forEach(done)
         source.markChanged()
         system.answer(Activity.RESULT_OK)
     }
@@ -188,16 +208,43 @@ class TrashScreenTest {
 
     /** 대화 상자의 창에 실제로 손가락을 댄다. [flags] 는 다른 앱이 덮었을 때 시스템이 붙이는 것이다. */
     private fun touchDelete(flags: Int) {
-        val center = compose.onNodeWithText("완전히 지우기").fetchSemanticsNode().boundsInRoot.center
+        val center =
+            compose
+                .onNodeWithText("완전히 지우기")
+                .fetchSemanticsNode()
+                .boundsInRoot.center
         val window = ShadowDialog.getLatestDialog().window!!.decorView
         compose.runOnUiThread {
             for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val pointer = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
-                val at = MotionEvent.PointerCoords().apply { x = center.x; y = center.y; pressure = 1f; size = 1f }
-                val event = MotionEvent.obtain(
-                    0L, if (action == MotionEvent.ACTION_DOWN) 0L else 50L, action, 1, arrayOf(pointer), arrayOf(at),
-                    0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, flags,
-                )
+                val pointer =
+                    MotionEvent.PointerProperties().apply {
+                        id = 0
+                        toolType = MotionEvent.TOOL_TYPE_FINGER
+                    }
+                val at =
+                    MotionEvent.PointerCoords().apply {
+                        x = center.x
+                        y = center.y
+                        pressure = 1f
+                        size = 1f
+                    }
+                val event =
+                    MotionEvent.obtain(
+                        0L,
+                        if (action == MotionEvent.ACTION_DOWN) 0L else 50L,
+                        action,
+                        1,
+                        arrayOf(pointer),
+                        arrayOf(at),
+                        0,
+                        0,
+                        1f,
+                        1f,
+                        0,
+                        0,
+                        android.view.InputDevice.SOURCE_TOUCHSCREEN,
+                        flags,
+                    )
                 window.dispatchTouchEvent(event)
                 event.recycle()
             }
@@ -348,7 +395,10 @@ class TrashScreenTest {
         waitForDays(3, 2, 1)
 
         // 확인이 끝날 때까지는 고르지 못한다.
-        compose.waitUntil(5_000L) { photoOf(3).performClick(); compose.onNodeWithText("1장 고름").isDisplayed() }
+        compose.waitUntil(5_000L) {
+            photoOf(3).performClick()
+            compose.onNodeWithText("1장 고름").isDisplayed()
+        }
         photoOf(2).performClick()
         press("되돌리기")
         allow(::restore)
@@ -373,7 +423,10 @@ class TrashScreenTest {
         compose.waitUntil(5_000L) { shown().isNotEmpty() }
         compose.runOnUiThread { selecting.ask(SystemChange.DeletePermanently, (1L..2_100L).toSet()) }
         system.waitToBeAsked()
-        system.asked.last().second.forEach(source::delete)
+        system.asked
+            .last()
+            .second
+            .forEach(source::delete)
         source.failsToAnswer = true
         system.answer(Activity.RESULT_OK)
         press("고르기 끝내기")

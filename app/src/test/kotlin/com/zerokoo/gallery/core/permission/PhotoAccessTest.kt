@@ -14,11 +14,14 @@ import org.junit.Test
 
 /** docs/specs/v1.md 의 권한 표. */
 class PhotoAccessTest {
-
-    private fun check(apis: Iterable<Int>, granted: Set<String>, refused: Boolean, expected: PhotoAccess) =
-        apis.forEach { api ->
-            withClue("API $api, $granted, refused=$refused") { photoAccess(api, granted, refused) shouldBe expected }
-        }
+    private fun check(
+        apis: Iterable<Int>,
+        granted: Set<String>,
+        refused: Boolean,
+        expected: PhotoAccess,
+    ) = apis.forEach { api ->
+        withClue("API $api, $granted, refused=$refused") { photoAccess(api, granted, refused) shouldBe expected }
+    }
 
     @Test
     fun `storage permission is full access up to android 12`() {

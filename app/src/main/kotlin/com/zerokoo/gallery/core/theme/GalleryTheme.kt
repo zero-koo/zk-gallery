@@ -10,13 +10,14 @@ import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.ui.glass.GlassStyle
 import com.zerokoo.gallery.core.ui.glass.LocalGlassStyle
 
-private val GalleryShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
-)
+private val GalleryShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(8.dp),
+        small = RoundedCornerShape(12.dp),
+        medium = RoundedCornerShape(16.dp),
+        large = RoundedCornerShape(24.dp),
+        extraLarge = RoundedCornerShape(32.dp),
+    )
 
 /** 앱의 색, 글자, 모서리. 어디에 무엇을 쓰는지는 DESIGN.md 에 있다. */
 @Composable

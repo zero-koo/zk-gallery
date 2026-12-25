@@ -29,23 +29,24 @@ class MediaStoreContentObserver(
     private val places: PlaceIndexer,
     private val debounceMillis: Long = 2_000L,
 ) : DefaultLifecycleObserver {
-
     private val handler = Handler(Looper.getMainLooper())
     private var pendingJob: Job? = null
     private val jobMutex = Mutex()
     private var scope: CoroutineScope? = null
 
-    private val observer = object : ContentObserver(handler) {
-        override fun onChange(selfChange: Boolean) {
-            schedule()
+    private val observer =
+        object : ContentObserver(handler) {
+            override fun onChange(selfChange: Boolean) {
+                schedule()
+            }
         }
-    }
 
     override fun onStart(owner: LifecycleOwner) {
         scope = owner.lifecycle.coroutineScope
         context.contentResolver.registerContentObserver(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            /* notifyForDescendants = */ true,
+            // notifyForDescendants =
+            true,
             observer,
         )
     }
@@ -71,11 +72,12 @@ class MediaStoreContentObserver(
         s.launch {
             jobMutex.withLock {
                 pendingJob?.cancel()
-                pendingJob = s.launch {
-                    delay(debounceMillis)
-                    indexer.incrementalSync()
-                    places.catchUp()
-                }
+                pendingJob =
+                    s.launch {
+                        delay(debounceMillis)
+                        indexer.incrementalSync()
+                        places.catchUp()
+                    }
             }
         }
     }

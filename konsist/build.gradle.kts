@@ -21,7 +21,8 @@ dependencies {
 
 // Konsist 는 소스를 파일로 읽는다. 입력으로 알리지 않으면 앱 코드가 바뀌어도 UP-TO-DATE 로 건너뛴다.
 tasks.test {
-    inputs.files(rootProject.fileTree("app/src/main/kotlin"), rootProject.fileTree("app/src/test/kotlin"))
+    inputs
+        .files(rootProject.fileTree("app/src/main/kotlin"), rootProject.fileTree("app/src/test/kotlin"))
         .withPropertyName("appSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }

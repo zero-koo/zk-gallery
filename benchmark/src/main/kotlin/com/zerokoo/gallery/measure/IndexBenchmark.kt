@@ -15,20 +15,24 @@ import org.junit.runner.RunWith
 /** G5, G6, G7. */
 @RunWith(AndroidJUnit4::class)
 class IndexBenchmark {
-
     @get:Rule val benchmark = MacrobenchmarkRule()
 
     @Test
-    fun firstIndex() = benchmark.measureRepeated(
-        packageName = GALLERY,
-        metrics = listOf(TraceSectionMetric("firstIndex", Mode.Sum), SinceLaunch("firstIndex")),
-        iterations = 10,
-        setupBlock = { pressHome(); killProcess(); forgetEverything() },
-    ) {
-        openGallery()
-        waitForFirstIndex()
-        Thread.sleep(500)
-    }
+    fun firstIndex() =
+        benchmark.measureRepeated(
+            packageName = GALLERY,
+            metrics = listOf(TraceSectionMetric("firstIndex", Mode.Sum), SinceLaunch("firstIndex")),
+            iterations = 10,
+            setupBlock = {
+                pressHome()
+                killProcess()
+                forgetEverything()
+            },
+        ) {
+            openGallery()
+            waitForFirstIndex()
+            Thread.sleep(500)
+        }
 
     /** 다른 앱이 사진을 100번 더하고 지운다. 그때마다 맞추기를 한 번 한다. */
     @Test
@@ -36,19 +40,29 @@ class IndexBenchmark {
 
     /** 찍은 곳을 모두 읽어 둔 채로, 새 사진의 것도 읽으면서. */
     @Test
-    fun syncWithPlaces() = syncAfterChange { readPlacesAgain(); waitForPlaces(); openGallery() }
+    fun syncWithPlaces() =
+        syncAfterChange {
+            readPlacesAgain()
+            waitForPlaces()
+            openGallery()
+        }
 
     /** 모든 사진의 파일에서 찍은 곳을 읽는 데 든 시간. 데이터베이스에 담는 시간은 빠진다. */
     @Test
-    fun readPlaces() = benchmark.measureRepeated(
-        packageName = GALLERY,
-        metrics = listOf(TraceSectionMetric("readPlaces", Mode.Sum), TraceSectionMetric("readPlaces", Mode.Max)),
-        iterations = 3,
-        setupBlock = { forgetEverything(); openGallery(); waitForFirstIndex() },
-    ) {
-        readPlacesAgain()
-        waitForPlaces()
-    }
+    fun readPlaces() =
+        benchmark.measureRepeated(
+            packageName = GALLERY,
+            metrics = listOf(TraceSectionMetric("readPlaces", Mode.Sum), TraceSectionMetric("readPlaces", Mode.Max)),
+            iterations = 3,
+            setupBlock = {
+                forgetEverything()
+                openGallery()
+                waitForFirstIndex()
+            },
+        ) {
+            readPlacesAgain()
+            waitForPlaces()
+        }
 
     private fun syncAfterChange(prepare: MacrobenchmarkScope.() -> Unit) {
         var turn = 0
@@ -56,7 +70,15 @@ class IndexBenchmark {
             packageName = GALLERY,
             metrics = listOf(Mode.Min, Mode.Average, Mode.Max, Mode.Count).map { TraceSectionMetric("sync", it) } + ShownAfterSync,
             iterations = 10,
-            setupBlock = { if (turn == 0) { forgetEverything(); openGallery(); waitForFirstIndex(); Thread.sleep(5_000); prepare() } },
+            setupBlock = {
+                if (turn == 0) {
+                    forgetEverything()
+                    openGallery()
+                    waitForFirstIndex()
+                    Thread.sleep(5_000)
+                    prepare()
+                }
+            },
         ) {
             repeat(10) {
                 PhotoLibrary.change(turn++)

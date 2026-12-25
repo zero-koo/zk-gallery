@@ -15,5 +15,6 @@ interface TrashRepository {
     suspend fun deletedAmong(ids: Collection<Long>): Set<Long>
 
     suspend fun buildRestoreRequest(ids: List<Long>): IntentSender
+
     suspend fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender
 }

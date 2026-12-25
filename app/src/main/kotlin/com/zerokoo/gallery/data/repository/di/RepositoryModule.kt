@@ -50,14 +50,17 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object RepositoryModule {
+    @Provides @Singleton
+    fun provideAndroidPhotoMutations(
+        @ApplicationContext ctx: Context,
+    ): AndroidPhotoMutations = AndroidPhotoMutations(ctx.contentResolver)
 
     @Provides @Singleton
-    fun provideAndroidPhotoMutations(@ApplicationContext ctx: Context): AndroidPhotoMutations =
-        AndroidPhotoMutations(ctx.contentResolver)
-
-    @Provides @Singleton
-    fun provideIndexRepository(@ApplicationContext ctx: Context, indexer: PhotoIndexer, places: PlaceIndexer): IndexRepository =
-        IndexRepositoryImpl(indexer, places, workManager = { WorkManager.getInstance(ctx) })
+    fun provideIndexRepository(
+        @ApplicationContext ctx: Context,
+        indexer: PhotoIndexer,
+        places: PlaceIndexer,
+    ): IndexRepository = IndexRepositoryImpl(indexer, places, workManager = { WorkManager.getInstance(ctx) })
 
     @Provides @Singleton
     fun providePhotoRepository(
@@ -102,16 +105,22 @@ object RepositoryModule {
     ): CalendarRepository =
         CalendarRepositoryImpl(photoIndexDao, time, deviceZoneFlow(ctx), dateChangeFlow(ctx), hidden.state.map { it.inGrids })
 
+    @Provides @Singleton
+    fun providePlaceRepository(
+        places: PlaceIndexer,
+        dao: PhotoPlaceDao,
+    ): PlaceRepository = PlaceRepositoryImpl(places, dao)
 
     @Provides @Singleton
-    fun providePlaceRepository(places: PlaceIndexer, dao: PhotoPlaceDao): PlaceRepository = PlaceRepositoryImpl(places, dao)
-
-    @Provides @Singleton
-    fun provideThemeRepository(@ApplicationContext ctx: Context): ThemeRepository = ThemeRepositoryImpl(ctx)
+    fun provideThemeRepository(
+        @ApplicationContext ctx: Context,
+    ): ThemeRepository = ThemeRepositoryImpl(ctx)
 
     @Provides @Singleton
     fun provideCrashLogRepository(handler: CrashHandler): CrashLogRepository = CrashLogRepositoryImpl(handler)
 
     @Provides @Singleton
-    fun provideLicenseRepository(@ApplicationContext ctx: Context): LicenseRepository = LicenseRepositoryImpl(ctx)
+    fun provideLicenseRepository(
+        @ApplicationContext ctx: Context,
+    ): LicenseRepository = LicenseRepositoryImpl(ctx)
 }

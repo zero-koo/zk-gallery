@@ -34,7 +34,6 @@ class ThumbnailFetcher(
     private val cache: ThumbnailCache,
     private val dispatcher: CoroutineDispatcher,
 ) : Fetcher {
-
     private val px = thumbnail.size.px
 
     override suspend fun fetch(): FetchResult {
@@ -45,33 +44,36 @@ class ThumbnailFetcher(
                 dataSource = DataSource.DISK,
             )
         }
-        val ready = readApart(dispatcher) {
-            val bitmap = squared(systemThumbnail()?.takeIf { minOf(it.width, it.height) >= px } ?: original())
-            currentCoroutineContext().ensureActive()
-            cache.write(thumbnail.key, bitmap)
-            // 하드웨어 비트맵으로 넘겨야 넘기는 동안 그리는 스레드가 그림을 올리느라 멈추지 않는다.
-            bitmap.copy(Bitmap.Config.HARDWARE, false) ?: bitmap
-        }
+        val ready =
+            readApart(dispatcher) {
+                val bitmap = squared(systemThumbnail()?.takeIf { minOf(it.width, it.height) >= px } ?: original())
+                currentCoroutineContext().ensureActive()
+                cache.write(thumbnail.key, bitmap)
+                // 하드웨어 비트맵으로 넘겨야 넘기는 동안 그리는 스레드가 그림을 올리느라 멈추지 않는다.
+                bitmap.copy(Bitmap.Config.HARDWARE, false) ?: bitmap
+            }
         // 줄인 그림이라고 알리면 Coil 은 칸보다 조금 작은 썸네일을 메모리에 두고도 쓰지 않는다.
         return ImageFetchResult(ready.asImage(), isSampled = false, dataSource = DataSource.DISK)
     }
 
-    private suspend fun systemThumbnail(): Bitmap? = coroutineScope {
-        val signal = CancellationSignal()
-        val result = async {
+    private suspend fun systemThumbnail(): Bitmap? =
+        coroutineScope {
+            val signal = CancellationSignal()
+            val result =
+                async {
+                    try {
+                        resolver.loadThumbnail(thumbnail.uri, Size(px, px), signal)
+                    } catch (_: IOException) {
+                        null
+                    }
+                }
             try {
-                resolver.loadThumbnail(thumbnail.uri, Size(px, px), signal)
-            } catch (_: IOException) {
-                null
+                result.await()
+            } catch (e: CancellationException) {
+                signal.cancel()
+                throw e
             }
         }
-        try {
-            result.await()
-        } catch (e: CancellationException) {
-            signal.cancel()
-            throw e
-        }
-    }
 
     private fun original(): Bitmap =
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, thumbnail.uri)) { decoder, info, _ ->
@@ -92,8 +94,11 @@ class ThumbnailFetcher(
         private val cache: ThumbnailCache,
         private val dispatcher: CoroutineDispatcher,
     ) : Fetcher.Factory<Thumbnail> {
-        override fun create(data: Thumbnail, options: Options, imageLoader: ImageLoader): Fetcher =
-            ThumbnailFetcher(data, resolver, cache, dispatcher)
+        override fun create(
+            data: Thumbnail,
+            options: Options,
+            imageLoader: ImageLoader,
+        ): Fetcher = ThumbnailFetcher(data, resolver, cache, dispatcher)
     }
 
     private companion object {

@@ -21,30 +21,38 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ColorTest {
-
     @Test
     fun `text is readable on every surface it is placed on`() {
-        for ((theme, colors) in mapOf("light" to LightColors, "dark" to DarkColors)) with(colors) {
-            val surfaces = listOf(
-                surface, surfaceContainerLowest, surfaceContainerLow,
-                surfaceContainer, surfaceContainerHigh, surfaceContainerHighest,
-            )
-            val textColors = listOf(onSurface, onSurfaceVariant, primary, tertiary, error)
-            val pairs = surfaces.flatMap { surface -> textColors.map { it to surface } } + listOf(
-                onPrimary to primary,
-                onPrimaryContainer to primaryContainer,
-                onSecondary to secondary,
-                onSecondaryContainer to secondaryContainer,
-                onTertiary to tertiary,
-                onTertiaryContainer to tertiaryContainer,
-                onError to error,
-                onErrorContainer to errorContainer,
-                inverseOnSurface to inverseSurface,
-            )
-            assertSoftly {
-                pairs.forEach { (text, background) ->
-                    withClue("$theme $text on $background") {
-                        text.contrastWith(background) shouldBeGreaterThanOrEqual 4.5
+        for ((theme, colors) in mapOf("light" to LightColors, "dark" to DarkColors)) {
+            with(colors) {
+                val surfaces =
+                    listOf(
+                        surface,
+                        surfaceContainerLowest,
+                        surfaceContainerLow,
+                        surfaceContainer,
+                        surfaceContainerHigh,
+                        surfaceContainerHighest,
+                    )
+                val textColors = listOf(onSurface, onSurfaceVariant, primary, tertiary, error)
+                val pairs =
+                    surfaces.flatMap { surface -> textColors.map { it to surface } } +
+                        listOf(
+                            onPrimary to primary,
+                            onPrimaryContainer to primaryContainer,
+                            onSecondary to secondary,
+                            onSecondaryContainer to secondaryContainer,
+                            onTertiary to tertiary,
+                            onTertiaryContainer to tertiaryContainer,
+                            onError to error,
+                            onErrorContainer to errorContainer,
+                            inverseOnSurface to inverseSurface,
+                        )
+                assertSoftly {
+                    pairs.forEach { (text, background) ->
+                        withClue("$theme $text on $background") {
+                            text.contrastWith(background) shouldBeGreaterThanOrEqual 4.5
+                        }
                     }
                 }
             }
@@ -60,7 +68,8 @@ class ColorTest {
             roles
                 .filterKeys { !it.contains("tertiary", ignoreCase = true) && !it.contains("error", ignoreCase = true) }
                 .filterValues { it.red > it.green || it.green > it.blue }
-                .keys.shouldBeEmpty()
+                .keys
+                .shouldBeEmpty()
         }
     }
 

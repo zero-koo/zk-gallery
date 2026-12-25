@@ -30,9 +30,10 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object IndexerModule {
-
     @Provides @Singleton
-    fun providePreferencesDataStore(@ApplicationContext ctx: Context): DataStore<Preferences> {
+    fun providePreferencesDataStore(
+        @ApplicationContext ctx: Context,
+    ): DataStore<Preferences> {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         return PreferenceDataStoreFactory.create(scope = scope) {
             File(ctx.filesDir, "datastore/gallery_prefs.preferences_pb").apply {
@@ -42,8 +43,7 @@ object IndexerModule {
     }
 
     @Provides @Singleton
-    fun provideGenerationToken(dataStore: DataStore<Preferences>): GenerationToken =
-        GenerationToken(dataStore)
+    fun provideGenerationToken(dataStore: DataStore<Preferences>): GenerationToken = GenerationToken(dataStore)
 
     @Provides @Singleton
     fun providePhotoIndexer(
@@ -61,7 +61,8 @@ object IndexerModule {
         reader: PlaceReader,
         db: AppDatabase,
         dataStore: DataStore<Preferences>,
-    ): PlaceIndexer = PlaceIndexer(reader, db, dataStore, startReading = { anew -> PlaceIndexWorker.start(WorkManager.getInstance(ctx), anew) })
+    ): PlaceIndexer =
+        PlaceIndexer(reader, db, dataStore, startReading = { anew -> PlaceIndexWorker.start(WorkManager.getInstance(ctx), anew) })
 
     @Provides @Singleton
     fun provideMediaStoreContentObserver(

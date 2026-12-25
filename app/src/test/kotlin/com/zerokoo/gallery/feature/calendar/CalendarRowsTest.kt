@@ -7,11 +7,12 @@ import java.time.DayOfWeek
 import java.time.YearMonth
 
 class CalendarRowsTest {
-
     private val june = YearMonth.of(2026, 6)
 
-    private fun rows(hasUnknown: Boolean, months: List<YearMonth> = (0L..500L).map(june::minusMonths)) =
-        CalendarRows(months, hasUnknown, DayOfWeek.SUNDAY)
+    private fun rows(
+        hasUnknown: Boolean,
+        months: List<YearMonth> = (0L..500L).map(june::minusMonths),
+    ) = CalendarRows(months, hasUnknown, DayOfWeek.SUNDAY)
 
     @Test fun `높이와 줄을 서로 바꿔도 같은 자리다`() {
         listOf(true, false).forEach { hasUnknown ->
@@ -20,6 +21,7 @@ class CalendarRowsTest {
             // 줄을 하나씩 쌓아 만든 정답과 견준다.
             var top = 0
             var row = 0
+
             fun check(size: Int) {
                 withClue("$hasUnknown, $row") {
                     heights.heightOf(row, 0) shouldBe top

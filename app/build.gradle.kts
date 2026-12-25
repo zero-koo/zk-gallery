@@ -1,11 +1,11 @@
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import com.android.build.api.artifact.SingleArtifact
-import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 
 plugins {
     alias(libs.plugins.android.application)
@@ -23,12 +23,13 @@ plugins {
  * 테스트가 쓰는 안드로이드 30, 33, 34, 36. Robolectric 에 맡기면 테스트가 도는 중에 Maven Central 에서 직접 내려받다가 429 로 실패한다.
  * 뒤의 `-i7` 은 Robolectric 의 버전에 딸린 것이다. 모두 625MB 라 폴더로 복사하지 않고 Gradle 캐시의 자리를 적어 준다.
  */
-val robolectricAndroid = listOf(
-    "11-robolectric-6757853-i7",
-    "13-robolectric-9030017-i7",
-    "14-robolectric-10818077-i7",
-    "16-robolectric-13921718-i7",
-).map { "org.robolectric:android-all-instrumented:$it" }
+val robolectricAndroid =
+    listOf(
+        "11-robolectric-6757853-i7",
+        "13-robolectric-9030017-i7",
+        "14-robolectric-10818077-i7",
+        "16-robolectric-13921718-i7",
+    ).map { "org.robolectric:android-all-instrumented:$it" }
 
 abstract class RobolectricAndroidTask : DefaultTask() {
     @get:InputFiles
@@ -39,19 +40,21 @@ abstract class RobolectricAndroidTask : DefaultTask() {
     abstract val list: RegularFileProperty
 
     @TaskAction
-    fun write() = list.get().asFile.writeText(
-        jars.files.joinToString("\n") { jar ->
-            val version = jar.name.removePrefix("android-all-instrumented-").removeSuffix(".jar")
-            "org.robolectric\\:android-all-instrumented\\:$version=${jar.invariantSeparatorsPath}"
-        },
-    )
+    fun write() =
+        list.get().asFile.writeText(
+            jars.files.joinToString("\n") { jar ->
+                val version = jar.name.removePrefix("android-all-instrumented-").removeSuffix(".jar")
+                "org.robolectric\\:android-all-instrumented\\:$version=${jar.invariantSeparatorsPath}"
+            },
+        )
 }
 
 // 한 묶음에 넣으면 버전이 하나로 합쳐진다.
-val listRobolectricAndroid = tasks.register<RobolectricAndroidTask>("listRobolectricAndroid") {
-    robolectricAndroid.forEach { jars.from(configurations.detachedConfiguration(dependencies.create(it))) }
-    list.set(layout.buildDirectory.file("robolectric/android.properties"))
-}
+val listRobolectricAndroid =
+    tasks.register<RobolectricAndroidTask>("listRobolectricAndroid") {
+        robolectricAndroid.forEach { jars.from(configurations.detachedConfiguration(dependencies.create(it))) }
+        list.set(layout.buildDirectory.file("robolectric/android.properties"))
+    }
 
 /**
  * mockk 는 처음 쓰일 때 이 JVM 에 SIGQUIT 을 보내 에이전트를 붙인다. 맥에서는 Robolectric 의 SQLite 로 수천 줄을 읽은 JVM 이
@@ -61,13 +64,20 @@ class TestJvmFiles(
     @get:Classpath val mockkAgent: FileCollection,
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val robolectricAndroid: Provider<RegularFile>,
 ) : CommandLineArgumentProvider {
-    override fun asArguments() = listOf(
-        "-javaagent:${mockkAgent.singleFile}",
-        "-Drobolectric-deps.properties=${robolectricAndroid.get().asFile}",
-    )
+    override fun asArguments() =
+        listOf(
+            "-javaagent:${mockkAgent.singleFile}",
+            "-Drobolectric-deps.properties=${robolectricAndroid.get().asFile}",
+        )
 }
 
-val mockkAgent = configurations.detachedConfiguration(dependencies.create(libs.byte.buddy.agent.get()))
+val mockkAgent =
+    configurations.detachedConfiguration(
+        dependencies.create(
+            libs.byte.buddy.agent
+                .get(),
+        ),
+    )
 
 android {
     namespace = "com.zerokoo.gallery"
@@ -129,7 +139,6 @@ android {
     room {
         schemaDirectory("$projectDir/schemas")
     }
-
 
     testOptions {
         unitTests {
@@ -240,7 +249,6 @@ tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTes
 // are compiled.
 
 abstract class CheckNoInternetPermissionTask : DefaultTask() {
-
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val mergedManifest: RegularFileProperty
@@ -251,9 +259,10 @@ abstract class CheckNoInternetPermissionTask : DefaultTask() {
         // Look for the INTERNET permission declaration explicitly — must be a top-level
         // <uses-permission> with the exact name. Substring match is intentional and
         // sufficient here because the merger output is normalized.
-        val internetPattern = Regex(
-            """<uses-permission[^>]*android:name\s*=\s*"android\.permission\.INTERNET"[^>]*/?>""",
-        )
+        val internetPattern =
+            Regex(
+                """<uses-permission[^>]*android:name\s*=\s*"android\.permission\.INTERNET"[^>]*/?>""",
+            )
         check(!internetPattern.containsMatchIn(xml)) {
             "Merged manifest contains INTERNET permission. This violates zk-gallery's " +
                 "no-network privacy guarantee. File: ${mergedManifest.get().asFile.path}"
@@ -266,11 +275,12 @@ abstract class CheckNoInternetPermissionTask : DefaultTask() {
 @Suppress("UnstableApiUsage")
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
     val taskName = "check${variant.name.replaceFirstChar { it.uppercaseChar() }}NoInternetPermission"
-    val task = tasks.register(taskName, CheckNoInternetPermissionTask::class.java) {
-        mergedManifest.set(
-            variant.artifacts.get(SingleArtifact.MERGED_MANIFEST),
-        )
-    }
+    val task =
+        tasks.register(taskName, CheckNoInternetPermissionTask::class.java) {
+            mergedManifest.set(
+                variant.artifacts.get(SingleArtifact.MERGED_MANIFEST),
+            )
+        }
     // Run as part of `check` (the standard Gradle verification lifecycle task).
     tasks.named("check").configure { dependsOn(task) }
 }

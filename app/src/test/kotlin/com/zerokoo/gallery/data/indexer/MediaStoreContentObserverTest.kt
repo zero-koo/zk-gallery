@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.data.indexer
 
+import android.os.Looper
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -19,15 +20,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
-import android.os.Looper
 
 @RunWith(AndroidJUnit4::class)
 class MediaStoreContentObserverTest {
-
     @get:Rule val rule = InMemoryRoomRule()
 
     private val source = FakeMediaStorePhotoSource()
-    private val tokenFile = java.io.File.createTempFile("gen", ".preferences_pb").apply { deleteOnExit() }
+    private val tokenFile =
+        java.io.File
+            .createTempFile("gen", ".preferences_pb")
+            .apply { deleteOnExit() }
     private val dataStore = PreferenceDataStoreFactory.create(scope = TestScope(UnconfinedTestDispatcher())) { tokenFile }
     private val token = GenerationToken(dataStore)
     private val indexer by lazy {
@@ -36,9 +38,10 @@ class MediaStoreContentObserverTest {
     private val reader = FakePlaceReader()
     private var readingStarts = 0
     private val places by lazy { PlaceIndexer(reader, rule.db, dataStore, startReading = { readingStarts++ }) }
-    private val process = object : LifecycleOwner {
-        override val lifecycle = LifecycleRegistry(this)
-    }
+    private val process =
+        object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
 
     @Test fun `권한 창이 닫혀 앱이 다시 앞으로 오면 새로 허용한 사진을 맞춘다`() {
         source.setPhotos(listOf(photo(1L), photo(2L)))
@@ -71,7 +74,12 @@ class MediaStoreContentObserverTest {
         reader.permitted = false
         process.lifecycle.currentState = Lifecycle.State.RESUMED
         await { runBlocking { !places.isOn.first() } }
-        runBlocking { rule.db.photoPlaceDao().unread().map { it.version.mediaStoreId } } shouldBe listOf(1L)
+        runBlocking {
+            rule.db
+                .photoPlaceDao()
+                .unread()
+                .map { it.version.mediaStoreId }
+        } shouldBe listOf(1L)
     }
 
     private fun await(condition: () -> Boolean) {
@@ -92,5 +100,11 @@ class MediaStoreContentObserverTest {
         indexedIds() shouldBe expected
     }
 
-    private fun indexedIds() = runBlocking { rule.db.photoIndexDao().allIdsForSync().toSet() }
+    private fun indexedIds() =
+        runBlocking {
+            rule.db
+                .photoIndexDao()
+                .allIdsForSync()
+                .toSet()
+        }
 }

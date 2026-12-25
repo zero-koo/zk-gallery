@@ -37,20 +37,36 @@ import java.time.YearMonth
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
-class ViewerScreenshotTest(private val name: String, private val qualifiers: String, private val case: Case) {
-
-    enum class Case(val photoId: Long, val barsShown: Boolean = true) {
-        Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100), Info(8), InMyAlbum(9), Pulled(9),
+class ViewerScreenshotTest(
+    private val name: String,
+    private val qualifiers: String,
+    private val case: Case,
+) {
+    enum class Case(
+        val photoId: Long,
+        val barsShown: Boolean = true,
+    ) {
+        Portrait(9),
+        Landscape(8),
+        Hidden(8, barsShown = false),
+        Zoomed(9, barsShown = false),
+        Broken(5),
+        Gone(100),
+        Info(8),
+        InMyAlbum(9),
+        Pulled(9),
     }
 
     private val compose = screenRule()
 
     @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(object : ExternalResource() {
-            override fun before() = RuntimeEnvironment.setQualifiers(qualifiers)
-        })
-        .around(compose)
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(
+                object : ExternalResource() {
+                    override fun before() = RuntimeEnvironment.setQualifiers(qualifiers)
+                },
+            ).around(compose)
 
     @Test
     fun viewer() {
@@ -64,17 +80,23 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
                     ),
                     decoder = DrawnDecoder(broken = setOf(Case.Broken.photoId)),
                     barsShown = case.barsShown,
-                    actions = noViewerActions(
-                        details = { photo(it, dateTakenUtc = 1_781_000_000_000L) },
-                        onRemoveFromAlbum = if (case == Case.InMyAlbum) { _ -> } else null,
-                    ),
+                    actions =
+                        noViewerActions(
+                            details = { photo(it, dateTakenUtc = 1_781_000_000_000L) },
+                            onRemoveFromAlbum = if (case == Case.InMyAlbum) { _ -> } else null,
+                        ),
                     pickAlbum = NoAlbumPicker,
                 )
             }
         }
         compose.waitForIdle()
         if (case == Case.Zoomed) compose.onNodeWithContentDescription("2026년 6월 17일 사진").performTouchInput { doubleClick() }
-        if (case == Case.Pulled) compose.onRoot().performTouchInput { down(center); moveBy(Offset(150f, 400f)) }
+        if (case == Case.Pulled) {
+            compose.onRoot().performTouchInput {
+                down(center)
+                moveBy(Offset(150f, 400f))
+            }
+        }
         compose.waitForIdle()
         if (case == Case.Info) {
             compose.onNodeWithContentDescription("정보").performClick()
@@ -85,26 +107,26 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
     }
 
     companion object {
-
         @JvmStatic
         @Parameters(name = "{0}")
-        fun cases(): List<Array<Any>> = listOf(
-            arrayOf("phone-light", "$PHONE-notnight-420dpi", Case.Portrait),
-            arrayOf("phone-dark", "$PHONE-night-420dpi", Case.Landscape),
-            arrayOf("folded-light", "$FOLDED-notnight-420dpi", Case.Portrait),
-            arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", Case.Portrait),
-            arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", Case.Landscape),
-            arrayOf("hidden", "$PHONE-notnight-420dpi", Case.Hidden),
-            arrayOf("zoomed", "$PHONE-notnight-420dpi", Case.Zoomed),
-            arrayOf("zoomed-unfolded", "$UNFOLDED-notnight-420dpi", Case.Zoomed),
-            arrayOf("broken", "$PHONE-notnight-420dpi", Case.Broken),
-            arrayOf("info", "$PHONE-notnight-420dpi", Case.Info),
-            arrayOf("info-folded", "$FOLDED-notnight-420dpi", Case.Info),
-            arrayOf("info-unfolded", "$UNFOLDED-night-420dpi", Case.Info),
-            arrayOf("my-album", "$PHONE-notnight-420dpi", Case.InMyAlbum),
-            arrayOf("my-album-unfolded", "$UNFOLDED-notnight-420dpi", Case.InMyAlbum),
-            arrayOf("rtl-pulled", "${PHONE.inRtl()}-notnight-420dpi", Case.Pulled),
-            arrayOf("gone", "$PHONE-notnight-420dpi", Case.Gone),
-        )
+        fun cases(): List<Array<Any>> =
+            listOf(
+                arrayOf("phone-light", "$PHONE-notnight-420dpi", Case.Portrait),
+                arrayOf("phone-dark", "$PHONE-night-420dpi", Case.Landscape),
+                arrayOf("folded-light", "$FOLDED-notnight-420dpi", Case.Portrait),
+                arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", Case.Portrait),
+                arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", Case.Landscape),
+                arrayOf("hidden", "$PHONE-notnight-420dpi", Case.Hidden),
+                arrayOf("zoomed", "$PHONE-notnight-420dpi", Case.Zoomed),
+                arrayOf("zoomed-unfolded", "$UNFOLDED-notnight-420dpi", Case.Zoomed),
+                arrayOf("broken", "$PHONE-notnight-420dpi", Case.Broken),
+                arrayOf("info", "$PHONE-notnight-420dpi", Case.Info),
+                arrayOf("info-folded", "$FOLDED-notnight-420dpi", Case.Info),
+                arrayOf("info-unfolded", "$UNFOLDED-night-420dpi", Case.Info),
+                arrayOf("my-album", "$PHONE-notnight-420dpi", Case.InMyAlbum),
+                arrayOf("my-album-unfolded", "$UNFOLDED-notnight-420dpi", Case.InMyAlbum),
+                arrayOf("rtl-pulled", "${PHONE.inRtl()}-notnight-420dpi", Case.Pulled),
+                arrayOf("gone", "$PHONE-notnight-420dpi", Case.Gone),
+            )
     }
 }

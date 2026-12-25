@@ -25,13 +25,20 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 @HiltViewModel
-class CrashLogViewModel @Inject constructor(crashLogs: CrashLogRepository) : ViewModel() {
-    /** 아직 읽지 못했으면 null. */
-    val log: StateFlow<CrashLog?> = crashLogs.log.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
-}
+class CrashLogViewModel
+    @Inject
+    constructor(
+        crashLogs: CrashLogRepository,
+    ) : ViewModel() {
+        /** 아직 읽지 못했으면 null. */
+        val log: StateFlow<CrashLog?> = crashLogs.log.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
+    }
 
 @Composable
-fun CrashLogScreen(onBack: () -> Unit, viewModel: CrashLogViewModel = hiltViewModel()) {
+fun CrashLogScreen(
+    onBack: () -> Unit,
+    viewModel: CrashLogViewModel = hiltViewModel(),
+) {
     val log by viewModel.log.collectAsStateWithLifecycle()
     val context = LocalContext.current
     CrashLogContent(log, onShare = { context.startActivity(shareText(it)) }, onBack)
@@ -39,7 +46,11 @@ fun CrashLogScreen(onBack: () -> Unit, viewModel: CrashLogViewModel = hiltViewMo
 
 /** 보이는 글이 곧 공유하는 글이다. [log] 가 null 이면 아직 읽는 중이다. */
 @Composable
-fun CrashLogContent(log: CrashLog?, onShare: (text: String) -> Unit, onBack: () -> Unit) {
+fun CrashLogContent(
+    log: CrashLog?,
+    onShare: (text: String) -> Unit,
+    onBack: () -> Unit,
+) {
     val text = log?.text
     ScrollingPage(
         title = stringResource(R.string.crash_log),
@@ -47,9 +58,12 @@ fun CrashLogContent(log: CrashLog?, onShare: (text: String) -> Unit, onBack: () 
         actions = {
             if (text != null) IconButton({ onShare(text) }) { Icon(painterResource(R.drawable.ic_share), stringResource(R.string.share)) }
         },
-        whenEmpty = if (log == null || text != null) null else {
-            { Guide(stringResource(R.string.no_crash_log)) }
-        },
+        whenEmpty =
+            if (log == null || text != null) {
+                null
+            } else {
+                { Guide(stringResource(R.string.no_crash_log)) }
+            },
     ) {
         if (text != null) {
             BodyText(stringResource(R.string.crash_log_contents), PaddingValues(16.dp))

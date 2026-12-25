@@ -32,14 +32,16 @@ class PlaceReasonScreenshotTest(
     private val compose = screenRule()
 
     @get:Rule
-    val rules: RuleChain = RuleChain
-        .outerRule(object : ExternalResource() {
-            override fun before() {
-                RuntimeEnvironment.setQualifiers(qualifiers)
-                RuntimeEnvironment.setFontScale(fontScale)
-            }
-        })
-        .around(compose)
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(
+                object : ExternalResource() {
+                    override fun before() {
+                        RuntimeEnvironment.setQualifiers(qualifiers)
+                        RuntimeEnvironment.setFontScale(fontScale)
+                    }
+                },
+            ).around(compose)
 
     @Test
     fun screen() {
@@ -51,15 +53,16 @@ class PlaceReasonScreenshotTest(
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
-        fun cases(): List<Array<Any>> = listOf(
-            arrayOf("place-phone-light", "$PHONE-notnight-420dpi", 1f, true, false),
-            arrayOf("place-phone-dark", "$PHONE-night-420dpi", 1f, true, false),
-            arrayOf("place-folded-light", "$FOLDED-notnight-420dpi", 1f, true, false),
-            arrayOf("place-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, true, false),
-            arrayOf("place-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, true, false),
-            arrayOf("place-partial", "$PHONE-notnight-420dpi", 1f, true, true),
-            arrayOf("place-settings", "$PHONE-notnight-420dpi", 1f, false, false),
-            arrayOf("place-large-text", "en-w360dp-h800dp-420dpi", 2f, true, true),
-        )
+        fun cases(): List<Array<Any>> =
+            listOf(
+                arrayOf("place-phone-light", "$PHONE-notnight-420dpi", 1f, true, false),
+                arrayOf("place-phone-dark", "$PHONE-night-420dpi", 1f, true, false),
+                arrayOf("place-folded-light", "$FOLDED-notnight-420dpi", 1f, true, false),
+                arrayOf("place-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, true, false),
+                arrayOf("place-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, true, false),
+                arrayOf("place-partial", "$PHONE-notnight-420dpi", 1f, true, true),
+                arrayOf("place-settings", "$PHONE-notnight-420dpi", 1f, false, false),
+                arrayOf("place-large-text", "en-w360dp-h800dp-420dpi", 2f, true, true),
+            )
     }
 }

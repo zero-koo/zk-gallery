@@ -26,7 +26,10 @@ import kotlin.math.sqrt
 private const val MIN_CHANGE = 0.15f
 
 /** [scale] 배로 벌렸다 놓았을 때 [choices] 가운데 고를 열 수. 손을 뗀 크기에 가장 가까운 것이고, 바꾸려는 쪽으로 적어도 한 단계는 간다. */
-fun Density.afterPinch(scale: Float, choices: List<Density>): Density {
+fun Density.afterPinch(
+    scale: Float,
+    choices: List<Density>,
+): Density {
     if (abs(scale - 1f) < MIN_CHANGE) return this
     return choices
         .filter { if (scale > 1f) it.columns < columns else it.columns > columns }
@@ -35,14 +38,19 @@ fun Density.afterPinch(scale: Float, choices: List<Density>): Density {
 }
 
 /** 두 손가락 사이에 있던 사진. 그 위에서 높이의 [part] 만큼 내려온 곳이 격자의 [y] 에 있었다. */
-class HeldPhoto(val id: Long, val y: Float, val part: Float)
+class HeldPhoto(
+    val id: Long,
+    val y: Float,
+    val part: Float,
+)
 
 /**
  * 벌리고 오므리는 동안 격자를 그리는 크기. 다시 놓지 않고 그리기만 바꿔야 끊기지 않는다.
  * 손을 떼고 새 열 수로 놓일 때까지는 그 크기로 [held] 를 들고 기다린다.
  */
-class PinchState(private val scope: CoroutineScope) {
-
+class PinchState(
+    private val scope: CoroutineScope,
+) {
     /** 두 손가락이 벌어진 배율. */
     var fingers = 1f
         private set
@@ -97,33 +105,36 @@ class PinchState(private val scope: CoroutineScope) {
 }
 
 /** [onEnd] 는 손을 뗄 때 부른다. 처음 받은 것을 계속 쓴다. 다시 받을 때마다 갈아 끼우면 벌리던 것이 끊긴다. */
-fun Modifier.pinch(state: PinchState, onEnd: () -> Unit): Modifier = this
-    .pointerInput(state) {
-        awaitEachGesture {
-            // 넘기기보다 먼저 보아야 두 번째 손가락이 닿은 뒤로 격자가 따라 넘어가지 않는다.
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            var pinching = false
-            var cancelled: Boolean
-            do {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                // 시스템이 거두어 간 손짓은 이미 쓴 것으로 표시되어 온다.
-                cancelled = event.changes.any { it.isConsumed }
-                val down = event.changes.filter { it.pressed }
-                if (down.size > 1) {
-                    // calculateCentroid 는 방금 닿은 손가락을 세지 않는다.
-                    if (!pinching) state.start(down.fold(Offset.Zero) { sum, it -> sum + it.position } / down.size.toFloat())
-                    pinching = true
-                    state.zoomBy(event.calculateZoom())
+fun Modifier.pinch(
+    state: PinchState,
+    onEnd: () -> Unit,
+): Modifier =
+    this
+        .pointerInput(state) {
+            awaitEachGesture {
+                // 넘기기보다 먼저 보아야 두 번째 손가락이 닿은 뒤로 격자가 따라 넘어가지 않는다.
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                var pinching = false
+                var cancelled: Boolean
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    // 시스템이 거두어 간 손짓은 이미 쓴 것으로 표시되어 온다.
+                    cancelled = event.changes.any { it.isConsumed }
+                    val down = event.changes.filter { it.pressed }
+                    if (down.size > 1) {
+                        // calculateCentroid 는 방금 닿은 손가락을 세지 않는다.
+                        if (!pinching) state.start(down.fold(Offset.Zero) { sum, it -> sum + it.position } / down.size.toFloat())
+                        pinching = true
+                        state.zoomBy(event.calculateZoom())
+                    }
+                    if (pinching) event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+                if (pinching) {
+                    if (cancelled) state.end(null) else onEnd()
                 }
-                if (pinching) event.changes.forEach { it.consume() }
-            } while (event.changes.any { it.pressed })
-            if (pinching) {
-                if (cancelled) state.end(null) else onEnd()
             }
+        }.graphicsLayer {
+            scaleX = state.scale
+            scaleY = state.scale
+            transformOrigin = TransformOrigin(state.center.x / size.width, state.center.y / size.height)
         }
-    }
-    .graphicsLayer {
-        scaleX = state.scale
-        scaleY = state.scale
-        transformOrigin = TransformOrigin(state.center.x / size.width, state.center.y / size.height)
-    }

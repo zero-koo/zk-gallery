@@ -21,14 +21,18 @@ val device: UiDevice get() = UiDevice.getInstance(instrumentation)
 /** 앱이 보여 주는 글. 기기의 언어를 따라간다. */
 fun text(name: String): String {
     val gallery = instrumentation.context.createPackageContext(GALLERY, Context.CONTEXT_RESTRICTED).resources
+
     @Suppress("DiscouragedApi") // 다른 앱의 자원이라 R 이 없다.
-    val id = gallery.getIdentifier(name, "string", "com.zerokoo.gallery").takeIf { it != 0 } ?: gallery.getIdentifier(name, "string", GALLERY)
+    val id =
+        gallery.getIdentifier(name, "string", "com.zerokoo.gallery").takeIf { it != 0 } ?: gallery.getIdentifier(name, "string", GALLERY)
     check(id != 0) { "앱에 $name 이라는 글이 없다" }
     return gallery.getText(id).toString()
 }
 
-fun find(what: BySelector, timeoutMillis: Long = 10_000): UiObject2 =
-    checkNotNull(device.wait(Until.findObject(what), timeoutMillis)) { "화면에 없다: $what" }
+fun find(
+    what: BySelector,
+    timeoutMillis: Long = 10_000,
+): UiObject2 = checkNotNull(device.wait(Until.findObject(what), timeoutMillis)) { "화면에 없다: $what" }
 
 fun grantPhotos() {
     val permission = if (Build.VERSION.SDK_INT >= 33) "READ_MEDIA_IMAGES" else "READ_EXTERNAL_STORAGE"
@@ -78,9 +82,10 @@ fun waitForPlaces() {
 }
 
 /** 격자의 사진이 읽는 글. */
-fun photo(): Pattern = Pattern.compile(
-    text("photo_taken_on").split("%s").joinToString(".*") { Pattern.quote(it) },
-)
+fun photo(): Pattern =
+    Pattern.compile(
+        text("photo_taken_on").split("%s").joinToString(".*") { Pattern.quote(it) },
+    )
 
 fun openTab(name: String) = find(By.text(text(name))).click()
 
@@ -96,12 +101,13 @@ const val FLINGS = 8
 /** 손가락으로 튕기듯 넘기고 멎을 때까지 둔다. */
 fun fling(direction: Direction) {
     val (x, y) = device.displayWidth / 2 to device.displayHeight / 2
-    val (dx, dy) = when (direction) {
-        Direction.DOWN -> 0 to -device.displayHeight / 4
-        Direction.UP -> 0 to device.displayHeight / 4
-        Direction.RIGHT -> -device.displayWidth * 3 / 10 to 0
-        Direction.LEFT -> device.displayWidth * 3 / 10 to 0
-    }
+    val (dx, dy) =
+        when (direction) {
+            Direction.DOWN -> 0 to -device.displayHeight / 4
+            Direction.UP -> 0 to device.displayHeight / 4
+            Direction.RIGHT -> -device.displayWidth * 3 / 10 to 0
+            Direction.LEFT -> device.displayWidth * 3 / 10 to 0
+        }
     device.swipe(x - dx, y - dy, x + dx, y + dy, FLING_STEPS)
     Thread.sleep(800)
 }

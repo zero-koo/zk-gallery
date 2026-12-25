@@ -37,23 +37,26 @@ fun PhotoAccessGate(
         onPauseOrDispose {}
     }
 
-    val launcher = rememberLauncherForActivityResult(RequestMultiplePermissions()) { answer ->
-        // 답하기 전에 요청이 끊기면 비어 있다. 거절이 아니다.
-        if (answer.isNotEmpty()) {
-            viewModel.onAnswer(
-                canAskAgain = ActivityCompat.shouldShowRequestPermissionRationale(
-                    activity,
-                    fullAccessPermission(Build.VERSION.SDK_INT),
-                ),
-            )
+    val launcher =
+        rememberLauncherForActivityResult(RequestMultiplePermissions()) { answer ->
+            // 답하기 전에 요청이 끊기면 비어 있다. 거절이 아니다.
+            if (answer.isNotEmpty()) {
+                viewModel.onAnswer(
+                    canAskAgain =
+                        ActivityCompat.shouldShowRequestPermissionRationale(
+                            activity,
+                            fullAccessPermission(Build.VERSION.SDK_INT),
+                        ),
+                )
+            }
+            onAnswer()
         }
-        onAnswer()
-    }
     val request = { launcher.launch(photoPermissions(Build.VERSION.SDK_INT).toTypedArray()) }
 
     when (access) {
-        PhotoAccess.Full, PhotoAccess.Partial ->
+        PhotoAccess.Full, PhotoAccess.Partial -> {
             CompositionLocalProvider(LocalViewModelStoreOwner provides viewModel) { content(access == PhotoAccess.Partial, request) }
+        }
 
         PhotoAccess.Denied, PhotoAccess.Refused -> {
             LaunchedEffect(viewModel) { viewModel.forgetPhotos() }

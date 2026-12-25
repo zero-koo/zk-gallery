@@ -26,7 +26,6 @@ import java.time.ZoneOffset
 /** 실제 MediaStore 의 폴더로 만든 기기 앨범과, 거기서 고른 사진으로 만든 내 앨범. */
 @RunWith(AndroidJUnit4::class)
 class AlbumQueryTest {
-
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val source = AndroidMediaStorePhotoSource(context)
@@ -42,31 +41,39 @@ class AlbumQueryTest {
     private fun AlbumPhotos.ids() = photos.months.flatMap { it.photos }.map { it.mediaStoreId }
 
     @Test
-    fun a_folder_is_an_album_with_its_name_and_photos() = runBlocking<Unit> {
-        val album = repo.albumsFlow().first().firstOrNull { it.name == "zk-gallery-tests" }.shouldNotBeNull()
-        val photos = repo.photosFlow(album.key).first()
-        photos.ids() shouldContainAll ids
-        photos.ids().size shouldBe album.count
-        album.cover?.mediaStoreId shouldBe photos.ids().first()
-    }
+    fun a_folder_is_an_album_with_its_name_and_photos() =
+        runBlocking<Unit> {
+            val album =
+                repo
+                    .albumsFlow()
+                    .first()
+                    .firstOrNull { it.name == "zk-gallery-tests" }
+                    .shouldNotBeNull()
+            val photos = repo.photosFlow(album.key).first()
+            photos.ids() shouldContainAll ids
+            photos.ids().size shouldBe album.count
+            album.cover?.mediaStoreId shouldBe photos.ids().first()
+        }
 
     @Test
-    fun a_photo_leaves_its_album_while_trashed_and_for_good_when_deleted() = runBlocking<Unit> {
-        val key = AlbumKey(AlbumKind.Manual, repo.createAlbum("여행"))
-        repo.addToAlbum(key.id, ids)
-        repo.setCustomCover(key.id, ids[0])
-        suspend fun now() = repo.photosFlow(key).first().let { Triple(it.ids(), it.album?.count, it.album?.cover?.mediaStoreId) }
-        now() shouldBe Triple(ids.reversed(), 3, ids[0])
+    fun a_photo_leaves_its_album_while_trashed_and_for_good_when_deleted() =
+        runBlocking<Unit> {
+            val key = AlbumKey(AlbumKind.Manual, repo.createAlbum("여행"))
+            repo.addToAlbum(key.id, ids)
+            repo.setCustomCover(key.id, ids[0])
 
-        shell("content update --uri ${uris[0]} --bind is_trashed:i:1")
-        now() shouldBe Triple(listOf(ids[2], ids[1]), 2, ids[2])
-        shell("content update --uri ${uris[0]} --bind is_trashed:i:0")
-        now() shouldBe Triple(ids.reversed(), 3, ids[0])
+            suspend fun now() = repo.photosFlow(key).first().let { Triple(it.ids(), it.album?.count, it.album?.cover?.mediaStoreId) }
+            now() shouldBe Triple(ids.reversed(), 3, ids[0])
 
-        shell("content delete --uri ${uris[0]}")
-        now() shouldBe Triple(listOf(ids[2], ids[1]), 2, ids[2])
+            shell("content update --uri ${uris[0]} --bind is_trashed:i:1")
+            now() shouldBe Triple(listOf(ids[2], ids[1]), 2, ids[2])
+            shell("content update --uri ${uris[0]} --bind is_trashed:i:0")
+            now() shouldBe Triple(ids.reversed(), 3, ids[0])
 
-        repo.deleteAlbum(key.id)
-        source.queryRowsForSync().shouldNotBeNull().map { it.mediaStoreId } shouldContainAll ids.drop(1)
-    }
+            shell("content delete --uri ${uris[0]}")
+            now() shouldBe Triple(listOf(ids[2], ids[1]), 2, ids[2])
+
+            repo.deleteAlbum(key.id)
+            source.queryRowsForSync().shouldNotBeNull().map { it.mediaStoreId } shouldContainAll ids.drop(1)
+        }
 }

@@ -10,12 +10,13 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class AndroidPhotoMutationsTest {
-
     private val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
     private val mutations = AndroidPhotoMutations(resolver)
     private val inserted = mutableListOf<android.net.Uri>()
 
-    @After fun cleanup() { inserted.forEach(MediaStoreTestHelper::delete) }
+    @After fun cleanup() {
+        inserted.forEach(MediaStoreTestHelper::delete)
+    }
 
     @Test
     fun buildTrashRequest_returns_an_IntentSender_for_real_ids() {
