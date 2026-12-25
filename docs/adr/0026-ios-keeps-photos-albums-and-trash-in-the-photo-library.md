@@ -9,7 +9,7 @@ iOS 앱은 사진 라이브러리(PhotoKit)를 하나뿐인 원본으로 쓴다.
 - 앨범과 즐겨찾기가 라이브러리에 있으니 데이터베이스에 남는 것은 날짜와 찍은 곳뿐이다. 둘 다 `PHAsset` 의 속성(`creationDate`, `addedDate`, `location`)이라 사진 파일을 열지 않고 읽는다.
 - 화면은 모든 사진의 얇은 목록을 메모리에 두고 거기서 센다. [ADR 0013](0013-the-grid-reads-every-photo-as-a-slim-list.md) 과 같은 생각이다. 달력과 지도도 이 목록을 쓴다.
 - `PHFetchResult` 는 묶음으로 나눠 읽고 멀리 있는 것은 버린다([문서](https://developer.apple.com/documentation/photos/phfetchresult)). 목록은 앞에서부터 한 번 훑어 만들고, 화면 스레드에서 훑지 않는다.
-- 2만 장을 훑는 시간은 아직 재지 않았다. 격자를 만들 때(zk-gallery#57) 재고, 느리면 앞의 수백 장을 먼저 보인다. 그래도 느릴 때만 색인을 다시 본다. 사진 라이브러리는 어디까지 읽었는지 적은 표(`PHPersistentChangeToken`)로 바뀐 것만 알려 줄 수 있다.
+- 사진 2만 장을 훑는 데 시뮬레이터에서 처음 0.5초, 다시 읽을 때 0.35초까지 걸렸다([잰 값](../specs/performance.md#ios-의-격자-57)). 그래서 한 번에 다 읽는다. 실제 아이폰에서 느리면 앞의 수백 장을 먼저 보이고, 그래도 느릴 때만 색인을 다시 본다. 사진 라이브러리는 어디까지 읽었는지 적은 표(`PHPersistentChangeToken`)로 바뀐 것만 알려 줄 수 있다.
 
 ## 휴지통은 읽을 수 없다
 

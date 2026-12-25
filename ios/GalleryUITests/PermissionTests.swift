@@ -18,7 +18,7 @@ import XCTest
 
         app.buttons["허용"].tap()
         answer(at: 1)
-        XCTAssertTrue(app.navigationBars["사진"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["달력"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["고른 사진 바꾸기"].exists)
     }
 
@@ -43,7 +43,7 @@ import XCTest
     }
 
     func testPickingPhotosFillsTheEmptyScreen() {
-        launch(language: "ko", arguments: ["-fakePhotoAccess", "partial", "-fakePickedPhotos", "0"])
+        launch(language: "ko", arguments: ["-fakePhotoAccess", "partial", "-fakePhotos", "0"])
         XCTAssertTrue(app.staticTexts["아직 고른 사진이 없어요"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.buttons["달력"].exists)
 
@@ -58,8 +58,8 @@ import XCTest
             (["notAsked"], "Allow access to your photos to see them here"),
             (["denied"], "In Settings, allow this app to access your photos."),
             (["restricted"], "Photos can’t be shown on this device"),
-            (["partial", "-fakePickedPhotos", "0"], "No photos selected yet"),
-            (["partial", "-fakePickedPhotos", "1234"], "1,234 selected photos ·"),
+            (["partial", "-fakePhotos", "0"], "No photos selected yet"),
+            (["partial", "-fakePhotos", "1234"], "1,234 selected photos ·"),
         ]
         for (state, text) in states {
             launch(language: "en", arguments: largest + ["-fakePhotoAccess"] + state)
@@ -69,7 +69,7 @@ import XCTest
     }
 
     func testReturningWithFewerPhotosKeepsTheScreen() {
-        let fewer = ["-fakePhotoAccessAfterReturn", "partial", "-fakePickedPhotos", "12"]
+        let fewer = ["-fakePhotoAccessAfterReturn", "partial", "-fakePhotos", "12"]
         launch(language: "ko", arguments: ["-fakePhotoAccess", "full"] + fewer)
         app.buttons["달력"].tap()
         XCTAssertTrue(app.navigationBars["달력"].waitForExistence(timeout: 30))
