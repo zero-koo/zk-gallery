@@ -203,6 +203,13 @@ androidComponents {
 
 tasks.named("check").configure { dependsOn("verifyRoborazziDebug") }
 
+// 테스트의 린트는 본 소스를 받지 않는다. 그러면 린트는 이 폴더 전체를 소스로 보고 build 안의 코드까지 읽는다.
+// 읽는 동안 다른 변형의 KSP 가 그 파일을 지우면 실패하므로, 코드를 만드는 작업이 모두 끝난 뒤에 돌린다.
+val writesCode = Regex("ksp.*Kotlin|hiltAggregateDeps.*|hiltJavaCompile.*|generate.*BuildConfig")
+tasks.matching { it.name.startsWith("lintAnalyze") && it.name.endsWith("Test") }.configureEach {
+    mustRunAfter(tasks.matching { it.name.matches(writesCode) })
+}
+
 // 기기를 고르지 않으면 AGP 는 연결된 모든 기기에서 돌리고, 끝나면 그 기기의 앱과 앱 데이터를 지운다.
 val deviceSerial = providers.environmentVariable("ANDROID_SERIAL")
 tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {
