@@ -76,6 +76,13 @@ class FoldTest {
                 (0 until node.childCount).joinToString(prefix = "[", postfix = "]") { describe(node.getChild(it)) }
         }
 
+    /** 화면에 사진이 없었는지, 시스템이 기억해 둔 옛 트리를 주었는지 가린다. 되살리지 못한 실패(zk-gallery#47)의 까닭을 찾는 데 쓴다. */
+    private fun readAgain(): String {
+        val focus = shell("dumpsys window").lines().filter { "mCurrentFocus" in it }.map { it.trim() }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) automation.clearCache()
+        return "초점: $focus, 새로 읽으니 사진이 ${if (shownPhoto() == null) "없다" else "있다"}: ${describe(automation.rootInActiveWindow)}"
+    }
+
     private fun photoObservers() =
         shell("dumpsys content").lines().filter { "media/external/images/media" in it && "pid=${Process.myPid()} " in it }
 
@@ -84,8 +91,12 @@ class FoldTest {
         runBlocking<Unit> {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val shown =
-                    eventually(30.seconds) {
-                        withClue({ "화면에 보인 것: ${describe(automation.rootInActiveWindow)}" }) { shownPhoto().shouldNotBeNull() }
+                    try {
+                        eventually(30.seconds) {
+                            withClue({ "화면에 보인 것: ${describe(automation.rootInActiveWindow)}" }) { shownPhoto().shouldNotBeNull() }
+                        }
+                    } catch (e: AssertionError) {
+                        throw AssertionError(readAgain(), e)
                     }
                 generateSequence(shown) { it.parent }.first { it.isClickable }.performAction(AccessibilityNodeInfo.ACTION_CLICK) shouldBe
                     true
