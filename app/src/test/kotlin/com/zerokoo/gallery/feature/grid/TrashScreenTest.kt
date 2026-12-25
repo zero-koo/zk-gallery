@@ -3,11 +3,11 @@ package com.zerokoo.gallery.feature.grid
 import android.app.Activity
 import android.view.MotionEvent
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -83,18 +83,25 @@ class TrashScreenTest {
 
     private var saved = SavedStateHandle()
     private var savedSelection = SavedStateHandle()
+    private lateinit var viewModel: TrashViewModel
     private lateinit var selecting: SelectionViewModel
     private var process by mutableIntStateOf(0)
 
-    private fun show() {
+    private fun createViewModels() {
         val favorites = FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider)
         val photos = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
-        compose.setContent {
-            key(process) {
-                val viewModel = remember { TrashViewModel(saved, trash, FakeGridSettings(), time) }
-                selecting = remember { SelectionViewModel(savedSelection, photos, favorites, trash, hidden) }
-                CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
-                    GalleryTheme { TrashScreen(onBack = {}, viewModel, selecting) }
+        viewModel = TrashViewModel(saved, trash, FakeGridSettings(), time)
+        selecting = SelectionViewModel(savedSelection, photos, favorites, trash, hidden)
+    }
+
+    private fun show() {
+        if (!::viewModel.isInitialized) createViewModels()
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                key(process) {
+                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
+                        GalleryTheme { TrashScreen(onBack = {}, viewModel, selecting) }
+                    }
                 }
             }
         }
@@ -104,8 +111,25 @@ class TrashScreenTest {
     private fun restart() {
         saved = SavedStateHandle.createHandle(saved.savedStateProvider().saveState(), null)
         savedSelection = SavedStateHandle.createHandle(savedSelection.savedStateProvider().saveState(), null)
+        createViewModels()
         process++
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `folding while the trash tells what was not restored keeps it`() {
+        fill()
+        show()
+        waitForDays(5, 4, 3, 2, 1)
+        photoOf(4).performClick()
+        press("되돌리기")
+        system.answer(Activity.RESULT_CANCELED)
+        waitForText("되돌리지 않았어요")
+        compose.activityRule.scenario.recreate()
+        show()
+
+        waitForText("되돌리지 않았어요")
+        compose.onNodeWithText("1장 고름").assertExists()
     }
 
     private fun shown(): List<String> =

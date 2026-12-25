@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,6 +33,7 @@ import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.filter
 import com.zerokoo.gallery.data.model.photoUri
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
@@ -114,7 +114,7 @@ class SelectionTest {
                 viewModel = remember { SelectionViewModel(saved, repository, favorites, NoTrash, hidden) }
                 val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
                 val state = GridUiState(items, favoriteIds = favoriteIds)
-                val snackbar = remember { SnackbarHostState() }
+                val snackbar = rememberScreenSnackbar()
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
                     GalleryTheme {
                         GridContent(
@@ -124,7 +124,7 @@ class SelectionTest {
                             onOpenCamera = {},
                             onChooseDensity = { _, _ -> },
                             onOpen = { opened = it },
-                            snackbar = snackbar,
+                            snackbar = snackbar.host,
                             selection = rememberPhotoSelection(viewModel, state, snackbar, NoAlbumPicker),
                         )
                     }

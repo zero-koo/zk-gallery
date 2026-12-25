@@ -21,7 +21,7 @@ class IndexBenchmark {
     fun firstIndex() =
         benchmark.measureRepeated(
             packageName = GALLERY,
-            metrics = listOf(TraceSectionMetric("firstIndex", Mode.Sum), SinceLaunch("firstIndex")),
+            metrics = listOf(WholeTrace, TraceSectionMetric("firstIndex", Mode.Sum), SinceLaunch("firstIndex")),
             iterations = 10,
             setupBlock = {
                 pressHome()
@@ -52,7 +52,7 @@ class IndexBenchmark {
     fun readPlaces() =
         benchmark.measureRepeated(
             packageName = GALLERY,
-            metrics = listOf(TraceSectionMetric("readPlaces", Mode.Sum), TraceSectionMetric("readPlaces", Mode.Max)),
+            metrics = listOf(WholeTrace, TraceSectionMetric("readPlaces", Mode.Sum), TraceSectionMetric("readPlaces", Mode.Max)),
             iterations = 3,
             setupBlock = {
                 forgetEverything()
@@ -68,7 +68,9 @@ class IndexBenchmark {
         var turn = 0
         benchmark.measureRepeated(
             packageName = GALLERY,
-            metrics = listOf(Mode.Min, Mode.Average, Mode.Max, Mode.Count).map { TraceSectionMetric("sync", it) } + ShownAfterSync,
+            metrics =
+                listOf(WholeTrace, ShownAfterSync) +
+                    listOf(Mode.Min, Mode.Average, Mode.Max, Mode.Count).map { TraceSectionMetric("sync", it) },
             iterations = 10,
             setupBlock = {
                 if (turn == 0) {

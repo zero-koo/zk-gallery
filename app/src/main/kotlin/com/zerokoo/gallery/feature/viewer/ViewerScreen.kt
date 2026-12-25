@@ -28,7 +28,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -66,7 +65,9 @@ import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
+import com.zerokoo.gallery.core.ui.ScreenSnackbar
 import com.zerokoo.gallery.core.ui.photoDescription
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.core.ui.shareIntent
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
@@ -87,13 +88,13 @@ fun ViewerScreen(
     var barsShown by rememberSaveable { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberScreenSnackbar()
     val notTrashed = stringResource(R.string.not_trashed)
     val askToTrash =
         rememberLauncherForActivityResult(StartIntentSenderForResult()) { answer ->
             val allowed = answer.resultCode == Activity.RESULT_OK
             viewModel.onTrashAnswer(allowed)
-            if (!allowed) scope.launch { snackbar.showSnackbar(notTrashed) }
+            if (!allowed) snackbar.show(notTrashed)
         }
 
     ViewerWindow(barsShown)
@@ -177,7 +178,7 @@ fun ViewerContent(
     barsShown: Boolean,
     actions: ViewerActions,
     pickAlbum: AlbumPicker,
-    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    snackbar: ScreenSnackbar = rememberScreenSnackbar(),
 ) {
     var closing by remember { mutableStateOf(false) }
     // 보고 있는 사진. 없어진 사진이면 null 이고, 그때는 뒤로 가기만 있다.
@@ -185,7 +186,6 @@ fun ViewerContent(
     var infoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var removingId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val scope = rememberCoroutineScope()
     val showBars = barsShown && !closing
 
     Surface(color = MaterialTheme.colorScheme.scrim, contentColor = MaterialTheme.colorScheme.onSurface) {
@@ -203,7 +203,7 @@ fun ViewerContent(
                 )
             }
             Column(Modifier.align(Alignment.BottomCenter)) {
-                SnackbarHost(snackbar)
+                SnackbarHost(snackbar.host)
                 AnimatedVisibility(showBars && seen != null, enter = fadeIn(), exit = fadeOut()) {
                     seen?.let { photo ->
                         val id = photo.mediaStoreId
@@ -222,7 +222,7 @@ fun ViewerContent(
     addingId?.let { id ->
         pickAlbum(setOf(id)) { added ->
             addingId = null
-            if (added != null) scope.launch { snackbar.showSnackbar(added) }
+            if (added != null) snackbar.show(added)
         }
     }
     val removing = removingId

@@ -17,7 +17,7 @@ class StartBenchmark {
     fun coldStart() =
         benchmark.measureRepeated(
             packageName = GALLERY,
-            metrics = listOf(StartupTimingMetric()),
+            metrics = listOf(WholeTrace, StartupTimingMetric()),
             startupMode = StartupMode.COLD,
             iterations = 10,
             setupBlock = {

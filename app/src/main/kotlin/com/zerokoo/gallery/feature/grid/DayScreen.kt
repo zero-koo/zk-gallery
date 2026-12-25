@@ -3,7 +3,6 @@ package com.zerokoo.gallery.feature.grid
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -12,6 +11,7 @@ import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.rememberDateNames
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.Density
 import java.time.LocalDate
 
@@ -26,7 +26,7 @@ fun DayScreen(
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberScreenSnackbar()
     DayContent(
         date = viewModel.date,
         state,
@@ -34,7 +34,7 @@ fun DayScreen(
         onBack,
         viewedId,
         onOpen,
-        snackbar,
+        snackbar = snackbar.host,
         selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
     )
 }
