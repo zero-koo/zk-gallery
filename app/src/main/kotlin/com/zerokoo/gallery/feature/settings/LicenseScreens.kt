@@ -1,0 +1,82 @@
+package com.zerokoo.gallery.feature.settings
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.TitledScreen
+import com.zerokoo.gallery.data.model.Library
+import com.zerokoo.gallery.data.repository.LicenseRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+/** 아직 읽지 못한 것은 null 이다. */
+@HiltViewModel
+class LicenseViewModel @Inject constructor(licenses: LicenseRepository) : ViewModel() {
+    val libraries: StateFlow<List<Library>?> = flow { emit(licenses.libraries()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+    val text: StateFlow<String?> = flow { emit(licenses.licenseText()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+}
+
+@Composable
+fun LibrariesScreen(onOpen: (SettingsPage) -> Unit, onBack: () -> Unit, viewModel: LicenseViewModel = hiltViewModel()) {
+    val libraries by viewModel.libraries.collectAsStateWithLifecycle()
+    LibrariesContent(libraries, onShowLicense = { onOpen(SettingsPage.License) }, onBack)
+}
+
+@Composable
+fun LibrariesContent(libraries: List<Library>?, onShowLicense: () -> Unit, onBack: () -> Unit) {
+    val list = rememberLazyListState()
+    val scrolled by remember { derivedStateOf { list.canScrollBackward } }
+    TitledScreen(stringResource(R.string.open_source_licenses), scrolled, onBack) { _, listPadding ->
+        if (libraries == null) return@TitledScreen
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(Modifier.widthIn(max = MaxTextWidth).fillMaxWidth(), list, contentPadding = listPadding) {
+                item(contentType = "intro") {
+                    BodyText(stringResource(R.string.libraries_intro), PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp))
+                    TextButton(onShowLicense, contentPadding = PaddingValues(horizontal = 16.dp)) { Text(stringResource(R.string.show_license)) }
+                }
+                items(libraries, key = { it.coordinates }, contentType = { "library" }) {
+                    ListItem(
+                        headlineContent = { Text(it.name) },
+                        supportingContent = { Text("${it.coordinates} ${it.version}") },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LicenseScreen(onBack: () -> Unit, viewModel: LicenseViewModel = hiltViewModel()) {
+    val text by viewModel.text.collectAsStateWithLifecycle()
+    LicenseContent(text, onBack)
+}
+
+@Composable
+fun LicenseContent(text: String?, onBack: () -> Unit) {
+    ScrollingPage(stringResource(R.string.license_text), onBack) { text?.let { BodyText(it, PaddingValues(16.dp)) } }
+}

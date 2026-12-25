@@ -2,5 +2,6 @@
 <resources>
     <style name="Theme.ZkGallery" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowDisablePreview">@bool/hide_starting_window</item>
     </style>
 </resources>

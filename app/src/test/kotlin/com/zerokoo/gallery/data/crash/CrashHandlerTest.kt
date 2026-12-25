@@ -8,6 +8,7 @@ import com.zerokoo.gallery.BuildConfig
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.string.shouldStartWith
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -59,6 +60,15 @@ class CrashHandlerTest {
         log.writeText("msg: 비밀 앨범")
         appStarts()
         log.exists() shouldBe false
+    }
+
+    @Test fun `켤 때마다 죽어도 기록은 공유할 수 있는 크기로 남고, 가장 나중 것이 있다`() {
+        appStarts().enabled = true
+        log.writeText("app=0.0.1\n---\n".repeat(20_000))
+        crash()
+        (log.readText().length <= 100_000) shouldBe true
+        log.readText() shouldStartWith "app="
+        log.readText() shouldContain "java.lang.IllegalStateException"
     }
 
     private fun appStarts() = CrashHandler(context, CrashRedactor()).also { it.install() }

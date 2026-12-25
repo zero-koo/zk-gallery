@@ -11,6 +11,7 @@ import coil3.SingletonImageLoader
 import com.zerokoo.gallery.BuildConfig
 import com.zerokoo.gallery.data.crash.CrashHandler
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
+import com.zerokoo.gallery.data.repository.ThemeRepository
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -20,6 +21,7 @@ class GalleryApplication : Application(), Configuration.Provider, SingletonImage
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var crashHandler: CrashHandler
+    @Inject lateinit var themes: ThemeRepository
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
     @Inject lateinit var imageLoader: Lazy<ImageLoader>
 
@@ -35,6 +37,7 @@ class GalleryApplication : Application(), Configuration.Provider, SingletonImage
         super.onCreate()
 
         crashHandler.install()
+        themes.applyToSystem()
 
         if (BuildConfig.DEBUG) {
             // Privacy guardrail: debug builds die immediately on any network attempt.

@@ -1,0 +1,144 @@
+package com.zerokoo.gallery.feature.settings
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.zerokoo.gallery.app.PlaceholderApp
+import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.CrashLog
+import com.zerokoo.gallery.data.model.Density
+import com.zerokoo.gallery.data.model.Library
+import com.zerokoo.gallery.data.model.ThemeChoice
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@OptIn(ExperimentalRoborazziApi::class)
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class SettingsScreenshotTest(private val name: String, private val qualifiers: String, private val fontScale: Float, private val page: SettingsPage) {
+
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain
+        .outerRule(object : ExternalResource() {
+            override fun before() {
+                RuntimeEnvironment.setQualifiers(qualifiers)
+                RuntimeEnvironment.setFontScale(fontScale)
+            }
+        })
+        .around(compose)
+
+    @Test
+    fun settings() {
+        val dark = "-night" in qualifiers
+        val log = CrashLog(enabled = true, text = LOG.takeIf { name != "crash-log-none" })
+        val state = SettingsUiState(if (dark) ThemeChoice.Dark else ThemeChoice.Device, Density.Three, log, rebuildPercent = 42.takeIf { name == "rebuilding" })
+        compose.setContent {
+            GalleryTheme {
+                PlaceholderApp(settings = { shown, onOpen, onBack ->
+                    when (shown) {
+                        SettingsPage.Settings -> SettingsContent(state, {}, {}, {}, {}, { onOpen(SettingsPage.CrashLog) }, onBack)
+                        SettingsPage.CrashLog -> CrashLogContent(log, onShare = {}, onBack)
+                        SettingsPage.About -> AboutContent("0.1.0", onOpen, onBack)
+                        SettingsPage.Privacy -> PrivacyScreen(onBack)
+                        SettingsPage.Libraries -> LibrariesContent(LIBRARIES, { onOpen(SettingsPage.License) }, onBack)
+                        SettingsPage.License -> LicenseContent(LICENSE, onBack)
+                    }
+                })
+            }
+        }
+        val korean = qualifiers.startsWith("ko")
+        compose.onNode(hasText(if (korean) "더보기" else "More") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
+        press(if (page <= SettingsPage.CrashLog) { if (korean) "설정" else "Settings" } else { if (korean) "앱 정보" else "About" })
+        when (page) {
+            SettingsPage.CrashLog -> press("오류 기록 보기")
+            SettingsPage.Privacy -> press(if (korean) "개인정보 안내" else "Privacy")
+            SettingsPage.Libraries -> press("오픈소스 라이선스")
+            SettingsPage.License -> { press("오픈소스 라이선스"); press("라이선스 전문 보기") }
+            else -> Unit
+        }
+        val file = "src/test/snapshots/settings-$name.png"
+        if (name == "stop-crash-log") {
+            compose.onNode(isToggleable()).performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(isDialog()).captureRoboImage(file)
+        } else {
+            captureScreenRoboImage(file)
+        }
+    }
+
+    private fun press(text: String) {
+        compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    companion object {
+        private val LOG = """
+            app=0.1.0 model=Pixel 6 api=36
+            java.lang.IllegalStateException
+              photo: 1042
+                at com.zerokoo.gallery.data.indexer.PhotoIndexer.populate(PhotoIndexer.kt:58)
+                at android.os.Handler.dispatchMessage(Handler.java:106)
+            ---
+        """.trimIndent()
+
+        private val LICENSE = List(12) { "${it + 1}. Terms. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual license." }.joinToString("\n\n")
+
+        private val LIBRARIES = listOf(
+            Library("Activity Compose", "androidx.activity:activity-compose", "1.12.4"),
+            Library("coil-core", "io.coil-kt.coil3:coil-core", "3.0.4"),
+            Library("Compose Material3 Components", "androidx.compose.material3:material3", "1.4.0"),
+            Library("Hilt Android", "com.google.dagger:hilt-android", "2.56.2"),
+            Library("kotlinx-coroutines-core", "org.jetbrains.kotlinx:kotlinx-coroutines-core", "1.9.0"),
+            Library("Material Adaptive Navigation Suite", "androidx.compose.material3:material3-adaptive-navigation-suite", "1.4.0"),
+            Library("Room-Runtime", "androidx.room:room-runtime", "2.7.2"),
+        )
+
+        private const val PHONE = "ko-rKR-w411dp-h914dp-notnight-420dpi"
+        private const val PHONE_DARK = "ko-rKR-w411dp-h914dp-night-420dpi"
+        private const val UNFOLDED = "ko-rKR-w880dp-h960dp-notnight-420dpi"
+        private const val UNFOLDED_DARK = "ko-rKR-w880dp-h960dp-night-420dpi"
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun cases(): List<Array<Any>> = listOf(
+            arrayOf("phone-light", PHONE, 1f, SettingsPage.Settings),
+            arrayOf("phone-dark", PHONE_DARK, 1f, SettingsPage.Settings),
+            arrayOf("unfolded-light", UNFOLDED, 1f, SettingsPage.Settings),
+            arrayOf("unfolded-dark", UNFOLDED_DARK, 1f, SettingsPage.Settings),
+            arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Settings),
+            arrayOf("rebuilding", PHONE, 1f, SettingsPage.Settings),
+            arrayOf("stop-crash-log", PHONE, 1f, SettingsPage.Settings),
+            arrayOf("crash-log-phone-light", PHONE, 1f, SettingsPage.CrashLog),
+            arrayOf("crash-log-unfolded-dark", UNFOLDED_DARK, 1f, SettingsPage.CrashLog),
+            arrayOf("crash-log-none", PHONE, 1f, SettingsPage.CrashLog),
+            arrayOf("about-phone-light", PHONE, 1f, SettingsPage.About),
+            arrayOf("about-unfolded-dark", UNFOLDED_DARK, 1f, SettingsPage.About),
+            arrayOf("privacy-phone-dark", PHONE_DARK, 1f, SettingsPage.Privacy),
+            arrayOf("privacy-unfolded-light", UNFOLDED, 1f, SettingsPage.Privacy),
+            arrayOf("privacy-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Privacy),
+            arrayOf("libraries-phone-light", PHONE, 1f, SettingsPage.Libraries),
+            arrayOf("libraries-unfolded-dark", UNFOLDED_DARK, 1f, SettingsPage.Libraries),
+            arrayOf("license-phone-dark", PHONE_DARK, 1f, SettingsPage.License),
+            arrayOf("license-unfolded-light", UNFOLDED, 1f, SettingsPage.License),
+        )
+    }
+}

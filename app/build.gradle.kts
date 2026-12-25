@@ -16,6 +16,7 @@ plugins {
     alias(libs.plugins.room)
     alias(libs.plugins.hilt)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.licensee)
 }
 
 
@@ -80,6 +81,13 @@ android {
         }
         animationsDisabled = true
     }
+}
+
+// 앱 안의 오픈소스 라이선스 화면이 읽는 목록을 실제 의존성의 POM 에서 만든다.
+// 새 라이선스를 허락하려면 그 전문도 res/raw 에 넣고 화면에 보인다.
+licensee {
+    allow("Apache-2.0")
+    bundleAndroidAsset = true
 }
 
 dependencies {

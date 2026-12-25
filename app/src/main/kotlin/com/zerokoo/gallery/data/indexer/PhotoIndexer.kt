@@ -32,21 +32,26 @@ class PhotoIndexer(
     /** 첫 색인을 만드는 동안 0 에서 100. 그 밖에는 null. */
     val firstIndexPercent: StateFlow<Int?> = _firstIndexPercent.asStateFlow()
 
+    private val _rebuildPercent = MutableStateFlow<Int?>(null)
+
+    /** [populateIndex] 를 하는 동안 0 에서 100. 그 밖에는 null. */
+    val rebuildPercent: StateFlow<Int?> = _rebuildPercent.asStateFlow()
+
     suspend fun hasFirstIndex(): Boolean = generationToken.hasFirstIndex()
 
     /** 첫 색인을 끝낸 적이 없을 때만 [populateIndex] 를 한다. */
-    suspend fun populateFirstIndex(): Unit = mutex.withLock { if (!hasFirstIndex()) populate() }
+    suspend fun populateFirstIndex(): Unit = mutex.withLock { if (!hasFirstIndex()) populate(_firstIndexPercent) }
 
     /** Re-populates the index from MediaStore in batches so partial progress is visible. Idempotent. */
-    suspend fun populateIndex(): Unit = mutex.withLock { populate() }
+    suspend fun populateIndex(): Unit = mutex.withLock { populate(_rebuildPercent) }
 
-    private suspend fun populate() {
-        val first = !hasFirstIndex()
-        val token = source.generationToken()
-        val rows = source.queryRowsForSync() ?: throw IOException("MediaStore did not return every row")
+    private suspend fun populate(percent: MutableStateFlow<Int?>) {
+        percent.value = 0
         try {
+            val token = source.generationToken()
+            val rows = source.queryRowsForSync() ?: throw IOException("MediaStore did not return every row")
             rows.chunked(batchSize).forEachIndexed { written, chunk ->
-                if (first) _firstIndexPercent.value = written * batchSize * 100 / rows.size
+                percent.value = written * batchSize * 100 / rows.size
                 db.withTransaction {
                     photoIndexDao.upsertAll(chunk.map { it.toEntity() })
                 }
@@ -54,7 +59,7 @@ class PhotoIndexer(
             applyDifference(rows)
             finishSync(token, rows)
         } finally {
-            _firstIndexPercent.value = null
+            percent.value = null
         }
     }
 

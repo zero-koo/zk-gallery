@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,9 +18,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +46,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
 import com.zerokoo.gallery.core.ui.AlbumNameDialog
+import com.zerokoo.gallery.core.ui.ChoiceChips
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.TitledScreen
 import com.zerokoo.gallery.data.model.Album
@@ -97,7 +94,7 @@ fun AlbumsContent(albums: List<Album>?, onOpen: (AlbumKey, name: String?) -> Uni
 
     TitledScreen(stringResource(R.string.albums), scrolled) { barColor, listPadding ->
         if (albums == null) return@TitledScreen
-        KindChips(shown, onShow = { shown = it }, Modifier.background(barColor))
+        ChoiceChips(Shown.entries, shown, onChoose = { shown = it }, Modifier.background(barColor)) { stringResource(it.label) }
         val coverSize = ThumbnailSize.forCell(with(LocalDensity.current) { 200.dp.roundToPx() })
         LazyVerticalGrid(
             columns = GridCells.Adaptive(CoverMinWidth),
@@ -143,25 +140,6 @@ fun AlbumsContent(albums: List<Album>?, onOpen: (AlbumKey, name: String?) -> Uni
             onConfirm = { naming = false; onCreate(it) },
             onDismiss = { naming = false },
         )
-    }
-}
-
-@Composable
-private fun KindChips(shown: Shown, onShow: (Shown) -> Unit, modifier: Modifier) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup(),
-    ) {
-        Shown.entries.forEach {
-            FilterChip(
-                selected = it == shown,
-                onClick = { onShow(it) },
-                label = { Text(stringResource(it.label)) },
-                leadingIcon = if (it != shown) null else {
-                    { Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) }
-                },
-            )
-        }
     }
 }
 

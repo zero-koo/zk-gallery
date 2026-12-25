@@ -50,6 +50,7 @@ import com.zerokoo.gallery.feature.grid.CoverRoute
 import com.zerokoo.gallery.feature.grid.DayRoute
 import com.zerokoo.gallery.feature.viewer.OpenedFrom
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
+import com.zerokoo.gallery.feature.settings.SettingsPage
 import java.time.LocalDate
 
 /** Material 의 중간 너비. 여기부터 아래 메뉴가 옆 메뉴로 바뀐다. */
@@ -59,6 +60,7 @@ private val RailMinWidth = 600.dp
  * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. 사진이 있는 화면은 밖에서 받는다.
  * [calendar] 는 누른 날을 알린다. null 이면 「날짜 모름」이다. [day] 는 그날의 격자다.
  * [albums] 는 연 앨범을, [album] 은 그 앨범의 격자, [cover] 는 그 앨범의 표지를 고르는 격자다.
+ * [settings] 는 설정과 앱 정보, 거기서 여는 화면이다.
  * 마지막에 본 사진을 기억했다가 격자에 주어, 돌아올 때 그 칸으로 작아지게 한다.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -72,6 +74,7 @@ fun GalleryApp(
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
     album: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, AlbumLinks) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
+    settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
     viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
 ) {
     val navController = rememberNavController()
@@ -102,6 +105,7 @@ fun GalleryApp(
                         albums = albums,
                         album = { route, links -> album(viewedId, { open(ViewerRoute.ofAlbum(it, route.kind, route.id)) }, links) },
                         cover = cover,
+                        settings = settings,
                     )
                 }
             }
@@ -124,6 +128,7 @@ private fun MenuScreens(
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
     album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
+    settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
 ) {
     val navController = rememberNavController()
     val current = navController.currentBackStackEntryAsState().value?.destination
@@ -162,7 +167,7 @@ private fun MenuScreens(
         ),
         navigationItemVerticalArrangement = Arrangement.Center,
     ) {
-        GalleryNavHost(navController, photos, calendar, day, favorites, trash, albums, album, cover)
+        GalleryNavHost(navController, photos, calendar, day, favorites, trash, albums, album, cover, settings)
     }
 
     if (moreOpen) {
@@ -209,6 +214,7 @@ private fun GalleryNavHost(
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
     album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
+    settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
 ) {
     NavHost(
         navController = navController,
@@ -247,8 +253,12 @@ private fun GalleryNavHost(
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {
             composable<FavoritesRoute> { favorites(navController::leaveMore) }
             composable<TrashRoute> { trash(navController::leaveMore) }
-            composable<SettingsRoute> { PlaceholderScreen(R.string.settings, onBack = navController::leaveMore) }
-            composable<AboutRoute> { PlaceholderScreen(R.string.about, onBack = navController::leaveMore) }
+            composable<SettingsRoute> { settings(SettingsPage.Settings, navController::open, navController::leaveMore) }
+            composable<CrashLogRoute> { settings(SettingsPage.CrashLog, navController::open) { navController.popBackStack<CrashLogRoute>(inclusive = true) } }
+            composable<AboutRoute> { settings(SettingsPage.About, navController::open, navController::leaveMore) }
+            composable<PrivacyRoute> { settings(SettingsPage.Privacy, navController::open) { navController.popBackStack<PrivacyRoute>(inclusive = true) } }
+            composable<LibrariesRoute> { settings(SettingsPage.Libraries, navController::open) { navController.popBackStack<LibrariesRoute>(inclusive = true) } }
+            composable<LicenseRoute> { settings(SettingsPage.License, navController::open) { navController.popBackStack<LicenseRoute>(inclusive = true) } }
         }
     }
 }
@@ -271,6 +281,18 @@ private fun NavHostController.switchTo(tab: Tab) {
 private fun NavHostController.open(item: MoreItem) {
     leaveMore()
     navigate(item.route)
+}
+
+private fun NavHostController.open(page: SettingsPage) {
+    val route = when (page) {
+        SettingsPage.Settings -> SettingsRoute
+        SettingsPage.CrashLog -> CrashLogRoute
+        SettingsPage.About -> AboutRoute
+        SettingsPage.Privacy -> PrivacyRoute
+        SettingsPage.Libraries -> LibrariesRoute
+        SettingsPage.License -> LicenseRoute
+    }
+    navigate(route) { launchSingleTop = true }
 }
 
 private fun NavHostController.leaveMore() {

@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.work.WorkManager
 import com.zerokoo.gallery.core.common.TimeProvider
+import com.zerokoo.gallery.data.crash.CrashHandler
 import com.zerokoo.gallery.data.indexer.PhotoIndexer
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.repository.AlbumRepository
@@ -12,14 +13,20 @@ import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
 import com.zerokoo.gallery.data.repository.AndroidPhotoMutations
 import com.zerokoo.gallery.data.repository.CalendarRepository
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
+import com.zerokoo.gallery.data.repository.CrashLogRepository
+import com.zerokoo.gallery.data.repository.CrashLogRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.GridSettingsRepository
 import com.zerokoo.gallery.data.repository.GridSettingsRepositoryImpl
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.IndexRepositoryImpl
+import com.zerokoo.gallery.data.repository.LicenseRepository
+import com.zerokoo.gallery.data.repository.LicenseRepositoryImpl
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.data.repository.ThemeRepository
+import com.zerokoo.gallery.data.repository.ThemeRepositoryImpl
 import com.zerokoo.gallery.data.repository.TrashRepository
 import com.zerokoo.gallery.data.repository.TrashRepositoryImpl
 import com.zerokoo.gallery.data.repository.deviceZoneFlow
@@ -85,4 +92,13 @@ object RepositoryModule {
         photoIndexDao: PhotoIndexDao,
         time: TimeProvider,
     ): CalendarRepository = CalendarRepositoryImpl(photoIndexDao, time, deviceZoneFlow(ctx))
+
+    @Provides @Singleton
+    fun provideThemeRepository(@ApplicationContext ctx: Context): ThemeRepository = ThemeRepositoryImpl(ctx)
+
+    @Provides @Singleton
+    fun provideCrashLogRepository(handler: CrashHandler): CrashLogRepository = CrashLogRepositoryImpl(handler)
+
+    @Provides @Singleton
+    fun provideLicenseRepository(@ApplicationContext ctx: Context): LicenseRepository = LicenseRepositoryImpl(ctx)
 }

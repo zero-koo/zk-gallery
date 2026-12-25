@@ -36,6 +36,7 @@ work-testing = "2.9.1"
 # Tooling
 konsist = "0.16.1"
 leakcanary = "2.14"
+licensee = "1.14.1" # Gradle 8 을 받는 마지막 판
 
 [libraries]
 androidx-core-ktx              = { module = "androidx.core:core-ktx",           version = "1.13.1" }
@@ -128,4 +129,5 @@ kotlin-serialization           = { id = "org.jetbrains.kotlin.plugin.serializati
 ksp                            = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt                           = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 room                           = { id = "androidx.room", version.ref = "room" }
+licensee                       = { id = "app.cash.licensee", version.ref = "licensee" }
 roborazzi                      = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }

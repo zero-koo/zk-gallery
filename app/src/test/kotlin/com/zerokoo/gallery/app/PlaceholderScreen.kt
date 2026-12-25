@@ -15,7 +15,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.zerokoo.gallery.R
 
-/** 아직 만들지 않은 화면의 자리. 화면마다 자기 티켓에서 바꾸고, 다 바꾸면 지운다. */
+/** 제목만 있는 화면. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaceholderScreen(@StringRes title: Int, onBack: (() -> Unit)? = null) {

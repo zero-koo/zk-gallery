@@ -27,6 +27,12 @@ sealed interface Route
 @Serializable data object SettingsRoute : Route
 @Serializable data object AboutRoute : Route
 
+/** 설정과 앱 정보에서 여는 화면. 뒤로 가면 연 곳으로 돌아간다. */
+@Serializable data object CrashLogRoute : Route
+@Serializable data object PrivacyRoute : Route
+@Serializable data object LibrariesRoute : Route
+@Serializable data object LicenseRoute : Route
+
 /** 메뉴에서 바로 가는 자리. 더보기는 화면이 아니라 판이라서 여기에 없다. */
 enum class Tab(
     val route: Route,

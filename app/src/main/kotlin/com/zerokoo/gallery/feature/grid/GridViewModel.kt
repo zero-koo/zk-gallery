@@ -2,6 +2,7 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zerokoo.gallery.core.common.longEnoughToTell
 import com.zerokoo.gallery.core.image.ThumbnailCache
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.FavoritesRepository
@@ -10,18 +11,13 @@ import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -68,14 +64,3 @@ class GridViewModel @Inject constructor(
         viewModelScope.launch { settings.setDensity(density) }
     }
 }
-
-/** 사진이 적으면 색인이 금방 끝난다. 그때도 알림줄을 보이면 격자가 한 번 덜컥인다. */
-@OptIn(ExperimentalCoroutinesApi::class)
-internal fun longEnoughToTell(percent: Flow<Int?>): Flow<Int?> =
-    percent.map { it != null }.distinctUntilChanged().transformLatest { indexing ->
-        emit(null)
-        if (indexing) {
-            delay(500L)
-            emitAll(percent)
-        }
-    }.distinctUntilChanged()

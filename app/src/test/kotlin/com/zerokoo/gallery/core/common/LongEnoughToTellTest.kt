@@ -1,4 +1,4 @@
-package com.zerokoo.gallery.feature.grid
+package com.zerokoo.gallery.core.common
 
 import app.cash.turbine.test
 import io.kotest.matchers.shouldBe

@@ -73,6 +73,8 @@ class GridScreenTest {
         override val firstIndexPercent = MutableStateFlow<Int?>(null)
         var started = 0
         override suspend fun startFirstIndex() { started++ }
+        override val rebuildPercent = MutableStateFlow<Int?>(null)
+        override suspend fun rebuild() = true
     }
     private val failingDisk = DiskCache.Builder()
         .fileSystem(object : ForwardingFileSystem(FileSystem.SYSTEM) {
