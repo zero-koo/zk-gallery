@@ -43,7 +43,7 @@ class OpenDevicePhotoTest {
 
     @After fun cleanup() {
         shell("wm size reset")
-        runBlocking { automation.goHome() }
+        runBlocking { goHome() }
         photos.forEach { it.delete() }
     }
 

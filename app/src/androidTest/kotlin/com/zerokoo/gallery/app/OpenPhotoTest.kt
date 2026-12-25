@@ -44,7 +44,7 @@ class OpenPhotoTest {
 
     @After fun leave() {
         shell("wm size reset")
-        runBlocking { automation.goHome() }
+        runBlocking { goHome() }
     }
 
     private fun open(
@@ -77,7 +77,7 @@ class OpenPhotoTest {
         runBlocking<Unit> {
             open("$LENT/photo", newTask = true)
             automation.waitFor(R.string.borrowed_photo)
-            automation.goHome()
+            goHome()
             // 앞의 화면과 갈리는 것이어야 새로 연 것을 기다릴 수 있다.
             open("https://example.com/a.png", newTask = true)
             automation.waitFor(R.string.photo_not_openable)
@@ -152,7 +152,7 @@ class OpenPhotoTest {
         runBlocking<Unit> {
             open("$LENT/photo", newTask = true)
             automation.waitFor(R.string.borrowed_photo)
-            automation.goHome()
+            goHome()
             shell("wm size 1848x1848")
             open("https://example.com/a.png", newTask = true)
             automation.waitFor(R.string.photo_not_openable)

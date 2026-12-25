@@ -10,7 +10,6 @@ import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldNotStartWith
 import kotlin.time.Duration.Companion.seconds
 
 /** 어느 앱의 것이든 지금 화면에서 이름이나 글이 [text] 인 것. */
@@ -44,10 +43,16 @@ suspend fun UiAutomation.resizeAndWaitFor(
     }
 }
 
-/** 홈 키는 늦게 듣는다. 기다리지 않으면 그 뒤에 연 화면을 덮는다. */
-suspend fun UiAutomation.goHome() {
+/**
+ * 홈 키는 늦게 듣는다. 기다리지 않으면 그 뒤에 연 화면을 덮는다.
+ * API 30 은 런처가 앞에 있어도 접근성 트리를 주지 않을 때가 있어, 초점이 어디 있는지 창 관리자에게 묻는다.
+ */
+suspend fun goHome() {
     shell("input keyevent HOME")
-    eventually(20.seconds) { rootInActiveWindow.shouldNotBeNull().packageName.toString() shouldNotStartWith "com.zerokoo.gallery" }
+    eventually(20.seconds) {
+        val focus = shell("dumpsys window").lines().filter { "mCurrentFocus=Window{" in it }
+        withClue(focus) { focus.any() && focus.none { "com.zerokoo.gallery" in it } shouldBe true }
+    }
 }
 
 private fun string(

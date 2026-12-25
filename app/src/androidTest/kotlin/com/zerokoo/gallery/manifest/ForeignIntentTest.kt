@@ -55,7 +55,7 @@ class ForeignIntentTest {
     @After fun leave() {
         shell("wm size reset")
         MediaStoreTestHelper.delete(photo)
-        runBlocking { automation.goHome() }
+        runBlocking { goHome() }
     }
 
     private fun mainActivity(flags: Int = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) =
@@ -161,7 +161,7 @@ class ForeignIntentTest {
                 .first { it.isClickable }
                 .performAction(AccessibilityNodeInfo.ACTION_CLICK)
             automation.waitFor(R.string.new_album)
-            automation.goHome()
+            goHome()
 
             val again = mainActivity(flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             callFromOtherApp(again.toScreen(idOf(MoreRoutes::class), idOf(TrashRoute::class)), unreadable = true)
