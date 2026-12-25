@@ -69,7 +69,7 @@ import XCTest
     }
 
     private func launch(language: String, arguments: [String] = []) {
-        app.launchArguments = ["-AppleLanguages", "(\(language))"] + arguments
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-fakePhotoAccess", "full"] + arguments
         app.launch()
     }
 

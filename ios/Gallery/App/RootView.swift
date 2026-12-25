@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct RootView: View {
+    let picked: Int?
+    let onPick: () -> Void
     @State private var menu = MenuState()
     @State private var menuHeight: CGFloat = 0
 
@@ -39,7 +41,7 @@ struct RootView: View {
 
     @ViewBuilder private func screen(for tab: MenuTab) -> some View {
         switch tab {
-        case .photos: PhotosScreen()
+        case .photos: PhotosScreen(picked: picked, onPick: onPick)
         case .calendar: CalendarScreen()
         case .map: MapScreen()
         case .albums: AlbumsScreen()

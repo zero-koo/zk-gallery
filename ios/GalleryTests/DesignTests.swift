@@ -11,7 +11,7 @@ struct DesignTests {
     @Test(arguments: [UIUserInterfaceStyle.light, .dark]) func textIsReadableOnEveryBackground(style: UIUserInterfaceStyle) {
         let pairs =
             Self.backgrounds.flatMap { back in Self.onBackground.map { ($0, back) } }
-            + [(.onSecondaryContainer, .secondaryContainer)]
+            + [(.onSecondaryContainer, .secondaryContainer), (.onPrimary, .accent)]
         for (text, back) in pairs {
             #expect(contrast(text, back, style) >= 4.5, "\(text) \(back)")
         }
