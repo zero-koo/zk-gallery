@@ -1,0 +1,59 @@
+package com.zerokoo.gallery.measure
+
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
+
+/**
+ * G8. 사진을 눌러 전체 화면을 열고 넘기는 내내 앱의 몫(PSS)을 읽어 되풀이마다의 최고치를 적는다.
+ * `--local` 이 없으면 읽을 때마다 앱에 GC 를 시켜, 쌓여 있던 것이 치워진 뒤의 작은 값이 나온다.
+ * 읽는 동안 앱이 잠깐씩 멈추므로 프레임과 함께 재지 않는다. 에뮬레이터는 그림이 쓰는 Graphics 를 0 으로 알린다.
+ */
+@RunWith(AndroidJUnit4::class)
+class ViewerMemory {
+
+    @Test
+    fun peak() {
+        val file = File(InstrumentationRegistry.getInstrumentation().context.externalMediaDirs.first(), "memory.csv")
+        file.writeText("pssKb,graphicsKb,nativeKb,javaKb,atMs,samples\n")
+        repeat(10) {
+            device.executeShellCommand("am force-stop $GALLERY")
+            grantPhotos()
+            device.executeShellCommand("am start -W -n $GALLERY/com.zerokoo.gallery.app.MainActivity")
+            find(By.desc(photo()))
+            val samples = whileReadingMemory {
+                openViewer()
+                repeat(FLINGS) { fling(Direction.RIGHT) }
+            }
+            val peak = samples.maxBy { it.pssKb }
+            file.appendText("${peak.pssKb},${peak.graphicsKb},${peak.nativeKb},${peak.javaKb},${peak.atMs},${samples.size}\n")
+        }
+    }
+
+    private data class Memory(val pssKb: Int, val graphicsKb: Int, val nativeKb: Int, val javaKb: Int, val atMs: Int)
+
+    private fun whileReadingMemory(block: () -> Unit): List<Memory> {
+        val samples = mutableListOf<Memory>()
+        val done = AtomicBoolean()
+        val start = SystemClock.elapsedRealtime()
+        val reader = thread { while (!done.get()) samples += readMemory(start) }
+        block()
+        done.set(true)
+        reader.join()
+        return samples
+    }
+
+    private fun readMemory(start: Long): Memory {
+        val atMs = (SystemClock.elapsedRealtime() - start).toInt()
+        val summary = device.executeShellCommand("dumpsys meminfo --local $GALLERY").substringAfter("App Summary")
+        fun kb(name: String) = checkNotNull(Regex("""$name:\s+(\d+)""").find(summary)) { "$name 이 없다:\n$summary" }.groupValues[1].toInt()
+        return Memory(kb("TOTAL PSS"), kb("Graphics"), kb("Native Heap"), kb("Java Heap"), atMs)
+    }
+}

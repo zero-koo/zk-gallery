@@ -94,6 +94,20 @@ class PhotoDecoderTest {
         decoder.whole(uri, IntSize(9000, 9000)).bitmap.width shouldBe ROWS * CELL
     }
 
+    /** 절반을 넘으면 원본을 통째로 풀어야 해서 메모리를 몇 배로 쓴다. */
+    @Test fun a_big_photo_a_little_over_half_its_size_is_read_at_half() = runBlocking<Unit> {
+        val big = Bitmap.createBitmap(4000, 3000, Bitmap.Config.RGB_565)
+        file.outputStream().use { big.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        for ((asked, given) in listOf(1800 to 1800, 2000 to 2000, 2200 to 2000, 2600 to 2600)) {
+            withClue("너비 $asked") { decoder.whole(uri, IntSize(asked, asked)).bitmap.width shouldBe given }
+        }
+    }
+
+    @Test fun a_small_photo_fills_what_was_asked() = runBlocking<Unit> {
+        writeCells()
+        decoder.whole(uri, IntSize(880, 880)).bitmap.width shouldBe 880
+    }
+
     @Test fun a_file_that_is_not_a_photo_or_is_gone_can_not_be_read() = runBlocking<Unit> {
         file.writeText("사진이 아니다")
         shouldThrow<IOException> { decoder.whole(uri, IntSize(100, 100)) }

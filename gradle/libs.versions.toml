@@ -33,6 +33,7 @@ androidx-test-rules = "1.6.1"
 espresso = "3.6.1"
 uiautomator = "2.3.0"
 work-testing = "2.9.1"
+benchmark = "1.4.1"
 
 # Tooling
 konsist = "0.16.1"
@@ -112,6 +113,8 @@ androidx-uiautomator           = { module = "androidx.test.uiautomator:uiautomat
 espresso-core                  = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
 hilt-android-testing           = { module = "com.google.dagger:hilt-android-testing", version.ref = "hilt" }
 
+benchmark-macro-junit4         = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
+
 # Tooling
 konsist                        = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 leakcanary-android             = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
@@ -123,6 +126,7 @@ android-lint-tests             = { module = "com.android.tools.lint:lint-tests",
 
 [plugins]
 android-application            = { id = "com.android.application", version.ref = "agp" }
+android-test                   = { id = "com.android.test", version.ref = "agp" }
 android-lint-plugin            = { id = "com.android.lint", version.ref = "agp" }
 kotlin-android                 = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm                     = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

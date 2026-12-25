@@ -1,6 +1,7 @@
 // Plugins applied per-module; declare them here so version catalog resolves.
 plugins {
     alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.android.test) apply false
     alias(libs.plugins.android.lint.plugin) apply false
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.jvm) apply false

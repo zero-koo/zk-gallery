@@ -21,6 +21,7 @@
 - `docs/adr/`: 정한 것과 이유.
 - `docs/specs/v1.md`: 앞으로 만들 화면의 기준과, 지금 데이터 계층의 빈틈.
 - `docs/specs/release.md`: 출시 순서, 서명, 기기에서 볼 것, Play 의 규칙.
+- `docs/specs/performance.md`: 성능을 잰 결과와 실제 기기에서 재는 법.
 - `docs/store/`: 스토어 글, 개인정보처리방침, Play Console 양식의 답. 기능이나 권한, 저장하고 내보내는 것을 바꾸면 함께 고친다.
 - `docs/agents/issue-tracker.md`: 할 일을 읽고 알리는 법.
 
@@ -37,6 +38,7 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 ./gradlew recordRoborazziDebug                       # 화면 그림을 새로 찍는다
 ./gradlew verifyRoborazziDebug                       # 찍어 둔 그림과 견준다
 ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
+ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린다
 ```
 
 - 기기 테스트는 `ANDROID_SERIAL` 이 없으면 실패한다. 끝나면 그 기기의 앱과 앱 데이터를 지우니 실제 기기를 고르지 않는다.

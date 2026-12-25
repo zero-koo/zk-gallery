@@ -90,6 +90,13 @@ android {
                 "proguard-rules.pro",
             )
         }
+        // 성능을 재는 앱. 줄인 릴리스와 같고 추적만 할 수 있다. 이름이 달라 쓰던 앱의 앨범과 즐겨찾기를 건드리지 않는다.
+        create("benchmark") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".benchmark"
+        }
     }
 
     compileOptions {
@@ -196,9 +203,9 @@ dependencies {
     androidTestImplementation(libs.room.testing)
 }
 
-// 릴리스 단위 테스트는 디버그와 소스가 같고, Compose 테스트용 액티비티가 없어 화면 테스트가 돌지 않는다.
+// 다른 변형의 단위 테스트는 디버그와 소스가 같고, Compose 테스트용 액티비티가 없어 화면 테스트가 돌지 않는다.
 androidComponents {
-    beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+    beforeVariants { it.enableUnitTest = it.buildType == "debug" }
 }
 
 tasks.named("check").configure { dependsOn("verifyRoborazziDebug") }

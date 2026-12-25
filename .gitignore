@@ -1,6 +1,7 @@
 # Android / Gradle
 .gradle/
 build/
+/benchmark/results*/
 /captures/
 .externalNativeBuild/
 .cxx/
