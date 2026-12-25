@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.OperationCanceledException
 import android.provider.MediaStore
+import androidx.collection.MutableLongSet
 import androidx.core.content.PermissionChecker
 import androidx.core.content.edit
 import com.zerokoo.gallery.core.common.traced
@@ -71,18 +72,16 @@ class AndroidMediaStorePhotoSource(
             }
         }
         // 커서는 몇만 줄마다 질의를 다시 돌린다. 그사이 사진이 더해지면 같은 줄이 두 번 온다.
-        return rows?.distinctBy { it.mediaStoreId }
+        return rows?.distinctById { it.mediaStoreId }
     }
 
     private fun cursorToSyncRow(c: Cursor): MediaStoreSyncRow {
         val bucketIdx = c.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_ID)
-        return MediaStoreSyncRow(
-            mediaStoreId = c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)),
-            dateTakenUtc = takenOrModified(c),
-            dateModifiedUtc = modifiedMillis(c),
-            bucketId = if (c.isNull(bucketIdx)) null else c.getLong(bucketIdx),
-        )
+        return MediaStoreSyncRow(cursorToGridPhoto(c), bucketId = if (c.isNull(bucketIdx)) null else c.getLong(bucketIdx))
     }
+
+    private fun cursorToGridPhoto(c: Cursor) =
+        GridPhoto(c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)), takenOrModified(c), modifiedMillis(c))
 
     override suspend fun queryDeletedIds(ids: Collection<Long>): Set<Long>? = withContext(Dispatchers.IO) {
         if (!hasFullAccess()) return@withContext null
@@ -142,12 +141,12 @@ class AndroidMediaStorePhotoSource(
         val trashed = cancellableQuery { signal ->
             resolver.query(imagesUri, MediaStoreColumns.TRASHED, args, signal).readAllOrNull { c ->
                 TrashedPhoto(
-                    GridPhoto(c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)), takenOrModified(c), modifiedMillis(c)),
+                    cursorToGridPhoto(c),
                     expiresMillis(c),
                 )
             }
         }
-        return trashed?.distinctBy { it.photo.mediaStoreId }
+        return trashed?.distinctById { it.photo.mediaStoreId }
     }
 
     private val _revision = MutableStateFlow(0)
@@ -180,7 +179,7 @@ class AndroidMediaStorePhotoSource(
     private inline fun <T> Cursor?.useToList(parse: (Cursor) -> T): List<T> {
         if (this == null) return emptyList()
         return use { c ->
-            buildList {
+            buildList(c.count) {
                 while (c.moveToNext()) add(parse(c))
             }
         }
@@ -190,6 +189,13 @@ class AndroidMediaStorePhotoSource(
     private inline fun <T> Cursor?.readAllOrNull(parse: (Cursor) -> T): List<T>? {
         val expected = this?.count ?: return null
         return useToList(parse).takeIf { it.size == expected }
+    }
+
+    /** distinctBy 는 사진마다 번호를 객체로 싸서 담는다. */
+    private inline fun <T> List<T>.distinctById(id: (T) -> Long): List<T> {
+        val ids = MutableLongSet(size)
+        forEach { ids += id(it) }
+        return if (ids.size == size) this else filter { ids.remove(id(it)) }
     }
 
     /** DATE_MODIFIED is in seconds in MediaStore; normalize to millis everywhere. */

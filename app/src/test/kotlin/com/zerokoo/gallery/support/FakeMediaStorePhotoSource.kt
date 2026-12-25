@@ -34,6 +34,8 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
     private var allowedIds: Set<Long>? = null
     private fun visible() = photos.value.filter { allowedIds?.contains(it.mediaStoreId) ?: true }
 
+    val visibleCount: Int get() = visible().count { !it.isTrashed }
+
     override suspend fun generationToken(): String? = generation.value.toString().takeIf { allowedIds == null }
 
     var failsToAnswer = false
@@ -56,9 +58,7 @@ class FakeMediaStorePhotoSource : MediaStorePhotoSource {
             .sortedWith(newestFirst())
             .map {
                 MediaStoreSyncRow(
-                    mediaStoreId = it.mediaStoreId,
-                    dateTakenUtc = it.dateTakenUtc,
-                    dateModifiedUtc = it.dateModifiedUtc,
+                    photo = GridPhoto(it.mediaStoreId, it.dateTakenUtc, it.dateModifiedUtc),
                     bucketId = it.bucketId,
                 )
             }

@@ -15,12 +15,14 @@ import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.isActive
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlin.math.log2
@@ -49,19 +51,29 @@ class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder 
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
                 source = IntSize(info.size.width, info.size.height)
                 val fitting = minOf(1f, bounds.width.toFloat() / source.width, bounds.height.toFloat() / source.height)
-                // 절반보다 조금이라도 크게 읽으면 원본을 통째로 푼 뒤에 줄인다. 1200만 화소면 62MB 를 쓰고, 절반이면 12MB 다.
-                val isBig = source.width.toLong() * source.height > BIG_PIXELS
-                val scale = if (isBig && fitting > HALF && fitting < NEARLY_HALF) HALF else fitting
-                decoder.setTargetSize(
-                    (source.width * scale).roundToInt().coerceAtLeast(1),
-                    (source.height * scale).roundToInt().coerceAtLeast(1),
-                )
+                val sample = if (source.width.toLong() * source.height > BIG_PIXELS) cleanSample(fitting) else null
+                if (sample != null) {
+                    decoder.setTargetSampleSize(sample)
+                } else {
+                    decoder.setTargetSize(
+                        (source.width * fitting).roundToInt().coerceAtLeast(1),
+                        (source.height * fitting).roundToInt().coerceAtLeast(1),
+                    )
+                }
             }
         } catch (e: SecurityException) {
             throw IOException(e)
         }
+        // 빠르게 넘기면 다 읽기 전에 지나간다. 아무도 받지 않는 그림이 GC 를 기다리지 않게 한다.
+        if (!currentCoroutineContext().isActive) bitmap.recycle()
         WholePhoto(bitmap, source)
     }
+
+    /**
+     * 2, 4, 8분의 1 로는 읽으면서 줄인다. 그보다 조금이라도 크게 읽으면 한 단계 큰 그림을 푼 뒤에 다시 줄여, 읽는 동안 몇 배를 쓴다.
+     * 화면이 그보다 [NEARLY] 배까지만 크면 그 크기로 읽는다. 아니면 null.
+     */
+    private fun cleanSample(fitting: Float): Int? = listOf(2, 4, 8).firstOrNull { fitting * it > 1f && fitting * it < NEARLY }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun parts(uri: Uri, visible: Flow<VisiblePart>): Flow<PhotoPart> = flow {
@@ -148,8 +160,7 @@ class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder 
 
     private companion object {
         const val PREVIEW_PX = 512
-        const val HALF = 0.5f
-        const val NEARLY_HALF = 0.6f
+        const val NEARLY = 1.2f
 
         /** 화면 캡처처럼 글이 든 작은 그림은 흐려지지 않게 그대로 읽는다. */
         const val BIG_PIXELS = 8_000_000

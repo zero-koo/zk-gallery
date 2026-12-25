@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.feature.grid
 
+import androidx.collection.MutableLongIntMap
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.data.model.filter
@@ -14,27 +15,28 @@ data class GridItems(val photos: PhotosByMonth, val hasHeaders: Boolean = true) 
 
     /** 달마다 첫 자리. 머리글이 있으면 머리글의 자리다. */
     private val starts: IntArray = IntArray(photos.months.size)
-    private val itemOfPhoto: Map<Long, Int>
+    /** HashMap 은 사진마다 객체 셋을 든다. */
+    private val itemOfPhoto: MutableLongIntMap
     val size: Int
 
     init {
         var next = 0
-        itemOfPhoto = HashMap()
+        itemOfPhoto = MutableLongIntMap(photos.months.sumOf { it.photos.size })
         photos.months.forEachIndexed { month, (_, inMonth) ->
             starts[month] = next
             next += headersPerMonth
-            inMonth.forEach { itemOfPhoto[it.mediaStoreId] = next++ }
+            inMonth.forEach { itemOfPhoto.set(it.mediaStoreId, next++) }
         }
         size = next
     }
 
     val photoCount: Int get() = itemOfPhoto.size
 
-    val photoIds: Set<Long> get() = itemOfPhoto.keys
+    fun photoIds(): Set<Long> = photos.months.flatMapTo(HashSet()) { month -> month.photos.map { it.mediaStoreId } }
 
     fun startOf(month: Int): Int = starts[month]
 
-    fun itemOf(photoId: Long): Int? = itemOfPhoto[photoId]
+    fun itemOf(photoId: Long): Int? = itemOfPhoto.getOrDefault(photoId, -1).takeIf { it >= 0 }
 
     /** 그 자리가 든 달의 순번. */
     fun monthOf(item: Int): Int = starts.binarySearch(item).let { if (it >= 0) it else -it - 2 }

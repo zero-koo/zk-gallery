@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.os.Looper
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -102,6 +104,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -164,10 +167,11 @@ class ViewerScreenTest {
         showApp()
         compose.waitUntil(5_000L) { source.reads > 0 }
         compose.waitForIdle()
-        val before = source.reads
+        val hasOthers = source.visibleCount > 1
         photoOf(day).performClick()
         waitForViewer()
-        compose.waitUntil(5_000L) { source.reads > before }
+        // 누른 사진이 먼저 오고, 목록이 오면 옆 사진도 읽는다.
+        compose.waitUntil(5_000L) { decoder.read.any { it.first == day.toLong() } && (!hasOthers || decoder.read.any { it.first != day.toLong() }) }
         compose.waitForIdle()
     }
 
@@ -259,6 +263,15 @@ class ViewerScreenTest {
         decoder.read shouldContain (20L to screen)
         decoder.read.filter { it.first != 20L }.toSet() shouldBe
             setOf(19L to IntSize(1024, 1024), 21L to IntSize(1024, 1024))
+    }
+
+    @Test
+    fun `pictures that left the screen are let go at once`() {
+        val given = CopyOnWriteArrayList<Pair<Long, Bitmap>>().also { decoder.given = it }
+        open(day = 20)
+        repeat(3) { compose.onRoot().performTouchInput { swipeLeft() }; compose.waitForIdle() }
+        photoOf(17).assertIsDisplayed()
+        given.filter { !it.second.isRecycled }.map { it.first }.sorted() shouldBe listOf(16L, 17L, 18L)
     }
 
     @Test
@@ -399,6 +412,33 @@ class ViewerScreenTest {
         waitForGrid()
         compose.waitUntil(5_000L) { photoOf(20).runCatching { assertDoesNotExist() }.isSuccess }
         photoOf(21).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the viewer takes the list the grid has instead of reading it again`() {
+        // 앱에서는 뒤에 있는 격자가 쥐고 있다.
+        val held = runBlocking { repository.photosByMonthFlow().first() }
+        open(day = 20)
+        photoOf(20).performTouchInput { swipeLeft() }
+        photoOf(19).assertIsDisplayed()
+        // 위에서 한 번, 격자가 한 번.
+        source.reads shouldBe 2
+        held.months.size shouldBe 1
+    }
+
+    @Test
+    fun `photos no longer picked are left out when the viewer comes back to the front`() {
+        open(day = 20)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        // 고른 사진을 바꾸면 알림이 오지 않는다.
+        source.allowOnly(18L, 20L)
+        val before = source.reads
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitUntil(5_000L) { source.reads > before }
+        compose.waitForIdle()
+
+        photoOf(20).performTouchInput { swipeLeft() }
+        photoOf(18).assertIsDisplayed()
     }
 
     @Test

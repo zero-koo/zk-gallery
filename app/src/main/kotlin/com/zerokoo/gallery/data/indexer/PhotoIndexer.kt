@@ -132,8 +132,8 @@ class PhotoIndexer(
 
     private fun MediaStoreSyncRow.toEntity(): PhotoIndexEntity = PhotoIndexEntity(
         mediaStoreId = mediaStoreId,
-        dateTakenUtc = dateTakenUtc,
-        dateModified = dateModifiedUtc,
+        dateTakenUtc = photo.dateTakenUtc,
+        dateModified = photo.dateModifiedUtc,
         bucketId = bucketId,
     )
 }
