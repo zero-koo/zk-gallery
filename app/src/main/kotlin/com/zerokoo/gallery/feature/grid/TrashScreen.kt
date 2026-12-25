@@ -21,6 +21,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.IgnoreCoveredTouches
 import com.zerokoo.gallery.data.model.Density
@@ -74,7 +75,7 @@ fun TrashScreen(
 @Composable
 fun TrashContent(
     state: GridUiState?,
-    onChooseDensity: (Density) -> Unit,
+    onChooseDensity: (ScreenWidth, Density) -> Unit,
     onBack: () -> Unit,
     onEmpty: () -> Unit = {},
     snackbar: SnackbarHostState? = null,

@@ -105,7 +105,7 @@ class SelectionTest {
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
                     GalleryTheme {
                         GridContent(
-                            state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {},
+                            state, partialAccess = false, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> },
                             onOpen = { opened = it }, snackbar = snackbar, selection = rememberPhotoSelection(viewModel, state, snackbar, NoAlbumPicker),
                         )
                     }

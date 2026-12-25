@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.feature.viewer
 
+import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
@@ -60,5 +61,66 @@ class ZoomStateTest {
         part.area.right shouldBe (0.1f plusOrMinus 0.0001f)
         part.area.bottom shouldBe (2000f / 7500f plusOrMinus 0.0001f)
         part.screen shouldBe IntSize(1000, 2000)
+    }
+
+    /** 화면 가운데에 놓인 곳. 사진의 너비와 높이를 1로 본다. */
+    private fun ZoomState.middle(photo: Size): Offset =
+        Offset(0.5f - offset.x / (photo.width * scale), 0.5f - offset.y / (photo.height * scale))
+
+    @Test
+    fun `folding or unfolding keeps the zoom and the place in the middle`() {
+        zoom.pinch(Offset(-300f, 200f), Offset.Zero, by = 4f)
+        val seen = zoom.middle(Size(1000f, 750f))
+
+        zoom.fit(Size(2400f, 1800f), IntSize(12_000, 9_000))
+
+        zoom.scale shouldBe 4f
+        val unfolded = zoom.middle(Size(2400f, 1800f))
+        unfolded.x shouldBe (seen.x plusOrMinus 0.001f)
+        unfolded.y shouldBe (seen.y plusOrMinus 0.001f)
+    }
+
+    /** 펼친 화면은 가로가 길어 가장자리가 가운데로 밀린다. 접으면 다시 가장자리여야 한다. */
+    @Test
+    fun `the edge that was seen comes back after unfolding and folding`() {
+        zoom.pinch(Offset.Zero, Offset.Zero, by = 2f)
+        zoom.pan(Offset(-9_999f, 0f))
+        val before = zoom.offset
+
+        zoom.fit(Size(2400f, 800f), IntSize(12_000, 9_000))
+        zoom.fit(Size(1000f, 2000f), IntSize(12_000, 9_000))
+
+        zoom.scale shouldBe 2f
+        zoom.offset.x shouldBe (before.x plusOrMinus 0.1f)
+    }
+
+    @Test
+    fun `a screen made again shows the same zoom and place, even at another size`() {
+        zoom.pinch(Offset(-300f, 200f), Offset.Zero, by = 4f)
+        val seen = zoom.middle(Size(1000f, 750f))
+
+        val again = saveAndRestore(saveAndRestore(zoom))
+        again.fit(Size(2400f, 1800f), IntSize(12_000, 9_000))
+
+        again.scale shouldBe 4f
+        val unfolded = again.middle(Size(2400f, 1800f))
+        unfolded.x shouldBe (seen.x plusOrMinus 0.001f)
+        unfolded.y shouldBe (seen.y plusOrMinus 0.001f)
+    }
+
+    @Test
+    fun `a photo spread before its size is known is still there when it is`() {
+        val early = ZoomState()
+        early.pinch(Offset(-300f, 200f), Offset(10f, 10f), by = 3f)
+
+        early.fit(Size(1000f, 2000f), IntSize(12_000, 9_000))
+
+        early.scale shouldBe 3f
+        early.offset.getDistance() shouldBe 0f
+        early.sharpPart.shouldNotBeNull()
+    }
+
+    private fun saveAndRestore(zoom: ZoomState): ZoomState = with(ZoomState.Saver) {
+        restore(SaverScope { true }.save(zoom).shouldNotBeNull()).shouldNotBeNull()
     }
 }

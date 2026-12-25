@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.rememberDateNames
@@ -34,7 +35,7 @@ fun DayScreen(
 fun DayContent(
     date: LocalDate?,
     state: GridUiState?,
-    onChooseDensity: (Density) -> Unit,
+    onChooseDensity: (ScreenWidth, Density) -> Unit,
     onBack: () -> Unit,
     viewedId: Long? = null,
     onOpen: (photoId: Long) -> Unit = {},

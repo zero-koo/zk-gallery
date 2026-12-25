@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.data.model.Density
 
@@ -33,7 +34,7 @@ fun CoverScreen(onBack: () -> Unit, viewModel: CoverViewModel = hiltViewModel())
 
 /** [state] 가 null 이면 아직 읽는 중이다. [onPick] 이 null 을 받으면 저절로 정해지는 표지로 돌아간다. */
 @Composable
-fun CoverContent(state: AlbumUiState?, onChooseDensity: (Density) -> Unit, onPick: (photoId: Long?) -> Unit, onBack: () -> Unit) {
+fun CoverContent(state: AlbumUiState?, onChooseDensity: (ScreenWidth, Density) -> Unit, onPick: (photoId: Long?) -> Unit, onBack: () -> Unit) {
     GridScaffold(
         title = stringResource(R.string.pick_cover),
         state = state?.grid,

@@ -17,6 +17,7 @@ import com.zerokoo.gallery.core.image.di.ImageModule
 import com.zerokoo.gallery.support.MediaStoreTestHelper
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -58,7 +59,7 @@ class ThumbnailTest {
     private fun insert(width: Int, height: Int) = MediaStoreTestHelper.insertTestJpeg(width = width, height = height).also { inserted += it }
 
     private suspend fun load(uri: Uri, size: ThumbnailSize, cache: ThumbnailCache): ImageResult {
-        val loader = ImageLoader.Builder(context).memoryCache(null).components { add(ThumbnailFetcher.Factory(cache)) }.build()
+        val loader = ImageLoader.Builder(context).memoryCache(null).components { add(ThumbnailFetcher.Factory(context.contentResolver, cache, Dispatchers.IO)) }.build()
         return loader.execute(ImageRequest.Builder(context).data(Thumbnail(uri, modifiedUtc = 1L, size)).build())
     }
 

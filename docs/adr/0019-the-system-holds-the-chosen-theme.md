@@ -9,7 +9,7 @@
 
 ## 고르지 않은 것
 
-- **`GalleryTheme(darkTheme = …)` 에 값을 넘기기.** `enableEdgeToEdge` 를 부르는 곳(액티비티, 전체 화면을 닫을 때)과 창의 바탕에도 따로 넘겨야 하고, 시작 화면은 바꾸지 못한다.
+- **`GalleryTheme(darkTheme = …)` 에 값을 넘기기.** `enableEdgeToEdge` 를 부르는 곳(액티비티)과 창의 바탕에도 따로 넘겨야 하고, 시작 화면은 바꾸지 못한다.
 - **AppCompat 의 `setDefaultNightMode`.** 같은 일을 하지만 액티비티와 테마를 AppCompat 의 것으로 바꿔야 한다.
 
 ## 따라오는 것

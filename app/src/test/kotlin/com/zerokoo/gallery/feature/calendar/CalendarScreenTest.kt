@@ -1,9 +1,14 @@
 package com.zerokoo.gallery.feature.calendar
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
@@ -19,9 +24,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.common.FixedTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.DayBucket
@@ -31,9 +38,12 @@ import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.awaitCancellation
@@ -67,6 +77,8 @@ class CalendarScreenTest {
     private val monthsRead: MutableSet<YearMonth> = Collections.synchronizedSet(HashSet())
     private val opened = mutableListOf<LocalDate?>()
     private var shown by mutableStateOf(true)
+    private var width by mutableStateOf(411.dp)
+    private var bottomBar by mutableStateOf(24.dp)
     @Volatile private var readsHang = false
 
     private fun add(vararg photos: Pair<Long, String?>) = runBlocking {
@@ -100,7 +112,9 @@ class CalendarScreenTest {
         viewModel = newViewModel()
         compose.setContent {
             val places = rememberSaveableStateHolder()
-            GalleryTheme { if (shown) places.SaveableStateProvider("calendar") { CalendarScreen({ opened += it }, viewModel!!) } }
+            GalleryTheme {
+                Box(if (width == 0.dp) Modifier.size(0.dp) else Modifier.width(width).padding(bottom = bottomBar)) { if (shown) places.SaveableStateProvider("calendar") { CalendarScreen({ opened += it }, viewModel!!) } }
+            }
         }
         waitFor(waitFor)
     }
@@ -205,6 +219,50 @@ class CalendarScreenTest {
 
         waitFor("2022년 5월 18일 수요일, 사진 없음")
         topOf("2022년 5월 18일 수요일, 사진 없음") shouldBe top
+    }
+
+    /** 요일 줄과 달 머리글 아래에 보이는 첫 주의 토요일과, 그 칸의 얼마가 가려졌는지. */
+    private fun firstWeek(): Pair<String, Float> {
+        val header = compose.onAllNodes(hasText("년 ", substring = true)).fetchSemanticsNodes().minBy { it.positionInRoot.y }.boundsInRoot.bottom
+        val day = compose.onAllNodesWithContentDescription("토요일", substring = true).fetchSemanticsNodes()
+            .filter { it.positionInRoot.y + it.size.height > header + 3f }.minBy { it.positionInRoot.y }
+        return day.config[SemanticsProperties.ContentDescription].single() to (header - day.positionInRoot.y).coerceAtLeast(0f) / day.size.height
+    }
+
+    @Test
+    @Config(qualifiers = "$UNFOLDED-420dpi")
+    fun `folding and unfolding keeps the week that was seen, in the middle and at the end`() {
+        add(1L to "2023-01-14T03:00:00Z")
+        for (from in listOf(411.dp, 852.dp)) for (toEnd in listOf(false, true)) withClue("$from, $toEnd") {
+            width = from
+            if (viewModel == null) show() else compose.waitForIdle()
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(if (toEnd) 200 else 60)
+            compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY + 150f, endY = centerY) }
+            if (toEnd) repeat(4) { compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
+            compose.waitForIdle()
+            val (week, hidden) = firstWeek()
+
+            repeat(2) {
+                for (to in listOf(1263.dp - from, from)) {
+                    shown = false
+                    compose.waitForIdle()
+                    width = to
+                    // 창이 새로 붙으면 시스템 막대의 여백을 나중에 알고, 메뉴가 옮겨 가는 동안 자리가 없는 때가 있다.
+                    bottomBar = 0.dp
+                    shown = true
+                    compose.waitForIdle()
+                    bottomBar = 24.dp
+                    compose.waitForIdle()
+                    width = 0.dp
+                    compose.waitForIdle()
+                    width = to
+                    compose.waitForIdle()
+                    if (!toEnd) firstWeek().first shouldBe week
+                }
+                firstWeek().first shouldBe week
+                firstWeek().second shouldBe (hidden plusOrMinus 0.03f)
+            }
+        }
     }
 
     @Test

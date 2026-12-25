@@ -23,6 +23,7 @@ import coil3.disk.DiskCache
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.image.ThumbnailCache
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.HiddenPhotos
@@ -35,6 +36,7 @@ import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
@@ -97,7 +99,7 @@ class GridScreenTest {
         GalleryTheme {
             GridContent(
                 GridUiState(GridItems(if (count == 0) photosByMonth() else photosByMonth(YearMonth.of(2026, 6) to count))), partialAccess,
-                onPickPhotos = { picks++ }, onOpenCamera = { cameras++ }, onChooseDensity = {},
+                onPickPhotos = { picks++ }, onOpenCamera = { cameras++ }, onChooseDensity = { _, _ -> },
             )
         }
     }
@@ -194,7 +196,20 @@ class GridScreenTest {
             pinch(center - Offset(0f, 200f), center - Offset(0f, 300f), center + Offset(0f, 200f), center + Offset(0f, 300f))
         }
 
-        compose.waitUntil(5_000L) { compose.waitForIdle(); settings.density.value == Density.Two }
+        compose.waitUntil(5_000L) { compose.waitForIdle(); settings.densities.value == Densities(narrow = Density.Two) }
+    }
+
+    @Test
+    @Config(qualifiers = "$UNFOLDED-420dpi")
+    fun `pinching a wide grid sets the density of wide screens only`() {
+        compose.setContent { GalleryTheme { GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting) } }
+        compose.waitUntil(5_000L) { compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty() }
+
+        compose.onNode(hasScrollToIndexAction()).performTouchInput {
+            pinch(center - Offset(0f, 200f), center - Offset(0f, 300f), center + Offset(0f, 200f), center + Offset(0f, 300f))
+        }
+
+        compose.waitUntil(5_000L) { compose.waitForIdle(); settings.densities.value == Densities(wide = Density.Four) }
     }
 
     @Test

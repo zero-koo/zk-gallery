@@ -39,7 +39,7 @@ ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
 ```
 
 - 기기 테스트는 `ANDROID_SERIAL` 이 없으면 실패한다. 끝나면 그 기기의 앱과 앱 데이터를 지우니 실제 기기를 고르지 않는다.
-- 화면 그림은 `app/src/test/snapshots/` 에 두고 커밋한다. 맥에서 찍은 그림이 CI 의 리눅스에서도 맞는다. 펼친 폴드는 `@Config(qualifiers = "w880dp-h960dp-420dpi")` 처럼 크기를 주어 찍는다.
+- 화면 그림은 `app/src/test/snapshots/` 에 두고 커밋한다. 맥에서 찍은 그림이 CI 의 리눅스에서도 맞는다. 크기는 `support/Screens.kt` 의 `PHONE`, `FOLDED`, `UNFOLDED` 를 쓴다.
 - 다른 일과 함께 돌릴 때는 `--max-workers=4 -Dorg.gradle.jvmargs=-Xmx3g` 로 낮춘다.
 
 ## CI
@@ -58,5 +58,8 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 - 대화 상자에 글 칸을 둘 때는 `TextFieldState` 를 받는 것을 쓴다. `value` 를 받는 옛 글 칸은 초점이 가면 Robolectric 에서 테스트가 끝나지 않는다.
 - 전체 화면은 캡처를 막아 스크린샷이 검다. 에뮬레이터에서는 `adb shell settings put secure disable_secure_windows 1` 로 풀고 본다. 디버그 시스템에서만 듣는다.
 - 새 의존성의 라이선스가 Apache 2.0 이 아니면 `licensee` 가 실패한다. `app/build.gradle.kts` 에서 허락하고, 라이선스 화면에 그 전문도 보인다. `licensee` 는 POM 만 보므로 다른 라이브러리를 이름만 바꿔 품은 것은 잡지 못한다. jar 의 패키지를 보고 `assets/licenses` 에 전문을 더한다.
+- `enableEdgeToEdge` 는 `MainActivity.onCreate` 에서만 부른다. 화면 안에서 다시 부르면 그 화면을 연 채 접고 펼 때 액티비티가 새어 디버그 앱이 죽는다. `FoldTest` 가 막는다.
+- 사진을 읽는 함수는 도중에 멈출 수 없다. `readApart` 로 화면과 떨어져서 읽는다. 화면에 딸린 코루틴에서 바로 읽으면, 느린 기기에서 접고 펼 때 닫힌 액티비티를 붙잡아 디버그 앱이 죽는다.
+- 접고 펴는 것은 에뮬레이터에서 앱을 켠 채 `adb shell wm size 1248x1972` 와 `wm size reset` 으로 볼 수 있다. 폴더블 AVD 의 `adb emu fold` 만으로는 화면이 작아지지 않는 이미지가 있다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.
 - AndroidX 의 새 버전은 더 높은 compileSdk 나 AGP 를 요구할 수 있다. 라이브러리를 더하거나 올리면 `assembleDebug` 로 먼저 확인한다.

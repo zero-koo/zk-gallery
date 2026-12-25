@@ -12,7 +12,9 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.TitledScreen
+import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.data.model.Density
 
 /**
@@ -24,7 +26,7 @@ import com.zerokoo.gallery.data.model.Density
 fun GridScaffold(
     title: String,
     state: GridUiState?,
-    onChooseDensity: (Density) -> Unit,
+    onChooseDensity: (ScreenWidth, Density) -> Unit,
     viewedId: Long?,
     onOpen: ((photoId: Long) -> Unit)?,
     whenEmpty: @Composable () -> Unit,
@@ -38,6 +40,7 @@ fun GridScaffold(
     val grid = rememberLazyGridState()
     val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
     val selecting = selection.ids.isNotEmpty()
+    val width = currentScreenWidth()
     BackHandler(enabled = selecting, onBack = selection.onEnd)
     TitledScreen(
         title, scrolled, onBack, snackbar, actions,
@@ -50,8 +53,9 @@ fun GridScaffold(
                 Column(Modifier.fillMaxWidth().background(barColor)) { notice(shown) }
                 PhotoGrid(
                     items = shown.items,
-                    density = shown.density,
-                    onChooseDensity = onChooseDensity,
+                    density = shown.densities[width],
+                    choices = Density.choices(width),
+                    onChooseDensity = { onChooseDensity(width, it) },
                     state = grid,
                     barColor = barColor,
                     contentPadding = listPadding,

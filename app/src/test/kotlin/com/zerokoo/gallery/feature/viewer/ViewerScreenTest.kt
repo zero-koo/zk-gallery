@@ -178,7 +178,7 @@ class ViewerScreenTest {
                         val photos by remember { repository.photosByMonthFlow() }.collectAsState(grid)
                         GridContent(
                             GridUiState(GridItems(photos), favoriteIds = favoriteIds), partialAccess = false,
-                            onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = {}, viewedId, onOpen,
+                            onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> }, viewedId, onOpen,
                         )
                     },
                     calendar = { onOpenDay -> TextButton({ onOpenDay(LocalDate.of(2026, 6, 20)) }) { Text("그날 열기") } },

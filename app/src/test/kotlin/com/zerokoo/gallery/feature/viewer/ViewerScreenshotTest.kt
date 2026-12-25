@@ -10,8 +10,11 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.support.DrawnDecoder
+import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
@@ -78,20 +81,21 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
     }
 
     companion object {
-        private const val PHONE = "ko-rKR-w411dp-h914dp"
-        private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
 
         @JvmStatic
         @Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = listOf(
             arrayOf("phone-light", "$PHONE-notnight-420dpi", Case.Portrait),
             arrayOf("phone-dark", "$PHONE-night-420dpi", Case.Landscape),
+            arrayOf("folded-light", "$FOLDED-notnight-420dpi", Case.Portrait),
             arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", Case.Portrait),
             arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", Case.Landscape),
             arrayOf("hidden", "$PHONE-notnight-420dpi", Case.Hidden),
             arrayOf("zoomed", "$PHONE-notnight-420dpi", Case.Zoomed),
+            arrayOf("zoomed-unfolded", "$UNFOLDED-notnight-420dpi", Case.Zoomed),
             arrayOf("broken", "$PHONE-notnight-420dpi", Case.Broken),
             arrayOf("info", "$PHONE-notnight-420dpi", Case.Info),
+            arrayOf("info-folded", "$FOLDED-notnight-420dpi", Case.Info),
             arrayOf("info-unfolded", "$UNFOLDED-night-420dpi", Case.Info),
             arrayOf("my-album", "$PHONE-notnight-420dpi", Case.InMyAlbum),
             arrayOf("my-album-unfolded", "$UNFOLDED-notnight-420dpi", Case.InMyAlbum),

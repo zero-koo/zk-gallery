@@ -16,6 +16,7 @@ import coil3.fetch.ImageFetchResult
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -31,6 +32,7 @@ class ThumbnailFetcher(
     private val thumbnail: Thumbnail,
     private val resolver: ContentResolver,
     private val cache: ThumbnailCache,
+    private val dispatcher: CoroutineDispatcher,
 ) : Fetcher {
 
     private val px = thumbnail.size.px
@@ -43,11 +45,13 @@ class ThumbnailFetcher(
                 dataSource = DataSource.DISK,
             )
         }
-        val bitmap = squared(systemThumbnail()?.takeIf { minOf(it.width, it.height) >= px } ?: original())
-        currentCoroutineContext().ensureActive()
-        cache.write(thumbnail.key, bitmap)
-        // 하드웨어 비트맵으로 넘겨야 넘기는 동안 그리는 스레드가 그림을 올리느라 멈추지 않는다.
-        val ready = bitmap.copy(Bitmap.Config.HARDWARE, false) ?: bitmap
+        val ready = readApart(dispatcher) {
+            val bitmap = squared(systemThumbnail()?.takeIf { minOf(it.width, it.height) >= px } ?: original())
+            currentCoroutineContext().ensureActive()
+            cache.write(thumbnail.key, bitmap)
+            // 하드웨어 비트맵으로 넘겨야 넘기는 동안 그리는 스레드가 그림을 올리느라 멈추지 않는다.
+            bitmap.copy(Bitmap.Config.HARDWARE, false) ?: bitmap
+        }
         // 줄인 그림이라고 알리면 Coil 은 칸보다 조금 작은 썸네일을 메모리에 두고도 쓰지 않는다.
         return ImageFetchResult(ready.asImage(), isSampled = false, dataSource = DataSource.DISK)
     }
@@ -82,9 +86,14 @@ class ThumbnailFetcher(
         return ThumbnailUtils.extractThumbnail(bitmap, side, side)
     }
 
-    class Factory(private val cache: ThumbnailCache) : Fetcher.Factory<Thumbnail> {
+    /** [Options.context] 는 액티비티다. 읽는 동안 붙잡지 않게 [resolver] 를 따로 받는다. */
+    class Factory(
+        private val resolver: ContentResolver,
+        private val cache: ThumbnailCache,
+        private val dispatcher: CoroutineDispatcher,
+    ) : Fetcher.Factory<Thumbnail> {
         override fun create(data: Thumbnail, options: Options, imageLoader: ImageLoader): Fetcher =
-            ThumbnailFetcher(data, options.context.contentResolver, cache)
+            ThumbnailFetcher(data, resolver, cache, dispatcher)
     }
 
     private companion object {

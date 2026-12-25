@@ -16,12 +16,14 @@ import androidx.test.espresso.Espresso
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.CrashLog
+import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
 import com.zerokoo.gallery.data.repository.CrashLogRepository
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.ThemeRepository
 import com.zerokoo.gallery.support.FakeGridSettings
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
@@ -111,7 +113,19 @@ class SettingsFlowTest {
         chip("다크").assertIsSelected()
         chip("6열").assertIsSelected()
         themes.theme.value shouldBe ThemeChoice.Dark
-        grid.density.value shouldBe Density.Six
+        grid.densities.value shouldBe Densities(narrow = Density.Six)
+    }
+
+    @Test
+    @Config(qualifiers = "$UNFOLDED-420dpi")
+    fun `the columns chosen on a wide screen are only for wide screens`() {
+        openFromMore("설정")
+        chip("6열").assertIsSelected()
+
+        chip("8열").performClick()
+
+        chip("8열").assertIsSelected()
+        grid.densities.value shouldBe Densities(wide = Density.Eight)
     }
 
     @Test

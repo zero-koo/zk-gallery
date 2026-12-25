@@ -26,6 +26,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.IndexingNotice
@@ -80,7 +81,7 @@ fun GridContent(
     partialAccess: Boolean,
     onPickPhotos: () -> Unit,
     onOpenCamera: () -> Unit,
-    onChooseDensity: (Density) -> Unit,
+    onChooseDensity: (ScreenWidth, Density) -> Unit,
     viewedId: Long? = null,
     onOpen: (photoId: Long) -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
