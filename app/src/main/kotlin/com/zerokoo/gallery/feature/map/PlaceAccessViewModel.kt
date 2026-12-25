@@ -41,4 +41,8 @@ class PlaceAccessViewModel
             refused.value = !granted && !canAskAgain
             if (granted) viewModelScope.launch { places.turnOn() }
         }
+
+        fun turnOff() {
+            viewModelScope.launch { places.turnOff() }
+        }
     }

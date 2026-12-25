@@ -60,7 +60,7 @@ class MenuContrastTest {
             photoColors.forEach { color ->
                 photo = color
                 withClue("고른 자리, $photo") {
-                    behind(compose.onNode(hasText("사진") and isSelectable()), 0.12f).contrastWith(selected) shouldBeGreaterThanOrEqual 4.5
+                    behind(compose.onNode(hasText("사진") and isSelectable()), 0.2f).contrastWith(selected) shouldBeGreaterThanOrEqual 4.5
                 }
             }
             compose.onNode(hasContentDescription("더보기") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)

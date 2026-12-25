@@ -70,7 +70,7 @@ class GalleryAppTest {
 
     @Test
     fun `back from any tab goes to photos, and back from photos leaves the app`() {
-        listOf("Calendar", "Albums").forEach { tab ->
+        listOf("Calendar", "Map", "Albums").forEach { tab ->
             menu(tab).performClick()
             menu(tab).assertIsSelected()
             assertScreen(tab)
@@ -179,6 +179,19 @@ class GalleryAppTest {
     }
 
     @Test
+    fun `a place opened from the map belongs to the map, and back returns to it`() {
+        menu("Map").performClick()
+        compose.onNodeWithText("open the place").performClick()
+        compose.onNodeWithText("the place").assertExists()
+        menu("Map").assertIsSelected()
+
+        compose.onNodeWithText("the place").performClick()
+        assertScreen("Map")
+        pressBack()
+        assertScreen("Photos")
+    }
+
+    @Test
     fun `an empty album leads to the photos, and the album is still there afterwards`() {
         menu("Albums").performClick()
         compose.onNodeWithText("open the trip").performClick()
@@ -233,7 +246,7 @@ class GalleryAppTest {
     @Test
     @Config(qualifiers = "ko-rKR-$PHONE")
     fun `labels are korean on a korean device`() {
-        listOf("사진", "달력", "앨범").forEach { tab ->
+        listOf("사진", "달력", "지도", "앨범").forEach { tab ->
             menu(tab).performClick()
             assertScreen(tab)
         }

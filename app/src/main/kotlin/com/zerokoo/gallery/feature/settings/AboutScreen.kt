@@ -54,6 +54,7 @@ fun AboutContent(
 private val PrivacyParts =
     listOf(
         R.string.privacy_kept to R.string.privacy_kept_detail,
+        R.string.privacy_map to R.string.privacy_map_detail,
         R.string.privacy_permissions to R.string.privacy_permissions_detail,
         R.string.privacy_sharing to R.string.privacy_sharing_detail,
         R.string.privacy_crash_log to R.string.privacy_crash_log_detail,

@@ -82,6 +82,7 @@ import com.zerokoo.gallery.support.DrawnDecoder
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.FakePlaces
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
@@ -243,6 +244,8 @@ class ViewerScreenTest {
                         )
                     },
                     trash = {},
+                    map = { _, _ -> },
+                    place = { _, _, _ -> },
                     albums = {},
                     album = { _, _, _ -> },
                     cover = {},
@@ -260,6 +263,7 @@ class ViewerScreenTest {
                                         favorites,
                                         calendar,
                                         albums,
+                                        places = FakePlaces(),
                                         hidden,
                                         decoder,
                                     )
@@ -555,7 +559,7 @@ class ViewerScreenTest {
     fun `the next photo comes even when the app was killed while asking`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
 
-        fun viewer() = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder)
+        fun viewer() = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, places = FakePlaces(), hidden, decoder)
         var viewer by mutableStateOf(viewer())
         compose.setContent { GalleryTheme { key(viewer) { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, viewer) } } }
         compose.waitUntil(5_000L) { source.reads > 0 && photoOf(20).isDisplayed() }
@@ -622,13 +626,15 @@ class ViewerScreenTest {
     @Test
     fun `the last seen photo opens again after the app was killed`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
-        ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder).onShow(19L)
+        ViewerViewModel(saved, photos = repository, favorites, calendar, albums, places = FakePlaces(), hidden, decoder).onShow(19L)
         compose.setContent {
             ViewerScreen(
                 onShow = {},
                 onBack = {},
                 NoAlbumPicker,
-                remember { ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder) },
+                remember {
+                    ViewerViewModel(saved, photos = repository, favorites, calendar, albums, places = FakePlaces(), hidden, decoder)
+                },
             )
         }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
@@ -817,7 +823,7 @@ class ViewerScreenTest {
         runBlocking { favorites.addAll(listOf(20L, 3L)) }
         val saved = SavedStateHandle(mapOf("photoId" to 20L, "from" to OpenedFrom.Favorites))
 
-        fun viewer() = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder)
+        fun viewer() = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, places = FakePlaces(), hidden, decoder)
         viewer().run {
             setFavorite(20L, isFavorite = false)
             onShow(3L)
@@ -869,7 +875,7 @@ class ViewerScreenTest {
         val evening = Instant.parse("2026-06-20T20:00:00Z").toEpochMilli()
         runBlocking { room.db.photoIndexDao().upsertAll(listOf(PhotoIndexEntity(20L, evening, 1L, 1L))) }
         val saved = SavedStateHandle(mapOf("photoId" to 20L, "from" to OpenedFrom.Day, "key" to "2026-06-20"))
-        val viewModel = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder)
+        val viewModel = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, places = FakePlaces(), hidden, decoder)
         compose.setContent { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, viewModel) }
         compose.waitUntil(5_000L) { photoOf(20).isDisplayed() }
 

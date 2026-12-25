@@ -7,7 +7,9 @@ import androidx.compose.runtime.Composable
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
+import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.feature.grid.AlbumLinks
+import com.zerokoo.gallery.feature.map.MapLinks
 import com.zerokoo.gallery.feature.settings.SettingsPage
 import java.time.LocalDate
 
@@ -19,6 +21,11 @@ fun PlaceholderApp(
         PlaceholderScreen(R.string.calendar)
         TextButton({ onOpenDay(LocalDate.of(2026, 1, 14)) }) { Text("open 2026-01-14") }
     },
+    map: @Composable (MapLinks) -> Unit = { links ->
+        PlaceholderScreen(R.string.map)
+        TextButton({ links.onOpenPlace(PlaceKey(3L, 12)) }) { Text("open the place") }
+    },
+    place: @Composable (onBack: () -> Unit) -> Unit = { onBack -> TextButton(onBack) { Text("the place") } },
     favorites: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.favorites, onBack) },
     trash: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.trash, onBack) },
     albums: @Composable (onOpenAlbum: (AlbumKey, String?) -> Unit) -> Unit = { onOpenAlbum ->
@@ -41,6 +48,8 @@ fun PlaceholderApp(
     photos = { _, _ -> photos() },
     calendar = calendar,
     day = { _, _, onBack -> day(onBack) },
+    map = { _, links -> map(links) },
+    place = { _, _, onBack -> place(onBack) },
     favorites = { _, _, onBack -> favorites(onBack) },
     trash = trash,
     albums = albums,

@@ -24,15 +24,6 @@ data class UnreadPhoto(
     val failedReads: Int,
 )
 
-/** `west` 가 `east` 보다 크면 날짜 변경선을 걸친 영역이다. */
-const val PHOTOS_IN_AREA = """
-    SELECT p.mediaStoreId, p.latitude, p.longitude, i.dateTakenUtc
-    FROM photo_place p JOIN photo_index i ON i.mediaStoreId = p.mediaStoreId
-    WHERE p.latitude BETWEEN :south AND :north AND CASE WHEN :west <= :east
-        THEN p.longitude BETWEEN :west AND :east
-        ELSE p.longitude >= :west OR p.longitude <= :east END
-"""
-
 @Dao
 interface PhotoPlaceDao {
     /** 최근에 찍은 것부터. */
@@ -63,11 +54,14 @@ interface PhotoPlaceDao {
     @Query("DELETE FROM photo_place")
     suspend fun deleteAll()
 
-    @Query(PHOTOS_IN_AREA)
-    fun photosIn(
-        south: Double,
-        west: Double,
-        north: Double,
-        east: Double,
-    ): Flow<List<PlacedPhoto>>
+    /** 찍은 곳이 있는 모든 사진. 최근에 찍은 것부터이고, 찍은 때를 모르는 것은 끝에 온다. */
+    @Query(
+        """
+        SELECT p.mediaStoreId, p.latitude, p.longitude, i.dateTakenUtc, i.dateModified AS dateModifiedUtc
+        FROM photo_place p JOIN photo_index i ON i.mediaStoreId = p.mediaStoreId
+        WHERE p.latitude IS NOT NULL
+        ORDER BY i.dateTakenUtc DESC, i.mediaStoreId DESC
+    """,
+    )
+    fun placed(): Flow<List<PlacedPhoto>>
 }

@@ -29,7 +29,7 @@ class MigrationScaffoldTest {
     }
 
     @Test
-    fun version_1_records_survive_the_move_to_version_2() {
+    fun version_1_records_survive_the_move_to_the_latest_version() {
         helper.createDatabase(TEST_DB, 1).use { db ->
             db
                 .execSQL(
@@ -40,7 +40,7 @@ class MigrationScaffoldTest {
             db.execSQL("INSERT INTO album_members (albumId, mediaStoreId, addedAt) VALUES (7, 1, 30), (7, 2, 31)")
         }
 
-        helper.runMigrationsAndValidate(TEST_DB, 2, true).use { db ->
+        helper.runMigrationsAndValidate(TEST_DB, 3, true).use { db ->
             fun rows(sql: String) =
                 db.query(sql).use { c ->
                     buildList { while (c.moveToNext()) add((0 until c.columnCount).joinToString("|") { c.getString(it) ?: "-" }) }
@@ -51,6 +51,22 @@ class MigrationScaffoldTest {
             rows("SELECT id, name, customCoverMediaStoreId, createdAt FROM albums") shouldBe listOf("7|여행|2|20")
             rows("SELECT albumId, mediaStoreId, addedAt FROM album_members ORDER BY 2") shouldBe listOf("7|1|30", "7|2|31")
             rows("SELECT * FROM photo_place") shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun version_2_places_survive_the_move_to_version_3() {
+        helper.createDatabase(TEST_DB, 2).use { db ->
+            db
+                .execSQL(
+                    "INSERT INTO photo_place (mediaStoreId, dateModified, latitude, longitude, failedReads) VALUES (1, 200, 1.5, 2.5, 0)",
+                )
+        }
+        helper.runMigrationsAndValidate(TEST_DB, 3, true).use { db ->
+            db.query("SELECT mediaStoreId, dateModified, latitude, longitude FROM photo_place").use { c ->
+                c.moveToNext() shouldBe true
+                (0 until 4).map(c::getDouble) shouldBe listOf(1.0, 200.0, 1.5, 2.5)
+            }
         }
     }
 

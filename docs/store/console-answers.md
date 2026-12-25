@@ -6,8 +6,8 @@
 
 | 사실 | 어디서 보나 |
 |---|---|
-| 인터넷 권한이 없다 | `app/src/main/AndroidManifest.xml`. 합친 매니페스트는 `check*NoInternetPermission`(`app/build.gradle.kts`)이, 설치된 앱은 `NoInternetPermissionTest` 가 본다 |
-| 릴리스의 합친 권한은 사진 읽기 셋, 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`), WorkManager 의 넷(`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), AndroidX 가 앱 안에서만 쓰는 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이다 | 빌드가 만든 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` |
+| 인터넷은 구글 지도 SDK 만 쓴다. 지도 화면을 열기 전에는 SDK 를 만들지 않는다 | [ADR 0024](../adr/0024-only-the-map-uses-the-internet.md), `feature/map/MapScreen.kt`. 권한의 목록은 `check*Permissions`(`app/build.gradle.kts`)가 본다 |
+| 릴리스의 합친 권한은 사진 읽기 셋, 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`), 인터넷(`INTERNET`), WorkManager 의 넷(`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), AndroidX 가 앱 안에서만 쓰는 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이다 | 빌드가 만든 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` |
 | 기기가 지금 있는 위치를 읽지 않는다. 위치 권한이 없다 | `ManifestHardeningTest` |
 | 사진을 찍은 곳은 사용자가 켠 동안에만 읽어 앱 안에 두고, 끄면 지운다 | [ADR 0022](../adr/0022-places-are-read-only-while-turned-on.md), `data/room/entity/PhotoPlaceEntity.kt`, `PlaceIndexerTest` |
 | 분석, 광고, 로그인, 결제 라이브러리가 없다 | `app/build.gradle.kts` 의 `dependencies`. LeakCanary 는 `debugImplementation` 이라 릴리스에 없다 |
@@ -17,18 +17,32 @@
 | 미리보기는 앱의 캐시에 100MB 까지 두고, 권한이 모두 꺼지면 비운다 | `core/image/di/ImageModule.kt`, `app/PhotoAccessViewModel.kt` 의 `forgetPhotos` |
 | 백업과 기기 옮기기에서 뺀다 | `allowBackup=false`, `res/xml/data_extraction_rules.xml` |
 | 사진은 공유 창으로만 나간다 | `core/ui/SharePhoto.kt` |
+| 고른 핀 한 곳의 좌표는 단추를 누를 때만 구글 지도 앱으로 나간다 | `feature/map/GoogleServices.kt` 의 `openGoogleMaps` |
 | 오류 기록은 꺼진 채로 시작하고, 이름과 메시지를 적지 않고, 공유할 때만 나간다 | `data/crash/CrashHandler.kt`, `CrashRedactor.kt`, `feature/settings/CrashLogScreen.kt` |
 
 ## 데이터 안전
 
-- 정해진 사용자 자료를 모으거나 나누나: **아니요**.
+- 정해진 사용자 자료를 모으거나 나누나: **예**. 앱이 아니라 구글 지도 SDK 가 모으지만, 구글은 SDK 가 모으는 것도 적으라고 한다.
+- 보내는 동안 암호화하나: **예**. 평문은 `network_security_config` 가 막는다.
+- 지워 달라고 할 길이 있나: **아니요**. 개발자가 가진 자료가 없다.
 - 개인정보처리방침의 주소: 웹에 올린 주소.
+
+구글이 적어 둔 [Maps SDK 가 모으는 것](https://developers.google.com/maps/documentation/android-sdk/play-data-disclosure)을 양식의 이름에 맞추면 이렇다. 2026-12-25 에 보았다. 양식을 낼 때 다시 본다. 구글은 어느 칸을 고를지 정해 주지 않으므로 오른쪽 칸은 우리의 판단이고, 내기 전에 오너가 본다.
+
+| SDK 가 모으는 것 | 양식의 칸 |
+|---|---|
+| 스택 추적과 오류의 지표 | 앱 정보 및 성능 > 비정상 종료 로그, 진단 |
+| 요청에 딸린 기기 모델과 OS, IP 주소 | 앱 정보 및 성능 > 진단. IP 주소로 대략적인 위치를 짐작한다고 구글이 적었으면 위치 > 대략적인 위치도 고른다 |
+| 지도를 움직이고 키운 것 | 앱 활동 > 앱 상호작용 |
+| 이 앱의 지도에서만 쓰는 가명 번호 | 기기 또는 기타 ID |
+
+넷 모두 「모음」이고, 까닭은 「앱 기능」과 「분석」이고, 지도를 켜지 않으면 모으지 않으므로 「선택」이다. 구글은 우리 대신 처리하는 곳이라 「나눔」은 고르지 않는다.
 
 구글의 [데이터 안전 안내](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)로 보면 이렇다.
 
 - 「모으기」는 자료를 앱에서 기기 밖으로 보내는 것이다. 기기 안에서만 읽고 처리하는 것은 적지 않아도 된다. 색인, 앨범, 미리보기, 찍은 곳, 오류 기록이 여기에 든다.
-- 「나누기」에는 기기 안의 다른 앱에 건네는 것도 든다. 다만 사용자가 스스로 하고, 나가는 것을 아는 일은 적지 않아도 된다. 사진과 오류 기록의 공유가 여기에 든다.
-- 모으는 것이 없어도 양식을 내고 개인정보처리방침의 주소를 넣어야 한다. 내부 테스트에만 있는 앱은 데이터 안전 난에 나오지 않는다.
+- 「나누기」에는 기기 안의 다른 앱에 건네는 것도 든다. 다만 사용자가 스스로 하고, 나가는 것을 아는 일은 적지 않아도 된다. 사진과 오류 기록의 공유, 고른 핀을 구글 지도 앱에서 여는 것이 여기에 든다.
+- 개인정보처리방침의 주소를 넣어야 한다. 내부 테스트에만 있는 앱은 데이터 안전 난에 나오지 않는다.
 - 구글 플레이가 따로 모으는 오류 보고를 적으라는 말은 이 안내에서 찾지 못했다. 앱이나 그 라이브러리가 보내는 것이 아니므로 적지 않는다.
 
 ## 사진과 동영상 권한
@@ -63,7 +77,7 @@ zk-gallery is a gallery app. Its core function is showing and managing all photo
 - 폭력, 성, 욕설, 약물, 도박의 내용이 없다. 앱이 넣어 주는 사진도 없다. 사용자의 사진만 보여 준다.
 - 앱 안에서 사용자끼리 말하거나 콘텐츠를 주고받지 못한다. 공유는 안드로이드의 공유 창으로 다른 앱에 건네는 것이다.
 - 사용자의 위치를 다른 사람에게 알리지 않는다.
-- 사는 것이 없다. 인터넷을 쓰지 않는다.
+- 사는 것이 없다. 인터넷은 구글 지도의 그림을 받을 때만 쓴다.
 
 ## 나머지 양식
 

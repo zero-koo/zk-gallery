@@ -4,6 +4,7 @@
 
     <string name="photos">Photos</string>
     <string name="calendar">Calendar</string>
+    <string name="map">Map</string>
     <string name="albums">Albums</string>
     <string name="more">More</string>
     <string name="close_more">Close more</string>
@@ -13,15 +14,41 @@
     <string name="about">About</string>
 
     <string name="permission_message">Allow access to your photos to see them here</string>
-    <string name="permission_promise">Your photos never leave this device.\nThis app can’t connect to the internet.</string>
+    <string name="permission_promise">Your photos never leave this device.\nThe internet is used only when you view the map.</string>
     <string name="permission_allow">Allow</string>
     <string name="permission_settings_hint">Open Settings, then allow photos or media under Permissions.</string>
     <string name="open_settings">Open settings</string>
 
     <string name="place_message">To show photos on a map, the app needs to read where they were taken</string>
-    <string name="place_promise">It reads the latitude and longitude saved in your photo files and keeps them only on this device.\nIt doesn’t ask where you are now. Turning this off deletes the places it read.</string>
+    <string name="place_promise">It reads the latitude and longitude saved in your photo files and keeps them only on this device.\nIt doesn’t ask where you are now. Turning this off deletes the places it read.\n\nThe map itself is downloaded from Google over the internet. Google can tell which area you are looking at. Your photos and the list of places are not sent.</string>
     <string name="place_partial_hint">Android will ask whether to pick more photos. You don’t have to.</string>
     <string name="place_start">Start</string>
+
+    <plurals name="map_photos">
+        <item quantity="one">%,d photo</item>
+        <item quantity="other">%,d photos</item>
+    </plurals>
+    <string name="reading_places">Reading places %d%%</string>
+    <plurals name="cluster">
+        <item quantity="one">%,d photo taken here</item>
+        <item quantity="other">%,d photos taken here</item>
+    </plurals>
+    <string name="photos_taken_here">Photos taken here</string>
+    <string name="two_facts">%1$s · %2$s</string>
+    <string name="from_to">%1$s – %2$s</string>
+    <string name="show_all_photos">See all photos</string>
+    <string name="google_maps">Google Maps</string>
+    <string name="open_in_google_maps">Open in Google Maps</string>
+    <string name="no_google_maps">The Google Maps app wasn’t found</string>
+    <string name="no_places">None of your photos say where they were taken</string>
+    <string name="no_places_detail">Photos you take with location turned on in your camera app will show up here.</string>
+    <string name="map_not_loaded">The map couldn’t be loaded. Check your internet connection. You can still see your photos.</string>
+    <string name="map_without_key">This app was built without a map</string>
+    <string name="map_without_key_detail">It has no key for Google Maps. Everything else still works.</string>
+    <string name="map_without_play_services">The map can’t be shown on this device</string>
+    <string name="map_without_play_services_detail">It needs Google Play services, which may be missing, turned off, or out of date.</string>
+    <string name="read_places">Read where photos were taken</string>
+    <string name="read_places_detail">Lets you see your photos on a map. Turning this off deletes the places it read.</string>
 
     <plurals name="picked_photos">
         <item quantity="one">%,d selected photo ·</item>
@@ -180,16 +207,18 @@
     <string name="privacy_detail">What this app sees and where it keeps it</string>
     <string name="open_source_licenses">Open source licenses</string>
     <string name="open_source_licenses_detail">Libraries included in this app</string>
-    <string name="libraries_intro">This app includes the open source libraries below and Material Symbols icons by Google. They are under the Apache License 2.0. Protocol Buffers, which is part of DataStore, is under the BSD 3-Clause License. The Barlow Semi Condensed typeface, used for dates, is under the SIL Open Font License 1.1.</string>
+    <string name="libraries_intro">This app includes the open source libraries below and Material Symbols icons by Google. They are under the Apache License 2.0. Protocol Buffers, which is part of DataStore, is under the BSD 3-Clause License. The Barlow Semi Condensed typeface, used for dates, is under the SIL Open Font License 1.1. The Google Maps and Google Play services libraries are under the Android SDK License and include other open source software.</string>
     <string name="show_license">Read the full licenses</string>
     <string name="license_text">Full licenses</string>
 
-    <string name="privacy_promise">Nothing is collected</string>
-    <string name="privacy_promise_detail">Everything stays on this device. The app has no internet permission, so it can’t send your photos or records over the internet. There are no accounts and no ads.</string>
+    <string name="privacy_promise">Your photos never leave this device</string>
+    <string name="privacy_promise_detail">The maker of this app collects nothing. Your photos and records stay on this device, and the internet is used only when you view the map. There are no accounts and no ads.</string>
     <string name="privacy_kept">What is kept on the device</string>
     <string name="privacy_kept_detail">A list of photos for finding them by date, your favorites, the albums you made, your settings, and small previews are kept inside the app. The latitude and longitude saved in your photo files are kept too, but only if you turn on reading where photos were taken. They are deleted as soon as you turn it off, or the next time you open the app if you take the permission away. Other apps can’t see any of this, and it is left out of Google backup and transfers to a new device. It is all deleted with the app. Your photos stay on the device.</string>
+    <string name="privacy_map">When you view the map</string>
+    <string name="privacy_map_detail">Opening the map connects to Google Maps to download the map. The app doesn’t connect before that. Your photos, the list of places, and the positions of the pins are not sent. But the map opens on the area where your photos were taken, so Google can tell which area you are looking at. The downloaded map is also kept inside this app, and may stay there after you turn off reading where photos were taken. Clearing the app’s storage or deleting the app removes it.\n\nGoogle Maps also collects your internet address, device model and Android version, how you move and zoom the map, errors in the map, and an ID used only in this app. How Google uses them is covered by Google’s privacy policy.\n\nIf you tap Google Maps or Open in Google Maps, the latitude and longitude of the one pin you chose go to the Google Maps app. They don’t go anywhere unless you tap it.</string>
     <string name="privacy_permissions">Permissions</string>
-    <string name="privacy_permissions_detail">The app asks to see your photos. From Android 14 you can show it just the photos you pick. It asks for the permission to read where photos were taken only when you turn that on. Android may allow it without asking you, so the app tells you first. The app doesn’t use the permission to know where your device is now.\n\nSome permissions are used without asking. A library that builds the index adds them: seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and working in the background. None of them can connect to the internet.</string>
+    <string name="privacy_permissions_detail">The app asks to see your photos. From Android 14 you can show it just the photos you pick. It asks for the permission to read where photos were taken only when you turn that on. Android may allow it without asking you, so the app tells you first. The app doesn’t use the permission to know where your device is now.\n\nSome permissions are used without asking. Connecting to the internet is used only to download the map. Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and working in the background are added by the libraries for the map and the index.</string>
     <string name="privacy_sharing">When you share</string>
     <string name="privacy_sharing_detail">A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How the photo is used is up to that app.</string>
     <string name="privacy_crash_log">Crash log</string>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ListItem
@@ -42,7 +43,7 @@ class LicenseViewModel
         licenses: LicenseRepository,
     ) : ViewModel() {
         val libraries: StateFlow<List<Library>?> = flow { emit(licenses.libraries()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
-        val text: StateFlow<String?> = flow { emit(licenses.licenseText()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+        val text: StateFlow<List<String>?> = flow { emit(licenses.licenseText()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
     }
 
 @Composable
@@ -61,25 +62,19 @@ fun LibrariesContent(
     onShowLicense: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val list = rememberLazyListState()
-    val scrolled by remember { derivedStateOf { list.canScrollBackward } }
-    TitledScreen(stringResource(R.string.open_source_licenses), scrolled, onBack) { _, listPadding ->
-        if (libraries == null) return@TitledScreen
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = MaxTextWidth).fillMaxWidth(), list, contentPadding = listPadding) {
-                item(contentType = "intro") {
-                    BodyText(stringResource(R.string.libraries_intro), PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp))
-                    TextButton(onShowLicense, contentPadding = PaddingValues(horizontal = 16.dp)) {
-                        Text(stringResource(R.string.show_license))
-                    }
-                }
-                items(libraries, key = { it.coordinates }, contentType = { "library" }) {
-                    ListItem(
-                        headlineContent = { Text(it.name) },
-                        supportingContent = { Text("${it.coordinates} ${it.version}") },
-                    )
-                }
+    LinesPage(stringResource(R.string.open_source_licenses), onBack) {
+        if (libraries == null) return@LinesPage
+        item(contentType = "intro") {
+            BodyText(stringResource(R.string.libraries_intro), PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp))
+            TextButton(onShowLicense, contentPadding = PaddingValues(horizontal = 16.dp)) {
+                Text(stringResource(R.string.show_license))
             }
+        }
+        items(libraries, key = { it.coordinates }, contentType = { "library" }) {
+            ListItem(
+                headlineContent = { Text(it.name) },
+                supportingContent = { Text("${it.coordinates} ${it.version}") },
+            )
         }
     }
 }
@@ -95,8 +90,26 @@ fun LicenseScreen(
 
 @Composable
 fun LicenseContent(
-    text: String?,
+    text: List<String>?,
     onBack: () -> Unit,
 ) {
-    ScrollingPage(stringResource(R.string.license_text), onBack) { text?.let { BodyText(it, PaddingValues(16.dp)) } }
+    LinesPage(stringResource(R.string.license_text), onBack) {
+        items(text.orEmpty()) { BodyText(it, PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp)) }
+    }
+}
+
+/** 줄이 많아 보이는 것만 그리는 화면. */
+@Composable
+private fun LinesPage(
+    title: String,
+    onBack: () -> Unit,
+    lines: LazyListScope.() -> Unit,
+) {
+    val list = rememberLazyListState()
+    val scrolled by remember { derivedStateOf { list.canScrollBackward } }
+    TitledScreen(title, scrolled, onBack) { _, listPadding ->
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(Modifier.widthIn(max = MaxTextWidth).fillMaxWidth(), list, contentPadding = listPadding, content = lines)
+        }
+    }
 }

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="place_check_count">%d photos with a place</string>
+    <string name="place_check_reading">Reading %d%%</string>
+</resources>

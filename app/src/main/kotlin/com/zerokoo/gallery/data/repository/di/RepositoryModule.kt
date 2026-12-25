@@ -107,9 +107,12 @@ object RepositoryModule {
 
     @Provides @Singleton
     fun providePlaceRepository(
+        @ApplicationContext ctx: Context,
         places: PlaceIndexer,
         dao: PhotoPlaceDao,
-    ): PlaceRepository = PlaceRepositoryImpl(places, dao)
+        time: TimeProvider,
+        hidden: HiddenPhotos,
+    ): PlaceRepository = PlaceRepositoryImpl(places, dao, time, deviceZoneFlow(ctx), hidden.state.map { it.inGrids })
 
     @Provides @Singleton
     fun provideThemeRepository(
