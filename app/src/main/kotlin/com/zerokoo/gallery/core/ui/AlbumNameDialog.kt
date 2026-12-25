@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -59,9 +60,12 @@ fun AlbumNameDialog(
     if (LocalWindowInfo.current.containerDpSize.height >= StackedFrom) {
         AlertDialog(
             onDismissRequest = onDismiss,
+            modifier = Modifier.showTagsToOtherApps(),
             title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-            text = { NameField(typed, stringResource(R.string.album_name), submit) },
-            confirmButton = { TextButton(submit, enabled = trimmed.isNotEmpty()) { Text(confirm) } },
+            text = { NameField(typed, stringResource(R.string.album_name), submit, Modifier.testTag("album-name")) },
+            confirmButton = {
+                TextButton(submit, Modifier.testTag("album-name-confirm"), enabled = trimmed.isNotEmpty()) { Text(confirm) }
+            },
             dismissButton = { CancelButton(onDismiss) },
         )
     } else {

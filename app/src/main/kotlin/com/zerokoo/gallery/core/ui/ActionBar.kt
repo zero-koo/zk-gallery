@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -45,11 +46,15 @@ private val IconGap = 7.dp
 private val IconSize = 24.dp
 private val PillPadding = 6.dp
 
-/** 이름과 아이콘을 함께 보이는 할 일. [description] 은 이름만으로 모자랄 때 낭독기가 읽는다. [isOn] 이 null 이면 켜고 끄는 것이 아니다. */
+/**
+ * 이름과 아이콘을 함께 보이는 할 일. [description] 은 이름만으로 모자랄 때 낭독기가 읽는다. [isOn] 이 null 이면 켜고 끄는 것이 아니다.
+ * [tag] 는 `:e2e` 의 테스트가 찾는 표시다.
+ */
 class PillAction(
     @param:DrawableRes val icon: Int,
     val label: String,
     val description: String? = null,
+    val tag: String? = null,
     val isOn: Boolean? = null,
     val onClick: () -> Unit,
 )
@@ -89,12 +94,20 @@ fun PhotoActionBar(
                     R.drawable.ic_add_to_album,
                     stringResource(R.string.album),
                     description = stringResource(R.string.add_to_album),
+                    tag = "add-to-album",
                     onClick = onAddToAlbum,
                 ),
             ),
             room,
         )
-        GlassButton(backdrop, R.drawable.ic_trash, stringResource(R.string.move_to_trash), size = button, onClick = onTrash)
+        GlassButton(
+            backdrop = backdrop,
+            icon = R.drawable.ic_trash,
+            name = stringResource(R.string.move_to_trash),
+            onClick = onTrash,
+            modifier = Modifier.testTag("move-to-trash"),
+            size = button,
+        )
     }
 }
 
@@ -144,6 +157,7 @@ private fun Pill(
                         .heightIn(min = height - PillPadding * 2)
                         .then(if (beside) Modifier else Modifier.width(each))
                         .clip(CircleShape)
+                        .then(if (action.tag == null) Modifier else Modifier.testTag(action.tag))
                         .then(
                             if (action.isOn == null) {
                                 Modifier.clickable(role = Role.Button, onClick = action.onClick)

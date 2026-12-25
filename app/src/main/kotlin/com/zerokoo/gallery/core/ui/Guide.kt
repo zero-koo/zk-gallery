@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -26,7 +27,7 @@ fun Guide(
     modifier: Modifier = Modifier,
     detail: String? = null,
 ) = Guide(message, modifier, detail) {
-    Button(onClick = onAction, modifier = Modifier.padding(top = 16.dp)) { Text(action) }
+    Button(onClick = onAction, modifier = Modifier.padding(top = 16.dp).testTag("guide-action")) { Text(action) }
 }
 
 /** 할 일이 없으면 안내만 둔다. */

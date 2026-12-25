@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.center
@@ -138,6 +139,7 @@ fun PhotoPage(
             Modifier
                 .fillMaxSize()
                 .semantics {
+                    testTag = "viewer-photo-${photo.mediaStoreId}"
                     contentDescription = description
                     role = Role.Image
                     onClick(tapLabel) {

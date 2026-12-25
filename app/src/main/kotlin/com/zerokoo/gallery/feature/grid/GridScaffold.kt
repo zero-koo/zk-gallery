@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
@@ -104,7 +105,7 @@ fun GridScaffold(
                         actions(backdrop)
                         // 누르면 바로 고르는 격자에는 시작하는 단추가 필요 없다.
                         if (selection.onSelect != null && onOpen != null && withPhotos != null) {
-                            GlassTextButton(backdrop, stringResource(R.string.select), selection.onStart)
+                            GlassTextButton(backdrop, stringResource(R.string.select), selection.onStart, Modifier.testTag("select"))
                         }
                     }
                 }

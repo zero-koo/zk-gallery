@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -132,7 +133,7 @@ private fun AlbumList(
     TitledScreen(
         title = stringResource(R.string.albums),
         scrolled = scrolled,
-        actions = { GlassButton(it, R.drawable.ic_add, stringResource(R.string.new_album), onClick = onNew) },
+        actions = { GlassButton(it, R.drawable.ic_add, stringResource(R.string.new_album), onNew, Modifier.testTag("new-album")) },
     ) { barColor, listPadding ->
         if (albums == null) return@TitledScreen
         ChoiceChips(Shown.entries, shown, onChoose = { shown = it }, Modifier.background(barColor)) { stringResource(it.label) }

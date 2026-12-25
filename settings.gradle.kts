@@ -24,4 +24,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "zk-gallery"
-include(":app", ":app:lint", ":konsist", ":benchmark")
+include(":app", ":app:lint", ":konsist", ":benchmark", ":e2e")

@@ -124,7 +124,7 @@ internal fun TrashActions(
 ) = PillBar(
     backdrop,
     listOf(
-        PillAction(R.drawable.ic_restore, stringResource(R.string.restore), onClick = onRestore),
+        PillAction(R.drawable.ic_restore, stringResource(R.string.restore), tag = "restore", onClick = onRestore),
         PillAction(R.drawable.ic_delete_forever, stringResource(R.string.delete_permanently), onClick = onDelete),
     ),
 )

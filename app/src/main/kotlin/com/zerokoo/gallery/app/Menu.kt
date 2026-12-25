@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -223,6 +224,7 @@ private fun RowScope.MenuTab(
                 .fillMaxHeight()
                 .clip(CircleShape)
                 .background(selectedPlate(selected))
+                .testTag("tab-${tab.name}")
                 .selectable(selected, role = Role.Tab, onClick = onClick),
     ) {
         val name = stringResource(tab.label)
@@ -249,6 +251,7 @@ private fun MoreButton(
                 .padding(MenuPadding)
                 .clip(CircleShape)
                 .background(selectedPlate(selected))
+                .testTag("more")
                 .selectable(selected, role = Role.Tab, onClick = onClick)
                 .semantics { contentDescription = name },
     ) {
@@ -287,6 +290,7 @@ private fun MoreList(
                         .heightIn(min = 54.dp)
                         .clip(CircleShape)
                         .background(selectedPlate(item == selected))
+                        .testTag("more-${item.name}")
                         .clickable(role = Role.Button) { onSelect(item) }
                         .semantics { this.selected = item == selected }
                         .padding(horizontal = 18.dp, vertical = 8.dp),

@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -514,6 +515,7 @@ private fun PhotoCell(
                 onClick = onClick,
                 onLongClick = onLongClick,
             ).semantics {
+                testTag = "photo-${photo.mediaStoreId}"
                 if (isSelected != null) selected = isSelected
                 val description = resources.photoDescription(photo.dateTakenUtc, zone, dates)
                 contentDescription =

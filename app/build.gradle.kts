@@ -247,15 +247,6 @@ tasks.matching { it.name.startsWith("lintAnalyze") && it.name.endsWith("Test") }
     mustRunAfter(tasks.matching { it.name.matches(writesCode) })
 }
 
-// 기기를 고르지 않으면 AGP 는 연결된 모든 기기에서 돌리고, 끝나면 그 기기의 앱과 앱 데이터를 지운다.
-val deviceSerial = providers.environmentVariable("ANDROID_SERIAL")
-tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {
-    val serial = deviceSerial
-    doFirst {
-        check(serial.isPresent) { "기기 테스트를 돌릴 기기를 ANDROID_SERIAL 로 고른다. 예: ANDROID_SERIAL=emulator-5554" }
-    }
-}
-
 // ── 권한은 허락한 것뿐이다 (docs/adr/0002, 0024) ──
 // 라이브러리가 권한을 하나 더 끌어오거나 우리가 하나를 빠뜨리면 빌드에서 멈춘다.
 

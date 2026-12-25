@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -404,6 +405,7 @@ private fun DayCell(
             .then(if (isToday) Modifier else Modifier.clip(CellShape).indication(touches, ripple()))
             .clickable(touches, indication = null, role = Role.Button, onClick = onClick)
             .semantics {
+                testTag = "day-$date"
                 contentDescription = resources.getQuantityString(R.plurals.day_with_photos, day.count, date.format(dates), day.count)
                 if (isToday) stateDescription = today
             },
