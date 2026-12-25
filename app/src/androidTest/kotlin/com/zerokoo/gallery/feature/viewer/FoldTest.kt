@@ -61,8 +61,8 @@ class FoldTest {
             (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it), matches) }
         }
 
-    private fun shownPhoto() =
-        find(automation.rootInActiveWindow) { node ->
+    private fun shownPhoto(root: AccessibilityNodeInfo? = automation.rootInActiveWindow) =
+        find(root) { node ->
             val date = Regex("""\d+""").findAll("${node.contentDescription}").map { it.value.toInt() }.toList()
             takenAt.year in date && takenAt.dayOfMonth in date
         }
@@ -76,11 +76,12 @@ class FoldTest {
                 (0 until node.childCount).joinToString(prefix = "[", postfix = "]") { describe(node.getChild(it)) }
         }
 
-    /** 화면에 사진이 없었는지, 시스템이 기억해 둔 옛 트리를 주었는지 가린다. 되살리지 못한 실패(zk-gallery#47)의 까닭을 찾는 데 쓴다. */
+    /** 트리에 사진이 없었는지, 시스템이 기억해 둔 옛 트리를 주었는지 가린다. 되살리지 못한 실패(zk-gallery#47)의 까닭을 찾는 데 쓴다. */
     private fun readAgain(): String {
+        val cleared = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && automation.clearCache()
+        val root = automation.rootInActiveWindow
         val focus = shell("dumpsys window").lines().filter { "mCurrentFocus" in it }.map { it.trim() }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) automation.clearCache()
-        return "초점: $focus, 새로 읽으니 사진이 ${if (shownPhoto() == null) "없다" else "있다"}: ${describe(automation.rootInActiveWindow)}"
+        return "옛 트리를 비웠나: $cleared, 다시 읽은 트리에 사진이 있나: ${shownPhoto(root) != null}, 초점: $focus, 트리: ${describe(root)}"
     }
 
     private fun photoObservers() =
