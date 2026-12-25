@@ -20,7 +20,7 @@
 >
 > ## 앱이 보는 것
 >
-> 사용자가 허용한 사진과 그 정보(날짜, 파일 이름, 크기, 들어 있는 폴더)를 화면에 보여 주려고 읽습니다. 안드로이드 14 부터는 고른 사진만 허용할 수 있습니다.
+> 사용자가 허용한 사진과 그 정보(날짜, 파일 이름, 크기, 들어 있는 폴더)를 화면에 보여 주려고 읽습니다. 안드로이드 14 부터는 고른 사진만 허용할 수 있습니다. 다른 앱에서 이 앱을 골라 사진을 열면, 허용하지 않은 사진이라도 그 앱이 건넨 한 장을 읽어 보여 줍니다.
 >
 > 사진 파일에는 찍은 곳의 위도와 경도가 적혀 있을 수 있습니다. 앱은 사용자가 찍은 곳 읽기를 직접 켰을 때만 이것을 읽습니다. 기기가 지금 있는 위치는 읽지 않습니다.
 >
@@ -107,7 +107,7 @@
 >
 > ## What the app sees
 >
-> The app reads the photos you allow, and their date, file name, size, and folder, to show them to you. From Android 14 you can allow only the photos you pick.
+> The app reads the photos you allow, and their date, file name, size, and folder, to show them to you. From Android 14 you can allow only the photos you pick. If you open a photo from another app with this app, it reads the one photo that app hands over and shows it, even if you haven't allowed it here.
 >
 > A photo file can include the latitude and longitude of where it was taken. The app reads these only if you turn on reading where photos were taken. It doesn't read where your device is now.
 >

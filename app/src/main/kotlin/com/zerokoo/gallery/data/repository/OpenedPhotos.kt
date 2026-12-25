@@ -33,12 +33,9 @@ class OpenedPhotos
     ) {
         suspend fun find(uri: Uri): OpenedPhoto =
             withContext(Dispatchers.IO) {
-                val id = if (isOwn(uri)) null else uri.mediaStoreId() ?: mediaUriOf(uri)?.mediaStoreId()
-                when {
-                    isOwn(uri) -> OpenedPhoto.Unopenable
-                    id != null && photos.getById(id) != null -> OpenedPhoto.OnDevice(id)
-                    else -> OpenedPhoto.Borrowed(uri)
-                }
+                if (isOwn(uri)) return@withContext OpenedPhoto.Unopenable
+                val id = uri.mediaStoreId() ?: mediaUriOf(uri)?.mediaStoreId()
+                if (id != null && photos.getById(id) != null) OpenedPhoto.OnDevice(id) else OpenedPhoto.Borrowed(uri)
             }
 
         /** 이 앱의 자리는 이 앱에게 늘 열려 있어, 권한이 막아 주지 않는다. 이름 앞에 `0@` 처럼 사용자 번호를 붙여도 같은 곳이다. */
@@ -47,14 +44,14 @@ class OpenedPhotos
             return context.packageManager.resolveContentProvider(authority, 0)?.packageName == context.packageName
         }
 
-        /** 파일 앱은 같은 사진을 자기 주소로 넘긴다. MediaStore 의 사진이 아니면 null. */
+        /** 파일 앱은 같은 사진을 자기 주소로 넘긴다. MediaStore 의 사진이 아니면 null. 그 앱이 던진 예외도 그대로 온다. 파일이 없어졌을 때가 그렇다. */
         private fun mediaUriOf(uri: Uri): Uri? =
             if (DocumentsContract.isDocumentUri(context, uri)) {
                 try {
                     MediaStore.getMediaUri(context, uri)
-                } catch (_: IllegalArgumentException) {
-                    null
-                } catch (_: SecurityException) {
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") _: RuntimeException, // 무엇이 올지 그 앱이 정한다.
+                ) {
                     null
                 }
             } else {

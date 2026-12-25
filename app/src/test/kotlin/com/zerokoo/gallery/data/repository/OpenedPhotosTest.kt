@@ -1,8 +1,18 @@
 package com.zerokoo.gallery.data.repository
 
 import android.app.Application
+import android.content.ComponentName
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.IntentFilter
 import android.content.pm.ProviderInfo
+import android.net.Uri
+import android.os.Bundle
+import android.provider.DocumentsContract
+import android.provider.MediaStore
 import androidx.core.net.toUri
+import androidx.core.os.BundleCompat
+import androidx.core.os.bundleOf
 import androidx.test.core.app.ApplicationProvider
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
@@ -15,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -81,4 +92,66 @@ class OpenedPhotosTest {
                 withClue(address) { opened.find("content://$address".toUri()) shouldBe OpenedPhoto.Unopenable }
             }
         }
+
+    @Test
+    fun `a file manager's address opens as the photo on the device, or as a borrowed one if the file is gone`() =
+        runTest {
+            val files = ComponentName("files.app", "Files")
+            val packages = shadowOf(app.packageManager)
+            packages.addOrUpdateProvider(
+                ProviderInfo().apply {
+                    packageName = files.packageName
+                    name = files.className
+                    authority = "files.app"
+                },
+            )
+            packages.addIntentFilterForProvider(files, IntentFilter(DocumentsContract.PROVIDER_INTERFACE))
+            Robolectric.setupContentProvider(DocumentLookup::class.java, MediaStore.AUTHORITY)
+            opened.find("content://files.app/document/kept".toUri()) shouldBe OpenedPhoto.OnDevice(7)
+            val gone = "content://files.app/document/gone".toUri()
+            opened.find(gone) shouldBe OpenedPhoto.Borrowed(gone)
+        }
+
+    /** MediaStore 는 파일 앱에 물어 답하고, 파일 앱이 던진 예외도 그대로 넘긴다. */
+    class DocumentLookup : ContentProvider() {
+        override fun onCreate() = true
+
+        override fun query(
+            uri: Uri,
+            columns: Array<String>?,
+            where: String?,
+            args: Array<String>?,
+            order: String?,
+        ) = null
+
+        override fun getType(uri: Uri) = null
+
+        override fun insert(
+            uri: Uri,
+            values: ContentValues?,
+        ) = null
+
+        override fun delete(
+            uri: Uri,
+            where: String?,
+            args: Array<String>?,
+        ) = 0
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            where: String?,
+            args: Array<String>?,
+        ) = 0
+
+        override fun call(
+            method: String,
+            request: String?,
+            args: Bundle?,
+        ): Bundle {
+            val asked = checkNotNull(BundleCompat.getParcelable(checkNotNull(args), "uri", Uri::class.java))
+            check(asked.lastPathSegment == "kept") { "File not found" }
+            return bundleOf("uri" to "content://media/external/images/media/7".toUri())
+        }
+    }
 }

@@ -75,7 +75,6 @@ private sealed interface Picture {
 @Composable
 fun PhotoPage(
     uri: Uri,
-    version: Long,
     description: String,
     isCurrent: Boolean,
     decoder: PhotoDecoder,
@@ -83,6 +82,7 @@ fun PhotoPage(
     onTap: () -> Unit,
     onClosing: (Boolean) -> Unit,
     onClose: () -> Unit,
+    version: Long = 0L,
     gridId: Long? = null,
 ) = BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
     val screen = IntSize(constraints.maxWidth, constraints.maxHeight)

@@ -43,11 +43,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
-/** [uri] 가 null 이면 열 수 없는 것을 받았다. */
 @Serializable
 data class BorrowedRoute(
-    val uri: String?,
+    val uri: String,
 )
+
+@Serializable
+data object UnopenableRoute
 
 @HiltViewModel
 class BorrowedPhotoViewModel
@@ -56,10 +58,10 @@ class BorrowedPhotoViewModel
         saved: SavedStateHandle,
         val decoder: PhotoDecoder,
     ) : ViewModel() {
-        val uri: Uri? = saved.toRoute<BorrowedRoute>().uri?.toUri()
+        val uri: Uri = saved.toRoute<BorrowedRoute>().uri.toUri()
     }
 
-/** 다른 앱이 빌려준 사진 한 장. 이 기기의 사진 목록에 없어 옆 사진, 즐겨찾기, 앨범, 휴지통, 정보가 없다. */
+/** 다른 앱이 빌려준 사진 한 장. 이 앱이 기기의 사진으로 볼 수 없어 옆 사진, 즐겨찾기, 앨범, 휴지통, 정보가 없다. */
 @Composable
 fun BorrowedPhotoScreen(
     onBack: () -> Unit,
@@ -76,9 +78,9 @@ fun BorrowedPhotoScreen(
         decoder = viewModel.decoder,
         barsShown = barsShown,
         onToggleBars = { barsShown = !barsShown },
-        onShare = { uri ->
+        onShare = {
             try {
-                context.startActivity(shareIntent(uri, mimeType = null))
+                context.startActivity(shareIntent(viewModel.uri, mimeType = null))
             } catch (_: SecurityException) {
                 // 빌린 때가 끝났거나, 다시 빌려주는 것을 그 앱이 막았다.
                 snackbar.show(notShared)
@@ -91,11 +93,11 @@ fun BorrowedPhotoScreen(
 
 @Composable
 fun BorrowedPhotoContent(
-    uri: Uri?,
+    uri: Uri,
     decoder: PhotoDecoder,
     barsShown: Boolean,
     onToggleBars: () -> Unit,
-    onShare: (Uri) -> Unit,
+    onShare: () -> Unit,
     onBack: () -> Unit,
     snackbar: ScreenSnackbar = rememberScreenSnackbar(),
 ) = Box(Modifier.fillMaxSize()) {
@@ -106,21 +108,16 @@ fun BorrowedPhotoContent(
     Box(Modifier.fillMaxSize().backdropSource(backdrop).background(MaterialTheme.colorScheme.scrim)) {
         GalleryTheme(darkTheme = true) {
             Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
-                if (uri == null) {
-                    Guide(message = stringResource(R.string.photo_not_openable), action = stringResource(R.string.back), onAction = onBack)
-                } else {
-                    PhotoPage(
-                        uri = uri,
-                        version = 0L,
-                        description = stringResource(R.string.borrowed_photo),
-                        isCurrent = true,
-                        decoder = decoder,
-                        tapLabel = stringResource(if (barsShown) R.string.hide_buttons else R.string.show_buttons),
-                        onTap = onToggleBars,
-                        onClosing = { closing = it },
-                        onClose = onBack,
-                    )
-                }
+                PhotoPage(
+                    uri = uri,
+                    description = stringResource(R.string.borrowed_photo),
+                    isCurrent = true,
+                    decoder = decoder,
+                    tapLabel = stringResource(if (barsShown) R.string.hide_buttons else R.string.show_buttons),
+                    onTap = onToggleBars,
+                    onClosing = { closing = it },
+                    onClose = onBack,
+                )
             }
         }
     }
@@ -132,14 +129,25 @@ fun BorrowedPhotoContent(
             onClick = onBack,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
-        if (uri != null) {
-            PillBar(
-                backdrop,
-                listOf(PillAction(R.drawable.ic_share, stringResource(R.string.share)) { onShare(uri) }),
-                Modifier.align(Alignment.BottomCenter).padding(bottom = floatingBottomMargin),
-            )
+        PillBar(
+            backdrop,
+            listOf(PillAction(R.drawable.ic_share, stringResource(R.string.share), onClick = onShare)),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = floatingBottomMargin),
+        )
+    }
+    val covered = floatingBottomMargin + if (showBars) ActionBarHeight else 0.dp
+    GallerySnackbarHost(snackbar.host, Modifier.align(Alignment.BottomCenter).padding(bottom = covered))
+}
+
+/** 받을 수 없는 주소를 받았다. */
+@Composable
+fun UnopenablePhotoScreen(onBack: () -> Unit) {
+    ViewerWindow(barsShown = true)
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim)) {
+        GalleryTheme(darkTheme = true) {
+            Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
+                Guide(message = stringResource(R.string.photo_not_openable), action = stringResource(R.string.back), onAction = onBack)
+            }
         }
     }
-    val covered = floatingBottomMargin + if (showBars && uri != null) ActionBarHeight else 0.dp
-    GallerySnackbarHost(snackbar.host, Modifier.align(Alignment.BottomCenter).padding(bottom = covered))
 }

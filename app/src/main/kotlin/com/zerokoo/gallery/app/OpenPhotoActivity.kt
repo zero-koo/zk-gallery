@@ -9,10 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.net.toUri
-import androidx.core.util.Consumer
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -24,9 +22,12 @@ import com.zerokoo.gallery.data.repository.OpenedPhotos
 import com.zerokoo.gallery.feature.albums.AddToAlbumSheet
 import com.zerokoo.gallery.feature.viewer.BorrowedPhotoScreen
 import com.zerokoo.gallery.feature.viewer.BorrowedRoute
+import com.zerokoo.gallery.feature.viewer.UnopenablePhotoScreen
+import com.zerokoo.gallery.feature.viewer.UnopenableRoute
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
 import com.zerokoo.gallery.feature.viewer.ViewerScreen
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
@@ -41,6 +42,9 @@ private data class AskedRoute(
 class OpenPhotoActivity : ThemedActivity() {
     @Inject lateinit var openedPhotos: OpenedPhotos
 
+    /** 떠 있는 동안 새로 받은 주소. 액티비티를 다시 만드는 중이면 화면을 그리기 전에 온다. */
+    private val askedAgain = Channel<AskedRoute>(Channel.CONFLATED)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val asked = AskedRoute(intent.photoAddress())
         // Navigation 과 ViewModel 은 인텐트의 덤까지 읽는다. 다른 앱이 넣은 것이 닿지 않게 비운다.
@@ -51,15 +55,18 @@ class OpenPhotoActivity : ThemedActivity() {
         setContent {
             GalleryTheme {
                 val navController = rememberNavController()
-                // singleTop 이라 이 화면이 떠 있을 때 다시 부르면 여기로 온다.
-                DisposableEffect(navController) {
-                    val open = Consumer<Intent> { navController.replaceWith(AskedRoute(it.photoAddress())) }
-                    addOnNewIntentListener(open)
-                    onDispose { removeOnNewIntentListener(open) }
-                }
                 OpenedPhotoScreens(navController, asked)
+                LaunchedEffect(navController) {
+                    for (route in askedAgain) navController.replaceWith(route)
+                }
             }
         }
+    }
+
+    /** singleTop 이라 이 화면이 떠 있을 때 다시 부르면 여기로 온다. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(Intent())
+        askedAgain.trySend(AskedRoute(intent.photoAddress()))
     }
 
     @Composable
@@ -79,7 +86,7 @@ class OpenPhotoActivity : ThemedActivity() {
                     when (found) {
                         is OpenedPhoto.OnDevice -> ViewerRoute(found.id)
                         is OpenedPhoto.Borrowed -> BorrowedRoute("${found.uri}")
-                        OpenedPhoto.Unopenable -> BorrowedRoute(null)
+                        OpenedPhoto.Unopenable -> UnopenableRoute
                     },
                 )
             }
@@ -88,6 +95,7 @@ class OpenPhotoActivity : ThemedActivity() {
             ViewerScreen(onShow = {}, onBack = ::finish, pickAlbum = { photoIds, onClose -> AddToAlbumSheet(photoIds, onClose) })
         }
         composable<BorrowedRoute> { BorrowedPhotoScreen(onBack = ::finish) }
+        composable<UnopenableRoute> { UnopenablePhotoScreen(onBack = ::finish) }
     }
 }
 

@@ -3,18 +3,27 @@ package com.zerokoo.gallery.app
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.provider.MediaStore
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.get
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.image.AndroidPhotoDecoder
+import com.zerokoo.gallery.core.image.WholePhoto
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
+import com.zerokoo.gallery.support.find
+import com.zerokoo.gallery.support.resizeAndWaitFor
+import com.zerokoo.gallery.support.waitFor
 import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -22,6 +31,7 @@ import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 
 /** 테스트의 APK 에 있는 다른 앱이 이 앱을 부른다. 앱이 죽으면 테스트의 프로세스도 함께 죽는다. */
@@ -45,29 +55,16 @@ class OpenPhotoTest {
             "--es action $action --es open $address --ez newTask $newTask",
     )
 
-    private fun find(
-        name: String,
-        node: AccessibilityNodeInfo? = automation.rootInActiveWindow,
-    ): AccessibilityNodeInfo? =
-        if (node == null || "${node.contentDescription}" == name || "${node.text}" == name) {
-            node
-        } else {
-            (0 until node.childCount).firstNotNullOfOrNull { find(name, node.getChild(it)) }
-        }
-
-    private suspend fun waitFor(text: Int) =
-        eventually(20.seconds) { withClue(context.getString(text)) { find(context.getString(text)).shouldNotBeNull() } }
-
     private suspend fun waitForCaller() = eventually(20.seconds) { automation.rootInActiveWindow?.packageName shouldBe CALLER }
 
     @Test fun a_lent_photo_opens_alone_and_back_returns_to_the_caller() =
         runBlocking<Unit> {
             for (action in listOf(Intent.ACTION_VIEW, MediaStore.ACTION_REVIEW, "com.android.camera.action.REVIEW")) {
                 open("$LENT/photo", action)
-                waitFor(R.string.borrowed_photo)
-                waitFor(R.string.share)
+                automation.waitFor(R.string.borrowed_photo)
+                automation.waitFor(R.string.share)
                 for (absent in listOf(R.string.favorites, R.string.add_to_album, R.string.move_to_trash, R.string.filmstrip)) {
-                    find(context.getString(absent)).shouldBeNull()
+                    automation.find(absent).shouldBeNull()
                 }
                 automation.performGlobalAction(GLOBAL_ACTION_BACK)
                 waitForCaller()
@@ -78,10 +75,11 @@ class OpenPhotoTest {
     @Test fun one_back_returns_to_the_caller_even_after_an_earlier_photo_was_left_open() =
         runBlocking<Unit> {
             open("$LENT/photo", newTask = true)
-            waitFor(R.string.borrowed_photo)
+            automation.waitFor(R.string.borrowed_photo)
             shell("input keyevent HOME")
-            open("$LENT/text", newTask = true)
-            waitFor(R.string.borrowed_photo)
+            // 앞의 화면과 갈리는 것이어야 새로 연 것을 기다릴 수 있다.
+            open("https://example.com/a.png", newTask = true)
+            automation.waitFor(R.string.photo_not_openable)
             automation.performGlobalAction(GLOBAL_ACTION_BACK)
             waitForCaller()
         }
@@ -90,22 +88,22 @@ class OpenPhotoTest {
     @Test fun a_photo_taken_back_while_open_does_not_crash() =
         runBlocking<Unit> {
             open("$LENT/photo")
-            waitFor(R.string.borrowed_photo)
+            automation.waitFor(R.string.borrowed_photo)
             shell("am broadcast -n $CALLER/com.zerokoo.gallery.caller.TakeBackReceiver --es uri $LENT/photo")
-            shell("wm size 1848x1848")
-            waitFor(R.string.borrowed_photo)
-            find(context.getString(R.string.share))!!
+            automation.resizeAndWaitFor(1848, R.string.borrowed_photo)
+            automation
+                .find(R.string.share)!!
                 .let { generateSequence(it) { node -> node.parent }.first { node -> node.isClickable } }
                 .performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            waitFor(R.string.borrowed_not_shared)
+            automation.waitFor(R.string.borrowed_not_shared)
         }
 
     @Test fun what_can_not_be_read_leaves_the_viewer_with_a_way_back() =
         runBlocking<Unit> {
-            for (name in listOf("text", "buggy", "endless", "%2F..%2F%7Bphoto%7D%25%23")) {
+            for (name in listOf("text", "buggy", "endless")) {
                 withClue(name) {
                     open("$LENT/$name")
-                    waitFor(R.string.borrowed_photo)
+                    automation.waitFor(R.string.borrowed_photo)
                     delay(1_000L)
                     automation.performGlobalAction(GLOBAL_ACTION_BACK)
                     waitForCaller()
@@ -113,12 +111,21 @@ class OpenPhotoTest {
             }
         }
 
+    /** 이 화면이 빌린 사진은 같은 프로세스의 테스트도 읽을 수 있다. */
+    @Test fun a_lent_photo_is_read_and_what_is_not_a_photo_is_an_error() =
+        runBlocking<Unit> {
+            for (name in listOf("photo", "%2F..%2F%7Bphoto%7D%25%23")) {
+                val whole = readLent(name)
+                whole.source shouldBe IntSize(40, 30)
+                whole.bitmap.copy(Bitmap.Config.ARGB_8888, false)[20, 15] shouldBe Color.GREEN
+            }
+            for (name in listOf("text", "buggy")) withClue(name) { shouldThrow<IOException> { readLent(name) } }
+        }
+
     /** 9억 화소다. 통째로 풀면 2.7GB 를 쓴다. */
     @Test fun a_picture_made_to_fill_the_memory_is_not_read() =
         runBlocking<Unit> {
-            open("$LENT/huge")
-            waitFor(R.string.borrowed_photo)
-            delay(8_000L)
+            shouldThrow<IOException> { readLent("huge") }
             val peakKb =
                 File("/proc/self/status")
                     .readLines()
@@ -128,11 +135,31 @@ class OpenPhotoTest {
             peakKb shouldBeLessThan 1_000_000L
         }
 
+    private suspend fun readLent(name: String): WholePhoto {
+        open("$LENT/$name")
+        val uri = "$LENT/$name".toUri()
+        eventually(20.seconds) {
+            context.checkCallingOrSelfUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) shouldBe PackageManager.PERMISSION_GRANTED
+        }
+        return AndroidPhotoDecoder(context.contentResolver).whole(uri, IntSize(1000, 1000))
+    }
+
+    /** 뒤에 있는 동안 접거나 펴면, 다시 부를 때 액티비티부터 다시 만든다. 새 주소는 화면을 그리기 전에 온다. */
+    @Test fun a_new_photo_replaces_the_old_one_even_while_the_activity_is_made_again() =
+        runBlocking<Unit> {
+            open("$LENT/photo", newTask = true)
+            automation.waitFor(R.string.borrowed_photo)
+            shell("input keyevent HOME")
+            shell("wm size 1848x1848")
+            open("https://example.com/a.png", newTask = true)
+            automation.waitFor(R.string.photo_not_openable)
+        }
+
     /** 다른 앱의 파일을 읽는 동안 그 앱이 죽으면 안드로이드는 읽던 앱까지 죽이기도 한다. */
     @Test fun the_caller_dying_while_its_photo_is_read_does_not_take_this_app_with_it() =
         runBlocking<Unit> {
             open("$LENT/endless")
-            waitFor(R.string.borrowed_photo)
+            automation.waitFor(R.string.borrowed_photo)
             delay(2_000L)
             shell("am force-stop $CALLER")
             delay(2_000L)
@@ -152,13 +179,13 @@ class OpenPhotoTest {
             for (address in refused) {
                 withClue(address.take(60)) {
                     open(address)
-                    waitFor(R.string.photo_not_openable)
+                    automation.waitFor(R.string.photo_not_openable)
                     automation.performGlobalAction(GLOBAL_ACTION_BACK)
                     waitForCaller()
                 }
             }
             open("$LENT/photo", action = MediaStore.ACTION_REVIEW_SECURE)
-            waitFor(R.string.photo_not_openable)
+            automation.waitFor(R.string.photo_not_openable)
         }
 
     @Test fun only_content_photos_are_offered_to_this_app() {

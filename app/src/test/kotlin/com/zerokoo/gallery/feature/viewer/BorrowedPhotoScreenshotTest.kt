@@ -44,14 +44,18 @@ class BorrowedPhotoScreenshotTest(
     fun borrowed() {
         compose.setContent {
             GalleryTheme {
-                BorrowedPhotoContent(
-                    uri = address?.toUri(),
-                    decoder = DrawnDecoder(broken = setOf(5L)),
-                    barsShown = true,
-                    onToggleBars = {},
-                    onShare = {},
-                    onBack = {},
-                )
+                if (address == null) {
+                    UnopenablePhotoScreen(onBack = {})
+                } else {
+                    BorrowedPhotoContent(
+                        uri = address.toUri(),
+                        decoder = DrawnDecoder(broken = setOf(5L)),
+                        barsShown = true,
+                        onToggleBars = {},
+                        onShare = {},
+                        onBack = {},
+                    )
+                }
             }
         }
         compose.waitForIdle()

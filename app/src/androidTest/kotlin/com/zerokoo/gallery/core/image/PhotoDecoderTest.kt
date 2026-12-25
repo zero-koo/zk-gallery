@@ -54,12 +54,16 @@ class PhotoDecoderTest {
                 canvas.drawRect(column * CELL.toFloat(), row * CELL.toFloat(), (column + 1f) * CELL, (row + 1f) * CELL, paint)
             }
         }
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it) }
+        // ExifInterface 는 옆에 새 파일을 만들어 바꾼다. 안드로이드 11 은 사진 폴더에서 그것을 막는다.
+        val draft = File(context.cacheDir, "cells.jpg")
+        draft.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it) }
         bitmap.recycle()
-        ExifInterface(file.path).run {
+        ExifInterface(draft.path).run {
             setAttribute(ExifInterface.TAG_ORIENTATION, orientation.toString())
             saveAttributes()
         }
+        file.writeBytes(draft.readBytes())
+        draft.delete()
     }
 
     private suspend fun part(

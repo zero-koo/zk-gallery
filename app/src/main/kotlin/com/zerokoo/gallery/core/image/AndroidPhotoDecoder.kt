@@ -38,13 +38,11 @@ class AndroidPhotoDecoder(
     /** 한 장을 읽는 동안 푼 그림이 수십 MB 를 쓴다. 넘길 때 세 장을 함께 읽으면 그만큼 겹친다. */
     private val oneByOne = Dispatchers.IO.limitedParallelism(1)
 
-    private val Uri.isOnDevice get() = authority == MediaStore.AUTHORITY
-
     override suspend fun preview(uri: Uri): Bitmap? =
         readApart(Dispatchers.IO) {
             try {
                 // 다른 앱의 주소에는 만들어 둔 것이 없어 원본을 두 번 읽게 된다.
-                if (uri.isOnDevice) resolver.loadThumbnail(uri, Size(PREVIEW_PX, PREVIEW_PX), null) else null
+                if (uri.authority == MediaStore.AUTHORITY) resolver.loadThumbnail(uri, Size(PREVIEW_PX, PREVIEW_PX), null) else null
             } catch (_: IOException) {
                 null
             } catch (_: SecurityException) {
@@ -64,7 +62,7 @@ class AndroidPhotoDecoder(
                     if (file.parcelFileDescriptor.statSize > MAX_BYTES) throw IOException("너무 큰 파일")
                     ImageDecoder.decodeBitmap(ImageDecoder.createSource { file }) { decoder, info, _ ->
                         source = IntSize(info.size.width, info.size.height)
-                        if (!uri.isOnDevice && source.width.toLong() * source.height > MAX_LENT_PIXELS) throw IOException("너무 큰 그림")
+                        if (source.width.toLong() * source.height > MAX_PIXELS) throw IOException("너무 큰 그림")
                         decoder.shrink(source, bounds)
                     }
                 }
@@ -220,10 +218,10 @@ class AndroidPhotoDecoder(
         const val MAX_BYTES = 4L * 1024 * 1024 * 1024
 
         /**
-         * 다른 앱이 준 그림의 한도. 2억 화소 카메라의 사진은 열린다.
+         * 2억 화소 카메라의 사진은 열린다. 다른 앱은 기기의 사진으로도 못된 그림을 넣을 수 있어 어디서 온 것이든 같다.
          * 줄마다 읽을 수 없게 담은 PNG 는 줄여 보여도 통째로 푼다. 9억 화소 하나가 2.7GB 를 썼다.
          */
-        const val MAX_LENT_PIXELS = 250_000_000L
+        const val MAX_PIXELS = 250_000_000L
         const val SETTLE_MILLIS = 100L
     }
 }
