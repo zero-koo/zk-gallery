@@ -1,10 +1,6 @@
 package com.zerokoo.gallery.core.ui.glass
 
 import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
-import android.view.PixelCopy
-import android.view.Window
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.theme.DarkColors
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.theme.LightColors
+import com.zerokoo.gallery.support.pixels
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.withClue
@@ -28,22 +25,20 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** 그린 유리의 점을 읽어, 사진이 어떤 색이어도 위의 글이 읽히는지 본다. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w600dp-h360dp-160dpi")
+@Config(sdk = [36], qualifiers = "w1728dp-h360dp-160dpi")
 class GlassContrastTest {
 
     @get:Rule
     val compose = screenRule()
 
-    private val photos = listOf(
-        Color.Black, Color.White, Color.Gray, Color.Red, Color.Green, Color.Blue, Color.Yellow, Color.Cyan, Color.Magenta,
-    )
+    private val levels = listOf(0f, 0.5f, 1f)
+    private val photos = levels.flatMap { red -> levels.flatMap { green -> levels.map { blue -> Color(red, green, blue) } } }
 
     @Test fun `text is readable on light glass over any photo`() = check(dark = false, text = LightColors.onSurface)
 
@@ -80,13 +75,6 @@ class GlassContrastTest {
             Box(Modifier.fillMaxSize().backdropSource(backdrop).background(photo))
             Glass(backdrop, 32.dp, Modifier.fillMaxSize()) {}
         }
-    }
-
-    private fun Window.pixels(): Bitmap {
-        val bitmap = Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888)
-        PixelCopy.request(this, bitmap, { check(it == PixelCopy.SUCCESS) { "화면을 읽지 못했다: $it" } }, Handler(Looper.getMainLooper()))
-        shadowOf(Looper.getMainLooper()).idle()
-        return bitmap
     }
 
     /** 글이 놓이는 곳만 본다. 테두리의 빛에는 글이 닿지 않는다. */

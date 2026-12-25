@@ -41,10 +41,10 @@ class ScrollBenchmark {
 
     /** 격자 위에 유리 다섯을 띄운다. [gridWithoutGlass] 와 번갈아 잰다. */
     @Test
-    fun gridWithGlass() = scroll(first = { startOver(glass = true) }) { repeat(FLINGS) { fling(Direction.DOWN) } }
+    fun gridWithGlass() = scroll(first = { startOver { openGlassTuning(glass = true) } }) { repeat(FLINGS) { fling(Direction.DOWN) } }
 
     @Test
-    fun gridWithoutGlass() = scroll(first = { startOver(glass = false) }) { repeat(FLINGS) { fling(Direction.DOWN) } }
+    fun gridWithoutGlass() = scroll(first = { startOver { openGlassTuning(glass = false) } }) { repeat(FLINGS) { fling(Direction.DOWN) } }
 
     private fun scroll(
         first: MacrobenchmarkScope.() -> Unit,
@@ -65,10 +65,9 @@ class ScrollBenchmark {
         )
     }
 
-    /** [glass] 가 null 이면 앱을 열고, 아니면 유리를 다듬는 화면을 연다. */
-    private fun MacrobenchmarkScope.startOver(glass: Boolean? = null) {
+    private fun MacrobenchmarkScope.startOver(open: MacrobenchmarkScope.() -> Unit = { openGallery() }) {
         forgetEverything()
-        if (glass == null) openGallery() else openGlassTuning(glass)
+        open()
         waitForFirstIndex()
     }
 }

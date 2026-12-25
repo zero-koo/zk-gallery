@@ -61,7 +61,7 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 - 대화 상자에 글 칸을 둘 때는 `TextFieldState` 를 받는 것을 쓴다. `value` 를 받는 옛 글 칸은 초점이 가면 Robolectric 에서 테스트가 끝나지 않는다.
 - 전체 화면은 캡처를 막아 스크린샷이 검다. 에뮬레이터에서는 `adb shell settings put secure disable_secure_windows 1` 로 풀고 본다. 디버그 시스템에서만 듣는다.
 - 새 의존성의 라이선스가 Apache 2.0 이 아니면 `licensee` 가 실패한다. `app/build.gradle.kts` 에서 허락하고, 라이선스 화면에 그 전문도 보인다. `licensee` 는 POM 만 보므로 다른 라이브러리를 이름만 바꿔 품은 것은 잡지 못한다. jar 의 패키지를 보고 `assets/licenses` 에 전문을 더한다.
-- `enableEdgeToEdge` 는 `MainActivity.onCreate` 에서만 부른다. 화면 안에서 다시 부르면 그 화면을 연 채 접고 펼 때 액티비티가 새어 디버그 앱이 죽는다. `FoldTest` 가 막는다.
+- `enableEdgeToEdge` 는 액티비티의 `onCreate` 에서만 부른다. 화면 안에서 다시 부르면 그 화면을 연 채 접고 펼 때 액티비티가 새어 디버그 앱이 죽는다. `FoldTest` 가 막는다.
 - 사진을 읽는 함수는 도중에 멈출 수 없다. `readApart` 로 화면과 떨어져서 읽는다. 화면에 딸린 코루틴에서 바로 읽으면, 느린 기기에서 접고 펼 때 닫힌 액티비티를 붙잡아 디버그 앱이 죽는다.
 - 유리의 세기는 디버그 앱과 함께 깔리는 「유리 다듬기」에서 실제 사진 위에 움직여 본다. 이 화면(`app/src/tuning`)은 디버그와 속도를 재는 앱에만 있다. 유리(`Glass`)는 `backdropSource` 를 붙인 그림의 바깥에 둔다. 안에 두면 스스로를 비춘다.
 - 접고 펴는 것은 에뮬레이터에서 앱을 켠 채 `adb shell wm size 1248x1972` 와 `wm size reset` 으로 볼 수 있다. 폴더블 AVD 의 `adb emu fold` 만으로는 화면이 작아지지 않는 이미지가 있다.

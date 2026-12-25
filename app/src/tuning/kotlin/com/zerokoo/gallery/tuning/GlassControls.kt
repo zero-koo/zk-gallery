@@ -56,6 +56,14 @@ private val Knobs = listOf(
     Knob(R.string.glass_glow, 0f..1f, { it.glow }) { style, value -> style.copy(glow = value) },
 )
 
+private val GlassTier.label: Int
+    @StringRes get() = when (this) {
+        GlassTier.Solid -> R.string.glass_solid
+        GlassTier.Translucent -> R.string.glass_translucent
+        GlassTier.Blurred -> R.string.glass_blurred
+        GlassTier.Refracting -> R.string.glass_refracting
+    }
+
 /** [tier] 가 null 이면 기기를 따른다. */
 @Composable
 fun GlassControls(
@@ -79,7 +87,7 @@ fun GlassControls(
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GlassTier.entries.forEach {
-                            FilterChip(selected = it == tier, onClick = { onTier(if (it == tier) null else it) }, label = { Text(it.name) })
+                            FilterChip(selected = it == tier, onClick = { onTier(if (it == tier) null else it) }, label = { Text(stringResource(it.label)) })
                         }
                     }
                     Actions(style, onReset, onSwitchTheme)

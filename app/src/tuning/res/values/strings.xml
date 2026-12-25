@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="glass_tuning">zk glass</string>
+    <string name="glass_tuning">Tune the glass</string>
     <string name="glass_controls">Tune</string>
     <string name="glass_refraction">Refraction %s</string>
     <string name="glass_bezel">Edge width %s</string>
@@ -14,4 +14,8 @@
     <string name="glass_reset">Reset</string>
     <string name="glass_copy">Copy values</string>
     <string name="glass_theme">Light or dark</string>
+    <string name="glass_solid">Solid</string>
+    <string name="glass_translucent">Dense panel</string>
+    <string name="glass_blurred">Blur only</string>
+    <string name="glass_refracting">Refract</string>
 </resources>

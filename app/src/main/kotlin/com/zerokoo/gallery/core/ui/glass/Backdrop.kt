@@ -44,12 +44,21 @@ private data class BackdropSourceElement(val backdrop: Backdrop) : ModifierNodeE
 private class BackdropSourceNode(private var backdrop: Backdrop) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
 
     private var layer: GraphicsLayer? = null
+    private var coordinates: LayoutCoordinates? = null
 
     fun move(to: Backdrop) {
-        backdrop.layer = null
-        to.coordinates = backdrop.coordinates
+        val coordinates = coordinates
+        leave()
         backdrop = to
         backdrop.layer = layer
+        backdrop.coordinates = coordinates
+    }
+
+    /** 화면이 바뀔 때는 새 그림이 먼저 붙고 옛 그림이 나중에 떨어진다. 새것까지 비우면 안 된다. */
+    private fun leave() {
+        if (backdrop.layer !== layer) return
+        backdrop.layer = null
+        backdrop.coordinates = null
     }
 
     override fun onAttach() {
@@ -57,14 +66,14 @@ private class BackdropSourceNode(private var backdrop: Backdrop) : Modifier.Node
     }
 
     override fun onDetach() {
-        backdrop.layer = null
-        backdrop.coordinates = null
+        leave()
         layer?.let(requireGraphicsContext()::releaseGraphicsLayer)
         layer = null
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        backdrop.coordinates = coordinates
+        this.coordinates = coordinates
+        if (backdrop.layer === layer) backdrop.coordinates = coordinates
     }
 
     override fun ContentDrawScope.draw() {

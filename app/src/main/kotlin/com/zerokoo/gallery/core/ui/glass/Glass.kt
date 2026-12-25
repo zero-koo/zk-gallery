@@ -56,30 +56,38 @@ private val Shadows = listOf(
 /** 흐림이 없으면 사진의 무늬가 글과 섞인다. */
 private const val TRANSLUCENT_ALPHA = 0.88f
 
+enum class GlassKind {
+    /** 글이나 아이콘을 얹는 판. */
+    Pane,
+
+    /** 뒤의 것을 감싸 도드라지게 하는 맑은 물방울. 글이 읽히게 하는 바탕이 없다. */
+    Droplet,
+}
+
 /**
  * [backdrop] 위에 뜨는 물방울 유리. [radius] 가 높이의 절반을 넘으면 알약이 된다.
  * 메뉴, 단추, 이름표처럼 떠 있는 것에만 쓰고 유리 위에 겹치지 않는다. 유리를 누른 것은 뒤로 새지 않는다.
+ * 위의 글은 `onSurface` 로 쓴다. `onSurfaceVariant` 는 밝거나 어두운 사진 위에서 대비가 모자란다.
  */
 @Composable
 fun Glass(
     backdrop: Backdrop,
     radius: Dp,
     modifier: Modifier = Modifier,
-    style: GlassStyle = LocalGlassStyle.current,
-    contentAlignment: Alignment = Alignment.Center,
+    kind: GlassKind = GlassKind.Pane,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier.pointerInput(Unit) {} then GlassElement(backdrop, radius, style), contentAlignment) {
+    Box(modifier.pointerInput(Unit) {} then GlassElement(backdrop, radius, kind, LocalGlassStyle.current.of(kind)), Alignment.Center) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
     }
 }
 
-private data class GlassElement(val backdrop: Backdrop, val radius: Dp, val style: GlassStyle) : ModifierNodeElement<GlassNode>() {
-    override fun create() = GlassNode(backdrop, radius, style)
-    override fun update(node: GlassNode) = node.change(backdrop, radius, style)
+private data class GlassElement(val backdrop: Backdrop, val radius: Dp, val kind: GlassKind, val style: GlassStyle) : ModifierNodeElement<GlassNode>() {
+    override fun create() = GlassNode(backdrop, radius, kind, style)
+    override fun update(node: GlassNode) = node.change(backdrop, radius, kind, style)
 }
 
-private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, private var style: GlassStyle) :
+private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, private var kind: GlassKind, private var style: GlassStyle) :
     Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
 
     private var layer: GraphicsLayer? = null
@@ -90,20 +98,26 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
     private var outline = Path()
     private var place = Offset.Unspecified
 
-    fun change(backdrop: Backdrop, radius: Dp, style: GlassStyle) {
+    fun change(backdrop: Backdrop, radius: Dp, kind: GlassKind, style: GlassStyle) {
         if (radius != this.radius) shadows = emptyList()
         this.backdrop = backdrop
         this.radius = radius
+        this.kind = kind
         this.style = style
+        if (!backdrop.isSeenThrough) releaseLayer()
         drawnFor = null
         invalidateDraw()
     }
 
     override fun onDetach() {
-        layer?.let(requireGraphicsContext()::releaseGraphicsLayer)
-        layer = null
+        releaseLayer()
         drawnFor = null
         shadows = emptyList()
+    }
+
+    private fun releaseLayer() {
+        layer?.let(requireGraphicsContext()::releaseGraphicsLayer)
+        layer = null
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
@@ -152,8 +166,9 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
 
     private fun DrawScope.drawBody() {
         when (backdrop.tier) {
-            GlassTier.Solid -> drawRect(style.tint.copy(alpha = 1f))
-            GlassTier.Translucent -> drawRect(style.tint.copy(alpha = TRANSLUCENT_ALPHA))
+            // 휘지 않는 물방울은 테두리만 남긴다. 바탕을 칠하면 감싼 것이 가려진다.
+            GlassTier.Solid -> if (kind == GlassKind.Pane) drawRect(style.tint.copy(alpha = 1f))
+            GlassTier.Translucent -> if (kind == GlassKind.Pane) drawRect(style.tint.copy(alpha = TRANSLUCENT_ALPHA))
             GlassTier.Blurred -> {
                 drawBackdrop()
                 drawRect(Color.White.copy(alpha = style.darkest))

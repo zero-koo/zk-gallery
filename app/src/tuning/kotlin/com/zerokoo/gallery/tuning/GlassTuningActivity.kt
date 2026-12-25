@@ -16,6 +16,7 @@ import com.zerokoo.gallery.app.PhotoAccessGate
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.glass.GlassStyle
 import com.zerokoo.gallery.core.ui.glass.GlassTier
+import com.zerokoo.gallery.core.ui.glass.LocalGlassStyle
 import com.zerokoo.gallery.core.ui.glass.LocalGlassTier
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
 import com.zerokoo.gallery.feature.grid.GridScreen
@@ -43,24 +44,22 @@ class GlassTuningActivity : ComponentActivity() {
             GalleryTheme(darkTheme = dark) {
                 val initial = if (dark) GlassStyle.Dark else GlassStyle.Light
                 var style by remember(initial) { mutableStateOf(initial) }
-                CompositionLocalProvider(LocalGlassTier provides tier) {
+                CompositionLocalProvider(LocalGlassTier provides tier, LocalGlassStyle provides style) {
                     PhotoAccessGate(onAnswer = mediaStoreObserver::schedule) { partialAccess, onRequest ->
-                        GlassSamples(style, hasGlass) {
+                        GlassSamples(hasGlass) {
                             // 앱에서는 내비게이션이 Hilt 의 ViewModel 을 만든다. 여기에는 없으므로 액티비티가 만든다.
                             CompositionLocalProvider(LocalViewModelStoreOwner provides this) {
                                 GridScreen(partialAccess, onPickPhotos = onRequest, viewedId = null, onOpen = {}, pickAlbum = { _, _ -> })
                             }
                         }
-                        if (hasGlass) {
-                            GlassControls(
-                                style = style,
-                                tier = tier,
-                                onStyle = { style = it },
-                                onTier = { tier = it },
-                                onReset = { style = initial },
-                                onSwitchTheme = { dark = !dark },
-                            )
-                        }
+                        GlassControls(
+                            style = style,
+                            tier = tier,
+                            onStyle = { style = it },
+                            onTier = { tier = it },
+                            onReset = { style = initial },
+                            onSwitchTheme = { dark = !dark },
+                        )
                     }
                 }
             }

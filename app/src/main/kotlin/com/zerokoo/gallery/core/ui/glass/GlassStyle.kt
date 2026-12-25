@@ -25,6 +25,11 @@ data class GlassStyle(
     /** 테두리 안쪽으로 번지는 빛의 세기. */
     val glow: Float = 0.32f,
 ) {
+    internal fun of(kind: GlassKind): GlassStyle = when (kind) {
+        GlassKind.Pane -> this
+        GlassKind.Droplet -> copy(refraction = refraction * 0.58f, blur = 0.dp, tint = tint.copy(alpha = 0.04f), darkest = 0f, brightest = 1f)
+    }
+
     companion object {
         val Light = GlassStyle(tint = Color.White.copy(alpha = 0.6f), darkest = 0.3f, brightest = 1f, rim = 0.95f)
         val Dark = GlassStyle(tint = Color(0xFF121620).copy(alpha = 0.64f), darkest = 0f, brightest = 0.55f, rim = 0.55f)
