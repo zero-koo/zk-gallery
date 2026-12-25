@@ -47,7 +47,7 @@ enum MoreItem: CaseIterable {
 }
 
 /// 지금 보고 있는 곳. 더보기의 화면은 그것을 연 자리 위에 놓이고, 자리를 고르면 닫힌다.
-struct Place: Equatable {
+struct MenuState {
     private(set) var tab = MenuTab.photos
     var more: MoreItem?
 

@@ -2,9 +2,11 @@ import SwiftUI
 
 /// 화면 위에 뜨는 유리 메뉴. 왼쪽 아래의 알약과 오른쪽 아래의 더보기 단추다.
 struct GlassMenu: View {
-    @Binding var place: Place
+    @Binding var state: MenuState
     @ScaledMetric(relativeTo: .caption) private var scaledName = 12
 
+    /// 목록의 마지막 줄과 메뉴 사이.
+    static let gapAbove: CGFloat = 12
     private static let margin: CGFloat = 20
     private static let roundButton: CGFloat = 64
     private static let plateInset: CGFloat = 6
@@ -16,7 +18,8 @@ struct GlassMenu: View {
 
     var body: some View {
         GeometryReader { window in
-            let room = window.size.width - Self.margin * 2 - Self.roundButton - Self.gap
+            let side = window.size.width < 320 ? 8 : Self.margin
+            let room = window.size.width - side * 2 - Self.roundButton - Self.gap
             let tabWidth = min(72, (room - Self.plateInset * 2) / CGFloat(MenuTab.allCases.count))
             GlassEffectContainer {
                 HStack {
@@ -24,7 +27,7 @@ struct GlassMenu: View {
                     Spacer(minLength: Self.gap)
                     moreButton
                 }
-                .padding(.horizontal, Self.margin)
+                .padding(.horizontal, side)
             }
         }
         .frame(height: height)
@@ -32,28 +35,28 @@ struct GlassMenu: View {
     }
 
     private func tabs(width: CGFloat) -> some View {
-        let nameSize = MenuName.size(for: MenuTab.allCases.map { String(localized: $0.name) }, in: width - 4, largest: largestName)
+        let nameFont = MenuName.font(for: MenuTab.allCases.map { String(localized: $0.name) }, in: width - 4, largest: largestName)
         return HStack(spacing: 0) {
             ForEach(MenuTab.allCases, id: \.self) { tab in
-                let selected = tab == place.selectedTab
+                let selected = tab == state.selectedTab
                 Button {
-                    place.go(to: tab)
+                    state.go(to: tab)
                 } label: {
                     VStack(spacing: 2) {
                         Image(systemName: tab.symbol)
                             .symbolVariant(selected ? .fill : .none)
                             .font(.system(size: 20, weight: .semibold))
                             .frame(height: 24)
-                        if let nameSize {
+                        if let nameFont {
                             Text(tab.name)
-                                .font(.system(size: nameSize, weight: .bold))
+                                .font(Font(nameFont))
                                 .lineLimit(1)
                                 .fixedSize()
                         }
                     }
                     .foregroundStyle(selected ? .menuSelected : .onSurface)
                     .frame(width: width, height: height - Self.plateInset * 2)
-                    .background(selected ? .menuSelectedPlate : .clear, in: .capsule)
+                    .background { if selected { plate(.capsule) } }
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
@@ -69,10 +72,10 @@ struct GlassMenu: View {
     }
 
     private var moreButton: some View {
-        let selected = place.more != nil
+        let selected = state.more != nil
         return Menu {
             ForEach(MoreItem.allCases, id: \.self) { item in
-                Toggle(isOn: Binding(get: { place.more == item }, set: { _ in place.more = item })) {
+                Toggle(isOn: Binding(get: { state.more == item }, set: { _ in state.more = item })) {
                     Label(String(localized: item.name), systemImage: item.symbol)
                 }
             }
@@ -81,7 +84,7 @@ struct GlassMenu: View {
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(selected ? .menuSelected : .onSurface)
                 .frame(width: Self.roundButton - Self.plateInset * 2, height: Self.roundButton - Self.plateInset * 2)
-                .background(selected ? .menuSelectedPlate : .clear, in: .circle)
+                .background { if selected { plate(.circle) } }
                 .padding(Self.plateInset)
                 .contentShape(.circle)
         }
@@ -90,5 +93,13 @@ struct GlassMenu: View {
         .glassEffect(.regular.interactive(), in: .circle)
         .accessibilityLabel(Text(.more))
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityShowsLargeContentViewer {
+            Label(String(localized: .more), systemImage: "ellipsis")
+        }
+    }
+
+    /// 그림자가 없으면 흰 바탕 위에서 고른 판이 보이지 않는다.
+    private func plate(_ shape: some Shape) -> some View {
+        shape.fill(.menuSelectedPlate.shadow(.drop(color: .black.opacity(0.16), radius: 4, y: 2)))
     }
 }

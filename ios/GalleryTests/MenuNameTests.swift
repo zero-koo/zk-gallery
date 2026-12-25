@@ -7,19 +7,18 @@ struct MenuNameTests {
     private let names = ["Photos", "Calendar", "Map", "Albums"]
 
     @Test func keepsTheChosenSizeWhenThereIsRoom() {
-        #expect(MenuName.size(for: names, in: 200, largest: 12) == 12)
+        #expect(MenuName.font(for: names, in: 200, largest: 12)?.pointSize == 12)
     }
 
-    @Test func shrinksUntilTheLongestNameFits() throws {
-        let size = try #require(MenuName.size(for: names, in: 60, largest: 40))
-
-        #expect(size < 40)
-        #expect(width(of: "Calendar", at: size) <= 60)
-        #expect(width(of: "Calendar", at: size + 0.5) > 60)
+    @Test func shrinksUntilTheLongestNameFits() {
+        #expect(MenuName.font(for: names, in: width(of: "Calendar", at: 15), largest: 40)?.pointSize == 15)
     }
 
-    @Test func leavesTheNamesOutWhenTheyWouldBeTooSmall() {
-        #expect(MenuName.size(for: names, in: 20, largest: 12) == nil)
+    @Test func leavesTheNamesOutBelowNinePoints() {
+        let smallest = width(of: "Calendar", at: 9)
+
+        #expect(MenuName.font(for: names, in: smallest, largest: 12)?.pointSize == 9)
+        #expect(MenuName.font(for: names, in: smallest - 1, largest: 12) == nil)
     }
 
     private func width(of name: String, at size: CGFloat) -> CGFloat {

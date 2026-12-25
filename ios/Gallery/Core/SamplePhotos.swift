@@ -9,7 +9,8 @@
                     SampleLandscape(index: index).aspectRatio(1, contentMode: .fit)
                 }
             }
-            .accessibilityHidden(true)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: "Sample photos"))
         }
     }
 

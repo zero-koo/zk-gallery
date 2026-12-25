@@ -1,3 +1,4 @@
+import SwiftUI
 import Testing
 import UIKit
 
@@ -17,7 +18,7 @@ struct DesignTests {
     }
 
     @Test func theDateFontHasEveryDigit() throws {
-        let font = try #require(UIFont(name: "BarlowSemiCondensed-SemiBold", size: 18))
+        let font = try #require(UIFont(name: Font.dateNumberName, size: 18))
         let digits = Array("0123456789".utf16)
         var glyphs = [CGGlyph](repeating: 0, count: digits.count)
 

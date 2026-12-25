@@ -36,14 +36,30 @@ import XCTest
 
     func testPickingATabClosesTheMoreScreen() {
         launch(language: "ko")
+        app.buttons["지도"].tap()
         openMore("휴지통")
-        XCTAssertTrue(app.navigationBars["휴지통"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["휴지통"].buttons["BackButton"].waitForExistence(timeout: 10))
 
         app.buttons["앨범"].tap()
         XCTAssertTrue(app.navigationBars["앨범"].waitForExistence(timeout: 10))
 
         app.buttons["사진"].tap()
         XCTAssertTrue(app.navigationBars["사진"].waitForExistence(timeout: 10))
+    }
+
+    func testTheLastRowStopsAboveTheMenuAndStaysThereAfterAnotherTab() {
+        launch(language: "ko")
+        let photos = app.descendants(matching: .any)["Sample photos"]
+        for _ in 0..<8 { app.swipeUp(velocity: .fast) }
+
+        let end = photos.frame.maxY
+        XCTAssertLessThanOrEqual(end, menuButton("사진").frame.minY)
+
+        app.buttons["달력"].tap()
+        XCTAssertTrue(app.navigationBars["달력"].waitForExistence(timeout: 10))
+        app.buttons["사진"].tap()
+        XCTAssertTrue(app.navigationBars["사진"].waitForExistence(timeout: 10))
+        XCTAssertEqual(photos.frame.maxY, end, accuracy: 1)
     }
 
     func testIsUsableWithTheLargestText() throws {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 글자의 역할. 값과 쓰는 곳은 DESIGN.md 에 있다. 크기는 Dynamic Type 을 따른다.
+/// 글자의 역할. 값과 쓰는 곳은 DESIGN.md 에 있다. 크기는 Dynamic Type 을, 줄 높이는 시스템을 따른다.
 enum TextRole {
     case headlineLarge, headlineSmall, titleLarge, titleMedium, bodyLarge, bodyMedium, labelLarge, labelMedium
 
@@ -51,9 +51,11 @@ extension View {
 }
 
 extension Font {
-    /// 날짜의 숫자. 글꼴에 0 부터 9 까지만 있다.
+    /// 날짜의 숫자의 글꼴. 글꼴에 0 부터 9 까지만 있다.
+    static let dateNumberName = "BarlowSemiCondensed-SemiBold"
+
     static func dateNumber(size: CGFloat) -> Font {
-        .custom("BarlowSemiCondensed-SemiBold", size: size, relativeTo: .body)
+        .custom(dateNumberName, size: size, relativeTo: .body)
     }
 }
 
