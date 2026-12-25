@@ -6,12 +6,21 @@ import com.zerokoo.gallery.data.model.Album
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.repository.AlbumRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** 앨범에 넣는 일이 어디까지 갔는지. [Added.count] 는 새로 들어간 장수다. 이미 있던 사진은 세지 않는다. */
+sealed interface Adding {
+    data object Choosing : Adding
+    data object Saving : Adding
+    data class Added(val name: String, val count: Int) : Adding
+}
 
 @HiltViewModel
 class AddToAlbumViewModel @Inject constructor(private val repository: AlbumRepository) : ViewModel() {
@@ -21,12 +30,22 @@ class AddToAlbumViewModel @Inject constructor(private val repository: AlbumRepos
         .map { albums -> albums.filter { it.key.kind == AlbumKind.Manual } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
-    /** [onAdded] 는 새로 들어간 장수를 받는다. 이미 있던 사진은 세지 않는다. */
-    fun add(albumId: Long, photoIds: Set<Long>, onAdded: (count: Int) -> Unit) {
-        viewModelScope.launch { onAdded(repository.addToAlbum(albumId, photoIds.toList())) }
+    /** 넣는 사이에 화면이 다시 만들어져도 넣은 것을 알릴 수 있게 여기에 둔다. */
+    private val _adding = MutableStateFlow<Adding>(Adding.Choosing)
+    val adding: StateFlow<Adding> = _adding.asStateFlow()
+
+    fun add(album: Album, photoIds: Set<Long>) = save(album.name.orEmpty(), photoIds) { album.key.id }
+
+    fun addToNew(name: String, photoIds: Set<Long>) = save(name, photoIds) { repository.createAlbum(name) }
+
+    /** 넣은 것을 알렸다. */
+    fun onTold() {
+        _adding.value = Adding.Choosing
     }
 
-    fun addToNew(name: String, photoIds: Set<Long>, onAdded: (count: Int) -> Unit) {
-        viewModelScope.launch { onAdded(repository.addToAlbum(repository.createAlbum(name), photoIds.toList())) }
+    /** 판이 닫히는 사이에 또 누르면 다른 앨범에도 들어가므로 한 번만 넣는다. */
+    private fun save(name: String, photoIds: Set<Long>, albumId: suspend () -> Long) {
+        if (!_adding.compareAndSet(Adding.Choosing, Adding.Saving)) return
+        viewModelScope.launch { _adding.value = Adding.Added(name, repository.addToAlbum(albumId(), photoIds.toList())) }
     }
 }

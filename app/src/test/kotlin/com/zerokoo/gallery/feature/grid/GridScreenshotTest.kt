@@ -183,6 +183,10 @@ class GridScreenshotTest(private val name: String, private val qualifiers: Strin
             arrayOf("selecting-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Selecting),
             arrayOf("selecting-day", "$PHONE-notnight-420dpi", 1f, Case.SelectingDay),
             arrayOf("selecting-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Selecting),
+            arrayOf("selecting-popup", "ko-rKR-w228dp-h400dp-notnight-420dpi", 1f, Case.Selecting),
+            arrayOf("selecting-popup-large-text", "en-w228dp-h400dp-notnight-420dpi", 2f, Case.Selecting),
+            arrayOf("rtl-phone", "ar-rEG-ldrtl-w411dp-h914dp-notnight-420dpi", 1f, Case.FastScroll),
+            arrayOf("rtl-unfolded", "ar-rEG-ldrtl-w932dp-h704dp-land-night-420dpi", 1f, Case.Selecting),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Indexing),
         )
     }

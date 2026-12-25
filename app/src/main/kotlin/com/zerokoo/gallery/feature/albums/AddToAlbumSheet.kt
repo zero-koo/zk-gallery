@@ -15,10 +15,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,7 +39,9 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.ThumbnailSize
 import com.zerokoo.gallery.core.ui.AlbumNameDialog
 import com.zerokoo.gallery.data.model.Album
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** [photoIds] 를 넣을 내 앨범을 고르거나 새로 만든다. 넣었으면 알릴 글을 [onClose] 에 준다. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,27 +49,35 @@ import kotlinx.coroutines.launch
 fun AddToAlbumSheet(photoIds: Set<Long>, onClose: (added: String?) -> Unit, viewModel: AddToAlbumViewModel = hiltViewModel()) {
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    val adding by viewModel.adding.collectAsStateWithLifecycle()
     var naming by rememberSaveable { mutableStateOf(false) }
-    // 닫히는 사이에 또 누르면 다른 앨범에도 들어간다.
-    var chosen by remember { mutableStateOf(false) }
-    val close = { name: String, count: Int ->
-        val added = if (count == 0) resources.getString(R.string.already_in_album, name)
-        else resources.getQuantityString(R.plurals.added_to_album, count, count, name)
-        scope.launch { sheet.hide() }.invokeOnCompletion { onClose(added) }
-        Unit
-    }
 
-    ModalBottomSheet(onDismissRequest = { onClose(null) }, sheetState = sheet) {
+    // 판이 닫히는 사이에 접고 펴면 판을 다시 열지 않고 알리기만 한다.
+    val wasAdded = remember { adding is Adding.Added }
+    LaunchedEffect(adding) {
+        val (name, count) = adding as? Adding.Added ?: return@LaunchedEffect
+        if (!wasAdded) {
+            try {
+                sheet.hide()
+            } catch (_: CancellationException) {
+                // 닫히는 판을 손으로 잡은 것이면 이어 가고, 화면이 사라진 것이면 새 화면이 알린다.
+                currentCoroutineContext().ensureActive()
+            }
+        }
+        viewModel.onTold()
+        onClose(
+            if (count == 0) resources.getString(R.string.already_in_album, name)
+            else resources.getQuantityString(R.plurals.added_to_album, count, count, name),
+        )
+    }
+    if (wasAdded) return
+
+    ModalBottomSheet(onDismissRequest = { if (adding == Adding.Choosing) onClose(null) }, sheetState = sheet) {
         AlbumChoices(
             albums = albums,
-            onNew = { if (!chosen) naming = true },
-            onChoose = { album ->
-                val name = album.name.orEmpty()
-                if (!chosen) viewModel.add(album.key.id, photoIds) { close(name, it) }
-                chosen = true
-            },
+            onNew = { if (adding == Adding.Choosing) naming = true },
+            onChoose = { viewModel.add(it, photoIds) },
         )
     }
     if (naming) {
@@ -76,8 +86,7 @@ fun AddToAlbumSheet(photoIds: Set<Long>, onClose: (added: String?) -> Unit, view
             confirm = stringResource(R.string.create_and_add),
             onConfirm = { name ->
                 naming = false
-                chosen = true
-                viewModel.addToNew(name, photoIds) { close(name, it) }
+                viewModel.addToNew(name, photoIds)
             },
             onDismiss = { naming = false },
         )
