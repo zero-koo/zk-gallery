@@ -3,7 +3,7 @@ import UIKit
 /// 사진 한 장. 벌리고, 두 번 누르고, 커진 사진을 끄는 움직임은 시스템의 스크롤이 맡는다.
 final class PhotoPageView: UIView, UIScrollViewDelegate {
     var onTap: () -> Void = {}
-    var onLoading: (PhotoLoading) -> Void = { _ in }
+    var onLoading: () -> Void = {}
     /// 멈춰서 보고 있는 장. 화면 크기로 읽고 iCloud 에서 받는다.
     var isCurrent = false {
         didSet { if isCurrent != oldValue { currentChanged() } }
@@ -20,6 +20,18 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
     private var sharpens: Task<Void, Never>?
     /// 사진이 바뀌어 지금 그림이 옛것이다.
     private var isStale = true
+    /// 화면 크기의 그림과 크게 볼 곳을 iCloud 에서 받은 만큼. 받는 중이 아니면 nil 이다.
+    private var wholeReceived: Double?
+    private var sharpReceived: Double?
+    /// 원본을 받지 못했다. 다시 시도하거나 다른 장에 갔다 오기 전에는 받으려 하지 않는다.
+    private var hasFailed = false
+    private var isBroken = false
+
+    var loading: PhotoLoading {
+        if hasFailed { return .notReceived }
+        if let part = sharpReceived ?? wholeReceived { return .receiving(part) }
+        return isBroken ? .broken : .ready
+    }
 
     /// 양옆의 사진을 읽는 긴 변.
     private static let neighborSide: CGFloat = 1024
@@ -65,10 +77,12 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         if isEdited {
             isStale = true
             load()
+            sharpen()
         }
     }
 
     func retry() {
+        hasFailed = false
         load()
         sharpen()
     }
@@ -79,6 +93,7 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
     }
 
     private func currentChanged() {
+        hasFailed = false
         if !isCurrent {
             zoom.setZoomScale(1, animated: false)
             clearSharp()
@@ -92,31 +107,50 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
 
     private func load() {
         loads?.cancel()
+        wholeReceived = nil
+        isBroken = false
+        onLoading()
         guard let photo, bounds.width > 0 else { return }
         let side = Self.neighborSide
         let size = isCurrent ? CGSize(width: bounds.width * pixels, height: bounds.height * pixels) : CGSize(width: side, height: side)
         let isCurrent = isCurrent
         loads = Task {
-            for await step in library.image(of: photo.id, LargeImage(size: size, mayDownload: isCurrent)) {
+            var smaller: UIImage?
+            for await step in library.image(of: photo.id, LargeImage(size: size, mayDownload: isCurrent && !hasFailed)) {
                 if Task.isCancelled { return }
                 switch step {
                 case .image(let image):
                     // 먼저 온 흐린 그림이 보이던 선명한 그림을 덮지 않게 한다.
-                    guard !isCurrent || isStale || image.size.width >= whole.image?.size.width ?? 0 else { continue }
-                    whole.image = image
-                    isStale = false
-                    onLoading(.ready)
-                case .receiving(let part): onLoading(.receiving(part))
-                case .notReceived: onLoading(.notReceived)
-                case .broken: onLoading(whole.image == nil ? .broken : .ready)
+                    if let shown = whole.image, image.size.width < shown.size.width {
+                        smaller = image
+                    } else {
+                        whole.image = image
+                        isStale = false
+                        smaller = nil
+                    }
+                case .receiving(let part): wholeReceived = part
+                // 양옆은 받으려 하지 않았다.
+                case .notReceived: hasFailed = isCurrent
+                case .broken: isBroken = whole.image == nil
                 }
+                onLoading()
             }
+            if Task.isCancelled { return }
+            // 사진 앱에서 잘라 작아진 사진이다.
+            if isStale, let smaller {
+                whole.image = smaller
+                isStale = false
+            }
+            wholeReceived = nil
+            onLoading()
         }
     }
 
     /// 보이는 곳만 원본으로 읽는다. 움직이는 동안은 읽지 않는다.
     private func sharpen() {
         sharpens?.cancel()
+        sharpReceived = nil
+        onLoading()
         guard isCurrent, let photo, zoom.zoomScale > Self.sharpFrom else { return clearSharp() }
         let fitted = content.bounds
         let seen = convert(bounds, to: content).intersection(fitted)
@@ -130,24 +164,29 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         sharpens = Task {
             try? await Task.sleep(for: .milliseconds(150))
             if Task.isCancelled { return }
-            for await step in library.image(of: photo.id, LargeImage(size: size, part: part, mayDownload: true)) {
+            for await step in library.image(of: photo.id, LargeImage(size: size, part: part, mayDownload: !hasFailed)) {
                 if Task.isCancelled { return }
                 switch step {
                 case .image(let image):
                     sharp.image = image
                     sharp.frame = seen
-                    onLoading(.ready)
-                case .receiving(let part): onLoading(.receiving(part))
-                case .notReceived: onLoading(.notReceived)
+                case .receiving(let part): sharpReceived = part
+                case .notReceived: hasFailed = true
                 // 화면 크기로 읽은 그림이 있으니 그대로 둔다.
                 case .broken: break
                 }
+                onLoading()
             }
+            if Task.isCancelled { return }
+            sharpReceived = nil
+            onLoading()
         }
     }
 
     private func clearSharp() {
         sharpens?.cancel()
+        sharpReceived = nil
+        onLoading()
         sharp.image = nil
     }
 

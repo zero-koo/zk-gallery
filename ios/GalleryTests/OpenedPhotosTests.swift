@@ -27,31 +27,6 @@ import UIKit
         #expect(await steps(from: AnsweringImageManager(info: [PHImageErrorKey: broken])) == ["broken"])
     }
 
-    /// 넘기면 앞뒤 장이 생기고 사라진다. 그 가운데 받아도 되는 것은 멈춘 한 장뿐이다.
-    @Test func onlyThePhotoBeingSeenMayDownload() async {
-        let library = AskedLibrary()
-        let photos = [5, 4, 3, 2].map { Photo.taken(day: $0, hour: 1) }
-        let pager = PhotoPagerView(library: library)
-        pager.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
-        var pages = ViewerPages(photos, current: "4-1")
-        pager.show(pages)
-        pager.layoutIfNeeded()
-        while Set(library.asked.map(\.photo)).count < 3 { await Task.yield() }
-        #expect(Set(library.asked.filter(\.mayDownload).map(\.photo)) == ["4-1"])
-
-        library.asked = []
-        pager.move(to: 1.4)
-        pager.move(to: 1.9)
-        while library.asked.isEmpty { await Task.yield() }
-        #expect(library.asked.filter(\.mayDownload).isEmpty)
-
-        pages.turn(to: 2)
-        pager.move(to: 2)
-        pager.scrollViewDidEndDecelerating(UIScrollView())
-        while !library.asked.contains(where: \.mayDownload) { await Task.yield() }
-        #expect(Set(library.asked.filter(\.mayDownload).map(\.photo)) == ["3-1"])
-    }
-
     private func steps(from manager: PHImageManager, mayDownload: Bool = true) async -> [String] {
         let opened = OpenedPhotos(manager: manager, find: { _ in PHAsset() })
         var steps: [String] = []
@@ -88,25 +63,4 @@ private nonisolated final class AnsweringImageManager: PHImageManager, @unchecke
         resultHandler(info == nil ? UIImage() : nil, info)
         return 1
     }
-}
-
-private final class AskedLibrary: PhotoLibrary {
-    var asked: [(photo: Photo.ID, mayDownload: Bool)] = []
-    let access = PhotoAccess.full
-    let changes = AsyncStream<Void> { $0.finish() }
-
-    func image(of photo: Photo.ID, _ wanted: LargeImage) -> AsyncStream<ImageStep> {
-        asked.append((photo, wanted.mayDownload))
-        return AsyncStream { $0.finish() }
-    }
-
-    func requestAccess() async {}
-    func pickPhotos() {}
-    func photos() async -> [Photo] { [] }
-    func thumbnails(of _: Photo.ID, side _: Int) -> AsyncStream<UIImage> { AsyncStream { $0.finish() } }
-    func original(of _: Photo.ID) -> AsyncStream<FileStep> { AsyncStream { $0.finish() } }
-    func details(of _: Photo.ID) async -> PhotoDetails? { nil }
-    func abilities(for _: Photo.ID) async -> PhotoAbilities { PhotoAbilities() }
-    func setFavorite(_: Bool, of _: Photo.ID) async -> Bool { true }
-    func delete(_: Photo.ID) async -> DeleteResult { .failed }
 }

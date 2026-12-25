@@ -17,7 +17,7 @@ nonisolated struct ViewerPages: Equatable {
     var seen: ViewerPage? { pages.indices.contains(current) ? pages[current] : nil }
 
     mutating func turn(to page: Int) {
-        current = min(max(page, 0), max(pages.count - 1, 0))
+        current = page
     }
 
     /// 새로 읽은 목록으로 바꾸되 보던 장에 머문다. 여기서 지운([deleted]) 사진이면 그다음 장으로, 맨 끝이었으면 앞 장으로 간다.

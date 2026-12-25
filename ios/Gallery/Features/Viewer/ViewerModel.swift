@@ -16,7 +16,7 @@ enum PhotoLoading: Equatable {
     /// 넘기는 도중이면 두 장의 사이다.
     private(set) var place: CGFloat
     var loading = PhotoLoading.ready
-    /// 공유할 원본을 받은 만큼. 꺼내는 중이 아니면 nil 이다.
+    /// 공유할 원본을 iCloud 에서 받은 만큼. 받는 중이 아니면 nil 이다.
     private(set) var sharing: Double?
     var shared: SharedFile?
     private(set) var notice: Notice?
@@ -28,7 +28,7 @@ enum PhotoLoading: Equatable {
     @ObservationIgnored private var photos: [Photo]
     @ObservationIgnored private var deleting: Set<Photo.ID> = []
     @ObservationIgnored private var deleted: Set<Photo.ID> = []
-    @ObservationIgnored private var share: Task<Void, Never>?
+    private var share: Task<Void, Never>?
     /// 라이브러리가 바뀌었다고 알리기 전에 보일 별.
     private var favorites: [Photo.ID: Bool] = [:]
 
@@ -54,6 +54,8 @@ enum PhotoLoading: Equatable {
 
     var seen: Photo? { pages.seen?.photo }
     var seenID: Photo.ID? { pages.seen?.id }
+    /// 공유할 원본을 꺼내는 중이다.
+    var isSharing: Bool { share != nil }
     var isFavorite: Bool { seen.map { favorites[$0.id] ?? $0.isFavorite } ?? false }
 
     // MARK: 넘기기
@@ -64,7 +66,10 @@ enum PhotoLoading: Equatable {
         let page = Int(place.rounded())
         guard page != pages.current else { return }
         pages.turn(to: page)
-        loading = .ready
+        seenChanged()
+    }
+
+    private func seenChanged() {
         abilities = PhotoAbilities()
         cancelShare()
     }
@@ -91,10 +96,7 @@ enum PhotoLoading: Equatable {
         let seen = seenID
         pages = pages.updated(to: photos, deleted: deleted)
         place = CGFloat(pages.current)
-        if seenID != seen {
-            loading = .ready
-            cancelShare()
-        }
+        if seenID != seen { seenChanged() }
     }
 
     // MARK: 할 일
@@ -124,14 +126,14 @@ enum PhotoLoading: Equatable {
 
     func startShare() {
         guard let id = seenID, share == nil else { return }
-        sharing = 0
         share = Task {
             for await step in library.original(of: id) {
                 switch step {
+                case .file(let url) where Task.isCancelled: Self.remove(url)
+                case _ where Task.isCancelled: break
                 case .receiving(let part): sharing = part
-                case .file(let url):
-                    if Task.isCancelled { Self.remove(url) } else { shared = SharedFile(url: url) }
-                case .failed: if !Task.isCancelled { notice = Notice(text: .shareFailed) }
+                case .file(let url): shared = SharedFile(url: url)
+                case .failed: notice = Notice(text: .shareFailed)
                 }
             }
             if !Task.isCancelled {
@@ -144,7 +146,13 @@ enum PhotoLoading: Equatable {
     func cancelShare() {
         share?.cancel()
         share = nil
-        if sharing != nil { sharing = nil }
+        sharing = nil
+    }
+
+    /// 사진의 작은 그림이 든 공유 판은 가리는 화면보다 위에 뜬다.
+    func closeShare() {
+        cancelShare()
+        shared = nil
     }
 
     /// 공유 판이 닫히면 꺼낸 원본을 지운다.

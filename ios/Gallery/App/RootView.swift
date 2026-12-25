@@ -7,6 +7,9 @@ struct RootView: View {
     @State private var store = PhotoStore()
     @State private var menu = MenuState()
     @State private var menuHeight: CGFloat = 0
+    @State private var viewer: ViewerModel?
+    @Namespace private var cellSpace
+    @Environment(\.colorScheme) private var theme
 
     var body: some View {
         GeometryReader { window in
@@ -25,6 +28,13 @@ struct RootView: View {
             .ignoresSafeArea(.container, edges: .bottom)
         }
         .task { await store.follow(library) }
+        .onChange(of: store.photos) { if let photos = store.photos { viewer?.update(to: photos.photos) } }
+        .fullScreenCover(item: $viewer) { viewer in
+            ViewerScreen(model: viewer, cellSpace: cellSpace, theme: theme)
+                #if DEBUG
+                    .modifier(FakeCapture())
+                #endif
+        }
     }
 
     /// 탭 막대는 감추고 자리마다 보던 상태를 지키는 데만 쓴다. 메뉴는 막대로 만들 수 없다(docs/specs/ios-v1.md 의 메뉴와 테마).
@@ -44,7 +54,12 @@ struct RootView: View {
 
     @ViewBuilder private func screen(for tab: MenuTab) -> some View {
         switch tab {
-        case .photos: PhotosScreen(photos: store.photos, library: library, isPartial: isPartial)
+        case .photos:
+            PhotosScreen(
+                photos: store.photos, library: library, isPartial: isPartial, opened: viewer?.seenID, cellSpace: cellSpace
+            ) { opened in
+                viewer = ViewerModel(photos: store.photos?.photos ?? [], opened: opened, library: library)
+            }
         case .calendar: CalendarScreen()
         case .map: MapScreen()
         case .albums: AlbumsScreen()

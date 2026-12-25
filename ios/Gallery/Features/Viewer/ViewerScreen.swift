@@ -45,10 +45,10 @@ struct ViewerScreen: View {
             ShareSheet(url: file.url)
                 .presentationDetents([.medium, .large])
                 .preferredColorScheme(theme)
+                .overlay { if scenePhase == .background { Color.black.ignoresSafeArea() } }
                 .onDisappear { ViewerModel.remove(file.url) }
         }
-        // 공유 판의 작은 그림은 가리는 화면보다 위에 뜬다.
-        .onChange(of: isCaptured) { if isCaptured { model.shared = nil } }
+        .onChange(of: isCaptured) { if isCaptured { model.closeShare() } }
         .task(id: model.seenID) { await model.readAbilities() }
         .onChange(of: model.isEmpty) { if model.isEmpty { dismiss() } }
         .onDisappear { model.cancelShare() }
@@ -113,7 +113,7 @@ private struct ViewerStatus: View {
                         Text(.tryAgain)
                             .textRole(.titleMedium)
                             .foregroundStyle(.accent)
-                            .frame(minHeight: 44)
+                            .frame(minHeight: 48)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)

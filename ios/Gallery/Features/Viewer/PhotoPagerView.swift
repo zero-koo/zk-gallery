@@ -34,6 +34,7 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
     private var span = 0..<0
     private var isPlacing = false
     private var glide: Glide?
+    private var loading = PhotoLoading.ready
 
     private static let gap: CGFloat = 16
     private static let reach = 500
@@ -50,6 +51,10 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
         scroll.delegate = self
         clipsToBounds = true
         addSubview(scroll)
+
+        let touch = TouchDown()
+        touch.onTouch = { [weak self] in self?.catchGlide() }
+        addGestureRecognizer(touch)
     }
 
     @available(*, unavailable) required init?(coder _: NSCoder) { fatalError("init(coder:)") }
@@ -57,11 +62,16 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
     func show(_ new: ViewerPages) {
         guard new.pages != pages else { return }
         // 넘기는 도중에 목록이 바뀌어도 보던 장이 그대로 있다.
-        let between = new.seen != nil && place.rounded() < CGFloat(pages.count) ? place - place.rounded() : 0
-        let isSame = pages.indices.contains(Int(place.rounded())) && pages[Int(place.rounded())].id == new.seen?.id
+        let near = Int(place.rounded())
+        let isSame = pages.indices.contains(near) && pages[near].id == new.seen?.id
+        let between = isSame ? place - place.rounded() : 0
+        // 미끄러지던 곳의 번호는 옛 목록의 것이다. 보던 장에서 멈춘다.
+        let isGliding = glide != nil
+        glide?.stop()
+        glide = nil
         pages = new.pages
-        put(at: CGFloat(new.current) + (isSame ? between : 0))
-        settleIfStill()
+        put(at: CGFloat(new.current) + between)
+        if isGliding { glide(to: new.current) } else { settleIfStill() }
     }
 
     /// 띠를 끄는 만큼 옮긴다.
@@ -149,17 +159,31 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
             view.removeFromSuperview()
             views[id] = nil
         }
+        report()
+    }
+
+    /// 지금 장의 그림이 어떤지 바뀌었을 때만 알린다.
+    private func report() {
+        let loading = current?.loading ?? .ready
+        guard loading != self.loading else { return }
+        self.loading = loading
+        onLoading(loading)
     }
 
     private func newPage() -> PhotoPageView {
         let view = PhotoPageView(library: library)
         view.onTap = { [weak self] in self?.onTap() }
-        view.onLoading = { [weak self, weak view] loading in
-            guard let self, view === current else { return }
-            onLoading(loading)
-        }
+        view.onLoading = { [weak self] in self?.report() }
         scroll.addSubview(view)
         return view
+    }
+
+    /// 미끄러지는 동안 큰 사진에 손이 닿으면 스크롤처럼 그 자리에서 멈춘다. 멈추는 때와 쓸어 닫는 손짓이 겹치면 닫히지 않는다.
+    private func catchGlide() {
+        guard glide != nil else { return }
+        glide?.stop()
+        glide = nil
+        snap()
     }
 
     // MARK: 멈춘 장
@@ -203,6 +227,16 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
         glide?.stop()
         glide = nil
         for view in views.values { view.stop() }
+    }
+}
+
+/// 손이 닿은 것만 알리고 물러난다. 인식한 손짓이 있으면 시스템이 쓸어 닫기를 시작하지 않는다.
+private final class TouchDown: UIGestureRecognizer {
+    var onTouch: () -> Void = {}
+
+    override func touchesBegan(_: Set<UITouch>, with _: UIEvent) {
+        onTouch()
+        state = .failed
     }
 }
 

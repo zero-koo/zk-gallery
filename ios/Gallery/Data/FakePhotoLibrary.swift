@@ -9,8 +9,7 @@
         private var added: [Photo] = []
         private var favorites: [Photo.ID: Bool] = [:]
         private var deleted: Set<Photo.ID> = []
-        /// 크게 연 사진의 원본이 있는 곳. `local`, `receiving`(받다가 멈춤), `notReceived`(처음 한 번 실패), `deleted`(처음 한 장이 다른 곳에서 지워짐)
-        private let originals: String
+        private let originals: Originals
         private var hasFailed = false
         private let cancelsDeleting: Bool
         let changes: AsyncStream<Void>
@@ -21,7 +20,7 @@
             if !arguments.bool(forKey: "keepsSettings") { try? FileManager.default.removeItem(at: Settings.appFolder) }
             self.access = access
             count = arguments.integer(forKey: "fakePhotos")
-            originals = arguments.string(forKey: "fakeOriginals") ?? "local"
+            originals = Originals(in: arguments)
             cancelsDeleting = arguments.bool(forKey: "fakeCancelsDeleting")
             (changes, change) = AsyncStream.makeStream()
 
@@ -63,13 +62,13 @@
             let picture = Self.picture(of: photo, part: wanted.part)
             return AsyncStream { continuation in
                 continuation.yield(.image(picture))
-                switch wanted.mayDownload ? originals : "local" {
-                case "receiving": continuation.yield(.receiving(0.4))
-                case "notReceived" where !hasFailed:
+                switch wanted.mayDownload ? originals : .local {
+                case .receiving: continuation.yield(.receiving(0.4))
+                case .notReceived where !hasFailed:
                     hasFailed = true
                     continuation.yield(.notReceived)
                     continuation.finish()
-                case "deleted" where !hasFailed:
+                case .deleted where !hasFailed:
                     hasFailed = true
                     deleted.insert(photo)
                     change.yield()
@@ -143,6 +142,23 @@
                     }
                 )
                 continuation.finish()
+            }
+        }
+
+        /// 크게 연 사진을 받을 때 일어나는 일. `-fakeOriginals notReceived`
+        private enum Originals: String {
+            case local
+            /// 받다가 멈춘다.
+            case receiving
+            /// 처음 한 번 실패한다.
+            case notReceived
+            /// 처음 한 장이 다른 곳에서 지워진다.
+            case deleted
+
+            init(in arguments: UserDefaults) {
+                let name = arguments.string(forKey: "fakeOriginals") ?? Self.local.rawValue
+                guard let known = Self(rawValue: name) else { preconditionFailure("fakeOriginals \(name)") }
+                self = known
             }
         }
 

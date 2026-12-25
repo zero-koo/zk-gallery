@@ -40,9 +40,9 @@ import XCTest
 
     func testDeletingShowsTheNextPhoto() {
         open(photo: 4)
-        let next = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '일 '")).firstMatch.label
+        let before = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '일 '")).firstMatch.label
         app.buttons["지우기"].tap()
-        XCTAssertTrue(wait { self.app.staticTexts.matching(NSPredicate(format: "label CONTAINS '일 '")).firstMatch.label != next })
+        XCTAssertTrue(wait { self.app.staticTexts.matching(NSPredicate(format: "label CONTAINS '일 '")).firstMatch.label != before })
     }
 
     func testCancellingDeletingStaysAndSaysSo() {
@@ -90,8 +90,18 @@ import XCTest
         open(["-fakeCapture", "YES"], waitingFor: "뒤로")
         XCTAssertTrue(app.staticTexts["화면을 녹화하거나 공유하는 동안에는 사진을 가려요"].exists)
         XCTAssertFalse(app.buttons["공유"].isHittable)
+        XCTAssertTrue(isBlack(at: CGPoint(x: 0.5, y: 0.4)))
         app.buttons["뒤로"].firstMatch.tap()
         XCTAssertTrue(app.buttons["뒤로"].firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    func testSharesTheOriginalAndComesBack() {
+        open()
+        app.buttons["공유"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["공유"].isEnabled)
     }
 
     func testHidesTheButtonsWithATap() {
@@ -121,6 +131,19 @@ import XCTest
         XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 30))
         app.photos.element(boundBy: photo).tap()
         XCTAssertTrue(app.buttons[button].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    private func isBlack(at place: CGPoint) -> Bool {
+        guard let screen = app.screenshot().image.cgImage,
+            let spot = screen.cropping(
+                to: CGRect(x: place.x * CGFloat(screen.width), y: place.y * CGFloat(screen.height), width: 1, height: 1))
+        else { return false }
+        var pixel: [UInt8] = [255, 255, 255, 255]
+        let context = CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        context?.draw(spot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return pixel[..<3].allSatisfy { $0 < 8 }
     }
 
     private func wait(_ condition: @escaping () -> Bool) -> Bool {

@@ -10,7 +10,7 @@ struct Filmstrip: View {
     @GestureState private var isDragging = false
 
     static let height = photoHeight + padding * 2
-    private static let photoHeight: CGFloat = 48
+    fileprivate static let photoHeight: CGFloat = 48
     private static let padding: CGFloat = 7
     private static let radius: CGFloat = 22
 
@@ -112,7 +112,7 @@ private struct StripPhoto: View {
         let radius = 10 + 6 * seen
         Color(.surfaceContainer)
             .overlay { if let thumbnail { Image(uiImage: thumbnail).resizable().scaledToFill() } }
-            .frame(width: width, height: 48)
+            .frame(width: width, height: Filmstrip.photoHeight)
             .clipShape(.rect(cornerRadius: radius))
             .background { RoundedRectangle(cornerRadius: radius + 2).fill(.white).opacity(seen).padding(-2) }
             .task(id: page) {

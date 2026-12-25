@@ -60,6 +60,25 @@ import UIKit
         await until { library.isShareStopped }
     }
 
+    @Test func putsTheStarBackWhenItCannotBeChanged() async {
+        let model = ViewerModel(photos: photos, opened: "4-1", library: SlowLibrary())
+        await model.setFavorite(true)
+        #expect(!model.isFavorite)
+        #expect(model.notice?.text.key == "favoriteNotChanged")
+    }
+
+    @Test func forgetsWhatCanBeDoneWhenThePhotoChanges() async {
+        let library = SlowLibrary()
+        let model = ViewerModel(photos: photos, opened: "4-1", library: library)
+        await model.readAbilities()
+        #expect(model.abilities.canDelete)
+        let deleting = Task { await model.delete() }
+        await until { library.answer != nil }
+        library.answer?.resume(returning: .deleted)
+        await deleting.value
+        #expect(!model.abilities.canDelete)
+    }
+
     private func until(_ condition: () -> Bool) async {
         while !condition() { await Task.yield() }
     }
@@ -84,7 +103,7 @@ private final class SlowLibrary: PhotoLibrary {
         }
     }
     func details(of _: Photo.ID) async -> PhotoDetails? { nil }
-    func abilities(for _: Photo.ID) async -> PhotoAbilities { PhotoAbilities() }
-    func setFavorite(_: Bool, of _: Photo.ID) async -> Bool { true }
+    func abilities(for _: Photo.ID) async -> PhotoAbilities { PhotoAbilities(canFavorite: true, canDelete: true) }
+    func setFavorite(_: Bool, of _: Photo.ID) async -> Bool { false }
     func delete(_: Photo.ID) async -> DeleteResult { await withCheckedContinuation { answer = $0 } }
 }

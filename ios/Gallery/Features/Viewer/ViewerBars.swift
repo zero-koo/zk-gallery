@@ -23,7 +23,7 @@ struct ViewerBars: View {
                     .padding(.horizontal, 12)
             }
             // 없어진 사진에서도 자리를 남긴다. 띠를 끄는 도중에 띠가 움직이지 않는다.
-            Group { if model.seen != nil { bottom } }
+            ZStack { if model.seen != nil { bottom } }
                 .frame(minHeight: Self.bottomHeight)
         }
         .padding(.top, 4)
@@ -65,7 +65,7 @@ struct ViewerBars: View {
     private var bottom: some View {
         HStack(spacing: 16) {
             RoundGlassButton(name: .share, symbol: "square.and.arrow.up", size: Self.bottomHeight, action: model.startShare)
-                .disabled(model.sharing != nil)
+                .disabled(model.isSharing)
             if width == .compact { Spacer(minLength: 0) }
             favorite
             if width == .compact { Spacer(minLength: 0) }
@@ -80,16 +80,20 @@ struct ViewerBars: View {
         return Button {
             Task { await model.setFavorite(!isFavorite) }
         } label: {
-            HStack(spacing: 7) {
-                Image(systemName: isFavorite ? "star.fill" : "star")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(isFavorite ? .tertiaryFixedDim : .onSurface)
-                    .shadow(color: .black.opacity(isFavorite ? 0.3 : 0), radius: 0, y: 1)
-                Text(.favorites)
-                    .textRole(.titleMedium)
-                    .foregroundStyle(.onSurface)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+            let star = Image(systemName: isFavorite ? "star.fill" : "star")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(isFavorite ? .tertiaryFixedDim : .onSurface)
+                .shadow(color: .black.opacity(isFavorite ? 0.3 : 0), radius: 0, y: 1)
+            let name = Text(.favorites).foregroundStyle(.onSurface).lineLimit(1)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 7) {
+                    star
+                    name.textRole(.titleMedium)
+                }
+                VStack(spacing: 2) {
+                    star
+                    name.textRole(.labelMedium)
+                }
             }
             .padding(.horizontal, 24)
             .frame(minHeight: Self.bottomHeight)
@@ -98,7 +102,7 @@ struct ViewerBars: View {
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .capsule)
         .disabled(!model.abilities.canFavorite)
-        .opacity(model.abilities.canFavorite ? 1 : 0.5)
+        .opacity(model.abilities.canFavorite ? 1 : 0.4)
         .accessibilityAddTraits(isFavorite ? [.isToggle, .isSelected] : .isToggle)
     }
 }
