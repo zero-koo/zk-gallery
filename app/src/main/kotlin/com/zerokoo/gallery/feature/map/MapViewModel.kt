@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -95,7 +96,10 @@ class MapViewModel
                 viewport,
                 selection,
                 longEnoughToTell(places.percent),
-            ) { (clusters, everywhere), view, finder, percent ->
+                places.percent.map { it != null }.distinctUntilChanged(),
+            ) { (clusters, everywhere), view, finder, percent, reading ->
+                // 읽기를 막 시작했을 때는 찍은 곳이 없는지 아직 모른다.
+                if (everywhere == null && reading && percent == null) return@combine null
                 MapUiState(
                     photoCount = clusters.photoCount,
                     everywhere = everywhere,

@@ -88,6 +88,10 @@ class MapScreenshotTest(
         compose.onNode(hasText(if (korean) "지도" else "Map") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         // 핀은 다른 스레드에서 묶고, 읽는 중이라는 글은 조금 뒤에 나온다.
         settle()
+        if (places.percent.value != null) {
+            val reading = hasText("35%", substring = true)
+            compose.waitUntil(5_000L) { compose.onAllNodes(reading).fetchSemanticsNodes().isNotEmpty() }
+        }
         case.picked?.let { count ->
             val pin = if (korean) "이곳에서 찍은 사진 ${count}장" else "$count photos taken here"
             compose.onNodeWithContentDescription(pin).performSemanticsAction(SemanticsActions.OnClick)

@@ -10,6 +10,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -39,6 +40,16 @@ class MapViewModelTest {
             state.photoCount shouldBe 523
             state.everywhere shouldBe places.clusters.value.area()
             state.pins.shouldBeNull()
+        }
+
+    @Test fun `읽기 시작한 때에는 찍은 곳이 없다고 하지 않는다`() =
+        runBlocking<Unit> {
+            val empty = FakePlaces().apply { percent.value = 0 }
+            val model = MapViewModel(saved, empty, CHRISTMAS)
+            model.state
+                .filterNotNull()
+                .first()
+                .percent shouldBe 0
         }
 
     @Test fun `키우고 줄이면 핀이 나뉘고 합쳐진다`() =
