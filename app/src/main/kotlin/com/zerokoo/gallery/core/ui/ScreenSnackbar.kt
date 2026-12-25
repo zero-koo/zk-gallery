@@ -1,10 +1,14 @@
 package com.zerokoo.gallery.core.ui
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,3 +64,10 @@ fun rememberScreenSnackbar(): ScreenSnackbar {
     }
     return snackbar
 }
+
+/** 유리 단추처럼 끝이 둥근 알림. */
+@Composable
+fun GallerySnackbarHost(
+    state: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) = SnackbarHost(state, modifier) { Snackbar(it, shape = MaterialTheme.shapes.large) }

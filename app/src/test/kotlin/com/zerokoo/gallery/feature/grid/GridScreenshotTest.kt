@@ -15,6 +15,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.PhotoActionBar
 import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.support.DrawnPhotos
@@ -110,17 +111,18 @@ class GridScreenshotTest(
     @Test
     fun grid() {
         val selection =
-            GridSelection(case.selected, onSelect = {}, onStart = {}, onEnd = {}) {
-                PhotoActions(
-                    areFavorites = case.state.favoriteIds.containsAll(case.selected),
+            GridSelection(case.selected, onSelect = {}, onStart = {}, onEnd = {}) { backdrop ->
+                PhotoActionBar(
+                    backdrop,
+                    isFavorite = case.state.favoriteIds.containsAll(case.selected),
                     onShare = {},
                     onSetFavorite = {},
-                    onTrash = {},
                     onAddToAlbum = {},
+                    onTrash = {},
                 )
             }
         val trashSelection =
-            GridSelection(case.selected, onSelect = {}, onStart = {}, onEnd = {}) { TrashActions(onRestore = {}, onDelete = {}) }
+            GridSelection(case.selected, onSelect = {}, onStart = {}, onEnd = {}) { TrashActions(it, onRestore = {}, onDelete = {}) }
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(
@@ -136,7 +138,7 @@ class GridScreenshotTest(
                             onPickPhotos = {},
                             onOpenCamera = {},
                             onChooseDensity = { _, _ -> },
-                            selection = selection,
+                            selection = if (case.screen == Screen.Photos) selection else GridSelection.None,
                         )
                     },
                 )
@@ -243,6 +245,8 @@ class GridScreenshotTest(
                 arrayOf("trash-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Trash),
                 arrayOf("trash-six", "$PHONE-notnight-420dpi", 1f, Case.TrashSix),
                 arrayOf("trash-selecting", "$PHONE-notnight-420dpi", 1f, Case.SelectingTrash),
+                arrayOf("trash-selecting-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.SelectingTrash),
+                arrayOf("trash-selecting-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.SelectingTrash),
                 arrayOf("trash-empty", "$PHONE-notnight-420dpi", 1f, Case.TrashEmpty),
                 arrayOf("trash-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Trash),
                 arrayOf("day-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Day),

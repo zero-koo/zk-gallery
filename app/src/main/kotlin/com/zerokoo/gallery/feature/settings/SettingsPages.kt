@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.ui.TitledScreen
+import com.zerokoo.gallery.core.ui.glass.Backdrop
 
 /** 더보기의 설정과 앱 정보, 거기서 여는 화면. */
 enum class SettingsPage { Settings, CrashLog, About, Privacy, Libraries, License }
@@ -52,7 +53,7 @@ internal fun ScrollingPage(
     title: String,
     onBack: () -> Unit,
     snackbar: SnackbarHostState? = null,
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: @Composable RowScope.(Backdrop) -> Unit = {},
     whenEmpty: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {

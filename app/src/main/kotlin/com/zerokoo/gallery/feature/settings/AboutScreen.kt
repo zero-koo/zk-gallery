@@ -1,15 +1,17 @@
 package com.zerokoo.gallery.feature.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.Group
+import com.zerokoo.gallery.core.ui.GroupRow
 
 @Composable
 fun AboutScreen(
@@ -34,20 +36,19 @@ fun AboutContent(
     onBack: () -> Unit,
 ) {
     ScrollingPage(stringResource(R.string.about), onBack) {
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.app_name)) },
-            supportingContent = { Text(stringResource(R.string.version, version)) },
-        )
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.privacy)) },
-            supportingContent = { Text(stringResource(R.string.privacy_detail)) },
-            modifier = Modifier.clickable(role = Role.Button) { onOpen(SettingsPage.Privacy) },
-        )
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.open_source_licenses)) },
-            supportingContent = { Text(stringResource(R.string.open_source_licenses_detail)) },
-            modifier = Modifier.clickable(role = Role.Button) { onOpen(SettingsPage.Libraries) },
-        )
+        Group(title = null, Modifier.padding(top = 8.dp)) {
+            GroupRow(stringResource(R.string.app_name), stringResource(R.string.version, version))
+            GroupRow(
+                stringResource(R.string.privacy),
+                stringResource(R.string.privacy_detail),
+                Modifier.clickable(role = Role.Button) { onOpen(SettingsPage.Privacy) },
+            )
+            GroupRow(
+                stringResource(R.string.open_source_licenses),
+                stringResource(R.string.open_source_licenses_detail),
+                Modifier.clickable(role = Role.Button) { onOpen(SettingsPage.Libraries) },
+            )
+        }
     }
 }
 

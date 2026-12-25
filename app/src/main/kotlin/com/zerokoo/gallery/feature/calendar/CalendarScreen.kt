@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -147,7 +148,7 @@ fun CalendarContent(
     TitledScreen(
         title = top?.format(rememberMonthOnlyNames()) ?: stringResource(R.string.calendar),
         scrolled = scrolled,
-        actions = { top?.let { MonthCount(daysIn(it), Year.from(it).takeIf { showsYear }, Modifier.padding(start = 8.dp, end = 12.dp)) } },
+        actions = { top?.let { month -> MonthCount(daysIn(month), Year.from(month).takeIf { showsYear }) } },
     ) { barColor, listPadding ->
         if (state != null && rows != null && list != null) {
             Column(Modifier.background(barColor)) {

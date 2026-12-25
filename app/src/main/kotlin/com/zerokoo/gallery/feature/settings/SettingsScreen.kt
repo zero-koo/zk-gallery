@@ -2,11 +2,10 @@ package com.zerokoo.gallery.feature.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -29,6 +28,8 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.ChoiceChips
+import com.zerokoo.gallery.core.ui.Group
+import com.zerokoo.gallery.core.ui.GroupRow
 import com.zerokoo.gallery.core.ui.Progress
 import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
@@ -87,45 +88,41 @@ fun SettingsContent(
     ScrollingPage(stringResource(R.string.settings), onBack, snackbar) {
         if (state == null) return@ScrollingPage
 
-        GroupTitle(stringResource(R.string.theme))
-        ChoiceChips(ThemeChoice.entries, state.theme, onChooseTheme) { stringResource(it.label) }
-
-        GroupTitle(stringResource(R.string.grid_columns))
-        val width = currentScreenWidth()
-        ChoiceChips(Density.choices(width), state.densities[width], { onChooseDensity(width, it) }) {
-            stringResource(R.string.columns, it.columns)
+        Group(stringResource(R.string.theme)) {
+            ChoiceChips(ThemeChoice.entries, state.theme, onChooseTheme) { stringResource(it.label) }
         }
-        Text(
-            text =
-                stringResource(
-                    when (width) {
-                        ScreenWidth.Narrow -> R.string.grid_columns_narrow
-                        ScreenWidth.Wide -> R.string.grid_columns_wide
-                    },
-                ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-
-        GroupTitle(stringResource(R.string.photos))
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.hidden_folders)) },
-            supportingContent = { Text(stringResource(R.string.hidden_folders_detail)) },
-        )
-        RebuildIndex(state.rebuildPercent, onRebuildIndex)
-
-        GroupTitle(stringResource(R.string.map))
-        placeSwitch()
-
-        GroupTitle(stringResource(R.string.crash_log))
-        CrashLogSwitch(state.crashLog.enabled, hasLog = state.crashLog.text != null, onSwitchCrashLog)
-        if (state.crashLog.enabled) {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.show_crash_log)) },
-                supportingContent = { Text(stringResource(R.string.show_crash_log_detail)) },
-                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenCrashLog),
+        Group(stringResource(R.string.grid_columns)) {
+            val width = currentScreenWidth()
+            ChoiceChips(Density.choices(width), state.densities[width], { onChooseDensity(width, it) }) {
+                stringResource(R.string.columns, it.columns)
+            }
+            Text(
+                text =
+                    stringResource(
+                        when (width) {
+                            ScreenWidth.Narrow -> R.string.grid_columns_narrow
+                            ScreenWidth.Wide -> R.string.grid_columns_wide
+                        },
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             )
+        }
+        Group(stringResource(R.string.photos)) {
+            GroupRow(stringResource(R.string.hidden_folders), stringResource(R.string.hidden_folders_detail))
+            RebuildIndex(state.rebuildPercent, onRebuildIndex)
+        }
+        Group(stringResource(R.string.map)) { placeSwitch() }
+        Group(stringResource(R.string.crash_log)) {
+            CrashLogSwitch(state.crashLog.enabled, hasLog = state.crashLog.text != null, onSwitchCrashLog)
+            if (state.crashLog.enabled) {
+                GroupRow(
+                    stringResource(R.string.show_crash_log),
+                    stringResource(R.string.show_crash_log_detail),
+                    Modifier.clickable(role = Role.Button, onClick = onOpenCrashLog),
+                )
+            }
         }
     }
 }
@@ -135,19 +132,16 @@ private fun RebuildIndex(
     percent: Int?,
     onRebuild: () -> Unit,
 ) {
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.rebuild_index)) },
-        supportingContent = {
-            Column {
-                Text(stringResource(R.string.rebuild_index_detail))
-                if (percent != null) {
-                    Text(stringResource(R.string.indexing, percent), Modifier.padding(top = 8.dp))
-                    Progress(percent, Modifier.padding(top = 4.dp))
-                }
-            }
-        },
-        modifier = Modifier.clickable(enabled = percent == null, role = Role.Button, onClick = onRebuild),
-    )
+    GroupRow(
+        stringResource(R.string.rebuild_index),
+        stringResource(R.string.rebuild_index_detail),
+        Modifier.clickable(enabled = percent == null, role = Role.Button, onClick = onRebuild),
+    ) {
+        if (percent != null) {
+            Text(stringResource(R.string.indexing, percent), Modifier.padding(top = 8.dp))
+            Progress(percent, Modifier.padding(top = 4.dp))
+        }
+    }
 }
 
 @Composable
@@ -157,11 +151,11 @@ private fun CrashLogSwitch(
     onSwitch: (Boolean) -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.keep_crash_log)) },
-        supportingContent = { Text(stringResource(R.string.keep_crash_log_detail)) },
-        trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
-        modifier = Modifier.toggleable(enabled, role = Role.Switch) { on -> if (!on && hasLog) asking = true else onSwitch(on) },
+    GroupRow(
+        stringResource(R.string.keep_crash_log),
+        stringResource(R.string.keep_crash_log_detail),
+        Modifier.toggleable(enabled, role = Role.Switch) { on -> if (!on && hasLog) asking = true else onSwitch(on) },
+        trailing = { Switch(checked = enabled, onCheckedChange = null) },
     )
     if (asking) {
         val close = { asking = false }

@@ -1,72 +1,83 @@
 package com.zerokoo.gallery.core.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.glass.Backdrop
+import com.zerokoo.gallery.core.ui.glass.backdropSource
+import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
+
+/** 제목의 높이. 고르는 동안의 단추도 이 안에 놓여, 고르기를 시작해도 아래의 사진이 움직이지 않는다. */
+val TitleHeight = 64.dp
+
+/** 제목과 달이 [TitleHeight] 안에 함께 들어가는 가장 큰 글자. */
+private const val MAX_TWO_LINE_FONT_SCALE = 1.3f
 
 /**
- * 위쪽 막대 아래로 목록이 지나가는 화면의 틀. [onBack] 이 없으면 메뉴의 첫 화면이라 뒤로 가기가 없고 제목이 크다.
- * [actions] 는 제목 옆의 단추다.
- * [content] 는 막대의 색과, 목록의 끝이 비워야 할 시스템 막대와 메뉴의 자리를 받는다.
- * [scrolled] 는 목록에서 읽는다. TopAppBar 의 scrollBehavior 는 손으로 넘긴 양만 세어, 되살아난 자리나 옮겨 간 자리를 모른다.
+ * 제목 아래로 목록이 지나가는 화면의 틀. [onBack] 이 없으면 메뉴의 첫 화면이라 뒤로 가기가 없고 제목이 크다.
+ * [actions] 는 제목 옆의 단추다. 유리 단추는 받은 것 위에 뜬다.
+ * [content] 는 제목 뒤의 색과, 목록의 끝이 비워야 할 시스템 막대와 메뉴의 자리를 받는다.
+ * [scrolled] 는 목록에서 읽는다.
  */
 @Suppress("ModifierMissing") // 창을 가득 채우는 틀이다.
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TitledScreen(
     title: String,
     scrolled: Boolean,
     onBack: (() -> Unit)? = null,
     snackbar: SnackbarHostState? = null,
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: @Composable RowScope.(Backdrop) -> Unit = {},
     content: @Composable (barColor: Color, listPadding: PaddingValues) -> Unit,
 ) {
     val barColor = MaterialTheme.colorScheme.run { if (scrolled) surfaceContainer else surface }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { ScreenTitle(title, isBig = onBack == null) },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back))
-                        }
-                    }
-                },
-                actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = barColor),
-            )
+            val backdrop = rememberBackdrop()
+            Box {
+                Box(Modifier.matchParentSize().backdropSource(backdrop).background(barColor))
+                TitleBar(title, backdrop, onBack = onBack, actions = { actions(backdrop) })
+            }
         },
-        snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbar?.let { GallerySnackbarHost(it) } },
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets(bottom = LocalMenuSpace.current)),
     ) { padding ->
         val direction = LocalLayoutDirection.current
@@ -82,16 +93,59 @@ fun TitledScreen(
     }
 }
 
-/** 메뉴에서 바로 가는 화면의 제목은 크다([isBig]). 큰 제목은 옆의 것에 밀리면 줄어들고, 그래도 모자라면 끝을 줄인다. */
+/** 제목과 그 양옆의 단추. 유리 단추는 [backdrop] 위에 뜬다. [under] 는 제목 아래에 작게 적는다. 누른 것이 뒤로 새지 않는다. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScreenTitle(
+fun TitleBar(
+    title: String,
+    backdrop: Backdrop,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    under: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier =
+        modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {}
+            .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+            .height(TitleHeight)
+            .padding(horizontal = 16.dp),
+) {
+    val isBig = onBack == null
+    if (onBack != null) GlassButton(backdrop, R.drawable.ic_back, stringResource(R.string.back), onClick = onBack)
+    Column(Modifier.weight(1f).padding(start = if (isBig) 0.dp else 4.dp)) {
+        if (under == null) {
+            ScreenTitle(title, isBig)
+        } else {
+            val density = LocalDensity.current
+            val smaller = Density(density.density, density.fontScale.coerceAtMost(MAX_TWO_LINE_FONT_SCALE))
+            CompositionLocalProvider(LocalDensity provides smaller) {
+                ScreenTitle(title, isBig)
+                Text(under, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            }
+        }
+    }
+    actions()
+}
+
+/** 메뉴에서 바로 가는 화면의 제목은 크다([isBig]). 옆의 것에 밀리면 줄어들고, 그래도 모자라면 끝을 줄인다. */
+@Composable
+private fun ScreenTitle(
     title: String,
     isBig: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     val style = if (isBig) bigTitleStyle() else MaterialTheme.typography.titleLarge
-    val shrinking = if (isBig) TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = style.fontSize) else null
-    Text(text = title, modifier, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinking)
+    Text(
+        text = title,
+        style = style,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = if (isBig) 18.sp else 16.sp, maxFontSize = style.fontSize),
+        modifier = Modifier.semantics { heading() },
+    )
 }
 
 /** 아랍어처럼 이어 쓰는 글자는 자간을 좁히면 넓이를 모자라게 재어 끝 글자가 잘린다. */

@@ -8,16 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -108,16 +105,7 @@ fun AlbumsContent(
 ) {
     var naming by rememberSaveable { mutableStateOf(false) }
 
-    Box {
-        AlbumList(albums, onOpen)
-        // 위쪽 막대 안에 두면 그림자가 막대의 끝에서 잘린다.
-        GlassButton(
-            R.drawable.ic_add,
-            stringResource(R.string.new_album),
-            onClick = { naming = true },
-            Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 6.dp, end = 12.dp),
-        )
-    }
+    AlbumList(albums, onOpen, onNew = { naming = true })
 
     if (naming) {
         AlbumNameDialog(
@@ -136,11 +124,16 @@ fun AlbumsContent(
 private fun AlbumList(
     albums: List<Album>?,
     onOpen: (AlbumKey, name: String?) -> Unit,
+    onNew: () -> Unit,
 ) {
     val grid = rememberLazyGridState()
     val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
     var shown by rememberSaveable { mutableStateOf(Shown.All) }
-    TitledScreen(stringResource(R.string.albums), scrolled) { barColor, listPadding ->
+    TitledScreen(
+        title = stringResource(R.string.albums),
+        scrolled = scrolled,
+        actions = { GlassButton(it, R.drawable.ic_add, stringResource(R.string.new_album), onClick = onNew) },
+    ) { barColor, listPadding ->
         if (albums == null) return@TitledScreen
         ChoiceChips(Shown.entries, shown, onChoose = { shown = it }, Modifier.background(barColor)) { stringResource(it.label) }
         val listed = shown.kinds.flatMap { kind -> albums.filter { it.key.kind == kind } }

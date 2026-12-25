@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.feature.viewer
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.isDialog
@@ -127,7 +128,9 @@ class ViewerScreenshotTest(
         compose.waitForIdle()
         if (case == Case.MyAlbumMenu) {
             compose.onNodeWithContentDescription("더 보기").performSemanticsAction(SemanticsActions.OnClick)
-            compose.onNode(isPopup()).captureRoboImage("src/test/snapshots/viewer-$name.png")
+            // 노드로 찍으면 목록의 자리만큼 본 창을 잘라 찍는다.
+            val menu = compose.onNode(isPopup()).fetchSemanticsNode().root as ViewRootForTest
+            menu.view.captureRoboImage("src/test/snapshots/viewer-$name.png")
             return
         }
         if (case == Case.Info) {

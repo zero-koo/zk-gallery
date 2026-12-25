@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,12 +18,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +37,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
+import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
@@ -108,7 +115,7 @@ class SelectionTest {
     private var opened: Long? = null
     private var process by mutableIntStateOf(0)
 
-    private fun show() {
+    private fun show(around: @Composable (photos: @Composable () -> Unit) -> Unit = { it() }) {
         compose.setContent {
             key(process) {
                 viewModel = remember { SelectionViewModel(saved, repository, favorites, NoTrash, hidden) }
@@ -117,16 +124,18 @@ class SelectionTest {
                 val snackbar = rememberScreenSnackbar()
                 CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
                     GalleryTheme {
-                        GridContent(
-                            state,
-                            partialAccess = false,
-                            onPickPhotos = {},
-                            onOpenCamera = {},
-                            onChooseDensity = { _, _ -> },
-                            onOpen = { opened = it },
-                            snackbar = snackbar.host,
-                            selection = rememberPhotoSelection(viewModel, state, snackbar, NoAlbumPicker),
-                        )
+                        around {
+                            GridContent(
+                                state,
+                                partialAccess = false,
+                                onPickPhotos = {},
+                                onOpenCamera = {},
+                                onChooseDensity = { _, _ -> },
+                                onOpen = { opened = it },
+                                snackbar = snackbar.host,
+                                selection = rememberPhotoSelection(viewModel, state, snackbar, NoAlbumPicker),
+                            )
+                        }
                     }
                 }
             }
@@ -145,7 +154,7 @@ class SelectionTest {
 
     private fun photoOf(day: Int): SemanticsNodeInteraction = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진", substring = true)
 
-    private fun button(name: String) = compose.onNodeWithContentDescription(name)
+    private fun button(name: String) = compose.onNode((hasText(name) or hasContentDescription(name)) and hasClickAction())
 
     private fun longPress(day: Int) = photoOf(day).performTouchInput { longClick() }
 
@@ -167,6 +176,21 @@ class SelectionTest {
         compose.onNodeWithText("6월").assertExists()
         photoOf(28).performClick()
         opened shouldBe 28L
+    }
+
+    @Test
+    fun `the menu gives its place to the buttons while selecting, and comes back`() {
+        show { photos -> PlaceholderApp(photos = photos) }
+        val calendar = compose.onNode(hasText("달력") and isSelectable())
+        calendar.assertIsDisplayed()
+
+        longPress(28)
+        calendar.assertDoesNotExist()
+        button("휴지통으로 보내기").assertIsDisplayed()
+
+        button("고르기 끝내기").performClick()
+        calendar.assertIsDisplayed()
+        button("휴지통으로 보내기").assertDoesNotExist()
     }
 
     @Test
@@ -410,7 +434,7 @@ class SelectionTest {
 
     @Test
     fun `refusing changes nothing and says so, and it can be asked again`() {
-        show()
+        show { photos -> PlaceholderApp(photos = photos) }
         longPress(28)
         button("휴지통으로 보내기").performClick()
         answer(Activity.RESULT_CANCELED)

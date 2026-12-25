@@ -44,7 +44,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,8 +60,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -75,6 +72,7 @@ import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
 import com.zerokoo.gallery.core.ui.glass.LocalGlassStyle
 import com.zerokoo.gallery.core.ui.localNumber
+import com.zerokoo.gallery.core.ui.sharedNameStyle
 
 private val RoundButton = 64.dp
 
@@ -87,10 +85,6 @@ private val MenuPadding = 6.dp
 
 /** 이름과 자리의 끝 사이. */
 private val NamePadding = 2.dp
-
-/** 이름을 이보다 작게 적지 않는다. */
-private val SmallestName = 9.dp
-private val NameStep = 0.5.dp
 
 /** 오른쪽에 판이 열려 있을 때 메뉴와 더보기 단추 사이. */
 private val BesideTabs = 16.dp
@@ -152,7 +146,8 @@ private fun BoxWithConstraintsScope.MenuGlasses(
                 .padding(start = side, bottom = bottom)
                 .size(tabs, height),
     ) {
-        val nameStyle = nameStyle((tabs - MenuPadding * 2) / Tab.entries.size - NamePadding * 2)
+        val nameStyle =
+            sharedNameStyle(Tab.entries.map { stringResource(it.label) }, (tabs - MenuPadding * 2) / Tab.entries.size - NamePadding * 2)
         Row(Modifier.fillMaxSize().padding(MenuPadding).selectableGroup()) {
             Tab.entries.forEach { MenuTab(it, nameStyle, selected = it == selectedTab) { onTab(it) } }
         }
@@ -208,23 +203,6 @@ private fun BoxWithConstraintsScope.MenuGlasses(
             } else {
                 MoreButton(isMoreSelected) { onMoreOpen(true) }
             }
-        }
-    }
-}
-
-/** 가장 긴 이름도 [width] 에 들어가는 글자. 모든 자리가 같은 크기를 쓴다. 너무 작아야 들어가면 null 이다. */
-@Composable
-private fun nameStyle(width: Dp): TextStyle? {
-    val names = Tab.entries.map { stringResource(it.label) }
-    val largest = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    return remember(names, largest, measurer, density, width) {
-        with(density) {
-            generateSequence(largest.fontSize.toDp()) { it - NameStep }
-                .takeWhile { it >= SmallestName }
-                .map { largest.copy(fontSize = it.toSp()) }
-                .firstOrNull { style -> names.all { measurer.measure(it, style, softWrap = false).size.width <= width.toPx() } }
         }
     }
 }

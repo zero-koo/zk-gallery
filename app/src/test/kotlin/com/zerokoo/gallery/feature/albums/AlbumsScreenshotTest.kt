@@ -17,6 +17,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.PhotoActionBar
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.data.model.Album
 import com.zerokoo.gallery.data.model.AlbumKey
@@ -30,7 +31,7 @@ import com.zerokoo.gallery.feature.grid.CoverContent
 import com.zerokoo.gallery.feature.grid.GridItems
 import com.zerokoo.gallery.feature.grid.GridSelection
 import com.zerokoo.gallery.feature.grid.GridUiState
-import com.zerokoo.gallery.feature.grid.PhotoActions
+import com.zerokoo.gallery.feature.grid.RemoveMenu
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
@@ -162,9 +163,23 @@ class AlbumsScreenshotTest(
         )
 
         private val SELECTION =
-            GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onStart = {}, onEnd = {}) {
-                PhotoActions(areFavorites = false, onShare = {}, onSetFavorite = {}, onTrash = {}, onAddToAlbum = {}, onRemove = {})
-            }
+            GridSelection(
+                ids = setOf(20L, 18L, 17L),
+                onSelect = {},
+                onStart = {},
+                onEnd = {},
+                more = { RemoveMenu(it, count = 3, onRemove = {}) },
+                bottomBar = { backdrop ->
+                    PhotoActionBar(
+                        backdrop = backdrop,
+                        isFavorite = false,
+                        onShare = {},
+                        onSetFavorite = {},
+                        onAddToAlbum = {},
+                        onTrash = {},
+                    )
+                },
+            )
         private val TRIP = album(AlbumKind.Manual, 11L, "제주 여행", 20)
         private val MINE =
             listOf(
