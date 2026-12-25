@@ -1,7 +1,6 @@
 package com.zerokoo.gallery.core.image
 
 import androidx.core.graphics.createBitmap
-import coil3.disk.DiskCache
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -29,14 +28,7 @@ class ThumbnailCacheTest {
     private val bitmap = createBitmap(4, 4)
 
     private fun cache(fileSystem: FileSystem = FileSystem.SYSTEM) =
-        ThumbnailCache(
-            DiskCache
-                .Builder()
-                .fileSystem(fileSystem)
-                .directory(folder.root.toOkioPath())
-                .maxSizeBytes(1_000_000L)
-                .build(),
-        )
+        ThumbnailCache(FileDiskCache(folder.root.toOkioPath(), maxSize = 1_000_000L, fileSystem))
 
     private fun full(sink: Sink) =
         object : ForwardingSink(sink) {
@@ -56,7 +48,7 @@ class ThumbnailCacheTest {
                         override fun sink(
                             file: Path,
                             mustCreate: Boolean,
-                        ) = super.sink(file, mustCreate).let { if ("journal" in file.name) it else full(it) }
+                        ) = full(super.sink(file, mustCreate))
                     },
                 )
             cache.write("a", bitmap)
@@ -64,17 +56,18 @@ class ThumbnailCacheTest {
             cache.open("a") shouldBe null
         }
 
-    @Test fun `캐시의 목록 파일에 쓰지 못해도 알린다`() =
+    @Test fun `썸네일을 둘 폴더를 만들지 못해도 알린다`() =
         runTest {
             val cache =
                 cache(
                     object : ForwardingFileSystem(FileSystem.SYSTEM) {
-                        override fun appendingSink(
-                            file: Path,
-                            mustExist: Boolean,
-                        ) = full(super.appendingSink(file, mustExist))
+                        override fun createDirectory(
+                            dir: Path,
+                            mustCreate: Boolean,
+                        ) = throw IOException("ENOSPC")
                     },
                 )
+            folder.root.delete()
             cache.write("a", bitmap)
             cache.tellsFailure() shouldBe true
         }
