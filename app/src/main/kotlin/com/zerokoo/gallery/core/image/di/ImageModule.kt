@@ -3,10 +3,10 @@ package com.zerokoo.gallery.core.image.di
 import android.content.Context
 import coil3.ImageLoader
 import coil3.disk.DiskCache
-import coil3.disk.directory
 import coil3.key.Keyer
 import coil3.memory.MemoryCache
 import com.zerokoo.gallery.core.image.AndroidPhotoDecoder
+import com.zerokoo.gallery.core.image.FileDiskCache
 import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailCache
@@ -17,6 +17,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
+import okio.Path.Companion.toOkioPath
 import javax.inject.Singleton
 
 private const val DISK_CACHE_BYTES = 100L * 1024 * 1024
@@ -35,12 +36,7 @@ object ImageModule {
     @Provides @Singleton
     fun provideDiskCache(
         @ApplicationContext ctx: Context,
-    ): DiskCache =
-        DiskCache
-            .Builder()
-            .directory(ctx.cacheDir.resolve("thumbnails"))
-            .maxSizeBytes(DISK_CACHE_BYTES)
-            .build()
+    ): DiskCache = FileDiskCache(ctx.cacheDir.resolve("thumbnails").toOkioPath(), maxSize = DISK_CACHE_BYTES)
 
     @Provides @Singleton
     fun provideThumbnailCache(disk: DiskCache): ThumbnailCache = ThumbnailCache(disk)
