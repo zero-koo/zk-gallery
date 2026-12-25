@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.feature.albums
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zerokoo.gallery.data.model.Album
@@ -32,6 +33,7 @@ sealed interface Adding {
 class AddToAlbumViewModel
     @Inject
     constructor(
+        saved: SavedStateHandle,
         private val repository: AlbumRepository,
     ) : ViewModel() {
         /** 아직 읽지 못했으면 null. */

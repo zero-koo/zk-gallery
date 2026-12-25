@@ -122,7 +122,7 @@ class AlbumFlowTest {
     private val settings = FakeGridSettings()
     private val hidden by lazy { HiddenPhotos(source) }
     private val pickAlbum: AlbumPicker = { ids, onClose ->
-        AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(albums) } }
+        AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(createSavedStateHandle(), albums) } }
     }
 
     private fun openAlbums(until: String = "Camera") {
@@ -365,6 +365,61 @@ class AlbumFlowTest {
         waitForText("‘여행’에 2장 넣었어요")
         compose.onNodeWithText("새 앨범").assertDoesNotExist()
         compose.onNodeWithText("2장 고름").assertIsDisplayed()
+    }
+
+    @Test
+    fun `folding while a snackbar is shown keeps it, and it still goes away by itself`() {
+        trip()
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        select(1, 2)
+        addToTrip()
+        compose.activityRule.scenario.recreate()
+        show()
+
+        waitForText("‘여행’에 2장 넣었어요")
+        compose.mainClock.advanceTimeBy(5_000L)
+        waitForNoText("‘여행’에 2장 넣었어요")
+    }
+
+    @Test
+    fun `folding while the viewer shows a snackbar keeps it`() {
+        trip()
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        waitForPhoto(2)
+        photoOf(2).performClick()
+        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("앨범에 넣기").fetchSemanticsNodes().isNotEmpty() }
+        addToTrip()
+        compose.activityRule.scenario.recreate()
+        show()
+
+        waitForText("‘여행’에 1장 넣었어요")
+    }
+
+    @Test
+    fun `a snackbar does not come back after another screen was open`() {
+        trip()
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        select(1)
+        addToTrip()
+        press("고르기 끝내기")
+        compose.mainClock.autoAdvance = false
+        photoOf(2).performClick()
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        repeat(60) { compose.mainClock.advanceTimeByFrame() }
+
+        photoOf(2).assertExists()
+        compose.onNodeWithText("‘여행’에 1장 넣었어요").assertDoesNotExist()
+    }
+
+    private fun addToTrip() {
+        press("앨범에 넣기")
+        waitForText("여행")
+        compose.onNodeWithText("여행").performClick()
+        compose.waitUntil(5_000L) { compose.onAllNodesWithText("넣었어요", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
