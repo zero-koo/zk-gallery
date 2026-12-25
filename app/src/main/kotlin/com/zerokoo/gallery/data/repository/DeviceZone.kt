@@ -10,19 +10,26 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.time.ZoneId
 
 /** 기기의 시간대. 보는 동안 바뀌면 새 시간대를 보낸다. */
-internal fun deviceZoneFlow(context: Context): Flow<ZoneId> = callbackFlow {
+internal fun deviceZoneFlow(context: Context): Flow<ZoneId> =
+    context.broadcasts(Intent.ACTION_TIMEZONE_CHANGED).map { ZoneId.systemDefault() }.distinctUntilChanged()
+
+/** 처음에 한 번, 그리고 자정이 지나거나 시계를 고칠 때마다 보낸다. */
+internal fun dateChangeFlow(context: Context): Flow<Unit> =
+    context.broadcasts(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED)
+
+/** 듣기 시작한 뒤에 한 번 보낸다. 받는 쪽이 그때 읽으면 그 사이에 바뀐 것을 놓치지 않는다. */
+private fun Context.broadcasts(vararg actions: String): Flow<Unit> = callbackFlow {
     val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            trySend(ZoneId.systemDefault())
+            trySend(Unit)
         }
     }
-    ContextCompat.registerReceiver(
-        context, receiver, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED,
-    )
-    // 듣기 시작한 뒤에 읽어야 그 사이에 바뀐 것을 놓치지 않는다.
-    send(ZoneId.systemDefault())
-    awaitClose { context.unregisterReceiver(receiver) }
-}.conflate().distinctUntilChanged()
+    val filter = IntentFilter().apply { actions.forEach(::addAction) }
+    ContextCompat.registerReceiver(this@broadcasts, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    send(Unit)
+    awaitClose { unregisterReceiver(receiver) }
+}.conflate()

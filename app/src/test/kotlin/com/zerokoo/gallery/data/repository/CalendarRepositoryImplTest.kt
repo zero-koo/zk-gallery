@@ -2,19 +2,19 @@ package com.zerokoo.gallery.data.repository
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
-import com.zerokoo.gallery.core.common.FixedTimeProvider
+import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -28,9 +28,15 @@ class CalendarRepositoryImplTest {
     @get:Rule val rule = InMemoryRoomRule()
 
     private val zones = MutableStateFlow<ZoneId>(ZoneOffset.UTC)
-    private val now = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneOffset.UTC)
+    private val dateChanges = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
+    private val hidden = MutableStateFlow(emptySet<Long>())
+    private var now = Instant.parse("2026-06-15T12:00:00Z")
+    private val time = object : TimeProvider {
+        override fun nowUtcMillis() = now.toEpochMilli()
+        override fun nowInstant() = now
+    }
     private val repo: CalendarRepository by lazy {
-        CalendarRepositoryImpl(rule.db.photoIndexDao(), FixedTimeProvider(now), zones)
+        CalendarRepositoryImpl(rule.db.photoIndexDao(), time, zones, dateChanges, hidden)
     }
 
     @Test fun `날마다 장수와 가장 늦게 찍은 표지를 준다`() = runTest {
@@ -129,6 +135,41 @@ class CalendarRepositoryImplTest {
         zones.value = ZoneId.of("Asia/Seoul")
 
         repo.monthsFlow().first() shouldBe listOf(YearMonth.of(2026, 7), YearMonth.of(2026, 6))
+    }
+
+    @Test fun `보는 중에 자정을 지나 달이 바뀌면 새 달을 맨 위에 준다`() = runTest {
+        now = Instant.parse("2026-06-30T23:59:59Z")
+
+        repo.monthsFlow().test {
+            awaitItem() shouldBe listOf(YearMonth.of(2026, 6))
+            takenAt("2026-06-30T00:00Z")
+
+            now = Instant.parse("2026-07-01T00:00:00Z")
+            dateChanges.emit(Unit)
+
+            awaitItem() shouldBe listOf(YearMonth.of(2026, 7), YearMonth.of(2026, 6))
+        }
+    }
+
+    @Test fun `휴지통으로 보낸 사진은 색인이 맞춰지기 전에도 칸에서 빠진다`() = runTest {
+        takenAt("2026-06-04T00:00Z", "2026-06-04T01:00Z", "2026-06-05T00:00Z")
+        rule.db.photoIndexDao().upsertAll(listOf(photo(4L, null), photo(5L, null)))
+
+        hidden.value = setOf(2L, 3L, 5L)
+
+        repo.daysFlow(YearMonth.of(2026, 6)).first().mapValues { (_, day) -> day.count to day.cover.mediaStoreId } shouldBe
+            mapOf(LocalDate.of(2026, 6, 4) to (1 to 1L))
+        repo.dateUnknownFlow().first()?.run { count to cover.mediaStoreId } shouldBe (1 to 4L)
+
+        hidden.value = setOf(4L, 5L)
+        repo.dateUnknownFlow().first() shouldBe null
+    }
+
+    @Test fun `앞날의 달에 하나뿐인 사진을 휴지통으로 보내면 그 달도 바로 없어진다`() = runTest {
+        takenAt("2030-05-01T00:00Z")
+        hidden.value = setOf(1L)
+
+        repo.monthsFlow().first() shouldBe listOf(YearMonth.of(2026, 6))
     }
 
     @Test fun `날짜를 모르는 사진은 1970년이 아니라 날짜 모름에 있다`() = runTest {

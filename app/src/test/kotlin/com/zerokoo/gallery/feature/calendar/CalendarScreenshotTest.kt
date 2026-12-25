@@ -1,13 +1,17 @@
 package com.zerokoo.gallery.feature.calendar
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.app.PlaceholderApp
@@ -50,14 +54,24 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
 
     @Test
     fun calendar() {
+        val state = if (name.startsWith("indexing")) STATE.copy(indexPercent = 42) else STATE
         compose.setContent {
-            GalleryTheme { PlaceholderApp(calendar = { CalendarContent(STATE, { MutableStateFlow(daysIn(it)) }, onOpenDay = {}) }) }
+            GalleryTheme { PlaceholderApp(calendar = { CalendarContent(state, { MutableStateFlow(daysIn(it)) }, onOpenDay = {}) }) }
         }
         val calendar = if (qualifiers.startsWith("en")) "Calendar" else "달력"
         compose.onNode(hasText(calendar) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         if (scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(scrollTo)
         compose.waitForIdle()
+        if (name.startsWith("fast-scroll")) dragHandle()
         captureScreenRoboImage("src/test/snapshots/calendar-$name.png")
+    }
+
+    private fun dragHandle() {
+        compose.mainClock.autoAdvance = false
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
+        compose.mainClock.advanceTimeBy(500L)
+        compose.onNodeWithTag("fast-scroller").performTouchInput { down(center); moveBy(Offset(0f, 700f)) }
+        compose.mainClock.advanceTimeBy(500L)
     }
 
     companion object {
@@ -65,8 +79,9 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
         private val EMPTY = YearMonth.of(2026, 5)
         private const val BROKEN = 607L
         private val STATE = CalendarUiState(
-            months = (0L..5L).map(JUNE::minusMonths),
+            months = (0L..23L).map(JUNE::minusMonths),
             unknown = DayBucket(2, GridPhoto(3L, null, 0L)),
+            indexPercent = null,
         )
 
         /** 사흘에 하루는 비우고, 오월은 모두 비운다. */
@@ -87,6 +102,10 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
             arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, 5),
             arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 5),
             arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
+            arrayOf("fast-scroll-phone-light", "$PHONE-notnight-420dpi", 1f, 0),
+            arrayOf("fast-scroll-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
+            arrayOf("indexing-phone-dark", "$PHONE-night-420dpi", 1f, 0),
+            arrayOf("indexing-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 0),
             arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
         )
     }

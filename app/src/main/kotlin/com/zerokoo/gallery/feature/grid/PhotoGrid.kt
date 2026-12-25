@@ -158,7 +158,7 @@ fun PhotoGrid(
                 }
             }
         }
-        FastScroller(items, density.columns, state) { items.photos.months[it].month.name(monthNames) }
+        GridFastScroller(items, density.columns, state) { items.photos.months[it].month.name(monthNames) }
     }
 }
 

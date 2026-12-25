@@ -99,7 +99,7 @@ class AlbumFlowTest {
     private var saving: CompletableDeferred<Unit>? = null
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private val photos by lazy { PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, zones) }
-    private val calendar by lazy { CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones) }
+    private val calendar by lazy { CalendarRepositoryImpl(room.db.photoIndexDao(), DefaultTimeProvider, zones, flowOf(Unit), flowOf(emptySet())) }
     private val decoder = DrawnDecoder()
     private val settings = FakeGridSettings()
     private val hidden by lazy { HiddenPhotos(source) }

@@ -139,6 +139,27 @@ class GalleryAppTest {
     }
 
     @Test
+    fun `the menu pressed again returns to the first screen of its tab`() {
+        menu("Calendar").performClick()
+        compose.onNodeWithText("open 2026-01-14").performClick()
+
+        menu("Calendar").performClick()
+
+        assertScreen("Calendar")
+        compose.onNodeWithText("the day").assertDoesNotExist()
+        menu("Calendar").performClick()
+        assertScreen("Calendar")
+
+        menu("Albums").performClick()
+        compose.onNodeWithText("open the trip").performClick()
+        compose.onNodeWithText("pick a cover").performClick()
+        menu("Albums").performClick()
+        assertScreen("Albums")
+        pressBack()
+        assertScreen("Photos")
+    }
+
+    @Test
     fun `an album and its cover belong to the albums, and back returns one step`() {
         menu("Albums").performClick()
         compose.onNodeWithText("open the trip").performClick()

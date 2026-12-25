@@ -3,12 +3,9 @@ package com.zerokoo.gallery.feature.grid
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.MediaStore
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -31,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
+import com.zerokoo.gallery.core.ui.IndexingNotice
 import com.zerokoo.gallery.data.model.Density
 import kotlinx.coroutines.launch
 
@@ -116,18 +114,6 @@ fun GridContent(
             }
         },
     )
-}
-
-@Composable
-private fun IndexingNotice(percent: Int) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(
-            text = stringResource(R.string.indexing, percent),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-    }
 }
 
 @Composable

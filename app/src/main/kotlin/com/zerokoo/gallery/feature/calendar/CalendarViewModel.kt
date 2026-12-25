@@ -2,8 +2,10 @@ package com.zerokoo.gallery.feature.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zerokoo.gallery.core.common.longEnoughToTell
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.repository.CalendarRepository
+import com.zerokoo.gallery.data.repository.IndexRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,15 +15,15 @@ import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
-/** [unknown] 은 「날짜 모름」이다. 사진이 없으면 null. */
-data class CalendarUiState(val months: List<YearMonth>, val unknown: DayBucket?)
+/** [unknown] 은 「날짜 모름」이다. 사진이 없으면 null. [indexPercent] 는 첫 색인을 만드는 동안에만 있다. */
+data class CalendarUiState(val months: List<YearMonth>, val unknown: DayBucket?, val indexPercent: Int?)
 
 @HiltViewModel
-class CalendarViewModel @Inject constructor(private val calendar: CalendarRepository) : ViewModel() {
+class CalendarViewModel @Inject constructor(private val calendar: CalendarRepository, index: IndexRepository) : ViewModel() {
 
     /** 아직 읽지 못했으면 null. */
     val state: StateFlow<CalendarUiState?> =
-        combine(calendar.monthsFlow(), calendar.dateUnknownFlow(), ::CalendarUiState)
+        combine(calendar.monthsFlow(), calendar.dateUnknownFlow(), longEnoughToTell(index.firstIndexPercent), ::CalendarUiState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
     private val days = HashMap<YearMonth, StateFlow<Map<LocalDate, DayBucket>?>>()

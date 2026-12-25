@@ -19,6 +19,7 @@ import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.GridSettingsRepository
 import com.zerokoo.gallery.data.repository.GridSettingsRepositoryImpl
+import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.IndexRepositoryImpl
 import com.zerokoo.gallery.data.repository.LicenseRepository
@@ -29,6 +30,7 @@ import com.zerokoo.gallery.data.repository.ThemeRepository
 import com.zerokoo.gallery.data.repository.ThemeRepositoryImpl
 import com.zerokoo.gallery.data.repository.TrashRepository
 import com.zerokoo.gallery.data.repository.TrashRepositoryImpl
+import com.zerokoo.gallery.data.repository.dateChangeFlow
 import com.zerokoo.gallery.data.repository.deviceZoneFlow
 import com.zerokoo.gallery.data.room.dao.AlbumDao
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
@@ -38,6 +40,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.map
 import javax.inject.Singleton
 
 @Module
@@ -91,7 +94,10 @@ object RepositoryModule {
         @ApplicationContext ctx: Context,
         photoIndexDao: PhotoIndexDao,
         time: TimeProvider,
-    ): CalendarRepository = CalendarRepositoryImpl(photoIndexDao, time, deviceZoneFlow(ctx))
+        hidden: HiddenPhotos,
+    ): CalendarRepository =
+        CalendarRepositoryImpl(photoIndexDao, time, deviceZoneFlow(ctx), dateChangeFlow(ctx), hidden.state.map { it.inGrids })
+
 
     @Provides @Singleton
     fun provideThemeRepository(@ApplicationContext ctx: Context): ThemeRepository = ThemeRepositoryImpl(ctx)

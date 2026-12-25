@@ -149,7 +149,7 @@ private fun MenuScreens(
                     selected = selected,
                     label = tab.label,
                     icon = if (selected) tab.selectedIcon else tab.icon,
-                    onClick = { navController.switchTo(tab) },
+                    onClick = { if (selected) navController.returnToStart(tab) else navController.switchTo(tab) },
                 )
             }
             MenuItem(
@@ -224,13 +224,13 @@ private fun GalleryNavHost(
         exitTransition = { fadeOut(tween(durationMillis = 90)) },
     ) {
         composable<PhotosRoute> { photos() }
-        navigation<CalendarRoutes>(startDestination = CalendarRoute) {
+        navigation<CalendarRoutes>(startDestination = Tab.Calendar.start) {
             composable<CalendarRoute> {
                 calendar { date -> navController.navigate(DayRoute(date?.toString())) { launchSingleTop = true } }
             }
             composable<DayRoute> { day(it.toRoute()) { navController.popBackStack<DayRoute>(inclusive = true) } }
         }
-        navigation<AlbumRoutes>(startDestination = AlbumsRoute) {
+        navigation<AlbumRoutes>(startDestination = Tab.Albums.start) {
             composable<AlbumsRoute> { entry ->
                 albums { (kind, id), name ->
                     // 새 앨범을 저장하는 사이에 다른 곳을 열었으면 그 위에 열지 않는다.
@@ -275,6 +275,10 @@ private fun NavHostController.switchTo(tab: Tab) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+private fun NavHostController.returnToStart(tab: Tab) {
+    popBackStack(tab.start, inclusive = false)
 }
 
 /** 더보기의 화면은 한 번에 하나만 쌓인다. 뒤로 가면 더보기를 열었던 자리다. */

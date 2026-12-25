@@ -19,16 +19,26 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
+/** [dateChanges] 는 처음에 한 번, 그리고 오늘이 바뀔 때마다 온다. [hidden] 은 색인에 아직 있어도 셈에서 뺄 사진이다. */
 class CalendarRepositoryImpl(
     private val photoIndexDao: PhotoIndexDao,
     private val time: TimeProvider,
     private val zones: Flow<ZoneId>,
+    private val dateChanges: Flow<Unit>,
+    private val hidden: Flow<Set<Long>>,
 ) : CalendarRepository {
 
-    override fun monthsFlow(): Flow<List<YearMonth>> = inZone { zone ->
-        val thisMonth = YearMonth.from(time.nowInstant().atZone(zone))
-        val ahead = photoIndexDao.takenBetween(thisMonth.plusMonths(1).atDay(1).startIn(zone), Long.MAX_VALUE)
-        combine(ahead, photoIndexDao.oldestTaken()) { photos, oldest ->
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun monthsFlow(): Flow<List<YearMonth>> =
+        combine(zones, dateChanges) { zone, _ -> zone to YearMonth.from(time.nowInstant().atZone(zone)) }
+            .distinctUntilChanged()
+            .flatMapLatest { (zone, thisMonth) -> monthsFlow(zone, thisMonth) }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
+
+    private fun monthsFlow(zone: ZoneId, thisMonth: YearMonth): Flow<List<YearMonth>> {
+        val ahead = photoIndexDao.takenBetween(thisMonth.plusMonths(1).atDay(1).startIn(zone), Long.MAX_VALUE).withoutHidden()
+        return combine(ahead, photoIndexDao.oldestTaken()) { photos, oldest ->
             val last = oldest?.let { YearMonth.from(it.dateIn(zone)) } ?: thisMonth
             photos.map { YearMonth.from(it.takenDateIn(zone)) }.distinct() +
                 thisMonth +
@@ -38,13 +48,13 @@ class CalendarRepositoryImpl(
 
     /** 하루의 길이는 시간대와 서머타임에 따라 다르므로 SQL 이 아니라 여기서 날짜를 나눈다. */
     override fun daysFlow(month: YearMonth): Flow<Map<LocalDate, DayBucket>> = inZone { zone ->
-        takenIn(month.atDay(1), month.atEndOfMonth(), zone).map { newestFirst ->
+        takenIn(month.atDay(1), month.atEndOfMonth(), zone).withoutHidden().map { newestFirst ->
             newestFirst.groupBy { it.takenDateIn(zone) }.mapValues { (_, photos) -> photos.toBucket() }
         }
     }
 
     override fun dateUnknownFlow(): Flow<DayBucket?> =
-        photoIndexDao.dateUnknown().map { it.ifEmpty { null }?.toBucket() }.distinctUntilChanged().flowOn(Dispatchers.Default)
+        photoIndexDao.dateUnknown().withoutHidden().map { it.ifEmpty { null }?.toBucket() }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     override fun photosFlow(date: LocalDate?): Flow<PhotosByMonth> = inZone { zone ->
         val photos = if (date == null) photoIndexDao.dateUnknown() else takenIn(date, date, zone)
@@ -57,6 +67,10 @@ class CalendarRepositoryImpl(
     private fun takenIn(first: LocalDate, last: LocalDate, zone: ZoneId): Flow<List<GridPhoto>> =
         photoIndexDao.takenBetween(first.startIn(zone), last.plusDays(1).startIn(zone) + REPEATED_MILLIS)
             .map { photos -> photos.filter { it.takenDateIn(zone) in first..last } }
+
+    /** 그날의 격자와 전체 화면은 스스로 가리므로 달력에만 쓴다. */
+    private fun Flow<List<GridPhoto>>.withoutHidden(): Flow<List<GridPhoto>> =
+        combine(hidden) { photos, hidden -> photos.filterNot { it.mediaStoreId in hidden } }
 
     /** Room 은 색인의 어느 줄이 바뀌어도 다시 읽어 보내므로, 결과가 그대로면 거른다. */
     @OptIn(ExperimentalCoroutinesApi::class)

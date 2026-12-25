@@ -1,10 +1,11 @@
-package com.zerokoo.gallery.feature.grid
+package com.zerokoo.gallery.core.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Icon
@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,27 +45,44 @@ private val HandleSize = 48.dp
 /** 화면 끝에 붙은 쪽은 각지고 반대쪽은 둥근 끝이다. */
 private val HandleShape = RoundedCornerShape(topStartPercent = 50, bottomStartPercent = 50)
 
-/** 이만큼의 화면을 넘는 격자에서만 손잡이가 쓸모 있다. */
+/** 이만큼의 화면을 넘는 목록에서만 손잡이가 쓸모 있다. */
 private const val MIN_SCREENS = 4
 
-/** 넘기는 동안 오른쪽에 나오는 손잡이. 끌면 격자가 그 비율의 자리로 가고, 머리글이 있는 격자면 화면 맨 위에 놓인 달을 옆에 보여 준다. */
+/** 넘기는 목록의 높이와 자리를 서로 바꾸는 표. 높이는 모두 픽셀이다. */
+interface ScrollHeights {
+    /** 한 번에 보이는 높이. */
+    val viewport: Int
+
+    /** 끝까지 넘긴 높이. */
+    val scrollable: Int
+
+    /** 그 높이에 있는 줄의 첫 자리와, 그 줄에서 더 넘긴 높이. */
+    fun itemAt(height: Int): Pair<Int, Int>
+}
+
+/**
+ * 넘기는 동안 오른쪽에 나오는 손잡이. 끌면 목록이 그 비율의 자리로 간다. [month] 가 있으면 화면 맨 위에 놓인 달을 옆에 보여 준다.
+ * [firstHeight] 는 지금 넘긴 높이다. [onScrollTo] 는 갈 자리와 거기서 더 넘길 높이를 받는다.
+ */
 @Composable
-fun BoxScope.FastScroller(items: GridItems, columns: Int, state: LazyGridState, monthName: @Composable (month: Int) -> String) {
-    val gap = with(LocalDensity.current) { PhotoGap.roundToPx() }
+fun BoxScope.FastScroller(
+    heights: ScrollHeights,
+    list: ScrollableState,
+    firstHeight: () -> Int,
+    onScrollTo: (item: Int, offset: Int) -> Unit,
+    month: (@Composable () -> String)?,
+) {
     val handlePx = with(LocalDensity.current) { HandleSize.toPx() }
-    val measure by remember(gap, items.hasHeaders) { derivedStateOf { state.measured(gap, items.hasHeaders) } }
-    val heights = measure?.let { remember(items, columns, it) { GridHeights(items, columns, it) } } ?: return
-    val viewport = measure?.viewport ?: return
+    val viewport = heights.viewport
     val track = viewport - handlePx
 
     /** 끄는 손잡이의 높이. 끌지 않으면 null. */
     var dragged by remember { mutableStateOf<Float?>(null) }
     fun handleTop(): Float =
-        dragged ?: heights.heightOf(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset).toFloat()
-            .div(heights.scrollable.coerceAtLeast(1)).coerceIn(0f, 1f) * track
+        dragged ?: firstHeight().toFloat().div(heights.scrollable.coerceAtLeast(1)).coerceIn(0f, 1f) * track
 
     var shown by remember { mutableStateOf(false) }
-    val moving = dragged != null || state.isScrollInProgress
+    val moving = dragged != null || list.isScrollInProgress
     LaunchedEffect(moving) {
         if (!moving) delay(1_500L)
         shown = moving
@@ -78,13 +94,12 @@ fun BoxScope.FastScroller(items: GridItems, columns: Int, state: LazyGridState, 
         exit = fadeOut(),
         modifier = Modifier.align(Alignment.TopEnd).offset { IntOffset(0, handleTop().roundToInt()) },
     ) {
-        // 끄는 동안 격자가 줄어 손잡이가 사라지면 손을 뗀 것을 알 수 없다.
+        // 끄는 동안 목록이 줄어 손잡이가 사라지면 손을 뗀 것을 알 수 없다.
         DisposableEffect(Unit) { onDispose { dragged = null } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (dragged != null && items.hasHeaders) {
-                val month by remember(items) { derivedStateOf { items.monthOf(state.firstVisibleItemIndex) } }
+            if (dragged != null && month != null) {
                 Text(
-                    text = monthName(month),
+                    text = month(),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
@@ -98,7 +113,7 @@ fun BoxScope.FastScroller(items: GridItems, columns: Int, state: LazyGridState, 
                 contentAlignment = Alignment.CenterEnd,
                 modifier = Modifier
                     .testTag("fast-scroller")
-                    // 낭독기는 격자를 스스로 넘긴다. 나타났다 사라지는 손잡이에는 멈추지 않는다.
+                    // 낭독기는 목록을 스스로 넘긴다. 나타났다 사라지는 손잡이에는 멈추지 않는다.
                     .semantics { hideFromAccessibility() }
                     .size(HandleSize)
                     .systemGestureExclusion()
@@ -109,7 +124,7 @@ fun BoxScope.FastScroller(items: GridItems, columns: Int, state: LazyGridState, 
                             val top = ((dragged ?: handleTop()) + delta).coerceIn(0f, track)
                             dragged = top
                             val (item, offset) = heights.itemAt((top / track * heights.scrollable).roundToInt())
-                            state.requestScrollToItem(item, offset)
+                            onScrollTo(item, offset)
                         },
                         onDragStarted = { dragged = handleTop() },
                         onDragStopped = { dragged = null },
@@ -126,16 +141,4 @@ fun BoxScope.FastScroller(items: GridItems, columns: Int, state: LazyGridState, 
             }
         }
     }
-}
-
-/** 머리글이 있는 격자는 놓인 머리글이 하나라도 있어야 크기를 안다. 사진을 보는 동안에는 늘 하나가 위에 붙어 있다. */
-private fun LazyGridState.measured(gap: Int, hasHeaders: Boolean): GridMeasure? {
-    val header = layoutInfo.visibleItemsInfo.firstOrNull { it.contentType == ItemType.Header }?.size?.height
-    if (hasHeaders && header == null) return null
-    return GridMeasure(
-        viewport = layoutInfo.viewportSize.height - layoutInfo.afterContentPadding,
-        width = layoutInfo.viewportSize.width,
-        header = header ?: 0,
-        gap = gap,
-    )
 }
