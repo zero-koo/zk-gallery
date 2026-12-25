@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
@@ -46,7 +47,7 @@ fun GlassButton(
                 .background(MaterialTheme.colorScheme.surface),
         )
         Glass(backdrop, Size / 2) {
-            GlassButtonIcon(icon, name, onClick)
+            GlassButtonIcon(icon, name, Size, onClick)
         }
     }
 }
@@ -82,18 +83,16 @@ fun GlassButton(
     @DrawableRes icon: Int,
     name: String,
     modifier: Modifier = Modifier,
+    size: Dp = Size,
     onClick: () -> Unit,
-) {
-    Glass(backdrop, Size / 2, modifier) { GlassButtonIcon(icon, name, onClick) }
-}
+) = Glass(backdrop, size / 2, modifier) { GlassButtonIcon(icon, name, size, onClick) }
 
 @Composable
 private fun GlassButtonIcon(
     @DrawableRes icon: Int,
     name: String,
+    size: Dp,
     onClick: () -> Unit,
-) {
-    Box(Modifier.size(Size).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), name)
-    }
+) = Box(Modifier.size(size).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+    Icon(painterResource(icon), name)
 }

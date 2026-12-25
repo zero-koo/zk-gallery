@@ -22,12 +22,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -71,6 +69,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.MenuRoom
+import com.zerokoo.gallery.core.ui.floatingBottomMargin
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
@@ -99,11 +98,8 @@ private val BesideTabs = 16.dp
 /** 아이콘 아래에 이름 한 줄이 들어가는 높이. 기기의 글자가 커지면 함께 커진다. */
 private val menuHeight: Dp @Composable get() = 48.dp + with(LocalDensity.current) { 16.sp.toDp() }
 
-private val bottomMargin: Dp
-    @Composable get() = maxOf(20.dp, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 4.dp)
-
 /** 메뉴가 아래에서부터 가리는 높이. 마지막 줄이 메뉴에 붙지 않게 조금 더 비운다. */
-internal val menuSpace: Dp @Composable get() = bottomMargin + menuHeight + 12.dp
+internal val menuSpace: Dp @Composable get() = floatingBottomMargin + menuHeight + 12.dp
 
 /**
  * 화면 위에 뜨는 유리 메뉴. 왼쪽 아래의 알약과 오른쪽 아래의 더보기 단추다.
@@ -144,7 +140,7 @@ private fun BoxWithConstraintsScope.MenuGlasses(
 ) {
     val side = if (maxWidth < RoomyFrom) 8.dp else 20.dp
     val height = menuHeight
-    val bottom = bottomMargin
+    val bottom = floatingBottomMargin
     val tabs = min(maxWidth - side * 2 - RoundButton - 8.dp, TabWidth * Tab.entries.size + MenuPadding * 2)
     val afterMore = if (room == MenuRoom.BesidePanel) maxWidth - side - tabs - BesideTabs - RoundButton else side
     Glass(

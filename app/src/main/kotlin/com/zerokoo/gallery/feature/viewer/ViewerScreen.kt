@@ -6,37 +6,37 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.tappableElementIgnoringVisibility
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -47,11 +47,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
@@ -63,18 +67,21 @@ import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
-import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.ScreenSnackbar
+import com.zerokoo.gallery.core.ui.floatingBottomMargin
+import com.zerokoo.gallery.core.ui.glass.backdropSource
+import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.core.ui.photoDescription
+import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.core.ui.shareIntent
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** [onShow] 는 보는 사진이 바뀔 때마다 부른다. 돌아갈 격자가 그 사진의 자리로 간다. */
 @Composable
@@ -98,33 +105,31 @@ fun ViewerScreen(
         }
 
     ViewerWindow(barsShown)
-    GalleryTheme(darkTheme = true) {
-        ViewerContent(
-            state = state,
-            decoder = viewModel.decoder,
-            barsShown = barsShown,
-            actions =
-                ViewerActions(
-                    onToggleBars = { barsShown = !barsShown },
-                    onShow = { photoId ->
-                        viewModel.onShow(photoId)
-                        onShow(photoId)
-                    },
-                    onBack = onBack,
-                    onShare = { id ->
-                        scope.launch { viewModel.details(id)?.let { context.startActivity(shareIntent(it.contentUri, it.mimeType)) } }
-                    },
-                    onSetFavorite = viewModel::setFavorite,
-                    onTrash = { id ->
-                        scope.launch { viewModel.askToTrash(id)?.let { askToTrash.launch(IntentSenderRequest.Builder(it).build()) } }
-                    },
-                    details = viewModel::details,
-                    onRemoveFromAlbum = viewModel.onRemoveFromAlbum,
-                ),
-            pickAlbum = pickAlbum,
-            snackbar = snackbar,
-        )
-    }
+    ViewerContent(
+        state = state,
+        decoder = viewModel.decoder,
+        barsShown = barsShown,
+        actions =
+            ViewerActions(
+                onToggleBars = { barsShown = !barsShown },
+                onShow = { photoId ->
+                    viewModel.onShow(photoId)
+                    onShow(photoId)
+                },
+                onBack = onBack,
+                onShare = { id ->
+                    scope.launch { viewModel.details(id)?.let { context.startActivity(shareIntent(it.contentUri, it.mimeType)) } }
+                },
+                onSetFavorite = viewModel::setFavorite,
+                onTrash = { id ->
+                    scope.launch { viewModel.askToTrash(id)?.let { askToTrash.launch(IntentSenderRequest.Builder(it).build()) } }
+                },
+                details = viewModel::details,
+                onRemoveFromAlbum = viewModel.onRemoveFromAlbum,
+            ),
+        pickAlbum = pickAlbum,
+        snackbar = snackbar,
+    )
 }
 
 /** 전체 화면에서 할 수 있는 것. 받는 번호는 보고 있는 사진의 id 다. */
@@ -142,7 +147,7 @@ class ViewerActions(
 )
 
 /**
- * 이 화면에 있는 동안만 화면 캡처를 막고, 시스템 막대를 어두운 바탕에 맞춘다.
+ * 이 화면에 있는 동안만 화면 캡처를 막고, 시스템 막대의 글을 희게 한다. 사진이 막대 뒤까지 온다.
  * enableEdgeToEdge 를 다시 부르면 안 된다. 창의 맨 앞에 뷰를 끼워 넣어, 접고 펴서 이 화면이 바로 다시 만들어질 때 앱의 뷰가 창에 두 번 붙고 액티비티가 샌다.
  */
 @Composable
@@ -186,37 +191,62 @@ fun ViewerContent(
     var infoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var removingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // 띠와 아래 단추가 가리는 높이. 알림은 그 위에 뜬다.
+    var buttonsHeight by remember { mutableIntStateOf(0) }
     val showBars = barsShown && !closing
 
-    Surface(color = MaterialTheme.colorScheme.scrim, contentColor = MaterialTheme.colorScheme.onSurface) {
-        Box(Modifier.fillMaxSize()) {
-            if (state != null && state.pages.pages.isNotEmpty()) {
-                ViewerPager(pages = state.pages, decoder, barsShown, actions, onSee = { seen = it }, onClosing = { closing = it })
-            }
-            AnimatedVisibility(showBars, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
+    val backdrop = rememberBackdrop()
+    val pages = state?.pages?.takeIf { it.pages.isNotEmpty() }
+    val pager = pages?.let { rememberViewerPager(it, onSee = { photo -> seen = photo }, actions.onShow) }
+
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().backdropSource(backdrop).background(MaterialTheme.colorScheme.scrim)) {
+            if (pages != null && pager != null) ViewerPager(pages, pager, decoder, barsShown, actions, onClosing = { closing = it })
+        }
+        // 화면만큼 커야 나타나고 사라지는 동안 유리의 그림자가 잘리지 않는다.
+        AnimatedVisibility(showBars, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+            Box(Modifier.fillMaxSize().systemBarShades().windowInsetsPadding(viewerInsets)) {
                 ViewerTopBar(
+                    backdrop = backdrop,
                     photo = seen,
+                    zone = state?.pages?.zone ?: ZoneId.systemDefault(),
+                    today = state?.today ?: LocalDate.MIN,
                     onBack = actions.onBack,
-                    onShare = actions.onShare,
                     onInfo = { infoId = it },
                     onRemoveFromAlbum = actions.onRemoveFromAlbum?.let { { id -> removingId = id } },
+                    modifier = Modifier.padding(top = 4.dp),
                 )
-            }
-            Column(Modifier.align(Alignment.BottomCenter)) {
-                SnackbarHost(snackbar.host)
-                AnimatedVisibility(showBars && seen != null, enter = fadeIn(), exit = fadeOut()) {
-                    seen?.let { photo ->
-                        val id = photo.mediaStoreId
-                        ViewerBottomBar(
-                            isFavorite = state != null && id in state.favoriteIds,
-                            onSetFavorite = { actions.onSetFavorite(id, it) },
-                            onAddToAlbum = { addingId = id },
-                            onTrash = { actions.onTrash(id) },
-                        )
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .onSizeChanged { buttonsHeight = it.height }
+                        .padding(bottom = floatingBottomMargin),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (pages != null && pager != null && pages.pages.size > 1) {
+                        val describe = photoNames(pages.zone)
+                        Filmstrip(pages.pages, pager.state, backdrop, describe, Modifier.padding(horizontal = 12.dp))
+                    }
+                    // 없어진 사진에서도 자리를 남긴다. 띠를 끌어 옆 사진으로 가는 도중에 띠가 움직이지 않는다.
+                    Box(Modifier.heightIn(min = ViewerBottomHeight)) {
+                        seen?.let { photo ->
+                            val id = photo.mediaStoreId
+                            ViewerBottomBar(
+                                backdrop = backdrop,
+                                isFavorite = state != null && id in state.favoriteIds,
+                                onShare = { actions.onShare(id) },
+                                onSetFavorite = { actions.onSetFavorite(id, it) },
+                                onAddToAlbum = { addingId = id },
+                                onTrash = { actions.onTrash(id) },
+                            )
+                        }
                     }
                 }
             }
         }
+        val covered = if (showBars) with(LocalDensity.current) { buttonsHeight.toDp() } else floatingBottomMargin
+        SnackbarHost(snackbar.host, Modifier.align(Alignment.BottomCenter).padding(bottom = covered))
     }
     if (state != null && state.pages.pages.isEmpty()) LaunchedEffect(Unit) { actions.onBack() }
     addingId?.let { id ->
@@ -239,17 +269,21 @@ fun ViewerContent(
     }
 }
 
+/** 넘겨 보는 자리. [settledId] 는 멈춰 있는 장의 id 다. */
+private class ViewerPager(
+    val state: PagerState,
+    val settledId: Long?,
+)
+
 @Composable
-private fun ViewerPager(
+private fun rememberViewerPager(
     pages: ViewerPages,
-    decoder: PhotoDecoder,
-    barsShown: Boolean,
-    actions: ViewerActions,
     onSee: (GridPhoto?) -> Unit,
-    onClosing: (Boolean) -> Unit,
-) {
+    onShow: (photoId: Long) -> Unit,
+): ViewerPager {
     val latest by rememberUpdatedState(pages)
     val latestOnSee by rememberUpdatedState(onSee)
+    val latestOnShow by rememberUpdatedState(onShow)
     // Pager 가 스스로 남기는 것은 자리의 번호라, 앱이 되살아나는 사이에 사진이 바뀌면 다른 사진을 가리킨다.
     var seenId by rememberSaveable { mutableStateOf(pages.pages[pages.current].id) }
     val pager =
@@ -258,40 +292,60 @@ private fun ViewerPager(
             PagerState(currentPage = if (place < 0) pages.current else place) { latest.pages.size }
         }
     val settledId = keepPage(pager, pages)
+    SettleBetweenPhotos(pager)
     LaunchedEffect(pager) {
         snapshotFlow { latest.pages.getOrNull(pager.currentPage) }.filterNotNull().collect { page ->
             seenId = page.id
             latestOnSee(page.photo)
-            actions.onShow(page.id)
+            latestOnShow(page.id)
         }
     }
+    return ViewerPager(pager, settledId)
+}
 
-    val locale = LocalConfiguration.current.locales[0]
-    val dates = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
+/** 낭독기가 사진마다 읽는 글. */
+@Composable
+private fun photoNames(zone: ZoneId): (GridPhoto?) -> String {
+    val dates = rememberDateNames()
     val resources = LocalResources.current
-    val tapLabel = stringResource(if (barsShown) R.string.hide_buttons else R.string.show_buttons)
+    return { photo -> photo?.let { resources.photoDescription(it.dateTakenUtc, zone, dates) } ?: resources.getString(R.string.photo_gone) }
+}
 
-    HorizontalPager(
-        state = pager,
-        key = { pages.pages[it].id },
-        beyondViewportPageCount = 1,
-        pageSpacing = 16.dp,
-        modifier = Modifier.fillMaxSize(),
-    ) { index ->
-        val (id, photo) = pages.pages[index]
-        if (photo == null) {
-            Guide(message = stringResource(R.string.photo_gone), action = stringResource(R.string.back), onAction = actions.onBack)
-        } else {
-            PhotoPage(
-                photo = photo,
-                description = resources.photoDescription(photo.dateTakenUtc, pages.zone, dates),
-                isCurrent = id == settledId,
-                decoder = decoder,
-                tapLabel = tapLabel,
-                onTap = actions.onToggleBars,
-                onClosing = onClosing,
-                onClose = actions.onBack,
-            )
+/** 사진의 바탕은 늘 검정이라 그 위의 안내도 어두운 테마로 쓴다. */
+@Composable
+private fun ViewerPager(
+    pages: ViewerPages,
+    pager: ViewerPager,
+    decoder: PhotoDecoder,
+    barsShown: Boolean,
+    actions: ViewerActions,
+    onClosing: (Boolean) -> Unit,
+) = GalleryTheme(darkTheme = true) {
+    val describe = photoNames(pages.zone)
+    val tapLabel = stringResource(if (barsShown) R.string.hide_buttons else R.string.show_buttons)
+    Surface(color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
+        HorizontalPager(
+            state = pager.state,
+            key = { pages.pages[it].id },
+            beyondViewportPageCount = 1,
+            pageSpacing = 16.dp,
+            modifier = Modifier.fillMaxSize(),
+        ) { index ->
+            val (id, photo) = pages.pages[index]
+            if (photo == null) {
+                Guide(message = stringResource(R.string.photo_gone), action = stringResource(R.string.back), onAction = actions.onBack)
+            } else {
+                PhotoPage(
+                    photo = photo,
+                    description = describe(photo),
+                    isCurrent = id == pager.settledId,
+                    decoder = decoder,
+                    tapLabel = tapLabel,
+                    onTap = actions.onToggleBars,
+                    onClosing = onClosing,
+                    onClose = actions.onBack,
+                )
+            }
         }
     }
 }
@@ -322,79 +376,33 @@ private fun keepPage(
     return settledId
 }
 
-/** 흰 사진 위에서도 단추의 대비가 4.5:1 을 넘는 만큼 깐다. */
-private val barColor @Composable get() = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)
+/** 단추를 숨기면 시스템 막대도 숨는다. 그 자리를 그대로 두어야 사라지는 동안 단추가 움직이지 않는다. */
+@OptIn(ExperimentalLayoutApi::class)
+private val viewerInsets
+    @Composable get() =
+        WindowInsets.systemBarsIgnoringVisibility
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** 흰 사진 위에서도 시각과 배터리, 화면 아래의 시스템 단추의 대비가 4.5:1 을 넘게 그 자리를 어둡게 하고, 그 밖으로 옅어지게 한다. 손짓으로 다니는 기기의 아래에는 깔지 않는다. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ViewerTopBar(
-    photo: GridPhoto?,
-    onBack: () -> Unit,
-    onShare: (Long) -> Unit,
-    onInfo: (Long) -> Unit,
-    onRemoveFromAlbum: ((Long) -> Unit)?,
-) {
-    TopAppBar(
-        title = {},
-        navigationIcon = { BarButton(R.drawable.ic_back, R.string.back, onBack) },
-        actions = {
-            if (photo != null) {
-                BarButton(R.drawable.ic_share, R.string.share) { onShare(photo.mediaStoreId) }
-                BarButton(R.drawable.ic_about, R.string.info) { onInfo(photo.mediaStoreId) }
-                if (onRemoveFromAlbum != null) {
-                    MoreMenu(R.string.more_actions) { close ->
-                        DropdownMenuItem(
-                            { Text(stringResource(R.string.remove_from_album)) },
-                            onClick = {
-                                close()
-                                onRemoveFromAlbum(photo.mediaStoreId)
-                            },
-                        )
-                    }
-                }
-            }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = barColor,
-                navigationIconContentColor = Color.White,
-                actionIconContentColor = Color.White,
-            ),
-    )
-}
+private fun Modifier.systemBarShades(): Modifier {
+    val shade = MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f)
+    val top = WindowInsets.statusBarsIgnoringVisibility
+    val bottom = WindowInsets.tappableElementIgnoringVisibility
+    return drawBehind {
+        fun fading(
+            from: Float,
+            to: Float,
+        ) = Brush.verticalGradient(0f to shade, 1 / SHADE_REACH to shade, 1f to Color.Transparent, startY = from, endY = to)
 
-@Composable
-private fun ViewerBottomBar(
-    isFavorite: Boolean,
-    onSetFavorite: (Boolean) -> Unit,
-    onAddToAlbum: () -> Unit,
-    onTrash: () -> Unit,
-) {
-    BottomAppBar(containerColor = barColor, contentColor = Color.White, tonalElevation = 0.dp) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            IconToggleButton(
-                checked = isFavorite,
-                onCheckedChange = onSetFavorite,
-                colors =
-                    IconButtonDefaults.iconToggleButtonColors(
-                        contentColor = Color.White,
-                        checkedContentColor = MaterialTheme.colorScheme.tertiaryFixedDim,
-                    ),
-            ) {
-                Icon(
-                    painterResource(if (isFavorite) R.drawable.ic_favorites_selected else R.drawable.ic_favorites),
-                    stringResource(R.string.favorites),
-                )
-            }
-            BarButton(R.drawable.ic_add_to_album, R.string.add_to_album, onAddToAlbum)
-            BarButton(R.drawable.ic_trash, R.string.move_to_trash, onTrash)
-        }
+        val fromTop = top.getTop(this) * SHADE_REACH
+        val fromBottom = bottom.getBottom(this) * SHADE_REACH
+        if (fromTop > 0) drawRect(fading(0f, fromTop), size = Size(size.width, fromTop))
+        if (fromBottom > 0) drawRect(fading(size.height, size.height - fromBottom), topLeft = Offset(0f, size.height - fromBottom))
     }
 }
 
-@Composable
-private fun BarButton(
-    @DrawableRes icon: Int,
-    @StringRes label: Int,
-    onClick: () -> Unit,
-) = IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }
+/** 막대 밖으로 옅어지며 이어지는 곳까지가 막대 높이의 몇 배인가. */
+private const val SHADE_REACH = 1.75f

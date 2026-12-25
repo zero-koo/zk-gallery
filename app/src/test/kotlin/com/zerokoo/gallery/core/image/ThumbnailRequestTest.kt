@@ -29,4 +29,14 @@ class ThumbnailRequestTest {
         thumbnailRequest(context, loader, large).placeholderMemoryCacheKey shouldBe small
         thumbnailRequest(context, loader, large.copy(modifiedUtc = 2L)).placeholderMemoryCacheKey shouldBe null
     }
+
+    @Test fun `띠는 메모리에 있는 가장 작은 것을 쓰고, 없으면 가장 작은 크기로 만든다`() {
+        fun atHand() = thumbnailAtHand(loader, large.uri, large.modifiedUtc).size
+        atHand() shouldBe ThumbnailSize.Small
+
+        for (size in listOf(ThumbnailSize.Large, ThumbnailSize.Medium)) {
+            loader.memoryCache!![MemoryCache.Key(large.copy(size = size).key)] = MemoryCache.Value(createBitmap(4, 4).asImage())
+            atHand() shouldBe size
+        }
+    }
 }

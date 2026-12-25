@@ -101,6 +101,8 @@
     <string name="delete_album_question">Delete “%s”?</string>
     <string name="delete_album_keeps_photos">Only the album is deleted. Its photos are not deleted and stay on your device.</string>
 
+    <!-- 전체 화면에서 앞뒤 사진의 작은 그림을 이은 띠. 낭독기만 읽는다 -->
+    <string name="filmstrip">Nearby photos</string>
     <string name="hide_buttons">Hide buttons</string>
     <string name="show_buttons">Show buttons</string>
     <string name="share">Share</string>
@@ -131,6 +133,8 @@
         <item quantity="other">You can share up to %,d photos at a time</item>
     </plurals>
 
+    <!-- 전체 화면의 단추. 누르면 사진을 넣을 앨범을 고른다 -->
+    <string name="album">Album</string>
     <string name="add_to_album">Add to album</string>
     <string name="create_and_add">Create and add</string>
     <plurals name="added_to_album">

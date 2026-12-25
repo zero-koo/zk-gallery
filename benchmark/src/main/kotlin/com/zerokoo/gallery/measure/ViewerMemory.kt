@@ -19,8 +19,21 @@ import kotlin.concurrent.thread
 @RunWith(AndroidJUnit4::class)
 class ViewerMemory {
     @Test
+    fun peak() = measurePeak { repeat(FLINGS) { fling(Direction.RIGHT) } }
+
+    /** 사진 띠를 튕겨 한 번에 여러 장을 지나간다. */
+    @Test
+    fun peakOverStrip() =
+        measurePeak {
+            repeat(FLINGS) {
+                val strip = find(By.desc(text("filmstrip"))).visibleBounds
+                device.swipe(strip.right - strip.width() / 5, strip.centerY(), strip.left + strip.width() / 5, strip.centerY(), FLING_STEPS)
+                Thread.sleep(800)
+            }
+        }
+
     @Suppress("DEPRECATION") // measure.sh 의 OUT 이 이 폴더다. 함께 바꾼다.
-    fun peak() {
+    private fun measurePeak(turn: () -> Unit) {
         val file =
             File(
                 InstrumentationRegistry
@@ -38,7 +51,7 @@ class ViewerMemory {
             val samples =
                 whileReadingMemory {
                     openViewer()
-                    repeat(FLINGS) { fling(Direction.RIGHT) }
+                    turn()
                 }
             val peak = samples.maxBy(Memory::pssKb)
             file.appendText("${peak.pssKb},${peak.graphicsKb},${peak.nativeKb},${peak.javaKb},${peak.atMs},${samples.size}\n")
