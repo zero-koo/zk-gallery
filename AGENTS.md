@@ -2,7 +2,7 @@
 
 기기 안의 사진만 보는 갤러리 앱이다. 사진은 기기를 떠나지 않고 인터넷은 지도를 볼 때만 쓴다는 것이 이 앱의 약속이다.
 
-안드로이드 앱은 레포의 루트에 있다. iOS 앱은 `ios/` 에 따로 만들고 용어, 모양, 스펙만 함께 쓴다([ADR 0025](docs/adr/0025-ios-lives-in-this-repo-without-shared-code.md)). 아직 코드는 없다. 아래의 규칙 가운데 구글 지도, 권한, 테스트, 검사 도구, 명령, CI, 함정은 안드로이드의 것이다. iOS 를 만들 때는 `docs/specs/ios-v1.md` 를 먼저 읽는다. iOS 는 크게 연 사진의 원본이 iCloud 에만 있을 때도 인터넷을 쓴다([ADR 0027](docs/adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md)).
+안드로이드 앱은 레포의 루트에 있다. iOS 앱은 `ios/` 에 따로 만들고 용어, 모양, 스펙만 함께 쓴다([ADR 0025](docs/adr/0025-ios-lives-in-this-repo-without-shared-code.md)). 아래의 규칙 가운데 구글 지도, 권한, 테스트, 검사 도구, 명령, CI, 함정은 안드로이드의 것이다. iOS 를 만들 때는 `docs/specs/ios-v1.md` 와 [iOS 의 명령과 함정](#ios)을 먼저 읽는다. iOS 는 크게 연 사진의 원본이 iCloud 에만 있을 때도 인터넷을 쓴다([ADR 0027](docs/adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md)).
 
 ## 지킬 것
 
@@ -65,7 +65,9 @@ ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린
 
 ## CI
 
-PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돈다. 실패하면 보고서가 실행 화면에 올라온다. 흔들리는 테스트를 재시도로 가리지 않는다. `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
+PR 에서는 바뀐 플랫폼의 검사만 돌고 main 에서는 모두 돈다. 가르는 기준은 `.github/changed-platforms.sh` 에 있고, 루트에 파일이나 폴더를 더하면 거기에도 넣는다. 넣지 않으면 두 쪽이 다 돈다. 안드로이드의 작업에 단계를 더하면 다른 단계처럼 `if` 를 단다.
+
+안드로이드는 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돌고, iOS 는 `ios` 하나다. 안드로이드의 다섯은 필수 검사라서 iOS 나 문서만 고친 PR 에서도 이름이 뜨고 바로 통과한다. 실패하면 보고서가 실행 화면에 올라온다. 흔들리는 테스트를 재시도로 가리지 않는다. `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
 
 ## 함정
 
@@ -89,3 +91,19 @@ PR 과 main 에서 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device
 - 화면 테스트는 구글 지도 대신 `FakeMap` 을 쓴다. 구글 지도(`GoogleMapCanvas`)는 구글 API 이미지의 에뮬레이터에서 눈으로 본다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.
 - AndroidX 의 새 버전은 더 높은 compileSdk 나 AGP 를 요구할 수 있다. 라이브러리를 더하거나 올리면 `assembleDebug` 로 먼저 확인한다.
+
+## iOS
+
+Xcode 26.6 과 iOS 26.5 시뮬레이터를 쓴다. 다른 도구는 깔지 않는다. 서명은 시뮬레이터용뿐이고 프로젝트에 개발 팀을 넣지 않는다.
+
+```sh
+ios/check-network.sh                                 # 인터넷을 쓰는 코드가 없는지 본다
+xcrun swift-format lint --strict --recursive ios     # 고치기는 format --in-place --recursive ios
+xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build/ios
+```
+
+- 폴더가 Xcode 와 맞춰져 있다(동기화 그룹). `ios/Gallery`, `ios/GalleryTests`, `ios/GalleryUITests` 에 파일을 넣으면 타깃에 들어가고 프로젝트 파일은 바뀌지 않는다.
+- 글은 `Localizable.xcstrings` 에 안드로이드의 문자열 이름과 같은 뜻의 열쇠로 한국어와 영어를 함께 넣고 `Text(.photos)` 처럼 쓴다. 한쪽이 빠지면 `LocalizationTests` 가 실패한다.
+- Swift 의 경고는 오류다.
+- `check-network.sh` 는 소스의 이름만 본다. 남의 라이브러리 안이나 `url.lines` 로 읽는 것은 잡지 못한다.
