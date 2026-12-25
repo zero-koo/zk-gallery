@@ -8,6 +8,7 @@ import coil3.memory.MemoryCache
 import com.zerokoo.gallery.core.image.AndroidPhotoDecoder
 import com.zerokoo.gallery.core.image.FileDiskCache
 import com.zerokoo.gallery.core.image.PhotoDecoder
+import com.zerokoo.gallery.core.image.RemakeLostThumbnail
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailCache
 import com.zerokoo.gallery.core.image.ThumbnailFetcher
@@ -56,6 +57,7 @@ object ImageModule {
             .memoryCache { MemoryCache.Builder().maxSizePercent(ctx, MEMORY_CACHE_PERCENT).build() }
             .diskCache(disk)
             .components {
+                add(RemakeLostThumbnail(disk, Dispatchers.IO))
                 add(ThumbnailFetcher.Factory(ctx.contentResolver, thumbnails, reading))
                 add(Keyer<Thumbnail> { thumbnail, _ -> thumbnail.key })
             }.decoderCoroutineContext(Dispatchers.IO.limitedParallelism(DECODERS))

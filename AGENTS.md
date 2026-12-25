@@ -1,6 +1,8 @@
 # AGENTS.md
 
-기기 안의 사진만 보는 안드로이드 갤러리 앱이다. 사진은 기기를 떠나지 않고 인터넷은 지도를 볼 때만 쓴다는 것이 이 앱의 약속이다.
+기기 안의 사진만 보는 갤러리 앱이다. 사진은 기기를 떠나지 않고 인터넷은 지도를 볼 때만 쓴다는 것이 이 앱의 약속이다.
+
+안드로이드 앱은 레포의 루트에 있다. iOS 앱은 `ios/` 에 따로 만들고 용어, 모양, 스펙만 함께 쓴다([ADR 0025](docs/adr/0025-ios-lives-in-this-repo-without-shared-code.md)). 아직 코드는 없다. 아래의 규칙 가운데 구글 지도, 권한, 테스트, 검사 도구, 명령, CI, 함정은 안드로이드의 것이다. iOS 를 만들 때는 `docs/specs/ios-v1.md` 를 먼저 읽는다. iOS 는 크게 연 사진의 원본이 iCloud 에만 있을 때도 인터넷을 쓴다([ADR 0027](docs/adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md)).
 
 ## 지킬 것
 
@@ -21,6 +23,7 @@
 - `CONTEXT.md`: 용어. 코드의 이름과 화면의 글도 이 말을 따른다.
 - `docs/adr/`: 정한 것과 이유.
 - `docs/specs/v1.md`: 앞으로 만들 화면의 기준과, 지금 데이터 계층의 빈틈.
+- `docs/specs/ios-v1.md`: iOS 앱의 기준. `v1.md` 와 다른 것만 있다. `v1.md` 의 동작을 바꾸면 iOS 에서도 맞는지 보고 함께 고친다.
 - `docs/specs/release.md`: 출시 순서, 서명, 기기에서 볼 것, Play 의 규칙.
 - `docs/specs/performance.md`: 성능을 잰 결과와 실제 기기에서 재는 법.
 - `docs/store/`: 스토어 글, 개인정보처리방침, Play Console 양식의 답. 기능이나 권한, 저장하고 내보내는 것을 바꾸면 함께 고친다.

@@ -1,12 +1,15 @@
-@file:OptIn(ExperimentalMetricApi::class)
+@file:OptIn(ExperimentalMetricApi::class, ExperimentalPerfettoCaptureApi::class, ExperimentalBenchmarkConfigApi::class)
 
 package com.zerokoo.gallery.measure
 
+import androidx.benchmark.ExperimentalBenchmarkConfigApi
+import androidx.benchmark.ExperimentalConfig
 import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.MemoryUsageMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
+import androidx.benchmark.perfetto.ExperimentalPerfettoCaptureApi
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.Direction
 import org.junit.Rule
@@ -54,7 +57,8 @@ class ScrollBenchmark {
             openTab("calendar")
             Thread.sleep(2_000)
         }) {
-            repeat(FLINGS) { fling(Direction.DOWN) }
+            // 10년치 달력은 마흔여덟 번쯤 튕기면 끝난다. 끝에 닿은 뒤의 되풀이는 빈 화면을 잰다.
+            repeat(FLINGS / 2) { fling(Direction.DOWN) }
         }
 
     @Test
@@ -71,6 +75,9 @@ class ScrollBenchmark {
     @Test
     fun gridWithoutGlass() = scroll(first = { startOver { openGlassTuning(glass = false) } }) { repeat(FLINGS) { fling(Direction.DOWN) } }
 
+    /** `RssFile` 은 바뀔 때만 추적에 적힌다. 넣으면 바뀌지 않은 되풀이는 가장 긴 프레임 같은 다른 수치까지 함께 빠진다. */
+    private val memory = listOf(MemoryUsageMetric.SubMetric.HeapSize, MemoryUsageMetric.SubMetric.RssAnon)
+
     private fun scroll(
         first: MacrobenchmarkScope.() -> Unit,
         each: MacrobenchmarkScope.() -> Unit = {},
@@ -79,8 +86,9 @@ class ScrollBenchmark {
         var ready = false
         benchmark.measureRepeated(
             packageName = GALLERY,
-            metrics = listOf(WholeTrace, FrameTimingMetric(), MemoryUsageMetric(MemoryUsageMetric.Mode.Max)),
+            metrics = listOf(WholeTrace, FrameTimingMetric(), LongestFrame, MemoryUsageMetric(MemoryUsageMetric.Mode.Max, memory)),
             iterations = 10,
+            experimentalConfig = ExperimentalConfig(perfettoConfig = ScrollTrace),
             setupBlock = {
                 if (!ready) first()
                 ready = true
