@@ -14,9 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
 import com.zerokoo.gallery.core.theme.GalleryTheme
-import com.zerokoo.gallery.data.model.MapArea
-import com.zerokoo.gallery.data.model.PlacedPhoto
-import com.zerokoo.gallery.data.repository.PlaceRepository
+import com.zerokoo.gallery.support.FakePlaces
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -33,24 +31,6 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], qualifiers = "en-w411dp-h914dp-420dpi")
 class PlaceGateTest {
     @get:Rule val compose = screenRule()
-
-    private class FakePlaces : PlaceRepository {
-        var permitted = false
-        override val isOn = MutableStateFlow(false)
-        override val percent = flowOf(null)
-
-        override fun isPermitted() = permitted
-
-        override suspend fun turnOn() {
-            isOn.value = permitted
-        }
-
-        override suspend fun turnOff() {
-            isOn.value = false
-        }
-
-        override fun photosIn(area: MapArea) = flowOf(emptyList<PlacedPhoto>())
-    }
 
     private val places = FakePlaces()
     private val requests = mutableListOf<List<String>>()

@@ -25,14 +25,16 @@ import com.zerokoo.gallery.core.ui.TitledScreen
 /** 더보기의 설정과 앱 정보, 거기서 여는 화면. */
 enum class SettingsPage { Settings, CrashLog, About, Privacy, Libraries, License }
 
+/** [placeSwitch] 는 설정의 지도 묶음에 놓을 줄이다. */
 @Composable
 fun SettingsPages(
     page: SettingsPage,
     onOpen: (SettingsPage) -> Unit,
     onBack: () -> Unit,
+    placeSwitch: @Composable () -> Unit,
 ) {
     when (page) {
-        SettingsPage.Settings -> SettingsScreen(onOpen, onBack)
+        SettingsPage.Settings -> SettingsScreen(onOpen, onBack, placeSwitch)
         SettingsPage.CrashLog -> CrashLogScreen(onBack)
         SettingsPage.About -> AboutScreen(onOpen, onBack)
         SettingsPage.Privacy -> PrivacyScreen(onBack)

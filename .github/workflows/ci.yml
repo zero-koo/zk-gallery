@@ -27,8 +27,8 @@ jobs:
           - name: build
             tasks: >-
               assembleDebug assembleRelease assembleDebugAndroidTest
-              checkDebugNoInternetPermission
-              checkReleaseNoInternetPermission
+              checkDebugPermissions
+              checkReleasePermissions
           - name: unit-test
             tasks: test verifyRoborazziDebug
           - name: lint

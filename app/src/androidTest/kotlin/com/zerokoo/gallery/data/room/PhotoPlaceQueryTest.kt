@@ -5,11 +5,10 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zerokoo.gallery.data.model.MapArea
-import com.zerokoo.gallery.data.room.dao.PHOTOS_IN_AREA
+import com.zerokoo.gallery.data.model.PlaceClusters
 import com.zerokoo.gallery.data.room.entity.PhotoIndexEntity
 import com.zerokoo.gallery.data.room.entity.PhotoPlaceEntity
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -18,7 +17,7 @@ import org.junit.runner.RunWith
 import kotlin.random.Random
 import kotlin.system.measureNanoTime
 
-/** 사진 2만 장에서 지도의 영역으로 찾기. 걸린 시간은 logcat 의 `PhotoPlaceQuery` 에 남긴다. */
+/** 사진 2만 장의 찍은 곳을 읽고 묶기. 걸린 시간은 logcat 의 `PhotoPlaceQuery` 에 남긴다. */
 @RunWith(AndroidJUnit4::class)
 class PhotoPlaceQueryTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -29,7 +28,7 @@ class PhotoPlaceQueryTest {
         context.deleteDatabase(NAME)
     }
 
-    @Test fun finding_photos_by_area_uses_the_index() =
+    @Test fun twenty_thousand_photos_are_read_and_grouped() =
         runBlocking<Unit> {
             val random = Random(1)
             val places =
@@ -41,37 +40,23 @@ class PhotoPlaceQueryTest {
             db.photoIndexDao().upsertAll(places.map { PhotoIndexEntity(it.mediaStoreId, it.mediaStoreId, 1L, 1L) })
             db.photoPlaceDao().upsertAll(places)
 
-            found("world", MapArea(-90.0, -180.0, 90.0, 180.0)) shouldBe places.size
-            found("city", MapArea(10.0, 20.0, 10.2, 20.2)) shouldBe
-                places.count { it.latitude!! in 10.0..10.2 && it.longitude!! in 20.0..20.2 }
-            found("street", MapArea(10.1, 20.1, 10.11, 20.11)) shouldBe
-                places.count { it.latitude!! in 10.1..10.11 && it.longitude!! in 20.1..20.11 }
-
-            val plan =
-                db.query("EXPLAIN QUERY PLAN $PHOTOS_IN_AREA", arrayOf(10.0, 10.2, 20.0, 20.2)).use { c ->
-                    generateSequence { if (c.moveToNext()) c.getString(c.getColumnIndexOrThrow("detail")) else null }.joinToString()
-                }
-            plan shouldContain "COVERING INDEX index_photo_place_latitude_longitude"
+            val photos = measured("read") { db.photoPlaceDao().placed().first() }
+            photos.map { it.mediaStoreId } shouldBe (PHOTOS downTo 1L).toList()
+            val clusters = measured("group") { PlaceClusters(photos) }
+            val world = MapArea(-90.0, -180.0, 90.0, 180.0)
+            (0..PlaceClusters.MAX_LEVEL).forEach { level -> clusters.within(world, level).sumOf { it.count } shouldBe photos.size }
+            val city = MapArea(10.0, 20.0, 10.2, 20.2)
+            measured("find") { clusters.within(city, 12) }
         }
 
-    private suspend fun found(
+    private suspend fun <T> measured(
         name: String,
-        area: MapArea,
-    ): Int {
-        var count = 0
-        val took =
-            List(10) {
-                measureNanoTime {
-                    count =
-                        db
-                            .photoPlaceDao()
-                            .photosIn(area.south, area.west, area.north, area.east)
-                            .first()
-                            .size
-                } / 1_000_000.0
-            }.sorted()
-        Log.i("PhotoPlaceQuery", "$name photos=$count median=%.1fms max=%.1fms".format(took[took.size / 2], took.last()))
-        return count
+        block: suspend () -> T,
+    ): T {
+        var result: T? = null
+        val took = List(10) { measureNanoTime { result = block() } / 1_000_000.0 }.sorted()
+        Log.i("PhotoPlaceQuery", "$name median=%.1fms max=%.1fms".format(took[took.size / 2], took.last()))
+        return result!!
     }
 
     private companion object {

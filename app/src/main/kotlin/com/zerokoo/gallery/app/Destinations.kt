@@ -17,6 +17,11 @@ sealed interface Route
 
 @Serializable data object CalendarRoute : Route
 
+/** 지도와 거기서 연 묶음의 격자. 메뉴는 이 안에 있는 동안 지도를 고른 것으로 보인다. */
+@Serializable data object MapRoutes : Route
+
+@Serializable data object MapRoute : Route
+
 /** 앨범 목록과 거기서 연 앨범. 메뉴는 이 안에 있는 동안 앨범을 고른 것으로 보인다. */
 @Serializable data object AlbumRoutes : Route
 
@@ -52,6 +57,7 @@ enum class Tab(
 ) {
     Photos(PhotosRoute, PhotosRoute, R.string.photos, R.drawable.ic_photos, R.drawable.ic_photos_selected),
     Calendar(CalendarRoutes, CalendarRoute, R.string.calendar, R.drawable.ic_calendar, R.drawable.ic_calendar_selected),
+    Map(MapRoutes, MapRoute, R.string.map, R.drawable.ic_map, R.drawable.ic_map_selected),
     Albums(AlbumRoutes, AlbumsRoute, R.string.albums, R.drawable.ic_albums, R.drawable.ic_albums_selected),
 }
 

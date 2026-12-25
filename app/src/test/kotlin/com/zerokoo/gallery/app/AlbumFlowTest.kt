@@ -56,6 +56,7 @@ import com.zerokoo.gallery.support.DrawnDecoder
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
+import com.zerokoo.gallery.support.FakePlaces
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
@@ -156,7 +157,16 @@ class AlbumFlowTest {
                                 onBack,
                                 pickAlbum,
                                 viewModel {
-                                    ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder)
+                                    ViewerViewModel(
+                                        createSavedStateHandle(),
+                                        photos,
+                                        favorites,
+                                        calendar,
+                                        albums,
+                                        FakePlaces(),
+                                        hidden,
+                                        decoder,
+                                    )
                                 },
                             )
                         },

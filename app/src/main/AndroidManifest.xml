@@ -22,9 +22,11 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         tools:node="remove" />
 
+    <!-- 구글 지도의 그림을 받을 때만 쓴다. 앱의 코드는 네트워크를 쓰지 않는다. See docs/adr/0023. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!--
-       Deliberately NOT declared in v1:
-         - INTERNET (see docs/adr/0002)
+       Deliberately NOT declared. check*Permissions fails on anything not listed there:
          - ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION (기기의 지금 위치는 쓰지 않는다)
          - WRITE_EXTERNAL_STORAGE (scoped storage; not needed; removed above)
          - POST_NOTIFICATIONS (debug-only from LeakCanary; no app-level notifications in v1)
@@ -44,6 +46,11 @@
         android:usesCleartextTraffic="false"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="34">
+
+        <!-- 값은 레포 밖의 파일에서 빌드할 때 넣는다. 파일이 없으면 비어 있다. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${mapsApiKey}" />
 
         <activity
             android:name=".app.MainActivity"

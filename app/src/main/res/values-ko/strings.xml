@@ -2,6 +2,7 @@
 <resources>
     <string name="photos">사진</string>
     <string name="calendar">달력</string>
+    <string name="map">지도</string>
     <string name="albums">앨범</string>
     <string name="more">더보기</string>
     <string name="close_more">더보기 닫기</string>
@@ -11,15 +12,39 @@
     <string name="about">앱 정보</string>
 
     <string name="permission_message">사진을 보려면 사진 권한을 허용해 주세요</string>
-    <string name="permission_promise">사진은 이 기기를 떠나지 않아요.\n이 앱은 인터넷에 연결할 수 없어요.</string>
+    <string name="permission_promise">사진은 이 기기를 떠나지 않아요.\n인터넷은 지도를 볼 때만 써요.</string>
     <string name="permission_allow">허용</string>
     <string name="permission_settings_hint">설정의 권한에서 사진이나 미디어를 허용해 주세요.</string>
     <string name="open_settings">설정 열기</string>
 
     <string name="place_message">지도를 보려면 사진을 찍은 곳을 읽어야 해요</string>
-    <string name="place_promise">사진 파일에 적힌 위도와 경도를 읽어 이 기기에만 둬요.\n지금 있는 곳은 묻지 않아요. 끄면 읽어 둔 곳을 모두 지워요.</string>
+    <string name="place_promise">사진 파일에 적힌 위도와 경도를 읽어 이 기기에만 둬요.\n지금 있는 곳은 묻지 않아요. 끄면 읽어 둔 곳을 모두 지워요.\n\n지도의 그림은 인터넷으로 구글에서 받아요. 구글은 어느 지역의 지도를 보는지 알 수 있어요. 사진과 찍은 곳의 목록은 보내지 않아요.</string>
     <string name="place_partial_hint">사진을 더 고를지 묻는 창이 나와요.\n더 고르지 않아도 돼요.</string>
     <string name="place_start">시작</string>
+
+    <plurals name="map_photos">
+        <item quantity="other">사진 %,d장</item>
+    </plurals>
+    <string name="reading_places">찍은 곳 읽는 중 %d%%</string>
+    <plurals name="cluster">
+        <item quantity="other">이곳에서 찍은 사진 %,d장</item>
+    </plurals>
+    <string name="photos_taken_here">이곳에서 찍은 사진</string>
+    <string name="two_facts">%1$s · %2$s</string>
+    <string name="from_to">%1$s – %2$s</string>
+    <string name="show_all_photos">사진 모두 보기</string>
+    <string name="google_maps">구글 지도</string>
+    <string name="open_in_google_maps">구글 지도에서 열기</string>
+    <string name="no_google_maps">구글 지도 앱을 찾지 못했어요</string>
+    <string name="no_places">찍은 곳이 적힌 사진이 없어요</string>
+    <string name="no_places_detail">카메라 앱에서 위치 정보를 켜고 찍은 사진이 여기에 나와요.</string>
+    <string name="map_not_loaded">지도를 받지 못했어요. 인터넷 연결을 확인해 주세요. 사진은 그대로 볼 수 있어요.</string>
+    <string name="map_without_key">이 앱에는 지도가 들어 있지 않아요</string>
+    <string name="map_without_key_detail">구글 지도를 쓰는 열쇠 없이 만든 앱이에요. 다른 화면은 그대로 쓸 수 있어요.</string>
+    <string name="map_without_play_services">이 기기에서는 지도를 볼 수 없어요</string>
+    <string name="map_without_play_services_detail">지도는 구글 플레이 서비스가 있어야 나와요. 없거나 꺼져 있거나 오래된 것일 수 있어요.</string>
+    <string name="read_places">찍은 곳 읽기</string>
+    <string name="read_places_detail">지도에서 사진을 볼 수 있어요. 끄면 읽어 둔 곳을 모두 지워요.</string>
 
     <plurals name="picked_photos">
         <item quantity="other">고른 사진 %,d장 ·</item>
@@ -163,16 +188,18 @@
     <string name="privacy_detail">이 앱이 무엇을 보고 어디에 남기는지</string>
     <string name="open_source_licenses">오픈소스 라이선스</string>
     <string name="open_source_licenses_detail">이 앱에 든 라이브러리</string>
-    <string name="libraries_intro">이 앱에는 아래의 오픈소스 라이브러리와 구글의 Material Symbols 아이콘이 들어 있어요. Apache License 2.0 을 따르고, DataStore 에 든 Protocol Buffers 는 BSD 3-Clause 라이선스를 따라요. 날짜의 숫자에 쓴 Barlow Semi Condensed 글꼴은 SIL Open Font License 1.1 을 따라요.</string>
+    <string name="libraries_intro">이 앱에는 아래의 오픈소스 라이브러리와 구글의 Material Symbols 아이콘이 들어 있어요. Apache License 2.0 을 따르고, DataStore 에 든 Protocol Buffers 는 BSD 3-Clause 라이선스를 따라요. 날짜의 숫자에 쓴 Barlow Semi Condensed 글꼴은 SIL Open Font License 1.1 을 따라요. 구글 지도와 구글 플레이 서비스 라이브러리는 Android SDK 라이선스를 따르고, 그 안에 다른 오픈소스가 들어 있어요.</string>
     <string name="show_license">라이선스 전문 보기</string>
     <string name="license_text">라이선스 전문</string>
 
-    <string name="privacy_promise">아무 자료도 모으지 않아요</string>
-    <string name="privacy_promise_detail">모든 자료는 이 기기에 남아요. 이 앱에는 인터넷 권한이 없어서 사진이나 기록을 인터넷으로 보낼 수 없어요. 계정과 광고도 없어요.</string>
+    <string name="privacy_promise">사진은 이 기기를 떠나지 않아요</string>
+    <string name="privacy_promise_detail">앱을 만든 사람은 아무 자료도 모으지 않아요. 사진과 기록은 이 기기에 남고, 인터넷은 지도를 볼 때만 써요. 계정과 광고도 없어요.</string>
     <string name="privacy_kept">기기에 남기는 것</string>
     <string name="privacy_kept_detail">날짜로 빨리 찾기 위한 사진 목록, 즐겨찾기, 내 앨범, 설정, 작게 줄인 미리보기를 앱 안에 둬요. 찍은 곳 읽기를 직접 켰을 때만 사진 파일에 적힌 위도와 경도도 함께 둬요. 끄면 바로 지우고, 권한을 끄면 다음에 앱을 열 때 지워요. 다른 앱은 볼 수 없고, 구글 백업과 새 기기로 옮기기에도 들어가지 않아요. 앱을 지우면 함께 지워져요. 사진은 기기에 그대로 있어요.</string>
+    <string name="privacy_map">지도를 볼 때</string>
+    <string name="privacy_map_detail">지도 화면을 열면 구글 지도에 연결해 지도의 그림을 받아요. 그전에는 연결하지 않아요. 사진, 찍은 곳의 목록, 핀의 자리는 보내지 않아요. 다만 지도는 사진을 찍은 곳들이 보이게 열리므로, 구글은 어느 지역의 지도를 보는지 알 수 있어요.\n\n구글 지도는 인터넷 주소, 기기 모델과 안드로이드 버전, 지도를 움직이고 키운 것, 지도에서 난 오류, 이 앱에서만 쓰는 번호도 모아요. 구글이 이것을 어떻게 쓰는지는 구글의 개인정보처리방침을 따라요.\n\n「구글 지도」나 「구글 지도에서 열기」를 누르면 고른 핀 한 곳의 위도와 경도가 구글 지도 앱으로 나가요. 누르지 않으면 나가지 않아요.</string>
     <string name="privacy_permissions">쓰는 권한</string>
-    <string name="privacy_permissions_detail">사진을 보는 권한을 물어요. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있어요. 사진을 찍은 곳을 읽는 권한은 찍은 곳 읽기를 켤 때만 물어요. 안드로이드가 창 없이 허락하기도 해서 앱이 먼저 알려요. 기기가 지금 있는 위치를 아는 권한은 쓰지 않아요.\n\n묻지 않고 쓰는 권한도 있어요. 색인을 만드는 라이브러리가 더한 것으로, 네트워크에 연결됐는지 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 화면 밖에서 일하기예요. 인터넷에 연결하는 권한은 아니에요.</string>
+    <string name="privacy_permissions_detail">사진을 보는 권한을 물어요. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있어요. 사진을 찍은 곳을 읽는 권한은 찍은 곳 읽기를 켤 때만 물어요. 안드로이드가 창 없이 허락하기도 해서 앱이 먼저 알려요. 기기가 지금 있는 위치를 아는 권한은 쓰지 않아요.\n\n묻지 않고 쓰는 권한도 있어요. 인터넷에 연결하기는 지도를 받을 때만 써요. 네트워크에 연결됐는지 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 화면 밖에서 일하기는 지도와 색인을 만드는 라이브러리가 더한 거예요.</string>
     <string name="privacy_sharing">공유할 때</string>
     <string name="privacy_sharing_detail">공유를 누르고 받을 앱을 골라야만 사진이 그 앱으로 나가요. 원본 그대로라서 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있어요. 그 앱이 사진을 어떻게 쓰는지는 그 앱에 달려 있어요.</string>
     <string name="privacy_crash_log">오류 기록</string>

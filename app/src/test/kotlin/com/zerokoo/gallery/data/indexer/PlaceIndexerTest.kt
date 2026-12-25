@@ -5,9 +5,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.zerokoo.gallery.data.mediastore.PlaceReading
-import com.zerokoo.gallery.data.model.MapArea
-import com.zerokoo.gallery.data.repository.IndexRepositoryImpl
-import com.zerokoo.gallery.data.repository.PlaceRepositoryImpl
+import com.zerokoo.gallery.data.model.PlacedPhoto
+import com.zerokoo.gallery.data.places.IndexRepositoryImpl
+import com.zerokoo.gallery.data.places.PlaceRepositoryImpl
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.FakePlaceReader
 import com.zerokoo.gallery.support.InMemoryRoomRule
@@ -45,9 +45,9 @@ class PlaceIndexerTest {
     }
     private val settings by lazy { store() }
     private val places by lazy { PlaceIndexer(reader, room.db, settings, startReading = { starts++ }, batchSize = 2) }
-    private val repository by lazy { PlaceRepositoryImpl(places, room.db.photoPlaceDao()) }
+    private val dao by lazy { room.db.photoPlaceDao() }
 
-    private suspend fun placed(area: MapArea = WORLD) = repository.photosIn(area).first().map { it.mediaStoreId }
+    private suspend fun placed() = dao.placed().first().map { it.mediaStoreId }
 
     private suspend fun unread() =
         room.db
@@ -79,8 +79,8 @@ class PlaceIndexerTest {
     @Test fun `권한이 없으면 켜지지 않는다`() =
         runTest {
             reader.permitted = false
-            repository.turnOn()
-            repository.isOn.first() shouldBe false
+            places.turnOn()
+            places.isOn.first() shouldBe false
             starts shouldBe 0
         }
 
@@ -89,8 +89,8 @@ class PlaceIndexerTest {
             index(1L, 2L, 3L)
             reader.place(1L, 10.0, 20.0)
             reader.answers[3L] = PlaceReading.Unreadable
-            repository.turnOn()
-            repository.isOn.first() shouldBe true
+            places.turnOn()
+            places.isOn.first() shouldBe true
             starts shouldBe 1
             places.readUnread()
             placed() shouldContainExactly listOf(1L)
@@ -186,9 +186,9 @@ class PlaceIndexerTest {
             index(1L, 2L, 3L, 4L)
             (1L..4L).forEach { reader.place(it, 10.0, 20.0) }
             places.turnOn()
-            reader.beforeRead = { if (it == 1L) repository.turnOff() }
+            reader.beforeRead = { if (it == 1L) places.turnOff() }
             places.readUnread()
-            repository.isOn.first() shouldBe false
+            places.isOn.first() shouldBe false
             rows().shouldBeEmpty()
             unread().size shouldBe 4
         }
@@ -202,9 +202,9 @@ class PlaceIndexerTest {
             room.db.query("CREATE TEMP TRIGGER dies BEFORE DELETE ON photo_place BEGIN SELECT RAISE(ABORT, 'dies'); END", null).use {
                 it.moveToFirst()
             }
-            shouldThrow<Exception> { repository.turnOff() }
+            shouldThrow<Exception> { places.turnOff() }
             rows() shouldContainExactly listOf(1L)
-            repository.isOn.first() shouldBe false
+            places.isOn.first() shouldBe false
 
             room.db.query("DROP TRIGGER dies", null).use { it.moveToFirst() }
             places.catchUp()
@@ -226,7 +226,7 @@ class PlaceIndexerTest {
             reader.asked.clear()
             places.catchUp()
             places.readUnread()
-            repository.isOn.first() shouldBe false
+            places.isOn.first() shouldBe false
             reader.asked.shouldBeEmpty()
         }
 
@@ -239,7 +239,7 @@ class PlaceIndexerTest {
             places.readUnread()
             placed().shouldBeEmpty()
             unread().size shouldBe 4
-            repository.isOn.first() shouldBe false
+            places.isOn.first() shouldBe false
         }
 
     @Test fun `색인을 다시 만들면 모두 다시 읽고, 그동안에도 전에 읽은 곳이 보인다`() =
@@ -257,24 +257,17 @@ class PlaceIndexerTest {
             reader.asked shouldContainExactly listOf(2L, 1L)
         }
 
-    @Test fun `지도의 영역으로 찾고, 날짜 변경선을 걸친 영역도 찾는다`() =
+    @Test fun `찍은 곳이 있는 사진을 최근에 찍은 것부터 준다`() =
         runTest {
             index(1L, 2L, 3L)
             reader.place(1L, 10.0, 20.0)
-            reader.place(2L, 10.0, 179.0)
             reader.place(3L, -10.0, -179.0)
             places.turnOn()
             places.readUnread()
-            placed(MapArea(south = 0.0, west = 0.0, north = 20.0, east = 180.0)) shouldContainExactlyInAnyOrder listOf(1L, 2L)
-            placed(MapArea(south = -20.0, west = 170.0, north = 20.0, east = -170.0)) shouldContainExactlyInAnyOrder listOf(2L, 3L)
-            repository
-                .photosIn(WORLD)
-                .first()
-                .first { it.mediaStoreId == 1L }
-                .dateTakenUtc shouldBe 1_000L
+            dao.placed().first() shouldBe
+                listOf(1L to 1_000L, 3L to 3_000L).sortedByDescending { it.second }.map { (id, taken) ->
+                    val (latitude, longitude) = if (id == 1L) 10.0 to 20.0 else -10.0 to -179.0
+                    PlacedPhoto(id, latitude, longitude, taken, dateModifiedUtc = 1L)
+                }
         }
-
-    private companion object {
-        val WORLD = MapArea(south = -90.0, west = -180.0, north = 90.0, east = 180.0)
-    }
 }

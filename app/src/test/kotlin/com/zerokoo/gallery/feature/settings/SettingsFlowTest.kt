@@ -88,12 +88,12 @@ class SettingsFlowTest {
             GalleryTheme {
                 PlaceholderApp(settings = { page, onOpen, onBack ->
                     when (page) {
-                        SettingsPage.Settings -> SettingsScreen(onOpen, onBack, settings)
+                        SettingsPage.Settings -> SettingsScreen(onOpen, onBack, placeSwitch = {}, settings)
                         SettingsPage.CrashLog -> CrashLogScreen(onBack, crashLog)
                         SettingsPage.About -> AboutContent("0.1.0", onOpen, onBack)
                         SettingsPage.Privacy -> PrivacyScreen(onBack)
                         SettingsPage.Libraries -> LibrariesContent(emptyList(), { onOpen(SettingsPage.License) }, onBack)
-                        SettingsPage.License -> LicenseContent("the license", onBack)
+                        SettingsPage.License -> LicenseContent(listOf("the license"), onBack)
                     }
                 })
             }

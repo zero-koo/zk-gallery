@@ -54,7 +54,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 AAB=app/build/outputs/bundle/release/app-release.aab
 
-./gradlew checkReleaseNoInternetPermission bundleRelease
+./gradlew checkReleasePermissions bundleRelease
 "$JAVA_HOME/bin/jarsigner" -keystore ~/keys/zk-gallery-upload.jks "$AAB" upload
 "$JAVA_HOME/bin/jarsigner" -verify "$AAB"                                  # jar verified.
 "$JAVA_HOME/bin/keytool" -list -v -keystore ~/keys/zk-gallery-upload.jks   # RSA 2048비트 이상인지 본다
@@ -62,10 +62,10 @@ AAB=app/build/outputs/bundle/release/app-release.aab
 
 ### 판마다
 
-- 지도 화면과 찍은 곳을 끄는 단추가 없으면 올리지 않는다. 쓰는 곳 없이 `ACCESS_MEDIA_LOCATION` 만 선언한 앱이 된다([ADR 0022](../adr/0022-places-are-read-only-while-turned-on.md)). 지도 없이 내야 하면 매니페스트의 권한과 개인정보 안내의 찍은 곳을 함께 뺀다.
+- 지도의 키 파일(`~/.config/zk-gallery/maps-api-key`)이 있는 컴퓨터에서 만든다. 없으면 지도 없는 앱이 된다. 구글 콘솔에서 그 키에 `com.zerokoo.gallery` 와 **Play 앱 서명**의 SHA-1 을 더해야 Play 에서 깐 앱에 지도가 나온다([ADR 0023](../adr/0023-only-the-map-uses-the-internet.md#키)).
 - `app/build.gradle.kts` 의 `versionCode` 를 하나 올린다. 한 번 올린 번호는 다시 쓸 수 없다. 처음은 1 이다. `versionName` 은 지금 `0.1.0` 이다.
 - 올린 커밋을 적고 `app/build/outputs/mapping/release/mapping.txt` 를 남겨 둔다. R8 이 줄 번호를 바꾸므로 이것이 있어야 사용자가 보낸 오류 기록에서 원래 줄을 찾는다. Play 는 번들에 든 것을 [스스로 쓴다](https://support.google.com/googleplay/android-developer/answer/9848633?hl=en).
-- Play 에서 깐 앱에도 인터넷 권한이 없는지 본다(확인 목록의 4번).
+- Play 에서 깐 앱에서 지도가 나오는지 본다(확인 목록의 4번).
 
 나중에 빌드가 저절로 서명하게 하려면 `app/build.gradle.kts` 에 `keystore.properties` 를 읽는 `signingConfigs` 가 필요하다. 파일이 없을 때도 CI 의 `assembleRelease` 가 되어야 한다. 지금은 넣지 않는다.
 
@@ -90,7 +90,7 @@ AAB=app/build/outputs/bundle/release/app-release.aab
 - [ ] 1. 비행기 모드를 켜고 앱을 연다. 시스템의 권한 창보다 앱의 권한 화면이 먼저 나온다.
 - [ ] 2. **허용**을 누르고 모든 사진을 허용한다. 「색인 만드는 중」이 보이는 동안 설정 > 애플리케이션 > zk-gallery 에서 강제로 중지하고 다시 연다. 색인이 끝까지 가고, 달력의 오래된 달에도 사진이 있다. 너무 빨리 끝나 멈추지 못했으면 그렇게 적는다.
 - [ ] 3. 더보기 > 설정에서 오류 기록을 켠다. 끝까지 켜 둔다. 켜기 전에 꺼진 것은 기록에 남지 않는다.
-- [ ] 4. 안드로이드 설정의 앱 권한에서 「모든 권한」을 본다. 인터넷에 접속하는 권한이 없다. 「네트워크 연결 보기」는 있는 것이 맞다.
+- [ ] 4. 안드로이드 설정의 앱 권한에 기기의 위치가 없다. 비행기 모드를 끄고 지도를 열어 「시작」을 누르면 지도와 핀이 나온다. 다시 비행기 모드를 켜고 안 본 지역으로 옮기면 인터넷을 확인하라는 알림이 나온다.
 - [ ] 5. 같은 곳에서 사진 권한을 일부 허용으로 바꾸고 앱으로 돌아온다. 고른 사진만 나오고 위에 「고른 사진 N장 · 바꾸기」가 있다.
 - [ ] 6. **바꾸기**를 누르면 사진을 고르는 화면이 열린다. 한 장을 더 고르면 앱에도 나온다. 그다음 안드로이드 설정에서 모두 허용으로 되돌린다. 모든 사진이 최근 것부터 다시 나온다.
 - [ ] 7. 비행기 모드인 채로 사진, 전체 화면, 달력, 앨범, 즐겨찾기, 휴지통, 설정, 앱 정보를 모두 연다. 멈추거나 빈 곳이 없다.

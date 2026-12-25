@@ -10,7 +10,7 @@ benchmark/measure.sh report                             # 모은 수치를 표�
 ```
 
 - 잴 앱은 줄인 릴리스와 같고 이름만 `com.zerokoo.gallery.benchmark` 다. 쓰던 앱의 자료를 건드리지 않는다.
-- 재는 앱(`com.zerokoo.gallery.measure`)에는 `INTERNET` 권한이 있다. Macrobenchmark 가 추적을 읽는 자기 서버와 기기 안에서 주고받을 때 쓴다. 잴 앱과 릴리스 앱에는 없다([ADR 0002](../adr/0002-no-network-is-enforced-by-the-build.md)).
+- 재는 앱(`com.zerokoo.gallery.measure`)에는 `INTERNET` 권한이 있다. Macrobenchmark 가 추적을 읽는 자기 서버와 기기 안에서 주고받을 때 쓴다. 잴 앱과 릴리스 앱은 이 권한을 지도에만 쓴다([ADR 0023](../adr/0023-only-the-map-uses-the-internet.md)).
 - 시험 사진은 4000x3000 JPEG 여덟 가지에 날짜를 바꿔 넣어 `Pictures/zk-gallery-benchmark` 에 만든다. 10년에 흩어져 있고 한 장이 540KB 쯤이다. 2만 장에 12GB 를 쓴다. 실제 사진보다 작고 단순해서 읽는 일이 더 가볍다.
 - 다른 에뮬레이터나 Gradle 이 돌면 재지 않는다. 다른 판의 Gradle 은 테스트를 돌릴 때만 알아본다. 결과마다 재기 전후의 부하를 `state.txt` 에 적는다.
 

@@ -2,4 +2,7 @@
 <resources>
     <!-- Compose 가 그리기 전에 보이는 창의 바탕. 테마의 surface 와 같다. -->
     <color name="window_background">#F2F5F9</color>
+    <!-- 지도의 그림이 오기 전에 보이는 바탕. res/raw/map_*.json 의 땅과 같다. -->
+    <color name="map_background_light">#F1F3F6</color>
+    <color name="map_background_dark">#1B222C</color>
 </resources>

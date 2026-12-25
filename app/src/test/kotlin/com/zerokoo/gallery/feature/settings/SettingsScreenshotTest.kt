@@ -17,7 +17,10 @@ import com.zerokoo.gallery.data.model.CrashLog
 import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Library
 import com.zerokoo.gallery.data.model.ThemeChoice
+import com.zerokoo.gallery.feature.map.PlaceAccessViewModel
+import com.zerokoo.gallery.feature.map.PlaceSwitch
 import com.zerokoo.gallery.support.FOLDED
+import com.zerokoo.gallery.support.FakePlaces
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
@@ -71,12 +74,32 @@ class SettingsScreenshotTest(
             GalleryTheme {
                 PlaceholderApp(settings = { shown, onOpen, onBack ->
                     when (shown) {
-                        SettingsPage.Settings -> SettingsContent(state, {}, { _, _ -> }, {}, {}, { onOpen(SettingsPage.CrashLog) }, onBack)
-                        SettingsPage.CrashLog -> CrashLogContent(log, onShare = {}, onBack)
-                        SettingsPage.About -> AboutContent("0.1.0", onOpen, onBack)
-                        SettingsPage.Privacy -> PrivacyScreen(onBack)
-                        SettingsPage.Libraries -> LibrariesContent(LIBRARIES, { onOpen(SettingsPage.License) }, onBack)
-                        SettingsPage.License -> LicenseContent(LICENSE, onBack)
+                        SettingsPage.Settings -> {
+                            val place = PlaceAccessViewModel(FakePlaces())
+                            SettingsContent(state, {}, { _, _ -> }, {}, {}, { onOpen(SettingsPage.CrashLog) }, onBack, {
+                                PlaceSwitch(partialAccess = false, onAnswer = {}, place)
+                            })
+                        }
+
+                        SettingsPage.CrashLog -> {
+                            CrashLogContent(log, onShare = {}, onBack)
+                        }
+
+                        SettingsPage.About -> {
+                            AboutContent("0.1.0", onOpen, onBack)
+                        }
+
+                        SettingsPage.Privacy -> {
+                            PrivacyScreen(onBack)
+                        }
+
+                        SettingsPage.Libraries -> {
+                            LibrariesContent(LIBRARIES, { onOpen(SettingsPage.License) }, onBack)
+                        }
+
+                        SettingsPage.License -> {
+                            LicenseContent(LICENSE, onBack)
+                        }
                     }
                 })
             }
@@ -116,7 +139,7 @@ class SettingsScreenshotTest(
         }
         val file = "src/test/snapshots/settings-$name.png"
         if (name == "stop-crash-log") {
-            compose.onNode(isToggleable()).performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(isToggleable() and hasText("오류 기록", substring = true)).performSemanticsAction(SemanticsActions.OnClick)
             compose.onNode(isDialog()).captureRoboImage(file)
         } else {
             captureScreenRoboImage(file)
@@ -142,7 +165,7 @@ class SettingsScreenshotTest(
         private val LICENSE =
             List(12) {
                 "${it + 1}. Terms. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual license."
-            }.joinToString("\n\n")
+            }
 
         private val LIBRARIES =
             listOf(

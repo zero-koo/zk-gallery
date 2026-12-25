@@ -31,14 +31,19 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.zerokoo.gallery.core.ui.LocalMenuSpace
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
+import com.zerokoo.gallery.core.ui.MenuRoom
 import com.zerokoo.gallery.core.ui.PhotoTransition
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
+import com.zerokoo.gallery.core.ui.glass.rememberMapBackdrop
 import com.zerokoo.gallery.data.model.AlbumKey
+import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.feature.grid.AlbumLinks
 import com.zerokoo.gallery.feature.grid.AlbumRoute
 import com.zerokoo.gallery.feature.grid.CoverRoute
 import com.zerokoo.gallery.feature.grid.DayRoute
+import com.zerokoo.gallery.feature.grid.PlaceRoute
+import com.zerokoo.gallery.feature.map.MapLinks
 import com.zerokoo.gallery.feature.settings.SettingsPage
 import com.zerokoo.gallery.feature.viewer.OpenedFrom
 import com.zerokoo.gallery.feature.viewer.ViewerRoute
@@ -47,6 +52,7 @@ import java.time.LocalDate
 /**
  * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. 사진이 있는 화면은 밖에서 받는다.
  * [calendar] 는 누른 날을 알린다. null 이면 「날짜 모름」이다. [day] 는 그날의 격자다.
+ * [map] 은 지도이고 [place] 는 거기서 고른 묶음의 격자다.
  * [albums] 는 연 앨범을, [album] 은 그 앨범의 격자, [cover] 는 그 앨범의 표지를 고르는 격자다.
  * [settings] 는 설정과 앱 정보, 거기서 여는 화면이다. [moreCounts] 는 더보기의 이름 옆에 적을 장수이고, 판이 열려 있을 때만 부른다.
  * 마지막에 본 사진을 기억했다가 격자에 주어, 돌아올 때 그 칸으로 작아지게 한다.
@@ -57,6 +63,8 @@ fun GalleryApp(
     photos: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit) -> Unit,
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
+    map: @Composable (viewedId: Long?, MapLinks) -> Unit,
+    place: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     favorites: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
@@ -89,6 +97,10 @@ fun GalleryApp(
                         photos = { photos(viewedId) { open(ViewerRoute(it)) } },
                         calendar = calendar,
                         day = { route, onBack -> day(viewedId, { open(ViewerRoute(it, OpenedFrom.Day, route.day)) }, onBack) },
+                        map = { onOpenPlace, onRoom ->
+                            map(viewedId, MapLinks({ photoId, key -> open(ViewerRoute.ofPlace(photoId, key)) }, onOpenPlace, onRoom))
+                        },
+                        place = { route, onBack -> place(viewedId, { open(ViewerRoute.ofPlace(it, route.key)) }, onBack) },
                         favorites = { onBack -> favorites(viewedId, { open(ViewerRoute(it, OpenedFrom.Favorites)) }, onBack) },
                         trash = trash,
                         albums = albums,
@@ -113,6 +125,8 @@ private fun MenuScreens(
     photos: @Composable () -> Unit,
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
+    map: @Composable (onOpenPlace: (PlaceKey) -> Unit, onRoom: (MenuRoom) -> Unit) -> Unit,
+    place: @Composable (PlaceRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
@@ -125,7 +139,9 @@ private fun MenuScreens(
     val current = navController.currentBackStackEntryAsState().value?.destination
     var moreOpen by rememberSaveable { mutableStateOf(false) }
 
-    val backdrop = rememberBackdrop()
+    var mapRoom by rememberSaveable { mutableStateOf(MenuRoom.Full) }
+    val onMap = current?.hasRoute<MapRoute>() == true
+    val backdrop = if (onMap) rememberMapBackdrop() else rememberBackdrop()
 
     Box(Modifier.fillMaxSize()) {
         // 자리를 바꾸는 동안 비치는 것이 비지 않게 바탕까지 담는다. 판이 열려 있으면 낭독기는 판만 읽는다.
@@ -137,11 +153,25 @@ private fun MenuScreens(
                 .background(MaterialTheme.colorScheme.surface),
         ) {
             CompositionLocalProvider(LocalMenuSpace provides menuSpace) {
-                GalleryNavHost(navController, photos, calendar, day, favorites, trash, albums, album, cover, settings)
+                GalleryNavHost(
+                    navController,
+                    photos,
+                    calendar,
+                    day,
+                    { map(it) { room -> mapRoom = room } },
+                    place,
+                    favorites,
+                    trash,
+                    albums,
+                    album,
+                    cover,
+                    settings,
+                )
             }
         }
         GlassMenu(
             backdrop = backdrop,
+            room = if (onMap) mapRoom else MenuRoom.Full,
             selectedTab = Tab.entries.find { current.isWithin(it.route) },
             onTab = { if (current.isWithin(it.route)) navController.returnToStart(it) else navController.switchTo(it) },
             selectedMore = MoreItem.entries.find { current.isWithin(it.route) },
@@ -160,6 +190,8 @@ private fun GalleryNavHost(
     photos: @Composable () -> Unit,
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
+    map: @Composable (onOpenPlace: (PlaceKey) -> Unit) -> Unit,
+    place: @Composable (PlaceRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
     albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
@@ -180,6 +212,10 @@ private fun GalleryNavHost(
                 calendar { date -> navController.navigate(DayRoute(date?.toString())) { launchSingleTop = true } }
             }
             composable<DayRoute> { day(it.toRoute()) { navController.popBackStack<DayRoute>(inclusive = true) } }
+        }
+        navigation<MapRoutes>(startDestination = Tab.Map.start) {
+            composable<MapRoute> { map { key -> navController.navigate(PlaceRoute(key)) { launchSingleTop = true } } }
+            composable<PlaceRoute> { place(it.toRoute()) { navController.popBackStack<PlaceRoute>(inclusive = true) } }
         }
         navigation<AlbumRoutes>(startDestination = Tab.Albums.start) {
             composable<AlbumsRoute> { entry ->

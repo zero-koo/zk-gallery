@@ -3,6 +3,7 @@ package com.zerokoo.gallery.app
 import android.app.Application
 import android.os.Build
 import android.os.StrictMode
+import android.os.strictmode.Violation
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import coil3.ImageLoader
@@ -48,12 +49,12 @@ class GalleryApplication :
         themes.applyToSystem()
 
         if (BuildConfig.DEBUG) {
-            // Privacy guardrail: debug builds die immediately on any network attempt.
             StrictMode.setVmPolicy(
                 StrictMode.VmPolicy
                     .Builder()
                     .detectForThisVersion()
-                    .penaltyDeath()
+                    .penaltyLog()
+                    .penaltyListener(mainExecutor) { if (!it.isFromGoogleMaps()) throw it }
                     .build(),
             )
         }
@@ -78,3 +79,15 @@ private fun StrictMode.VmPolicy.Builder.detectForThisVersion() =
             .detectLeakedSqlLiteObjects()
             .detectUntaggedSockets()
     }
+
+/**
+ * 구글 지도는 구글 플레이 서비스에서 받아 온 코드로 그리고, 그 코드가 규칙을 어긴다. 구글도 알고 있는 일이라 거기서 난 것만 넘긴다.
+ * https://developers.google.com/maps/documentation/android-sdk/releases
+ */
+private fun Violation.isFromGoogleMaps() =
+    generateSequence<Throwable>(this) { it.cause }.flatMap { it.stackTrace.asSequence() }.any { frame ->
+        GOOGLE_MAPS_CODE.any(frame.className::startsWith)
+    }
+
+private val GOOGLE_MAPS_CODE =
+    listOf("com.google.android.gms.dynamite_mapsdynamite", "com.google.maps.api.android.lib6", "com.google.android.gms.maps")

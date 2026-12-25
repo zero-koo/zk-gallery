@@ -3,12 +3,16 @@ package com.zerokoo.gallery.feature.map
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.core.common.longEnoughToTell
 import com.zerokoo.gallery.data.model.ClusterFinder
 import com.zerokoo.gallery.data.model.FoundCluster
+import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.MapArea
 import com.zerokoo.gallery.data.model.PlaceCluster
 import com.zerokoo.gallery.data.model.PlaceClusters
+import com.zerokoo.gallery.data.model.PlaceKey
+import com.zerokoo.gallery.data.model.toGridPhoto
 import com.zerokoo.gallery.data.repository.PlaceRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +23,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 /** 지금 보고 있는 지도. 핀이 끝에서 갑자기 나타나지 않게 [area] 는 화면보다 조금 넓다. */
@@ -40,8 +47,33 @@ data class MapUiState(
     val everywhere: MapArea?,
     val percent: Int?,
     val pins: Pins?,
-    val selected: FoundCluster?,
+    val selected: SelectedPlace?,
 )
+
+/** 고른 묶음. [days] 는 처음 찍은 날과 마지막에 찍은 날이고, 날짜를 아는 사진이 없으면 null 이다. */
+data class SelectedPlace(
+    val key: PlaceKey,
+    val cluster: PlaceCluster,
+    val photos: List<GridPhoto>,
+    val days: Pair<LocalDate, LocalDate>?,
+    val today: LocalDate,
+    val zone: ZoneId,
+) {
+    constructor(found: FoundCluster, nowUtc: Long, zone: ZoneId) : this(
+        key = found.key,
+        cluster = found.cluster,
+        photos = found.photos.map { it.toGridPhoto() },
+        days =
+            found.photos
+                .mapNotNull { it.dateTakenUtc }
+                .takeIf { it.isNotEmpty() }
+                ?.let { it.min().dayIn(zone) to it.max().dayIn(zone) },
+        today = nowUtc.dayIn(zone),
+        zone = zone,
+    )
+}
+
+private fun Long.dayIn(zone: ZoneId): LocalDate = Instant.ofEpochMilli(this).atZone(zone).toLocalDate()
 
 @HiltViewModel
 class MapViewModel
@@ -49,6 +81,7 @@ class MapViewModel
     constructor(
         private val saved: SavedStateHandle,
         places: PlaceRepository,
+        private val time: TimeProvider,
     ) : ViewModel() {
         private val viewport = MutableStateFlow<Viewport?>(null)
 
@@ -68,7 +101,10 @@ class MapViewModel
                     everywhere = everywhere,
                     percent = percent,
                     pins = view?.let { Pins(clusters, it.level, clusters.within(it.area, it.level)) },
-                    selected = view?.let { finder?.find(clusters, it.level) },
+                    selected =
+                        view?.let { finder?.find(clusters, it.level) }?.let {
+                            SelectedPlace(it, time.nowUtcMillis(), ZoneId.systemDefault())
+                        },
                 )
             }.flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)

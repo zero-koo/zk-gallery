@@ -1,0 +1,137 @@
+[
+ {
+  "featureType": "all",
+  "elementType": "geometry",
+  "stylers": [
+   {
+    "color": "#F1F3F6"
+   }
+  ]
+ },
+ {
+  "featureType": "all",
+  "elementType": "labels.text.fill",
+  "stylers": [
+   {
+    "color": "#515C70"
+   }
+  ]
+ },
+ {
+  "featureType": "all",
+  "elementType": "labels.text.stroke",
+  "stylers": [
+   {
+    "color": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "featureType": "landscape.man_made",
+  "elementType": "geometry.fill",
+  "stylers": [
+   {
+    "color": "#E3E8EF"
+   }
+  ]
+ },
+ {
+  "featureType": "administrative",
+  "elementType": "geometry.stroke",
+  "stylers": [
+   {
+    "color": "#D5DBE4"
+   }
+  ]
+ },
+ {
+  "featureType": "poi",
+  "elementType": "labels.icon",
+  "stylers": [
+   {
+    "visibility": "off"
+   }
+  ]
+ },
+ {
+  "featureType": "transit",
+  "elementType": "labels.icon",
+  "stylers": [
+   {
+    "visibility": "off"
+   }
+  ]
+ },
+ {
+  "featureType": "poi",
+  "elementType": "geometry",
+  "stylers": [
+   {
+    "color": "#E3E8EF"
+   }
+  ]
+ },
+ {
+  "featureType": "poi.park",
+  "elementType": "geometry",
+  "stylers": [
+   {
+    "color": "#CDEBD2"
+   }
+  ]
+ },
+ {
+  "featureType": "landscape.natural.landcover",
+  "elementType": "geometry",
+  "stylers": [
+   {
+    "color": "#CDEBD2"
+   }
+  ]
+ },
+ {
+  "featureType": "road",
+  "elementType": "geometry.fill",
+  "stylers": [
+   {
+    "color": "#FFFFFF"
+   }
+  ]
+ },
+ {
+  "featureType": "road",
+  "elementType": "geometry.stroke",
+  "stylers": [
+   {
+    "visibility": "off"
+   }
+  ]
+ },
+ {
+  "featureType": "road.highway",
+  "elementType": "geometry.fill",
+  "stylers": [
+   {
+    "color": "#FCD97F"
+   }
+  ]
+ },
+ {
+  "featureType": "transit",
+  "elementType": "geometry",
+  "stylers": [
+   {
+    "color": "#D5DBE4"
+   }
+  ]
+ },
+ {
+  "featureType": "water",
+  "elementType": "geometry",
+  "stylers": [
+   {
+    "color": "#A8DDF0"
+   }
+  ]
+ }
+]
