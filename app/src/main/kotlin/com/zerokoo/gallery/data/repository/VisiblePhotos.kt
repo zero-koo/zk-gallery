@@ -22,21 +22,21 @@ internal fun List<GridPhoto>.byDay(
     nowUtcMillis: Long,
 ): PhotosByDay {
     // 자정에 시계를 되돌리는 곳에서는 날이 바뀐 뒤에 앞 날이 다시 온다. 그래서 이어진 것끼리가 아니라 날짜로 모은다.
-    val days = LinkedHashMap<Long?, MutableList<GridPhoto>>()
-    var last: Long? = null
-    var inLast: MutableList<GridPhoto>? = null
-    for (photo in this) {
-        val day = photo.dateTakenUtc?.let { zone.epochDayOf(minOf(it, nowUtcMillis)) }
-        // 사진은 때의 순서로 온다. 앞 사진과 같은 날이면 표에서 다시 찾지 않는다.
-        val inDay = inLast?.takeIf { day == last } ?: days.getOrPut(day) { ArrayList() }
-        inDay += photo
-        last = day
-        inLast = inDay
+    val days = LinkedHashMap<Long, MutableList<GridPhoto>>()
+
+    fun dayAt(index: Int): Long = this[index].dateTakenUtc?.let { zone.epochDayOf(minOf(it, nowUtcMillis)) } ?: UNKNOWN_DAY
+    var from = 0
+    while (from < size) {
+        val day = dayAt(from)
+        var to = from + 1
+        while (to < size && dayAt(to) == day) to++
+        days.getOrPut(day) { ArrayList(to - from) } += subList(from, to)
+        from = to
     }
     return PhotosByDay(
         zone,
         today = LocalDate.ofEpochDay(zone.epochDayOf(nowUtcMillis)),
-        days.map { (day, photos) -> PhotoDay(day?.let(LocalDate::ofEpochDay), photos) },
+        days.map { (day, photos) -> PhotoDay(if (day == UNKNOWN_DAY) null else LocalDate.ofEpochDay(day), photos) },
     )
 }
 
@@ -46,5 +46,6 @@ private fun ZoneId.epochDayOf(utcMillis: Long): Long {
     return Math.floorDiv(utcMillis + offset.totalSeconds * MILLIS_PER_SECOND, MILLIS_PER_DAY)
 }
 
+private const val UNKNOWN_DAY = Long.MIN_VALUE
 private const val MILLIS_PER_SECOND = 1_000L
 private const val MILLIS_PER_DAY = 24 * 60 * 60 * MILLIS_PER_SECOND

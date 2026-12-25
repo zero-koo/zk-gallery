@@ -146,8 +146,8 @@ private fun rememberRailTexts(cell: Float): RailTexts {
             val widest =
                 maxOf(
                     (weekdays.values + twoLines).maxOf { measurer.width(it, plain) },
-                    // 숫자는 너비가 모두 같아 두 자리 하나만 잰다.
-                    measurer.width(numbers[28], DateNumber.copy(fontSize = NumberSize.toSp())),
+                    // 이 글꼴의 숫자는 너비가 저마다 다르다.
+                    numbers.maxOf { measurer.width(it, DateNumber.copy(fontSize = NumberSize.toSp())) },
                 )
             val high = cell - TopMargin.toPx()
             val scale = minOf(fontScale, high / LabelHeight.toPx(), room / widest.toFloat()).coerceAtLeast(0f)
