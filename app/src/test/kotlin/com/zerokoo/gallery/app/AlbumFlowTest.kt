@@ -1,8 +1,15 @@
 package com.zerokoo.gallery.app
 
+import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -15,11 +22,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerokoo.gallery.R
@@ -104,7 +113,13 @@ class AlbumFlowTest {
     private val hidden by lazy { HiddenPhotos(source) }
 
     private fun openAlbums(until: String = "Camera") {
-        compose.setContent {
+        show()
+        compose.onNode(hasText("앨범") and isSelectable()).performClick()
+        waitForText(until)
+    }
+
+    private fun show() = compose.runOnUiThread {
+        compose.activity.setContent {
             GalleryTheme {
                 GalleryApp(
                     photos = { _, _ -> PlaceholderScreen(R.string.photos) },
@@ -128,11 +143,9 @@ class AlbumFlowTest {
                 )
             }
         }
-        compose.onNode(hasText("앨범") and isSelectable()).performClick()
-        waitForText(until)
     }
 
-    private val pickAlbum: AlbumPicker = { ids, onClose -> AddToAlbumSheet(ids, onClose, viewModel { AddToAlbumViewModel(albums) }) }
+    private val pickAlbum: AlbumPicker = { ids, onClose -> AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(albums) } } }
 
     private fun trip(vararg ids: Long): Long = runBlocking { albums.createAlbum("여행").also { albums.addToAlbum(it, ids.toList()) } }
     private fun tripNow() = runBlocking { albums.albumsFlow().first() }.first()
@@ -285,6 +298,83 @@ class AlbumFlowTest {
         tripNow().run { name to count } shouldBe ("제주" to 2)
         inTrip() shouldBe setOf(1L, 3L)
         compose.onNodeWithText("2장 고름").assertIsDisplayed()
+    }
+
+    @Test
+    fun `folding while the sheet closes tells what was added, and the sheet stays closed`() {
+        trip()
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        select(1, 2)
+        press("앨범에 넣기")
+        waitForText("여행")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("여행").performClick()
+        compose.waitUntil(5_000L) { compose.mainClock.advanceTimeByFrame(); inTrip() == setOf(1L, 2L) }
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("새 앨범").assertExists()
+        compose.activityRule.scenario.recreate()
+        show()
+        compose.mainClock.autoAdvance = true
+
+        waitForText("‘여행’에 2장 넣었어요")
+        compose.onNodeWithText("새 앨범").assertDoesNotExist()
+        compose.onNodeWithText("2장 고름").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a sheet that vanished with its photos leaves nothing for the next one`() {
+        trip()
+        openAlbums()
+        compose.onNodeWithText("Camera").performClick()
+        select(1)
+        press("앨범에 넣기")
+        waitForText("여행")
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("여행").performClick()
+        compose.waitUntil(5_000L) { compose.mainClock.advanceTimeByFrame(); inTrip() == setOf(1L) }
+        source.delete(1L)
+        source.markChanged()
+        compose.waitUntil(5_000L) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodesWithText("새 앨범").fetchSemanticsNodes().isEmpty()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("‘여행’에 1장 넣었어요").assertDoesNotExist()
+
+        select(2)
+        press("앨범에 넣기")
+        waitForText("새 앨범")
+    }
+
+    @Test
+    @Config(qualifiers = "+w411dp-h380dp")
+    fun `a low window names an album with buttons that have names`() {
+        openAlbums(until = "새 앨범")
+        compose.onNodeWithText("새 앨범").performSemanticsAction(SemanticsActions.OnClick)
+        inDialogNamed("만들기").assertIsNotEnabled()
+        inDialogNamed("취소").assertIsEnabled()
+        nameField.performTextInput("제주")
+        inDialogNamed("만들기").performClick()
+        waitForText("앨범이 비어 있어요")
+        tripNow().name shouldBe "제주"
+    }
+
+    private fun inDialogNamed(name: String) = compose.onNode(hasContentDescription(name) and hasClickAction() and hasAnyAncestor(isDialog()))
+
+    @Test
+    @Config(qualifiers = "+w228dp-h500dp")
+    fun `a very narrow window shows how many are selected and keeps every action`() {
+        trip(1L, 4L)
+        openAlbums(until = "여행")
+        compose.onNodeWithText("여행").performClick()
+        select(4)
+        compose.onNodeWithText("1장", substring = true).assertIsDisplayed()
+        listOf("고르기 끝내기", "즐겨찾기", "더 보기").forEach {
+            compose.onNodeWithContentDescription(it).assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+        }
+        press("더 보기")
+        listOf("공유", "앨범에 넣기", "앨범에서 빼기", "휴지통으로 보내기").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test

@@ -157,6 +157,8 @@ class AlbumsScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("choosing-dark-large-text", "en-w360dp-h800dp-night-420dpi", 2f, Case.Choosing),
             arrayOf("naming", "$PHONE-notnight-420dpi", 1f, Case.Naming),
             arrayOf("naming-unfolded", "$UNFOLDED-night-420dpi", 1f, Case.Naming),
+            arrayOf("naming-low", "ko-rKR-w411dp-h380dp-notnight-420dpi", 1f, Case.Naming),
+            arrayOf("naming-popup", "ko-rKR-w228dp-h400dp-night-420dpi", 1f, Case.Naming),
             arrayOf("album-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Album),
             arrayOf("album-folded-light", "$FOLDED-notnight-420dpi", 1f, Case.Album),
             arrayOf("album-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.Album),

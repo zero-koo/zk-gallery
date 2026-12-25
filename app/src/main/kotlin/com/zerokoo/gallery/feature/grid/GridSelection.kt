@@ -32,12 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -164,18 +166,25 @@ private fun SelectionEvents(viewModel: SelectionViewModel, snackbar: SnackbarHos
     }
 }
 
+/** 닫기와 단추 넷 옆에 「N장 고름」이 들어가는 가장 좁은 창. */
+private val AllActionsFrom = 320.dp
+
+private val isTight @Composable get() = LocalWindowInfo.current.containerDpSize.width < AllActionsFrom
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SelectionBar(selection: GridSelection, barColor: Color) {
     TopAppBar(
         title = {
             val count = selection.ids.size
+            val selected = pluralStringResource(R.plurals.selected_count, count, count)
             Text(
-                text = pluralStringResource(R.plurals.selected_count, count, count),
+                // 한국어는 낱말 가운데에서도 줄이 바뀐다.
+                text = if (isTight) selected.replaceFirst(' ', '\n') else selected,
                 // 기기의 글자를 크게 하면 단추 넷 옆에 다 들어가지 않는다. 두 줄이 되어도 막대가 높아지지 않게 줄 사이를 좁힌다.
                 maxLines = 2,
                 style = LocalTextStyle.current.copy(lineHeight = 1.2.em),
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = LocalTextStyle.current.fontSize),
+                autoSize = TextAutoSize.StepBased(minFontSize = if (isTight) 8.sp else 12.sp, maxFontSize = LocalTextStyle.current.fontSize),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         },
@@ -188,7 +197,10 @@ internal fun SelectionBar(selection: GridSelection, barColor: Color) {
     )
 }
 
-/** [onRemove] 가 있으면 단추가 막대에 다 들어가지 않아 앨범에 넣고 빼는 것을 「더 보기」에 둔다. */
+/**
+ * [onRemove] 가 있으면 단추가 막대에 다 들어가지 않아 앨범에 넣고 빼는 것을 「더 보기」에 둔다.
+ * 아주 좁은 창에서는 켜졌는지 보여야 하는 즐겨찾기만 막대에 남긴다.
+ */
 @Composable
 internal fun PhotoActions(
     areFavorites: Boolean,
@@ -198,8 +210,9 @@ internal fun PhotoActions(
     onAddToAlbum: () -> Unit,
     onRemove: (() -> Unit)? = null,
 ) {
-    BarButton(R.drawable.ic_share, R.string.share, onShare)
-    if (onRemove == null) BarButton(R.drawable.ic_add_to_album, R.string.add_to_album, onAddToAlbum)
+    val isTight = isTight
+    if (!isTight) BarButton(R.drawable.ic_share, R.string.share, onShare)
+    if (!isTight && onRemove == null) BarButton(R.drawable.ic_add_to_album, R.string.add_to_album, onAddToAlbum)
     IconToggleButton(
         checked = areFavorites,
         onCheckedChange = onSetFavorite,
@@ -213,11 +226,13 @@ internal fun PhotoActions(
             stringResource(R.string.favorites),
         )
     }
-    BarButton(R.drawable.ic_trash, R.string.move_to_trash, onTrash)
-    if (onRemove != null) {
+    if (!isTight) BarButton(R.drawable.ic_trash, R.string.move_to_trash, onTrash)
+    if (isTight || onRemove != null) {
         MoreMenu(R.string.more_actions) { close ->
+            if (isTight) DropdownMenuItem({ Text(stringResource(R.string.share)) }, onClick = { close(); onShare() })
             DropdownMenuItem({ Text(stringResource(R.string.add_to_album)) }, onClick = { close(); onAddToAlbum() })
-            DropdownMenuItem({ Text(stringResource(R.string.remove_from_album)) }, onClick = { close(); onRemove() })
+            if (onRemove != null) DropdownMenuItem({ Text(stringResource(R.string.remove_from_album)) }, onClick = { close(); onRemove() })
+            if (isTight) DropdownMenuItem({ Text(stringResource(R.string.move_to_trash)) }, onClick = { close(); onTrash() })
         }
     }
 }

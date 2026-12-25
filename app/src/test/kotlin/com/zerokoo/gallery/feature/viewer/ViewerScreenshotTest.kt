@@ -1,8 +1,10 @@
 package com.zerokoo.gallery.feature.viewer
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -15,6 +17,7 @@ import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.UNFOLDED
+import com.zerokoo.gallery.support.inRtl
 import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByMonth
 import com.zerokoo.gallery.support.screenRule
@@ -37,7 +40,7 @@ import java.time.YearMonth
 class ViewerScreenshotTest(private val name: String, private val qualifiers: String, private val case: Case) {
 
     enum class Case(val photoId: Long, val barsShown: Boolean = true) {
-        Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100), Info(8), InMyAlbum(9),
+        Portrait(9), Landscape(8), Hidden(8, barsShown = false), Zoomed(9, barsShown = false), Broken(5), Gone(100), Info(8), InMyAlbum(9), Pulled(9),
     }
 
     private val compose = screenRule()
@@ -71,6 +74,7 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
         }
         compose.waitForIdle()
         if (case == Case.Zoomed) compose.onNodeWithContentDescription("2026년 6월 17일 사진").performTouchInput { doubleClick() }
+        if (case == Case.Pulled) compose.onRoot().performTouchInput { down(center); moveBy(Offset(150f, 400f)) }
         compose.waitForIdle()
         if (case == Case.Info) {
             compose.onNodeWithContentDescription("정보").performClick()
@@ -99,6 +103,7 @@ class ViewerScreenshotTest(private val name: String, private val qualifiers: Str
             arrayOf("info-unfolded", "$UNFOLDED-night-420dpi", Case.Info),
             arrayOf("my-album", "$PHONE-notnight-420dpi", Case.InMyAlbum),
             arrayOf("my-album-unfolded", "$UNFOLDED-notnight-420dpi", Case.InMyAlbum),
+            arrayOf("rtl-pulled", "${PHONE.inRtl()}-notnight-420dpi", Case.Pulled),
             arrayOf("gone", "$PHONE-notnight-420dpi", Case.Gone),
         )
     }
