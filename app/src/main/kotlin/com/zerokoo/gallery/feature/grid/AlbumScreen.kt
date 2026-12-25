@@ -25,6 +25,7 @@ import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.MoreMenu
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.Density
 
@@ -46,7 +47,7 @@ fun AlbumScreen(
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberScreenSnackbar()
     AlbumContent(
         route = viewModel.route,
         state = state,
@@ -56,7 +57,7 @@ fun AlbumScreen(
         onDelete = viewModel::delete,
         viewedId = viewedId,
         onOpen = onOpen,
-        snackbar = snackbar,
+        snackbar = snackbar.host,
         selection =
             rememberPhotoSelection(
                 selectionViewModel,

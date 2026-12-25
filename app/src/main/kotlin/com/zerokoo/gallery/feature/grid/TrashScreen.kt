@@ -25,6 +25,7 @@ import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.IgnoreCoveredTouches
+import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.repository.Hidden
 
@@ -36,11 +37,11 @@ fun TrashScreen(
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberScreenSnackbar()
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.expiringSoon.collect {
-            snackbar.showSnackbar(resources.getQuantityString(R.plurals.expiring_soon, it, it), duration = SnackbarDuration.Long)
+            snackbar.show(resources.getQuantityString(R.plurals.expiring_soon, it, it), duration = SnackbarDuration.Long)
         }
     }
 
@@ -52,7 +53,14 @@ fun TrashScreen(
                 onDelete = { deleting = SystemChange.DeletePermanently },
             )
         }
-    TrashContent(state, onChooseDensity = viewModel::choose, onBack, onEmpty = { deleting = SystemChange.EmptyTrash }, snackbar, selection)
+    TrashContent(
+        state,
+        onChooseDensity = viewModel::choose,
+        onBack,
+        onEmpty = { deleting = SystemChange.EmptyTrash },
+        snackbar.host,
+        selection,
+    )
 
     val change = deleting ?: return
     val items = state?.items ?: return
