@@ -208,7 +208,7 @@ private fun KeepPlace(
         shown.bottom = bottom
         val pinched = if (oldCell != cell && width > 0) pinch.relaid(oldCell / cell) else null
         // 창이 새로 붙으면 시스템 막대의 여백을 나중에 안다. 격자의 끝에서는 그때 다시 놓아야 끝에 닿는다.
-        if (oldCell != cell || oldBottom != bottom && shown.placed?.isStill(state) == true) {
+        if (oldCell != cell || (oldBottom != bottom && shown.placed?.isStill(state) == true)) {
             val held = pinched ?: shown.top(state).also { shown.placed = it }
             val item = held?.takeIf { width > 0 }?.let { items.itemOf(it.id) }
             if (item != null) return@SideEffect state.putAt(item, (held.y - held.part * cell).roundToInt())
@@ -300,7 +300,7 @@ private class Shown(
 private fun HeldPhoto.isStill(state: LazyGridState): Boolean {
     val item = state.layoutInfo.visibleItemsInfo.find { it.key == id } ?: return false
     val below = item.offset.y + part * item.size.height - y
-    return abs(below) <= 1f || below > 0 && !state.canScrollForward
+    return abs(below) <= 1f || (below > 0 && !state.canScrollForward)
 }
 
 /** 맨 위에 붙은 달 머리글에 다 가리지 않은 첫 사진. */

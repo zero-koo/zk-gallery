@@ -39,6 +39,7 @@ benchmark = "1.4.1"
 konsist = "0.16.1"
 leakcanary = "2.14"
 licensee = "1.14.1" # Gradle 8 을 받는 마지막 판
+ktlint = "2.0.0"
 
 [libraries]
 androidx-core-ktx              = { module = "androidx.core:core-ktx",           version = "1.13.1" }
@@ -119,6 +120,7 @@ konsist                        = { module = "com.lemonappdev:konsist", version.r
 leakcanary-android             = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 
 # Lint
+ktlint-cli                     = { module = "io.github.ktlint.core:ktlint-cli", version.ref = "ktlint" }
 android-lint-api               = { module = "com.android.tools.lint:lint-api", version.ref = "android-lint" }
 android-lint-checks            = { module = "com.android.tools.lint:lint-checks", version.ref = "android-lint" }
 android-lint-tests             = { module = "com.android.tools.lint:lint-tests", version.ref = "android-lint" }

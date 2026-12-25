@@ -50,7 +50,7 @@ private fun HeldWeek.isStill(
     val row = rows.rowOf(month, week)
     val item = list.layoutInfo.visibleItemsInfo.find { it.index == row } ?: return false
     val below = item.offset + part * item.size - y
-    return abs(below) <= 1f || below > 0 && !list.canScrollForward
+    return abs(below) <= 1f || (below > 0 && !list.canScrollForward)
 }
 
 /** 위로 다 지나가지 않은 첫 주. */
@@ -90,7 +90,7 @@ internal fun KeepPlace(
     SideEffect {
         val resized = shown.weekHeight != weekHeight
         // 창이 새로 붙으면 시스템 막대의 여백을 나중에 안다. 달력의 끝에서는 그때 다시 놓아야 끝에 닿는다.
-        val replace = resized || shown.bottom != bottom && shown.placed?.isStill(list, rows) == true
+        val replace = resized || (shown.bottom != bottom && shown.placed?.isStill(list, rows) == true)
         shown.weekHeight = weekHeight
         shown.bottom = bottom
         val held = if (replace) shown.top(list, rows).also { shown.placed = it } else null
