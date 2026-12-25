@@ -12,43 +12,43 @@ import XCTest
     func testAsksOnlyAfterTheButtonAndOpensPhotos() {
         app.resetAuthorizationStatus(for: .photos)
         launch(language: "ko")
-        XCTAssertTrue(app.staticTexts["사진을 보려면 사진 권한을 허용해 주세요"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["사진을 보려면 사진 권한을 허용해 주세요"].appears())
         XCTAssertFalse(app.buttons["달력"].exists)
         XCTAssertFalse(systemAlert.exists)
 
         app.buttons["허용"].tap()
         answer(at: 1)
-        XCTAssertTrue(app.buttons["달력"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["달력"].appears())
         XCTAssertFalse(app.buttons["고른 사진 바꾸기"].exists)
     }
 
     func testOffersSettingsAfterDenyingAndAfterOpeningAgain() {
         app.resetAuthorizationStatus(for: .photos)
         launch(language: "en")
-        XCTAssertTrue(app.buttons["Allow"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Allow"].appears())
         app.buttons["Allow"].tap()
         answer(at: 2)
-        XCTAssertTrue(app.buttons["Open settings"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Open settings"].appears())
 
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["Open settings"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Open settings"].appears())
         XCTAssertFalse(app.buttons["Allow"].exists)
     }
 
     func testRestrictedHasNothingToPress() {
         launch(language: "ko", arguments: ["-fakePhotoAccess", "restricted"])
-        XCTAssertTrue(app.staticTexts["이 기기에서는 사진을 볼 수 없어요"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["이 기기에서는 사진을 볼 수 없어요"].appears())
         XCTAssertEqual(app.buttons.count, 0)
     }
 
     func testPickingPhotosFillsTheEmptyScreen() {
         launch(language: "ko", arguments: ["-fakePhotoAccess", "partial", "-fakePhotos", "0"])
-        XCTAssertTrue(app.staticTexts["아직 고른 사진이 없어요"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["아직 고른 사진이 없어요"].appears())
         XCTAssertTrue(app.buttons["달력"].exists)
 
         app.buttons["사진 고르기"].tap()
-        XCTAssertTrue(app.staticTexts["고른 사진 3장 ·"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["고른 사진 3장 ·"].appears())
         XCTAssertTrue(app.buttons["고른 사진 바꾸기"].isHittable)
     }
 
@@ -63,7 +63,7 @@ import XCTest
         ]
         for (state, text) in states {
             launch(language: "en", arguments: largest + ["-fakePhotoAccess"] + state)
-            XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 30), text)
+            XCTAssertTrue(app.staticTexts[text].appears(), text)
             try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait])
         }
     }
@@ -72,26 +72,28 @@ import XCTest
         let fewer = ["-fakePhotoAccessAfterReturn", "partial", "-fakePhotos", "12"]
         launch(language: "ko", arguments: ["-fakePhotoAccess", "full"] + fewer)
         app.buttons["달력"].tap()
-        XCTAssertTrue(app.navigationBars["달력"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars["달력"].appears())
 
         leaveAndReturn()
-        XCTAssertTrue(app.navigationBars["달력"].waitForExistence(timeout: 10))
+        // 돌아오는 도중에 누르면 아무것도 눌리지 않는다.
+        XCTAssertTrue(eventually { app.buttons["사진"].isHittable })
+        XCTAssertTrue(app.navigationBars["달력"].exists)
         app.buttons["사진"].tap()
-        XCTAssertTrue(app.staticTexts["고른 사진 12장 ·"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["고른 사진 12장 ·"].appears())
     }
 
     func testReturningWithoutAccessLeavesNoPhotos() {
         launch(language: "ko", arguments: ["-fakePhotoAccess", "full", "-fakePhotoAccessAfterReturn", "denied"])
-        XCTAssertTrue(app.navigationBars["사진"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars["사진"].appears())
 
         leaveAndReturn()
-        XCTAssertTrue(app.buttons["설정 열기"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["설정 열기"].appears())
         XCTAssertFalse(app.buttons["달력"].exists)
     }
 
     private func leaveAndReturn() {
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        XCTAssertTrue(eventually { app.state != .runningForeground })
         app.activate()
     }
 
@@ -102,7 +104,7 @@ import XCTest
 
     /// 창의 글은 기기의 언어를 따르므로 자리로 고른다. 위에서부터 일부, 전체, 거절이다.
     private func answer(at index: Int) {
-        XCTAssertTrue(systemAlert.waitForExistence(timeout: 30))
+        XCTAssertTrue(systemAlert.appears())
         XCTAssertEqual(systemAlert.buttons.count, 3)
         systemAlert.buttons.element(boundBy: index).tap()
     }
