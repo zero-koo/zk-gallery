@@ -21,19 +21,13 @@ struct PhotoCell: View, Equatable {
             .frame(width: side, height: side)
             .clipShape(corners.shape)
             .accessibilityElement()
-            .accessibilityLabel(Text(name))
+            .accessibilityLabel(Text(photo.spokenName))
             .accessibilityAddTraits(.isImage)
             .task(id: request) {
                 for await image in library.thumbnails(of: request.photo, side: request.side) {
                     thumbnail = image
                 }
             }
-    }
-
-    /// 화면 낭독기가 읽는 글.
-    private var name: LocalizedStringResource {
-        let date = photo.taken.formatted(date: .long, time: .omitted)
-        return photo.isFavorite ? .favoritePhotoTakenOn(date) : .photoTakenOn(date)
     }
 
     /// 사진의 밝기를 알 수 없으므로 별의 둘레만 어둡게 하고 밖으로 갈수록 옅어진다.
@@ -60,6 +54,14 @@ struct PhotoCell: View, Equatable {
 
     nonisolated static func == (one: Self, other: Self) -> Bool {
         one.photo == other.photo && one.side == other.side && one.corners == other.corners
+    }
+}
+
+extension Photo {
+    /// 화면 낭독기가 읽는 글.
+    var spokenName: LocalizedStringResource {
+        let date = taken.formatted(date: .long, time: .omitted)
+        return isFavorite ? .favoritePhotoTakenOn(date) : .photoTakenOn(date)
     }
 }
 

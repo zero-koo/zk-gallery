@@ -6,6 +6,11 @@ struct PhotosScreen: View {
     let library: any PhotoLibrary
     /// 사용자가 고른 사진만 보인다.
     let isPartial: Bool
+    /// 전체 화면으로 보고 있는 사진.
+    let opened: Photo.ID?
+    /// 전체 화면이 커져 나올 칸을 찾는 곳.
+    let cellSpace: Namespace.ID
+    let onOpen: (Photo.ID) -> Void
     @State private var seenMonth: Date?
 
     var body: some View {
@@ -24,8 +29,10 @@ struct PhotosScreen: View {
 
     @ViewBuilder private var content: some View {
         if let photos, !photos.photos.isEmpty {
-            PhotoGrid(photos: photos, library: library, seenMonth: $seenMonth)
-                .safeAreaBar(edge: .top) { if isPartial { pickedRow(photos.photos.count) } }
+            PhotoGrid(
+                photos: photos, library: library, seenMonth: $seenMonth, opened: opened, cellSpace: cellSpace, onOpen: onOpen
+            )
+            .safeAreaBar(edge: .top) { if isPartial { pickedRow(photos.photos.count) } }
         } else if photos == nil {
             Color(.surface)
         } else if isPartial {

@@ -10,6 +10,7 @@ struct Guide: View {
     let message: LocalizedStringResource
     var detail: LocalizedStringResource?
     var action: Action?
+    var background = Color(.surface)
 
     var body: some View {
         ScrollView {
@@ -42,6 +43,6 @@ struct Guide: View {
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
-        .background(.surface)
+        .background(background)
     }
 }
