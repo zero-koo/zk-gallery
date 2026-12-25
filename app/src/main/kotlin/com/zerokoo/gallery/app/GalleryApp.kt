@@ -68,9 +68,9 @@ fun GalleryApp(
 ) {
     val navController = rememberNavController()
     var viewedId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val open = { viewer: ViewerRoute ->
-        viewedId = viewer.photoId
-        navController.navigate(viewer) { launchSingleTop = true }
+    val open = { route: ViewerRoute ->
+        viewedId = route.photoId
+        navController.navigate(route) { launchSingleTop = true }
     }
 
     SharedTransitionLayout {
@@ -79,6 +79,8 @@ fun GalleryApp(
             startDestination = MenuRoute,
             // 전체 화면이 격자 위에서 나타나고 사라진다. 격자는 그동안 뒤에 그대로 있다.
             enterTransition = { fadeIn() },
+            // 이름이 같은 확장은 이 파일에 들여오지 않았다. 멤버를 부른다.
+            //noinspection MemberExtensionConflict
             exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
             popEnterTransition = { EnterTransition.None },
             popExitTransition = { fadeOut() },
@@ -154,6 +156,7 @@ private fun MenuScreens(
     }
 }
 
+@Suppress("ContentSlotReused") // 경로마다 다른 설정 화면이라 이어서 쓸 상태가 없다.
 @Composable
 private fun GalleryNavHost(
     navController: NavHostController,

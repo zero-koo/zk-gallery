@@ -39,6 +39,7 @@ import com.zerokoo.gallery.R
  * [content] 는 막대의 색과, 목록의 끝이 비워야 할 시스템 막대와 메뉴의 자리를 받는다.
  * [scrolled] 는 목록에서 읽는다. TopAppBar 의 scrollBehavior 는 손으로 넘긴 양만 세어, 되살아난 자리나 옮겨 간 자리를 모른다.
  */
+@Suppress("ModifierMissing") // 창을 가득 채우는 틀이다.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TitledScreen(

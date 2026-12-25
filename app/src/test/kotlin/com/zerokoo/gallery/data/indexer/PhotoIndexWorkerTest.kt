@@ -42,6 +42,7 @@ class PhotoIndexWorkerTest {
         }
 
     @Test
+    @Suppress("RestrictedApi") // 요청에 적힌 값을 읽는 공개된 길이 없다.
     fun `request uses exponential backoff with 30 second initial delay`() {
         val request = PhotoIndexWorker.request()
         request.workSpec.backoffPolicy shouldBe BackoffPolicy.EXPONENTIAL

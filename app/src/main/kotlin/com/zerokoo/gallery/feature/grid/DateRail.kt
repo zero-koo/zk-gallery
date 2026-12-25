@@ -18,23 +18,27 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.theme.DateNumber
 import java.time.DayOfWeek
+import kotlin.math.roundToInt
 import java.time.format.TextStyle as NameStyle
 
 /** 날짜가 서는 너비. */
 internal val RailWidth = 52.dp
 
-private val TopMargin = 4.dp
+/** 숫자의 글꼴은 위에도 빈 데가 있어 이만큼만 띄운다. */
+private val TopMargin = 1.dp
 private val SideMargin = 2.dp
 private val NumberSize = 30.dp
 private val NameSize = 12.dp
 private val NameHeight = 17.dp
+
+/** 숫자와 요일 사이. 칸이 작으면 여기부터 줄인다. */
+private val NameGap = 8.dp
 
 /** 글자를 키우지 않은 숫자와 요일의 높이. */
 private val LabelHeight = NumberSize + NameHeight
@@ -75,7 +79,7 @@ internal fun DateRail(
                         else -> colors.onSurface
                     }
                 drawText(text, color, Offset(center - text.size.width / 2f, y))
-                y += texts.numberHeight
+                y += texts.nameFrom
             }
         }
     }
@@ -111,10 +115,10 @@ private inline fun forEachDay(
     }
 }
 
-/** [height] 는 날짜 하나의 높이, [numberHeight] 는 그 가운데 숫자의 높이다. */
+/** [height] 는 날짜 하나의 높이, [nameFrom] 은 숫자의 위에서 요일까지다. */
 private class RailTexts(
     val height: Int,
-    val numberHeight: Float,
+    val nameFrom: Float,
     val of: (day: Int?, weekday: DayOfWeek?) -> List<TextLayoutResult>,
 )
 
@@ -131,14 +135,21 @@ private fun rememberRailTexts(cell: Float): RailTexts {
             val numbers = List(32) { String.format(locale, "%d", it) }
             val room = (RailWidth - SideMargin * 2).roundToPx()
             val plain = name.copy(fontSize = NameSize.toSp(), lineHeight = NameHeight.toSp())
-            val widest = (weekdays.values + unknown.split(' ')).maxOf { measurer.width(it, plain) }
-            val scale = minOf(fontScale, (cell - TopMargin.toPx()) / LabelHeight.toPx(), room / widest.toFloat())
+            val twoLines = unknown.replace(' ', '\n')
+            val widest =
+                maxOf(
+                    (weekdays.values + twoLines).maxOf { measurer.width(it, plain) },
+                    numbers.maxOf { measurer.width(it, DateNumber.copy(fontSize = NumberSize.toSp())) },
+                )
+            val high = cell - TopMargin.toPx()
+            val scale = minOf(fontScale, high / LabelHeight.toPx(), room / widest.toFloat()).coerceAtLeast(0f)
+            val gap = (NameGap * scale).toPx().coerceIn(0f, (high - (LabelHeight * scale).toPx()).coerceAtLeast(0f))
             val number = DateNumber.copy(fontSize = (NumberSize * scale).toSp(), lineHeight = (NumberSize * scale).toSp())
             val small =
                 name.copy(fontSize = (NameSize * scale).toSp(), lineHeight = (NameHeight * scale).toSp(), textAlign = TextAlign.Center)
-            RailTexts((TopMargin + LabelHeight * scale).roundToPx(), (NumberSize * scale).toPx()) { day, weekday ->
+            RailTexts(((TopMargin + LabelHeight * scale).toPx() + gap).roundToInt(), (NumberSize * scale).toPx() + gap) { day, weekday ->
                 if (day == null || weekday == null) {
-                    listOf(measurer.measure(unknown, small, constraints = Constraints(maxWidth = room)))
+                    listOf(measurer.measure(twoLines, small))
                 } else {
                     listOf(measurer.measure(numbers[day], number), measurer.measure(weekdays.getValue(weekday), small))
                 }

@@ -81,7 +81,7 @@ internal fun KeepPlace(
         rememberSaveable(
             saver =
                 listSaver<Shown, Any>(
-                    save = { shown -> shown.top(list, rows)?.run { listOf("$month", week, y, part) } ?: emptyList() },
+                    save = { shown -> shown.top(list, rows)?.run { listOf("$month", week, y, part) }.orEmpty() },
                     restore = { (month, week, y, part) ->
                         Shown(HeldWeek(YearMonth.parse(month as String), week as Int, y as Int, part as Float))
                     },

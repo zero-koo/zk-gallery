@@ -22,6 +22,7 @@ private enum class Drag { Undecided, Turn, Pan, Close, Pinch, Nothing }
  * 벌리기, 큰 사진 끌기, 아래로 쓸어 닫기를 가린다. 쓰지 않은 움직임은 그대로 두어 Pager 가 옆 사진으로 넘긴다.
  * [onGrab] 은 벌리거나 끌기 시작할 때, [onRelease] 는 벌리거나 끌던 손을 뗄 때 부른다. 시스템이 쓸어 닫기를 거두어 가도 [onRelease] 다.
  */
+@Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod", "CognitiveComplexMethod") // 손짓 하나를 뗄 때까지 따라가는 한 흐름이라 나누면 상태가 흩어진다.
 suspend fun PointerInputScope.detectPhotoGestures(
     zoom: ZoomState,
     onTouch: () -> Unit,
@@ -85,9 +86,7 @@ suspend fun PointerInputScope.detectPhotoGestures(
                     finger.consume()
                 }
 
-                Drag.Undecided, Drag.Turn -> {
-                    Unit
-                }
+                Drag.Undecided, Drag.Turn -> {}
             }
         }
     } while (event.changes.any { it.pressed })

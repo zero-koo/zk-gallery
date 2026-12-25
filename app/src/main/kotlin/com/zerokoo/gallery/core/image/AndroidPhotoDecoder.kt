@@ -57,16 +57,7 @@ class AndroidPhotoDecoder(
                 try {
                     ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
                         source = IntSize(info.size.width, info.size.height)
-                        val fitting = minOf(1f, bounds.width.toFloat() / source.width, bounds.height.toFloat() / source.height)
-                        val sample = if (source.width.toLong() * source.height > BIG_PIXELS) cleanSample(fitting) else null
-                        if (sample != null) {
-                            decoder.setTargetSampleSize(sample)
-                        } else {
-                            decoder.setTargetSize(
-                                (source.width * fitting).roundToInt().coerceAtLeast(1),
-                                (source.height * fitting).roundToInt().coerceAtLeast(1),
-                            )
-                        }
+                        decoder.shrink(source, bounds)
                     }
                 } catch (e: SecurityException) {
                     throw IOException(e)
@@ -76,11 +67,27 @@ class AndroidPhotoDecoder(
             WholePhoto(bitmap, source)
         }
 
+    private fun ImageDecoder.shrink(
+        source: IntSize,
+        bounds: IntSize,
+    ) {
+        val fitting = minOf(1f, bounds.width.toFloat() / source.width, bounds.height.toFloat() / source.height)
+        val sample = if (source.width.toLong() * source.height > BIG_PIXELS) cleanSample(fitting) else null
+        if (sample != null) {
+            setTargetSampleSize(sample)
+        } else {
+            setTargetSize(
+                (source.width * fitting).roundToInt().coerceAtLeast(1),
+                (source.height * fitting).roundToInt().coerceAtLeast(1),
+            )
+        }
+    }
+
     /**
      * 2, 4, 8분의 1 로는 읽으면서 줄인다. 그보다 조금이라도 크게 읽으면 한 단계 큰 그림을 푼 뒤에 다시 줄여, 읽는 동안 몇 배를 쓴다.
      * 화면이 그보다 [NEARLY] 배까지만 크면 그 크기로 읽는다. 아니면 null.
      */
-    private fun cleanSample(fitting: Float): Int? = listOf(2, 4, 8).firstOrNull { fitting * it > 1f && fitting * it < NEARLY }
+    private fun cleanSample(fitting: Float): Int? = CLEAN_SAMPLES.firstOrNull { fitting * it > 1f && fitting * it < NEARLY }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun parts(
@@ -113,7 +120,10 @@ class AndroidPhotoDecoder(
         }
 
     /** 대신 쓰라는 것은 API 31 부터 있고, 스트림으로 열면 파일이 통째로 메모리에 올라온다. */
-    @Suppress("DEPRECATION")
+    @Suppress(
+        "DEPRECATION",
+        "UnreachableCode", // SDK 는 null 을 주지 않는다고 적었다. 기기마다 디코더가 달라 그 약속에 기대지 않는다.
+    )
     private fun regionDecoder(file: ParcelFileDescriptor): BitmapRegionDecoder =
         BitmapRegionDecoder.newInstance(file.fileDescriptor, false) ?: throw IOException("일부만 읽을 수 없는 형식")
 
@@ -174,15 +184,17 @@ class AndroidPhotoDecoder(
     private fun Rect.turned(by: Matrix): Rect {
         val corners = floatArrayOf(left, top, right, bottom)
         by.mapPoints(corners)
+        val (x1, y1, x2, y2) = corners
         return Rect(
-            minOf(corners[0], corners[2]).coerceIn(0f, 1f),
-            minOf(corners[1], corners[3]).coerceIn(0f, 1f),
-            maxOf(corners[0], corners[2]).coerceIn(0f, 1f),
-            maxOf(corners[1], corners[3]).coerceIn(0f, 1f),
+            minOf(x1, x2).coerceIn(0f, 1f),
+            minOf(y1, y2).coerceIn(0f, 1f),
+            maxOf(x1, x2).coerceIn(0f, 1f),
+            maxOf(y1, y2).coerceIn(0f, 1f),
         )
     }
 
     private companion object {
+        val CLEAN_SAMPLES = listOf(2, 4, 8)
         const val PREVIEW_PX = 512
         const val NEARLY = 1.2f
 

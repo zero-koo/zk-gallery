@@ -71,7 +71,7 @@ class CrashHandlerTest {
         log.readText() shouldContain "java.lang.IllegalStateException"
     }
 
-    private fun appStarts() = CrashHandler(context, CrashRedactor()).also { it.install() }
+    private fun appStarts() = CrashHandler(context, CrashRedactor()).apply { install() }
 
     private fun crash() =
         IllegalStateException("비밀 앨범").also {

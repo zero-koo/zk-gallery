@@ -41,7 +41,16 @@ class PlaceIndexerTest {
     }
 
     private val photos by lazy {
-        room.db.run { PhotoIndexer(source, this, photoIndexDao(), favoriteDao(), albumDao(), GenerationToken(store())) }
+        room.db.run {
+            PhotoIndexer(
+                source,
+                db = this,
+                photoIndexDao = photoIndexDao(),
+                favoriteDao = favoriteDao(),
+                albumDao = albumDao(),
+                generationToken = GenerationToken(store()),
+            )
+        }
     }
     private val settings by lazy { store() }
     private val places by lazy { PlaceIndexer(reader, room.db, settings, startReading = { starts++ }, batchSize = 2) }

@@ -22,7 +22,7 @@ data class GridItems(
         itemOfPhoto = MutableLongIntMap(photos.days.sumOf { it.photos.size })
         photos.days.forEachIndexed { day, (_, inDay) ->
             starts[day] = next
-            inDay.forEach { itemOfPhoto.set(it.mediaStoreId, next++) }
+            inDay.forEach { itemOfPhoto[it.mediaStoreId] = next++ }
             next++
         }
         size = next

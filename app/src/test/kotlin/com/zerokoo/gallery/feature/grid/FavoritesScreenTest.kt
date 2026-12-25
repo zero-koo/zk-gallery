@@ -61,7 +61,16 @@ class FavoritesScreenTest {
         val selecting = SelectionViewModel(SavedStateHandle(), photos, favorites, NoTrash, HiddenPhotos(source))
         val viewModel = FavoritesViewModel(photos, favorites, settings)
         compose.setContent {
-            GalleryTheme { FavoritesScreen(viewedId = null, onOpen = {}, onBack = {}, NoAlbumPicker, viewModel, selecting) }
+            GalleryTheme {
+                FavoritesScreen(
+                    viewedId = null,
+                    onOpen = {},
+                    onBack = {},
+                    pickAlbum = NoAlbumPicker,
+                    viewModel,
+                    selectionViewModel = selecting,
+                )
+            }
         }
         waitForDays(4, 2, 1)
     }

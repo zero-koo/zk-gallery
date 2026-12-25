@@ -102,7 +102,7 @@ class AlbumsScreenshotTest(
                     albums = { onOpenAlbum -> AlbumsContent(listed, onOpenAlbum, onCreate = {}) },
                     album = { links ->
                         AlbumContent(
-                            AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name),
+                            route = AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name),
                             state,
                             onChooseDensity = { _, _ -> },
                             links,
@@ -128,9 +128,10 @@ class AlbumsScreenshotTest(
 
         val file = "src/test/snapshots/albums-$name.png"
         // 창이 둘이면 뜬 창만 찍는다(AGENTS.md 의 함정).
-        when (case) {
-            Case.Naming, Case.Deleting -> compose.onNode(isDialog()).captureRoboImage(file)
-            else -> captureScreenRoboImage(file)
+        if (case == Case.Naming || case == Case.Deleting) {
+            compose.onNode(isDialog()).captureRoboImage(file)
+        } else {
+            captureScreenRoboImage(file)
         }
     }
 
@@ -152,9 +153,9 @@ class AlbumsScreenshotTest(
             name: String?,
             count: Int,
         ) = Album(
-            AlbumKey(kind, id),
+            key = AlbumKey(kind, id),
             name,
-            GridPhoto(id, 0L, 0L).takeIf { count > 0 },
+            cover = GridPhoto(id, 0L, 0L).takeIf { count > 0 },
             count,
             hasChosenCover = kind == AlbumKind.Manual && count > 0,
             strip = List(minOf(count, STRIP_PHOTOS)) { GridPhoto(id + it * 100L, 0L, 0L) },

@@ -40,7 +40,14 @@ class IndexRepositoryImplTest {
     private val index by lazy {
         room.db.run {
             IndexRepositoryImpl(
-                PhotoIndexer(source, this, photoIndexDao(), favoriteDao(), albumDao(), token),
+                PhotoIndexer(
+                    source,
+                    db = this,
+                    photoIndexDao = photoIndexDao(),
+                    favoriteDao = favoriteDao(),
+                    albumDao = albumDao(),
+                    generationToken = token,
+                ),
                 PlaceIndexer(FakePlaceReader(), this, dataStore, startReading = { error("쓰지 않는다") }),
                 workManager = { error("쓰지 않는다") },
             )

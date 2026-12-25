@@ -57,10 +57,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toOffset
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
@@ -274,15 +272,19 @@ private val FadeInTitle = 44.dp
 private val FadeUnderText = 11.dp
 private val FadeBelowTitle = 20.dp
 
-/** [point] 는 격자의 여백 안에서 센 자리다. */
+/** [point] 는 격자의 여백 안에서 센 자리다. 줄부터 고른다. 덜 찬 줄의 빈 끝에서는 위 줄의 사진이 아니라 그 줄의 마지막 사진이다. */
 internal fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
     layoutInfo.visibleItemsInfo
         .filter { it.contentType == ItemType.Photo }
-        .minByOrNull { (IntRect(it.offset, it.size).center.toOffset() - point).getDistanceSquared() }
-        ?.let {
+        .minWithOrNull(
+            compareBy(
+                { maxOf(it.offset.y - point.y, point.y - it.offset.y - it.size.height, 0f) },
+                { abs(it.offset.x + it.size.width / 2f - point.x) },
+            ),
+        )?.let { cell ->
             // 가운데가 틈이면 사진의 가까운 끝을 잡는다.
-            val y = point.y.coerceIn(it.offset.y.toFloat(), (it.offset.y + it.size.height).toFloat())
-            HeldPhoto(it.key as Long, y, (y - it.offset.y) / it.size.height)
+            val y = point.y.coerceIn(cell.offset.y.toFloat(), (cell.offset.y + cell.size.height).toFloat())
+            HeldPhoto(cell.key as Long, y, (y - cell.offset.y) / cell.size.height)
         }
 
 /**
@@ -428,7 +430,7 @@ internal fun YearMonth?.name(names: DateTimeFormatter): String = this?.format(na
 @Composable
 private fun SelectionMark(
     isSelected: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(

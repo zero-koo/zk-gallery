@@ -105,7 +105,7 @@ class CalendarRepositoryImpl(
     private fun Long.dateIn(zone: ZoneId): LocalDate = Instant.ofEpochMilli(this).atZone(zone).toLocalDate()
 
     /** 찍은 때로 찾은 사진에만 쓴다. */
-    private fun GridPhoto.takenDateIn(zone: ZoneId): LocalDate = dateTakenUtc!!.dateIn(zone)
+    private fun GridPhoto.takenDateIn(zone: ZoneId): LocalDate = checkNotNull(dateTakenUtc).dateIn(zone)
 
     private companion object {
         const val REPEATED_MILLIS = 3 * 60 * 60 * 1_000L

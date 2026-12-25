@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -57,13 +58,15 @@ fun AddToAlbumSheet(
     val adding by viewModel.adding.collectAsStateWithLifecycle()
     var naming by rememberSaveable { mutableStateOf(false) }
 
+    val latestOnClose by rememberUpdatedState(onClose)
+
     // 판이 닫히는 사이에 접고 펴면 판을 다시 열지 않고 알리기만 한다.
     val recreatedWhileClosing = remember { adding is Adding.Added }
     LaunchedEffect(adding) {
         val (name, count) = adding as? Adding.Added ?: return@LaunchedEffect
         // 닫히는 판을 손으로 잡으면 hide 만 취소된다. 따로 띄워 그때도 알린다.
         if (!recreatedWhileClosing) launch { sheet.hide() }.join()
-        onClose(
+        latestOnClose(
             if (count == 0) {
                 resources.getString(R.string.already_in_album, name)
             } else {

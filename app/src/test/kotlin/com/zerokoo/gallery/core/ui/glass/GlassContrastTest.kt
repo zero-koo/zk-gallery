@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.get
 import com.zerokoo.gallery.core.theme.DarkColors
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.theme.LightColors
@@ -82,7 +83,7 @@ class GlassContrastTest {
         var worst = Double.MAX_VALUE
         for (y in INSET until height - INSET) {
             for (x in INSET until width - INSET) {
-                worst = minOf(worst, Color(getPixel(x, y)).contrastWith(text))
+                worst = minOf(worst, Color(get(x, y)).contrastWith(text))
             }
         }
         return worst

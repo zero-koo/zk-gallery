@@ -1,3 +1,6 @@
+// 버전은 인자로 받아 견준다. 린트는 SDK_INT 만 알아본다.
+@file:Suppress("InlinedApi")
+
 package com.zerokoo.gallery.core.permission
 
 import android.Manifest.permission.READ_EXTERNAL_STORAGE

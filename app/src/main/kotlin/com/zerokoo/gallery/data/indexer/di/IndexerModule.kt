@@ -53,7 +53,7 @@ object IndexerModule {
         favoriteDao: FavoriteDao,
         albumDao: AlbumDao,
         token: GenerationToken,
-    ): PhotoIndexer = PhotoIndexer(source, db, photoIndexDao, favoriteDao, albumDao, token)
+    ): PhotoIndexer = PhotoIndexer(source, db, photoIndexDao, favoriteDao, albumDao, generationToken = token)
 
     @Provides @Singleton
     fun providePlaceIndexer(
@@ -65,7 +65,7 @@ object IndexerModule {
         PlaceIndexer(reader, db, dataStore, startReading = { anew -> PlaceIndexWorker.start(WorkManager.getInstance(ctx), anew) })
 
     @Provides @Singleton
-    fun provideMediaStoreContentObserver(
+    fun provideMediaStoreObserver(
         @ApplicationContext ctx: Context,
         indexer: PhotoIndexer,
         places: PlaceIndexer,

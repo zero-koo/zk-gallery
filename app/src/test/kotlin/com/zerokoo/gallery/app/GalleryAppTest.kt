@@ -70,10 +70,10 @@ class GalleryAppTest {
 
     @Test
     fun `back from any tab goes to photos, and back from photos leaves the app`() {
-        listOf("Calendar", "Albums").forEach {
-            menu(it).performClick()
-            menu(it).assertIsSelected()
-            assertScreen(it)
+        listOf("Calendar", "Albums").forEach { tab ->
+            menu(tab).performClick()
+            menu(tab).assertIsSelected()
+            assertScreen(tab)
         }
 
         pressBack()
@@ -100,10 +100,10 @@ class GalleryAppTest {
     @Test
     fun `every item of the more panel opens its screen, and back returns to where more was opened`() {
         menu("Calendar").performClick()
-        listOf("Favorites", "Trash", "Settings", "About").forEach {
-            openFromMore(it)
+        listOf("Favorites", "Trash", "Settings", "About").forEach { item ->
+            openFromMore(item)
             menu("More").assertIsSelected()
-            assertScreen(it)
+            assertScreen(item)
         }
 
         compose.onNodeWithContentDescription("Back").performClick()
@@ -233,9 +233,9 @@ class GalleryAppTest {
     @Test
     @Config(qualifiers = "ko-rKR-$PHONE")
     fun `labels are korean on a korean device`() {
-        listOf("사진", "달력", "앨범").forEach {
-            menu(it).performClick()
-            assertScreen(it)
+        listOf("사진", "달력", "앨범").forEach { tab ->
+            menu(tab).performClick()
+            assertScreen(tab)
         }
         menu("더보기").performClick()
         listOf("즐겨찾기", "휴지통", "설정", "앱 정보").forEach {

@@ -13,9 +13,9 @@ class LicenseRepositoryImpl(
         withContext(Dispatchers.IO) {
             val artifacts = JSONArray(read(ARTIFACTS))
             List(artifacts.length(), artifacts::getJSONObject)
-                .map {
-                    val coordinates = "${it.getString("groupId")}:${it.getString("artifactId")}"
-                    Library(it.optString("name").ifEmpty { coordinates }, coordinates, it.getString("version"))
+                .map { artifact ->
+                    val coordinates = "${artifact.getString("groupId")}:${artifact.getString("artifactId")}"
+                    Library(artifact.optString("name").ifEmpty { coordinates }, coordinates, artifact.getString("version"))
                 }
                 // 멀티플랫폼 라이브러리는 같은 이름으로 공통과 안드로이드의 것이 따로 있다.
                 .distinctBy { it.name to it.coordinates.substringBefore(':') }

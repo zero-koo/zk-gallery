@@ -77,7 +77,9 @@ class CalendarScreenshotTest(
                 else -> STATE
             }
         compose.setContent {
-            GalleryTheme { PlaceholderApp(calendar = { CalendarContent(state, { MutableStateFlow(daysIn(it)) }, onOpenDay = {}) }) }
+            GalleryTheme {
+                PlaceholderApp(calendar = { CalendarContent(state, { month -> MutableStateFlow(daysIn(month)) }, onOpenDay = {}) })
+            }
         }
         // 아랍어의 글은 없어서 영어로 나온다.
         val calendar = if (!qualifiers.startsWith("ko")) "Calendar" else "달력"

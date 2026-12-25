@@ -29,6 +29,7 @@ import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 
 /** [hasGlass] 가 false 이면 [behind] 만 그대로 그린다. 메뉴, 둥근 단추, 이름표, 빠른 넘기기, 물방울을 시안의 크기와 자리로 [behind] 위에 띄운다. */
+@Suppress("ContentSlotReused") // 유리를 켜고 끄는 것은 다듬는 사람이다. 그때 뒤의 화면을 새로 그려도 된다.
 @Composable
 fun GlassSamples(
     hasGlass: Boolean,

@@ -82,6 +82,8 @@ class PlaceIndexer(
         if (isOn.first()) startReading(true)
     }
 
+    private val PhotoPlaceEntity.version get() = PhotoVersion(mediaStoreId, dateModified)
+
     /** 읽지 않은 사진을 모두 한 번씩 읽는다. 묶음마다 담으므로 도중에 끝나도 다음에 이어서 읽는다. */
     suspend fun readUnread() {
         val failed = HashSet<PhotoVersion>()
@@ -144,8 +146,6 @@ class PlaceIndexer(
      * 그러면 끄는 중으로 남아 다음에 다시 한다.
      */
     private fun emptyWal(): Boolean = db.query("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() && it.getInt(0) == 0 }
-
-    private val PhotoPlaceEntity.version get() = PhotoVersion(mediaStoreId, dateModified)
 
     private companion object {
         val ON = booleanPreferencesKey("places_on")

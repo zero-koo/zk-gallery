@@ -4,6 +4,7 @@ import android.Manifest.permission.ACCESS_MEDIA_LOCATION
 import android.content.ContentUris
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.media.ExifInterface
+import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -41,15 +42,20 @@ class AndroidPlaceReaderTest {
     private fun photo(vararg exif: Pair<String, String>): Long {
         val own = MediaStoreTestHelper.insertTestJpeg()
         try {
-            MediaStoreTestHelper.resolver.openFileDescriptor(own, "rw")!!.use { file ->
-                ExifInterface(file.fileDescriptor).run {
-                    exif.forEach { (tag, value) -> setAttribute(tag, value) }
-                    saveAttributes()
-                }
-            }
+            write(own, exif)
             return OtherAppPhoto.copyOf(own).also { photos += it }.id
         } finally {
             MediaStoreTestHelper.delete(own)
+        }
+    }
+
+    private fun write(
+        photo: Uri,
+        exif: Array<out Pair<String, String>>,
+    ) = MediaStoreTestHelper.resolver.openFileDescriptor(photo, "rw")!!.use { file ->
+        ExifInterface(file.fileDescriptor).run {
+            exif.forEach { (tag, value) -> setAttribute(tag, value) }
+            saveAttributes()
         }
     }
 
@@ -88,8 +94,8 @@ class AndroidPlaceReaderTest {
     private fun placeInPlainFile(id: Long) =
         context.contentResolver
             .openFileDescriptor(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id), "r")!!
-            .use {
-                ExifInterface(it.fileDescriptor).run {
+            .use { file ->
+                ExifInterface(file.fileDescriptor).run {
                     exifPlace(
                         getAttribute(ExifInterface.TAG_GPS_LATITUDE),
                         getAttribute(ExifInterface.TAG_GPS_LATITUDE_REF),

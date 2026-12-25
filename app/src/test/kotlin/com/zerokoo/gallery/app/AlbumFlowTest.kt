@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
@@ -89,17 +90,20 @@ class AlbumFlowTest {
     private val source =
         FakeMediaStorePhotoSource().apply {
             setPhotos(
-                (1L..5L).map {
+                (1L..5L).map { day ->
                     photo(
-                        it,
-                        dateTakenUtc = Instant.parse("2026-06-0${it}T12:00:00Z").toEpochMilli(),
-                        bucketId = if (it <= 3) 1L else 2L,
-                        bucketDisplayName = if (it <= 3) "Camera" else "Download",
+                        day,
+                        dateTakenUtc = Instant.parse("2026-06-0${day}T12:00:00Z").toEpochMilli(),
+                        bucketId = if (day <= 3) 1L else 2L,
+                        bucketDisplayName = if (day <= 3) "Camera" else "Download",
                     )
                 },
             )
         }
     private val zones = flowOf(ZoneOffset.UTC)
+
+    /** 있으면 끝날 때까지 앨범이 저장되지 않는다. */
+    private var saving: CompletableDeferred<Unit>? = null
     private val albums by lazy {
         val real = AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, zones)
         object : AlbumRepository by real {
@@ -110,8 +114,6 @@ class AlbumFlowTest {
         }
     }
 
-    /** 있으면 끝날 때까지 앨범이 저장되지 않는다. */
-    private var saving: CompletableDeferred<Unit>? = null
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
     private val photos by lazy { PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, zones) }
     private val calendar by lazy {
@@ -120,6 +122,9 @@ class AlbumFlowTest {
     private val decoder = DrawnDecoder()
     private val settings = FakeGridSettings()
     private val hidden by lazy { HiddenPhotos(source) }
+    private val pickAlbum: AlbumPicker = { ids, onClose ->
+        AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(albums) } }
+    }
 
     private fun openAlbums(until: String = "Camera") {
         show()
@@ -143,8 +148,11 @@ class AlbumFlowTest {
                                 onOpen,
                                 links,
                                 pickAlbum,
-                                viewModel { AlbumViewModel(createSavedStateHandle(), albums, favorites, settings) },
-                                viewModel { SelectionViewModel(createSavedStateHandle(), photos, favorites, NoTrash, hidden) },
+                                viewModel = viewModel { AlbumViewModel(createSavedStateHandle(), albums, favorites, settings) },
+                                selectionViewModel =
+                                    viewModel {
+                                        SelectionViewModel(createSavedStateHandle(), photos, favorites, NoTrash, hidden)
+                                    },
                             )
                         },
                         cover = { onBack -> CoverScreen(onBack, viewModel { CoverViewModel(createSavedStateHandle(), albums, settings) }) },
@@ -156,7 +164,7 @@ class AlbumFlowTest {
                                 onBack,
                                 pickAlbum,
                                 viewModel {
-                                    ViewerViewModel(createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder)
+                                    ViewerViewModel(saved = createSavedStateHandle(), photos, favorites, calendar, albums, hidden, decoder)
                                 },
                             )
                         },
@@ -164,10 +172,6 @@ class AlbumFlowTest {
                 }
             }
         }
-
-    private val pickAlbum: AlbumPicker = { ids, onClose ->
-        AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(albums) } }
-    }
 
     private fun trip(vararg ids: Long): Long = runBlocking { albums.createAlbum("여행").also { albums.addToAlbum(it, ids.toList()) } }
 

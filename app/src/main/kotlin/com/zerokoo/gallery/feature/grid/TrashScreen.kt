@@ -52,7 +52,7 @@ fun TrashScreen(
                 onDelete = { deleting = SystemChange.DeletePermanently },
             )
         }
-    TrashContent(state, viewModel::choose, onBack, onEmpty = { deleting = SystemChange.EmptyTrash }, snackbar, selection)
+    TrashContent(state, onChooseDensity = viewModel::choose, onBack, onEmpty = { deleting = SystemChange.EmptyTrash }, snackbar, selection)
 
     val change = deleting ?: return
     val items = state?.items ?: return

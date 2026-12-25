@@ -130,7 +130,7 @@ class GridScreenshotTest(
                     trash = { onBack -> TrashContent(case.state, onChooseDensity = { _, _ -> }, onBack, selection = trashSelection) },
                     photos = {
                         GridContent(
-                            case.state,
+                            state = case.state,
                             partialAccess = false,
                             onPickPhotos = {},
                             onOpenCamera = {},
@@ -142,9 +142,7 @@ class GridScreenshotTest(
             }
         }
         when (case.screen) {
-            Screen.Photos -> {
-                Unit
-            }
+            Screen.Photos -> {}
 
             Screen.Day -> {
                 press(if (qualifiers.startsWith("en")) "Calendar" else "달력")
@@ -195,7 +193,8 @@ class GridScreenshotTest(
             )
 
         /** 여행을 다녀온 하루. 넘기는 동안 날짜가 따라온다. */
-        private val LONG_DAY = photosOn(LocalDate.of(2025, 12, 24) to 2, LocalDate.of(2025, 12, 20) to 3_000, LocalDate.of(2025, 12, 1) to 1)
+        private val LONG_DAY =
+            photosOn(LocalDate.of(2025, 12, 24) to 2, LocalDate.of(2025, 12, 20) to 3_000, LocalDate.of(2025, 12, 1) to 1)
         private val UNKNOWN = photosOn(null to 5, TODAY to 3, LocalDate.of(2026, 6, 1) to 9)
         private val YEAR = photosByDay(*(12 downTo 1).map { YearMonth.of(2025, it) to 40 }.toTypedArray(), perDay = 7)
         private val DAY = photosByDay(YearMonth.of(2026, 6) to 14, perDay = 14)

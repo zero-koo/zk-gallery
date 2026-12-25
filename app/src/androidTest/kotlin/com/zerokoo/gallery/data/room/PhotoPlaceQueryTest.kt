@@ -48,7 +48,7 @@ class PhotoPlaceQueryTest {
                 places.count { it.latitude!! in 10.1..10.11 && it.longitude!! in 20.1..20.11 }
 
             val plan =
-                db.query("EXPLAIN QUERY PLAN $PHOTOS_IN_AREA", arrayOf(10.0, 10.2, 20.0, 20.2)).use { c ->
+                db.query("EXPLAIN QUERY PLAN $PHOTOS_IN_AREA", arrayOf<Any>(10.0, 10.2, 20.0, 20.2)).use { c ->
                     generateSequence { if (c.moveToNext()) c.getString(c.getColumnIndexOrThrow("detail")) else null }.joinToString()
                 }
             plan shouldContain "COVERING INDEX index_photo_place_latitude_longitude"
@@ -70,6 +70,8 @@ class PhotoPlaceQueryTest {
                             .size
                 } / 1_000_000.0
             }.sorted()
+        // 잰 값을 남기는 것이 이 시험의 일이다.
+        //noinspection LogConditional
         Log.i("PhotoPlaceQuery", "$name photos=$count median=%.1fms max=%.1fms".format(took[took.size / 2], took.last()))
         return count
     }

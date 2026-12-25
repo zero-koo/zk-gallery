@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">zk-gallery</string>
 
     <string name="photos">Photos</string>
@@ -13,14 +13,14 @@
     <string name="about">About</string>
 
     <string name="permission_message">Allow access to your photos to see them here</string>
-    <string name="permission_promise">Your photos never leave this device.\nThis app can\'t connect to the internet.</string>
+    <string name="permission_promise">Your photos never leave this device.\nThis app can’t connect to the internet.</string>
     <string name="permission_allow">Allow</string>
     <string name="permission_settings_hint">Open Settings, then allow photos or media under Permissions.</string>
     <string name="open_settings">Open settings</string>
 
     <string name="place_message">To show photos on a map, the app needs to read where they were taken</string>
-    <string name="place_promise">It reads the latitude and longitude saved in your photo files and keeps them only on this device.\nIt doesn\'t ask where you are now. Turning this off deletes the places it read.</string>
-    <string name="place_partial_hint">Android will ask whether to pick more photos. You don\'t have to.</string>
+    <string name="place_promise">It reads the latitude and longitude saved in your photo files and keeps them only on this device.\nIt doesn’t ask where you are now. Turning this off deletes the places it read.</string>
+    <string name="place_partial_hint">Android will ask whether to pick more photos. You don’t have to.</string>
     <string name="place_start">Start</string>
 
     <plurals name="picked_photos">
@@ -94,9 +94,11 @@
     <string name="select">Select</string>
     <string name="deselect">Deselect</string>
     <string name="end_selection">Stop selecting</string>
-    <string name="partly_trashed">%1$,d moved to trash, %2$,d not moved</string>
+    <!-- 수가 바뀌어도 말이 바뀌지 않는다. -->
+    <string name="partly_trashed" tools:ignore="PluralsCandidate">%1$,d moved to trash, %2$,d not moved</string>
     <string name="not_deleted">Not deleted</string>
-    <string name="partly_deleted">%1$,d permanently deleted, %2$,d not deleted</string>
+    <!-- 수가 바뀌어도 말이 바뀌지 않는다. -->
+    <string name="partly_deleted" tools:ignore="PluralsCandidate">%1$,d permanently deleted, %2$,d not deleted</string>
     <plurals name="too_many_to_share">
         <item quantity="one">You can share %,d photo at a time</item>
         <item quantity="other">You can share up to %,d photos at a time</item>
@@ -126,7 +128,8 @@
     </plurals>
     <string name="restore">Restore</string>
     <string name="not_restored">Not restored</string>
-    <string name="partly_restored">%1$,d restored, %2$,d not restored</string>
+    <!-- 수가 바뀌어도 말이 바뀌지 않는다. -->
+    <string name="partly_restored" tools:ignore="PluralsCandidate">%1$,d restored, %2$,d not restored</string>
     <plurals name="not_in_trash">
         <item quantity="one">%,d photo was already deleted or is no longer in the trash</item>
         <item quantity="other">%,d photos were already deleted or are no longer in the trash</item>
@@ -156,11 +159,11 @@
     <string name="grid_columns_narrow">For narrow screens like this one. Wide screens, such as an unfolded or sideways phone, remember their own.</string>
     <string name="grid_columns_wide">For wide screens like this one. Narrow screens, such as a folded or upright phone, remember their own.</string>
     <string name="hidden_folders">Hidden folders</string>
-    <string name="hidden_folders_detail">Android doesn\'t tell this app about photos in folders whose name starts with a dot or that hold a .nomedia file, so they can\'t be shown.</string>
+    <string name="hidden_folders_detail">Android doesn’t tell this app about photos in folders whose name starts with a dot or that hold a .nomedia file, so they can’t be shown.</string>
     <string name="rebuild_index">Rebuild index</string>
-    <string name="rebuild_index_detail">Use this if the calendar doesn\'t match your photos. Favorites and albums stay as they are.</string>
+    <string name="rebuild_index_detail">Use this if the calendar doesn’t match your photos. Favorites and albums stay as they are.</string>
     <string name="index_rebuilt">Index rebuilt</string>
-    <string name="index_not_rebuilt">Couldn\'t rebuild the index. Try again in a moment.</string>
+    <string name="index_not_rebuilt">Couldn’t rebuild the index. Try again in a moment.</string>
     <string name="crash_log">Crash log</string>
     <string name="keep_crash_log">Keep a crash log</string>
     <string name="keep_crash_log_detail">If the app stops unexpectedly, the reason is written on this device only. Photo names, paths, and album names are never written. Turning this off also deletes the log.</string>
@@ -182,19 +185,19 @@
     <string name="license_text">Full licenses</string>
 
     <string name="privacy_promise">Nothing is collected</string>
-    <string name="privacy_promise_detail">Everything stays on this device. The app has no internet permission, so it can\'t send your photos or records over the internet. There are no accounts and no ads.</string>
+    <string name="privacy_promise_detail">Everything stays on this device. The app has no internet permission, so it can’t send your photos or records over the internet. There are no accounts and no ads.</string>
     <string name="privacy_kept">What is kept on the device</string>
-    <string name="privacy_kept_detail">A list of photos for finding them by date, your favorites, the albums you made, your settings, and small previews are kept inside the app. The latitude and longitude saved in your photo files are kept too, but only if you turn on reading where photos were taken. They are deleted as soon as you turn it off, or the next time you open the app if you take the permission away. Other apps can\'t see any of this, and it is left out of Google backup and transfers to a new device. It is all deleted with the app. Your photos stay on the device.</string>
+    <string name="privacy_kept_detail">A list of photos for finding them by date, your favorites, the albums you made, your settings, and small previews are kept inside the app. The latitude and longitude saved in your photo files are kept too, but only if you turn on reading where photos were taken. They are deleted as soon as you turn it off, or the next time you open the app if you take the permission away. Other apps can’t see any of this, and it is left out of Google backup and transfers to a new device. It is all deleted with the app. Your photos stay on the device.</string>
     <string name="privacy_permissions">Permissions</string>
-    <string name="privacy_permissions_detail">The app asks to see your photos. From Android 14 you can show it just the photos you pick. It asks for the permission to read where photos were taken only when you turn that on. Android may allow it without asking you, so the app tells you first. The app doesn\'t use the permission to know where your device is now.\n\nSome permissions are used without asking. A library that builds the index adds them: seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and working in the background. None of them can connect to the internet.</string>
+    <string name="privacy_permissions_detail">The app asks to see your photos. From Android 14 you can show it just the photos you pick. It asks for the permission to read where photos were taken only when you turn that on. Android may allow it without asking you, so the app tells you first. The app doesn’t use the permission to know where your device is now.\n\nSome permissions are used without asking. A library that builds the index adds them: seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and working in the background. None of them can connect to the internet.</string>
     <string name="privacy_sharing">When you share</string>
     <string name="privacy_sharing_detail">A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How the photo is used is up to that app.</string>
     <string name="privacy_crash_log">Crash log</string>
     <string name="privacy_crash_log_detail">It is off at first. When it is on and the app stops unexpectedly, it writes the kind of error, where in the code it happened, the app version, the device model, and the Android version. For a photo with a problem, only the number the device gave it is written. The log leaves the device only when you share it, and turning it off deletes it.</string>
     <string name="privacy_capture">Screen capture</string>
-    <string name="privacy_capture_detail">The screen can\'t be captured or recorded while a photo is open in full screen.</string>
+    <string name="privacy_capture_detail">The screen can’t be captured or recorded while a photo is open in full screen.</string>
     <string name="privacy_store">Outside the app</string>
-    <string name="privacy_store_detail">If sharing usage data is on for your device, Android and Google Play may collect reports of the app crashing or freezing. This app doesn\'t send them and can\'t stop them.</string>
+    <string name="privacy_store_detail">If sharing usage data is on for your device, Android and Google Play may collect reports of the app crashing or freezing. This app doesn’t send them and can’t stop them.</string>
 
     <string name="back">Back</string>
 </resources>

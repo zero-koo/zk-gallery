@@ -26,11 +26,11 @@ fun <T> ChoiceChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup(),
     ) {
-        choices.forEach {
+        choices.forEach { choice ->
             FilterChip(
-                selected = it == chosen,
-                onClick = { onChoose(it) },
-                label = { Text(label(it), style = MaterialTheme.typography.labelLarge) },
+                selected = choice == chosen,
+                onClick = { onChoose(choice) },
+                label = { Text(label(choice), style = MaterialTheme.typography.labelLarge) },
                 shape = CircleShape,
                 border = null,
             )

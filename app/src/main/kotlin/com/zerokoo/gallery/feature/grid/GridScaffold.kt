@@ -135,9 +135,7 @@ fun GridScaffold(
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets(bottom = LocalMenuSpace.current)),
     ) { padding ->
         when {
-            shown == null -> {
-                Unit
-            }
+            shown == null -> {}
 
             withPhotos == null -> {
                 Box(Modifier.padding(padding).consumeWindowInsets(padding)) { whenEmpty() }

@@ -33,7 +33,15 @@ class PhotoIndexerOrphanReaperTest {
             ) { tokenFile },
         )
     private val indexer by lazy {
-        PhotoIndexer(source, rule.db, rule.db.photoIndexDao(), rule.db.favoriteDao(), rule.db.albumDao(), token, batchSize = 10)
+        PhotoIndexer(
+            source,
+            db = rule.db,
+            photoIndexDao = rule.db.photoIndexDao(),
+            favoriteDao = rule.db.favoriteDao(),
+            albumDao = rule.db.albumDao(),
+            generationToken = token,
+            batchSize = 10,
+        )
     }
 
     @Test fun `incrementalSync reaps favorites referencing deleted photos`() =

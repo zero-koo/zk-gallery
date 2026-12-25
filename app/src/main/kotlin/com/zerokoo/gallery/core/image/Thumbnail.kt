@@ -17,8 +17,10 @@ enum class ThumbnailSize(
     ;
 
     companion object {
-        /** 칸보다 조금 작은 것은 늘려도 티가 나지 않는다. */
-        fun forCell(cellPx: Int): ThumbnailSize = entries.firstOrNull { it.px >= cellPx * 0.85f } ?: ExtraLarge
+        /** 칸보다 이만큼까지 작은 것은 늘려도 티가 나지 않는다. */
+        private const val STRETCHES_WELL = 0.85f
+
+        fun forCell(cellPx: Int): ThumbnailSize = entries.firstOrNull { it.px >= cellPx * STRETCHES_WELL } ?: ExtraLarge
     }
 }
 

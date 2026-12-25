@@ -44,9 +44,9 @@ class OtherAppPhoto private constructor(
             val path =
                 MediaStoreTestHelper.resolver
                     .query(own, arrayOf(MediaStore.Images.Media.DATA), null, null, null)!!
-                    .use {
-                        it.moveToFirst()
-                        it.getString(0)
+                    .use { c ->
+                        c.moveToFirst()
+                        c.getString(0)
                     }
             val name = "zk_other_${System.nanoTime()}.jpg"
             shell("cp $path $directory/$name")

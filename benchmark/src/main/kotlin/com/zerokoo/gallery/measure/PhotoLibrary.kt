@@ -27,6 +27,10 @@ private const val ALBUMS = 12
 
 /** 만들어 넣는 사진. 기기에 있던 사진은 건드리지 않는다. 지우는 것은 measure.sh 가 폴더째로 한다. */
 object PhotoLibrary {
+    private val EXIF_DATE = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
+    private const val PLACEHOLDER = "1971:02:03 04:05:06"
+    private const val MAX_PHOTOS = 20_000
+
     private val resolver get() = InstrumentationRegistry.getInstrumentation().context.contentResolver
     private val images: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 
@@ -84,15 +88,15 @@ object PhotoLibrary {
 
     private fun names(kind: String): Set<String> =
         buildSet {
-            resolver
-                .query(
+            checkNotNull(
+                resolver.query(
                     images,
                     arrayOf(MediaStore.Images.Media.DISPLAY_NAME),
                     "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?",
                     arrayOf("$FOLDER%", "$kind-%"),
                     null,
-                )!!
-                .use { while (it.moveToNext()) add(it.getString(0)) }
+                ),
+            ).use { while (it.moveToNext()) add(it.getString(0)) }
         }
 
     private fun insert(
@@ -110,7 +114,7 @@ object PhotoLibrary {
             }
         val uri = checkNotNull(resolver.insert(images, values))
         val date = takenAt.format(EXIF_DATE).toByteArray()
-        resolver.openOutputStream(uri)!!.use { out ->
+        checkNotNull(resolver.openOutputStream(uri)).use { out ->
             val at = jpeg.indexOf(PLACEHOLDER)
             out.write(jpeg, 0, at)
             out.write(date)
@@ -158,8 +162,4 @@ object PhotoLibrary {
         val wanted = text.toByteArray()
         return (0..size - wanted.size).first { at -> wanted.indices.all { this[at + it] == wanted[it] } }
     }
-
-    private val EXIF_DATE = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
-    private const val PLACEHOLDER = "1971:02:03 04:05:06"
-    private const val MAX_PHOTOS = 20_000
 }

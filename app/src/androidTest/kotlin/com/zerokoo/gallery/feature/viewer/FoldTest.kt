@@ -55,28 +55,25 @@ class FoldTest {
         node: AccessibilityNodeInfo?,
         matches: (AccessibilityNodeInfo) -> Boolean,
     ): AccessibilityNodeInfo? =
-        when {
-            node == null || matches(node) -> node
-            else -> (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it), matches) }
+        if (node == null || matches(node)) {
+            node
+        } else {
+            (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it), matches) }
         }
 
     private fun shownPhoto() =
-        find(automation.rootInActiveWindow) {
-            val date = Regex("""\d+""").findAll("${it.contentDescription}").map { it.value.toInt() }.toList()
+        find(automation.rootInActiveWindow) { node ->
+            val date = Regex("""\d+""").findAll("${node.contentDescription}").map { it.value.toInt() }.toList()
             takenAt.year in date && takenAt.dayOfMonth in date
         }
 
     /** 사진을 못 찾은 까닭이 빈 트리인지, 다른 창인지, 사진 없는 격자인지 실패한 기록에서 가린다. */
     private fun describe(node: AccessibilityNodeInfo?): String =
-        when (node) {
-            null -> {
-                "없음"
-            }
-
-            else -> {
-                "${node.packageName}/${node.className} ${node.text ?: node.contentDescription ?: ""}" +
-                    (0 until node.childCount).joinToString(prefix = "[", postfix = "]") { describe(node.getChild(it)) }
-            }
+        if (node == null) {
+            "없음"
+        } else {
+            "${node.packageName}/${node.className} ${node.text ?: node.contentDescription ?: ""}" +
+                (0 until node.childCount).joinToString(prefix = "[", postfix = "]") { describe(node.getChild(it)) }
         }
 
     private fun photoObservers() =

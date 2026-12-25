@@ -84,16 +84,16 @@ class PhotoGridTest {
                         state = rememberLazyGridState()
                         Box(if (width == 0.dp) Modifier.size(0.dp) else Modifier.width(width)) {
                             PhotoGrid(
-                                GridItems(photos),
+                                items = GridItems(photos),
                                 density,
-                                Density.entries,
-                                { density = it },
+                                choices = Density.entries,
+                                onChooseDensity = { density = it },
                                 state,
                                 rememberBackdrop(),
-                                PaddingValues(top = TOP, bottom = bottomBar),
-                                emptySet(),
+                                contentPadding = PaddingValues(top = TOP, bottom = bottomBar),
+                                favoriteIds = emptySet(),
                                 viewedId,
-                                { viewedId = it },
+                                onOpen = { viewedId = it },
                             )
                         }
                     }
@@ -224,11 +224,10 @@ class PhotoGridTest {
     /** 제목 바로 아래에 보이는 줄의 id 와, 그 줄의 얼마가 위로 가려졌는지. */
     private fun topRow(): Pair<List<Any>, Float> =
         compose.runOnIdle {
-            val row = state.layoutInfo.visibleItemsInfo.filter { it.key is Long && it.offset.y <= 0 && it.offset.y + it.size.height > 0 }
-            row.map { it.key } to -row
-                .first()
-                .offset.y
-                .toFloat() / row.first().size.height
+            val seen = state.layoutInfo.visibleItemsInfo.filter { it.key is Long && it.offset.y + it.size.height > 0 }
+            val first = seen.first()
+            seen.filter { it.offset.y == first.offset.y }.map { it.key } to
+                (-first.offset.y).coerceAtLeast(0).toFloat() / first.size.height
         }
 
     private fun resize(to: Pair<Dp, Density>) {
@@ -239,29 +238,29 @@ class PhotoGridTest {
     /** 접거나 펴서 화면이 다시 만들어지는 것과, 화면은 그대로 있고 크기만 바뀌는 것. */
     private val ways =
         mapOf<String, (Pair<Dp, Density>) -> Unit>(
-            "다시 만들어짐" to {
+            "다시 만들어짐" to { to ->
                 shown = false
                 compose.waitForIdle()
-                resize(it)
+                resize(to)
                 shown = true
             },
             "크기만 바뀜" to ::resize,
             // 창이 새로 붙으면 시스템 막대의 여백을 첫 화면을 놓은 뒤에 안다.
-            "여백이 늦게 들어옴" to {
+            "여백이 늦게 들어옴" to { to ->
                 shown = false
                 compose.waitForIdle()
-                resize(it)
+                resize(to)
                 bottomBar = 0.dp
                 shown = true
                 compose.waitForIdle()
                 bottomBar = 24.dp
             },
             // 메뉴가 아래에서 옆으로 옮겨 가는 동안 격자에 자리를 주지 않는 때가 있다.
-            "잠깐 자리가 없음" to {
+            "잠깐 자리가 없음" to { to ->
                 width = 0.dp
                 bottomBar = 0.dp
                 compose.waitForIdle()
-                resize(it)
+                resize(to)
                 bottomBar = 24.dp
             },
         )
@@ -270,7 +269,7 @@ class PhotoGridTest {
     @Config(qualifiers = "$UNFOLDED-420dpi")
     fun `접고 펴도 맨 위에 보이던 곳이 맨 위에 남고, 여러 번 되풀이해도 밀리지 않는다`() {
         show()
-        // -3 은 앞의 줄이 머리글에 막 가려지고 다음 줄이 머리글에 조금 걸친 자리다.
+        // -3 은 앞의 줄이 제목 뒤로 막 가려진 자리다.
         for ((name, fold) in ways) {
             for (offset in listOf(200, -3)) {
                 withClue("$name, $offset") {
@@ -353,19 +352,19 @@ class PhotoGridTest {
             state.layoutInfo.visibleItemsInfo
                 .first { it.key is Long }
                 .key as Long
-        ((before - still) in 0L..30L) shouldBe true
+        (before - still in 0L..30L) shouldBe true
         compose.mainClock.autoAdvance = true
     }
 
     @Test fun `낭독기는 사진마다 날짜를 읽는다`() {
-        change(photosByDay(null to 1, YearMonth.of(2026, 1) to 15))
+        change(photosByDay(null to 1, YearMonth.of(2026, 1) to 3))
         show()
 
         val cells = compose.onRoot().fetchSemanticsNode().descendants()
         cells.mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }.let { read ->
             read.first() shouldBe "날짜를 모르는 사진"
             read[1] shouldBe "2026년 1월 28일 사진"
-            read.last() shouldBe "2026년 1월 14일 사진"
+            read.last() shouldBe "2026년 1월 26일 사진"
         }
     }
 

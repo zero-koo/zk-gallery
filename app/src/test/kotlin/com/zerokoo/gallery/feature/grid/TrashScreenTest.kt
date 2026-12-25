@@ -100,6 +100,7 @@ class TrashScreenTest {
         }
     }
 
+    @Suppress("RestrictedApi") // 공개된 길로 상태를 담고 되살리려면 가짜 SavedStateRegistryOwner 를 만들어야 한다.
     private fun restart() {
         saved = SavedStateHandle.createHandle(saved.savedStateProvider().saveState(), null)
         savedSelection = SavedStateHandle.createHandle(savedSelection.savedStateProvider().saveState(), null)

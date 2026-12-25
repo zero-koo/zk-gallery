@@ -19,6 +19,7 @@ import kotlin.concurrent.thread
 @RunWith(AndroidJUnit4::class)
 class ViewerMemory {
     @Test
+    @Suppress("DEPRECATION") // measure.sh 의 OUT 이 이 폴더다. 함께 바꾼다.
     fun peak() {
         val file =
             File(
@@ -39,7 +40,7 @@ class ViewerMemory {
                     openViewer()
                     repeat(FLINGS) { fling(Direction.RIGHT) }
                 }
-            val peak = samples.maxBy { it.pssKb }
+            val peak = samples.maxBy(Memory::pssKb)
             file.appendText("${peak.pssKb},${peak.graphicsKb},${peak.nativeKb},${peak.javaKb},${peak.atMs},${samples.size}\n")
         }
     }

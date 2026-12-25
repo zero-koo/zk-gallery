@@ -28,14 +28,14 @@ fun DayScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     DayContent(
-        viewModel.date,
+        date = viewModel.date,
         state,
-        viewModel::choose,
+        onChooseDensity = viewModel::choose,
         onBack,
         viewedId,
         onOpen,
         snackbar,
-        rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
+        selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
     )
 }
 

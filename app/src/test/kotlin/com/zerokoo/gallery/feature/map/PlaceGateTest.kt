@@ -67,8 +67,8 @@ class PlaceGateTest {
                         input: I,
                         options: ActivityOptionsCompat?,
                     ) {
-                        @Suppress("UNCHECKED_CAST")
-                        requests += (input as Array<String>).toList()
+                        @Suppress("UNCHECKED_CAST") // 여러 권한을 묻는 계약만 쓰니 권한의 배열이다.
+                        requests += (checkNotNull(input) as Array<String>).toList()
                         dispatchResult(requestCode, system())
                     }
                 }

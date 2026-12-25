@@ -35,15 +35,15 @@ class LargeLibrarySyncTest {
 
     @Test fun sync_finishes_when_50_000_photos_disappear_at_once() =
         runBlocking<Unit> {
-            db.photoIndexDao().upsertAll((GONE_IDS).map { PhotoIndexEntity(it, 1L, 1L, 1L) })
+            db.photoIndexDao().upsertAll(GONE_IDS.map { PhotoIndexEntity(it, 1L, 1L, 1L) })
             val indexer =
                 PhotoIndexer(
-                    AndroidMediaStorePhotoSource(context),
+                    source = AndroidMediaStorePhotoSource(context),
                     db,
-                    db.photoIndexDao(),
-                    db.favoriteDao(),
-                    db.albumDao(),
-                    GenerationToken(PreferenceDataStoreFactory.create(scope = scope) { tokenFile }),
+                    photoIndexDao = db.photoIndexDao(),
+                    favoriteDao = db.favoriteDao(),
+                    albumDao = db.albumDao(),
+                    generationToken = GenerationToken(PreferenceDataStoreFactory.create(scope = scope) { tokenFile }),
                 )
 
             indexer.incrementalSync() shouldBe true

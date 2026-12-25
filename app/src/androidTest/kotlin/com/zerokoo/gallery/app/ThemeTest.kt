@@ -37,11 +37,11 @@ class ThemeTest {
 
     private fun ActivityScenario<MainActivity>.shown(): Shown {
         lateinit var shown: Shown
-        onActivity {
-            val bars = WindowCompat.getInsetsController(it.window, it.window.decorView)
+        onActivity { activity ->
+            val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
             shown =
                 Shown(
-                    night = it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
+                    night = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
                     darkIcons = bars.isAppearanceLightStatusBars,
                 )
         }
