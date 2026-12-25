@@ -92,12 +92,10 @@ fun TrashContent(
         onBack = onBack,
         snackbar = snackbar,
         selection = selection,
-        // 누르면 바로 골라지므로 시작하는 단추가 필요 없다.
-        canStartSelecting = false,
         actions = {
             if (state != null &&
                 state.items.photos.days
-                    .any { month -> month.photos.any { it.mediaStoreId !in selection.gone } }
+                    .any { day -> day.photos.any { it.mediaStoreId !in selection.gone } }
             ) {
                 TextButton(onEmpty, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                     Text(stringResource(R.string.empty_trash))

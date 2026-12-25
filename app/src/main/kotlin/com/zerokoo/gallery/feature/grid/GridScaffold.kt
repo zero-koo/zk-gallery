@@ -38,7 +38,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
@@ -49,7 +48,8 @@ import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.core.ui.rememberMonthNames
 import com.zerokoo.gallery.core.ui.rememberMonthOnlyNames
-import com.zerokoo.gallery.data.model.Density as Columns
+import com.zerokoo.gallery.data.model.Density
+import androidx.compose.ui.unit.Density as ScreenDensity
 
 /** 보고 있는 달을 적는 곳. */
 enum class MonthPlace {
@@ -60,7 +60,7 @@ enum class MonthPlace {
     UnderTitle,
 
     /** 제목이 이미 날짜라 달도 날짜도 적지 않는다. */
-    Hidden,
+    TitleIsDate,
 }
 
 /** 제목의 높이. 고르는 동안의 막대와 같아야 아래의 사진이 움직이지 않는다. */
@@ -80,7 +80,7 @@ private const val MAX_TWO_LINE_FONT_SCALE = 1.3f
 fun GridScaffold(
     title: String,
     state: GridUiState?,
-    onChooseDensity: (ScreenWidth, Columns) -> Unit,
+    onChooseDensity: (ScreenWidth, Density) -> Unit,
     viewedId: Long?,
     onOpen: ((photoId: Long) -> Unit)?,
     whenEmpty: @Composable () -> Unit,
@@ -88,7 +88,6 @@ fun GridScaffold(
     onBack: (() -> Unit)? = null,
     snackbar: SnackbarHostState? = null,
     month: MonthPlace = MonthPlace.UnderTitle,
-    canStartSelecting: Boolean = selection.onSelect != null,
     actions: @Composable RowScope.() -> Unit = {},
     notice: @Composable (GridUiState) -> Unit = {},
 ) {
@@ -106,14 +105,15 @@ fun GridScaffold(
                 if (selecting) {
                     SelectionBar(selection)
                 } else {
-                    val seen = if (withPhotos != null && month != MonthPlace.Hidden) seenMonth(withPhotos.items, grid) else null
+                    val seen = if (withPhotos != null && month != MonthPlace.TitleIsDate) seenMonth(withPhotos.items, grid) else null
                     TitleRow(
                         title = if (month == MonthPlace.Title) seen ?: title else title,
                         under = seen.takeIf { month == MonthPlace.UnderTitle },
                         onBack = onBack,
                     ) {
                         actions()
-                        if (canStartSelecting && withPhotos != null) {
+                        // 누르면 바로 고르는 격자에는 시작하는 단추가 필요 없다.
+                        if (selection.onSelect != null && onOpen != null && withPhotos != null) {
                             GlassTextButton(
                                 backdrop,
                                 text = stringResource(R.string.select),
@@ -148,7 +148,7 @@ fun GridScaffold(
                 PhotoGrid(
                     items = withPhotos.items,
                     density = withPhotos.densities[width],
-                    choices = Columns.choices(width),
+                    choices = Density.choices(width),
                     onChooseDensity = { onChooseDensity(width, it) },
                     state = grid,
                     backdrop = backdrop,
@@ -157,7 +157,7 @@ fun GridScaffold(
                     expiresUtc = withPhotos.expiresUtc,
                     viewedId = viewedId,
                     onOpen = onOpen,
-                    showsDates = month != MonthPlace.Hidden,
+                    showsDates = month != MonthPlace.TitleIsDate,
                     selection = selection,
                 )
             }
@@ -203,7 +203,7 @@ private fun TitleRow(
                 ScreenTitle(title, isBig = onBack == null)
             } else {
                 val density = LocalDensity.current
-                val smaller = Density(density.density, density.fontScale.coerceAtMost(MAX_TWO_LINE_FONT_SCALE))
+                val smaller = ScreenDensity(density.density, density.fontScale.coerceAtMost(MAX_TWO_LINE_FONT_SCALE))
                 CompositionLocalProvider(LocalDensity provides smaller) {
                     ScreenTitle(title, isBig = onBack == null)
                     Text(under, style = MaterialTheme.typography.bodyMedium, maxLines = 1)

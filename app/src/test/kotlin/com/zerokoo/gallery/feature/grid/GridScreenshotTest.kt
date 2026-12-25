@@ -110,7 +110,7 @@ class GridScreenshotTest(
     @Test
     fun grid() {
         val selection =
-            GridSelection(case.selected, onSelect = {}, onEnd = {}) {
+            GridSelection(case.selected, onSelect = {}, onStart = {}, onEnd = {}) {
                 PhotoActions(
                     areFavorites = case.state.favoriteIds.containsAll(case.selected),
                     onShare = {},
@@ -119,7 +119,8 @@ class GridScreenshotTest(
                     onAddToAlbum = {},
                 )
             }
-        val trashSelection = GridSelection(case.selected, onSelect = {}, onEnd = {}) { TrashActions(onRestore = {}, onDelete = {}) }
+        val trashSelection =
+            GridSelection(case.selected, onSelect = {}, onStart = {}, onEnd = {}) { TrashActions(onRestore = {}, onDelete = {}) }
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(

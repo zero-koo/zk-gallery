@@ -95,13 +95,13 @@ class DragSelect(
     }
 }
 
-/** [DragSelect.start] 를 부른 뒤로 손을 뗄 때까지 끄는 것을 격자가 넘어가는 데 쓰지 않는다. 벌리기가 가져간 손짓이면 그만둔다. [origin] 은 격자의 여백 안쪽이 시작하는 곳이다. */
+/** [DragSelect.start] 를 부른 뒤로 손을 뗄 때까지 끄는 것을 격자가 넘어가는 데 쓰지 않는다. 벌리기가 가져간 손짓이면 그만둔다. [origin] 은 격자의 여백 안쪽이 시작하는 곳이고, 끄는 사이에 알림줄이 사라지면 바뀐다. */
 @Suppress("CognitiveComplexMethod") // 손짓 하나를 뗄 때까지 따라가는 한 흐름이라 나누면 상태가 흩어진다.
 fun Modifier.dragSelect(
     drag: DragSelect,
-    origin: Offset,
+    origin: () -> Offset,
 ): Modifier =
-    pointerInput(drag, origin) {
+    pointerInput(drag) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             // 낭독기의 길게 누르기는 손짓 없이 시작한다.
@@ -117,11 +117,12 @@ fun Modifier.dragSelect(
                     if (drag.isActive && finger != null) {
                         if ((finger.position - down.position).getDistance() > viewConfiguration.touchSlop) dragging = true
                         if (dragging) {
-                            val at = finger.position - origin
+                            val start = origin()
+                            val at = finger.position - start
                             drag
                                 .moveTo(
                                     at,
-                                    edgeSpeed(at.y, size.height - origin.y, EdgeHeight.toPx()) * EdgeSpeed.toPx(),
+                                    edgeSpeed(at.y, size.height - start.y, EdgeHeight.toPx()) * EdgeSpeed.toPx(),
                                 )
                         }
                         finger.consume()

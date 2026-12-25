@@ -39,5 +39,8 @@ internal fun BoxScope.GridFastScroller(
     )
 }
 
-/** 제목 바로 아래에 놓인 사진의 달. 「날짜 모름」이면 null. */
-internal fun GridItems.monthAt(state: LazyGridState): YearMonth? = dateOf(state.firstVisibleItemIndex)?.let(YearMonth::from)
+/** 제목 바로 아래에 놓인 사진의 달. 틈이 놓였으면 그 아래의 사진이다. 「날짜 모름」이면 null. */
+internal fun GridItems.monthAt(state: LazyGridState): YearMonth? {
+    val first = state.firstVisibleItemIndex
+    return dateOf(if (isGap(first)) first + 1 else first)?.let(YearMonth::from)
+}

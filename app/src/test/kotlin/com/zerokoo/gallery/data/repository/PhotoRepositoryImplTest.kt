@@ -3,6 +3,7 @@ package com.zerokoo.gallery.data.repository
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.zerokoo.gallery.core.common.FixedTimeProvider
+import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.model.PhotosByDay
@@ -11,6 +12,7 @@ import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -72,6 +74,25 @@ class PhotoRepositoryImplTest {
                 awaitItem().ids() shouldBe mapOf(LocalDate.of(2026, 4, 30) to listOf(1L))
                 zone.value = ZoneId.of("Asia/Seoul")
                 awaitItem().ids() shouldBe mapOf(LocalDate.of(2026, 5, 1) to listOf(1L))
+            }
+        }
+
+    @Test fun `보는 동안 날이 바뀌면 오늘도 바뀐다`() =
+        runTest {
+            var now = Instant.parse("2026-12-31T23:59:59Z")
+            val clock =
+                object : TimeProvider {
+                    override fun nowUtcMillis() = now.toEpochMilli()
+
+                    override fun nowInstant() = now
+                }
+            val eachDay = MutableSharedFlow<ZoneId>(replay = 1).apply { emit(ZoneOffset.UTC) }
+            fakeSource.setPhotos(listOf(photo(1L)))
+            PhotoRepositoryImpl(fakeSource, rule.db.favoriteDao(), clock, eachDay).photosByDayFlow().test {
+                awaitItem().today shouldBe LocalDate.of(2026, 12, 31)
+                now = now.plusSeconds(1)
+                eachDay.emit(ZoneOffset.UTC)
+                awaitItem().today shouldBe LocalDate.of(2027, 1, 1)
             }
         }
 

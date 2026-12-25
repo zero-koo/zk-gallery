@@ -22,14 +22,29 @@ internal fun List<GridPhoto>.byDay(
     nowUtcMillis: Long,
 ): PhotosByDay {
     // 자정에 시계를 되돌리는 곳에서는 날이 바뀐 뒤에 앞 날이 다시 온다. 그래서 이어진 것끼리가 아니라 날짜로 모은다.
-    val days = groupBy { photo -> photo.dateTakenUtc?.let { zone.dayOf(minOf(it, nowUtcMillis)) } }
-    return PhotosByDay(zone, zone.dayOf(nowUtcMillis), days.map { (date, photos) -> PhotoDay(date, photos) })
+    val days = LinkedHashMap<Long?, MutableList<GridPhoto>>()
+    var last: Long? = null
+    var inLast: MutableList<GridPhoto>? = null
+    for (photo in this) {
+        val day = photo.dateTakenUtc?.let { zone.epochDayOf(minOf(it, nowUtcMillis)) }
+        // 사진은 때의 순서로 온다. 앞 사진과 같은 날이면 표에서 다시 찾지 않는다.
+        val inDay = inLast?.takeIf { day == last } ?: days.getOrPut(day) { ArrayList() }
+        inDay += photo
+        last = day
+        inLast = inDay
+    }
+    return PhotosByDay(
+        zone,
+        today = LocalDate.ofEpochDay(zone.epochDayOf(nowUtcMillis)),
+        days.map { (day, photos) -> PhotoDay(day?.let(LocalDate::ofEpochDay), photos) },
+    )
 }
 
-/** 사진마다 부른다. `atZone` 을 거치면 버릴 객체가 셋 더 생긴다. */
-private fun ZoneId.dayOf(utcMillis: Long): LocalDate {
-    val instant = Instant.ofEpochMilli(utcMillis)
-    return LocalDate.ofEpochDay(Math.floorDiv(instant.epochSecond + rules.getOffset(instant).totalSeconds, SECONDS_PER_DAY))
+/** 사진마다 부른다. `atZone` 을 거치면 버릴 객체가 넷 더 생긴다. */
+private fun ZoneId.epochDayOf(utcMillis: Long): Long {
+    val offset = rules.getOffset(Instant.ofEpochMilli(utcMillis))
+    return Math.floorDiv(utcMillis + offset.totalSeconds * MILLIS_PER_SECOND, MILLIS_PER_DAY)
 }
 
-private const val SECONDS_PER_DAY = 24 * 60 * 60L
+private const val MILLIS_PER_SECOND = 1_000L
+private const val MILLIS_PER_DAY = 24 * 60 * 60 * MILLIS_PER_SECOND

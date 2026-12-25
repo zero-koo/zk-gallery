@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.theme.DateNumber
 import java.time.DayOfWeek
+import java.time.LocalDate
 import kotlin.math.roundToInt
 import java.time.format.TextStyle as NameStyle
 
@@ -72,7 +73,7 @@ internal fun DateRail(
         val center = if (direction == LayoutDirection.Ltr) fromStart else size.width - fromStart
         forEachDay(state.layoutInfo.visibleItemsInfo, items, PhotoGap.roundToPx()) { day, top, bottom ->
             val date = items.photos.days[day].date
-            val label = texts.of(date?.dayOfMonth, date?.dayOfWeek)
+            val label = texts.of(date)
             val under = labelTop(top, bottom, texts.height)
             // 제목의 글과 겹치기 전에 옅어진다.
             val alpha = (1f + under / FadeHeight.toPx()).coerceIn(0f, 1f)
@@ -125,7 +126,7 @@ private inline fun forEachDay(
 private class RailTexts(
     val height: Int,
     val nameFrom: Float,
-    val of: (day: Int?, weekday: DayOfWeek?) -> List<TextLayoutResult>,
+    val of: (date: LocalDate?) -> List<TextLayoutResult>,
 )
 
 @Composable
@@ -145,7 +146,8 @@ private fun rememberRailTexts(cell: Float): RailTexts {
             val widest =
                 maxOf(
                     (weekdays.values + twoLines).maxOf { measurer.width(it, plain) },
-                    numbers.maxOf { measurer.width(it, DateNumber.copy(fontSize = NumberSize.toSp())) },
+                    // 숫자는 너비가 모두 같아 두 자리 하나만 잰다.
+                    measurer.width(numbers[28], DateNumber.copy(fontSize = NumberSize.toSp())),
                 )
             val high = cell - TopMargin.toPx()
             val scale = minOf(fontScale, high / LabelHeight.toPx(), room / widest.toFloat()).coerceAtLeast(0f)
@@ -153,11 +155,11 @@ private fun rememberRailTexts(cell: Float): RailTexts {
             val number = DateNumber.copy(fontSize = (NumberSize * scale).toSp(), lineHeight = (NumberSize * scale).toSp())
             val small =
                 name.copy(fontSize = (NameSize * scale).toSp(), lineHeight = (NameHeight * scale).toSp(), textAlign = TextAlign.Center)
-            RailTexts(((TopMargin + LabelHeight * scale).toPx() + gap).roundToInt(), (NumberSize * scale).toPx() + gap) { day, weekday ->
-                if (day == null || weekday == null) {
+            RailTexts(((TopMargin + LabelHeight * scale).toPx() + gap).roundToInt(), (NumberSize * scale).toPx() + gap) { date ->
+                if (date == null) {
                     listOf(measurer.measure(twoLines, small))
                 } else {
-                    listOf(measurer.measure(numbers[day], number), measurer.measure(weekdays.getValue(weekday), small))
+                    listOf(measurer.measure(numbers[date.dayOfMonth], number), measurer.measure(weekdays.getValue(date.dayOfWeek), small))
                 }
             }
         }

@@ -94,6 +94,9 @@ private val DayGap = 12.dp
 /** 사진과 화면 끝 사이. */
 private val SideGap = 12.dp
 
+/** 날과 날 사이에 놓는 칸. 그 위아래에도 사진 사이가 하나씩 있다. */
+private val DayGapItem = DayGap - PhotoGap * 2
+
 /** 하루의 사진이 이룬 덩어리의 모서리. */
 private val DayCorner = 24.dp
 
@@ -137,11 +140,12 @@ fun PhotoGrid(
                 viewport = constraints.maxHeight - insetTop.roundToPx() - contentPadding.calculateBottomPadding().roundToPx(),
                 width = (constraints.maxWidth - start.roundToPx() - end.roundToPx()).coerceAtLeast(0),
                 gap = PhotoGap.roundToPx(),
-                dayGap = DayGap.roundToPx(),
+                dayGap = DayGapItem.roundToPx() + PhotoGap.roundToPx() * 2,
             )
         }
     // 놓인 칸의 자리는 여백 안에서 센 것이고 손가락의 자리는 여백까지 센 것이다.
     val origin = with(LocalDensity.current) { Offset((if (direction == LayoutDirection.Ltr) start else end).toPx(), insetTop.toPx()) }
+    val latestOrigin by rememberUpdatedState(origin)
 
     val scope = rememberCoroutineScope()
     val pinch = remember { PinchState(scope) }
@@ -169,7 +173,7 @@ fun PhotoGrid(
     }
 
     Box(Modifier.fillMaxSize().backdropSource(backdrop).background(MaterialTheme.colorScheme.surface)) {
-        Box(Modifier.fillMaxSize().pinch(pinch) { endPinch() }.dragSelect(drag, origin)) {
+        Box(Modifier.fillMaxSize().pinch(pinch) { endPinch() }.dragSelect(drag) { latestOrigin }) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
                 state = state,
@@ -182,14 +186,13 @@ fun PhotoGrid(
                     count = items.size,
                     // 틈의 열쇠는 Int 라 사진의 번호와 겹치지 않는다.
                     key = { items.photoAt(it)?.mediaStoreId ?: items.dateOf(it)?.toEpochDay()?.toInt() ?: Int.MIN_VALUE },
-                    span = { GridItemSpan(if (items.photoAt(it) == null) maxLineSpan else 1) },
-                    contentType = { if (items.photoAt(it) == null) ItemType.Gap else ItemType.Photo },
+                    span = { GridItemSpan(if (items.isGap(it)) maxLineSpan else 1) },
+                    contentType = { if (items.isGap(it)) ItemType.Gap else ItemType.Photo },
                 ) { item ->
                     val day = items.dayOf(item)
-                    val photos = items.photos.days[day].photos
+                    val photos = items.photosOf(day)
                     val inDay = item - items.startOf(day)
-                    // 틈의 위아래에도 사진 사이가 하나씩 있다.
-                    val photo = photos.getOrNull(inDay) ?: return@items Spacer(Modifier.height(DayGap - PhotoGap * 2))
+                    val photo = photos.getOrNull(inDay) ?: return@items Spacer(Modifier.height(DayGapItem))
                     val id = photo.mediaStoreId
                     PhotoCell(
                         photo,

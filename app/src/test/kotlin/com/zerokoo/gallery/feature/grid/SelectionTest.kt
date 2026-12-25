@@ -199,6 +199,18 @@ class SelectionTest {
     }
 
     @Test
+    fun `starting with nothing selected ends when there is nothing left to select`() {
+        show()
+        compose.onNodeWithText("고르기").performClick()
+        val before = items
+        items = GridItems(photosByDay())
+        compose.waitForIdle()
+        items = before
+        compose.waitForIdle()
+        compose.onNodeWithText("고르기").assertExists()
+    }
+
+    @Test
     fun `the screen reader hears whether each photo is selected, only while selecting`() {
         show()
         (SemanticsProperties.Selected in photoOf(28).fetchSemanticsNode().config) shouldBe false

@@ -60,14 +60,14 @@ import kotlinx.coroutines.launch
 class GridSelection(
     val ids: Set<Long>,
     val onSelect: ((Set<Long>) -> Unit)?,
+    val onStart: () -> Unit,
     val onEnd: () -> Unit,
     val gone: Set<Long> = emptySet(),
     val isActive: Boolean = ids.isNotEmpty(),
-    val onStart: () -> Unit = {},
     val actions: @Composable RowScope.() -> Unit,
 ) {
     companion object {
-        val None = GridSelection(emptySet(), onSelect = null, onEnd = {}, actions = {})
+        val None = GridSelection(emptySet(), onSelect = null, onStart = {}, onEnd = {}, actions = {})
     }
 }
 
@@ -86,6 +86,9 @@ fun rememberSelection(
         remember(selection.ids, state?.items) {
             state?.items?.let { items -> selection.ids.filterTo(LinkedHashSet()) { items.itemOf(it) != null } } ?: selection.ids
         }
+    // 고를 사진이 없어지면 막대도 사라진다. 끝내지 않으면 나중에 사진이 생길 때 저절로 다시 고르는 중이 된다.
+    val isPointless = selection.isStarted && state?.items?.photoCount == 0
+    LaunchedEffect(isPointless) { if (isPointless) viewModel.end() }
     @Suppress("ViewModelForwarding") // 이 파일 안에서만 넘긴다.
     SelectionEvents(viewModel, snackbar)
     return GridSelection(

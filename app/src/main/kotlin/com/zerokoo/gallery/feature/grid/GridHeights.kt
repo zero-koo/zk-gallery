@@ -41,9 +41,7 @@ class GridHeights(
         day: Int,
         item: Int,
     ): Int {
-        val photos =
-            items.photos.days[day]
-                .photos.size
+        val photos = items.photosOf(day).size
         val inDay = item - items.startOf(day)
         return if (inDay < photos) inDay / columns else rowsOf(photos)
     }
@@ -59,9 +57,7 @@ class GridHeights(
     override fun itemAt(height: Int): Pair<Int, Int> {
         val day = tops.binarySearch(height).let { if (it >= 0) it else -it - 2 }
         val inDay = height - tops[day]
-        val photos =
-            items.photos.days[day]
-                .photos.size
+        val photos = items.photosOf(day).size
         return items.startOf(day) + (inDay / row * columns).coerceAtMost(photos) to inDay % row
     }
 }

@@ -162,7 +162,7 @@ class AlbumsScreenshotTest(
         )
 
         private val SELECTION =
-            GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onEnd = {}) {
+            GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onStart = {}, onEnd = {}) {
                 PhotoActions(areFavorites = false, onShare = {}, onSetFavorite = {}, onTrash = {}, onAddToAlbum = {}, onRemove = {})
             }
         private val TRIP = album(AlbumKind.Manual, 11L, "제주 여행", 20)

@@ -32,6 +32,8 @@ data class GridItems(
 
     fun photoIds(): Set<Long> = photos.days.flatMapTo(HashSet()) { day -> day.photos.map { it.mediaStoreId } }
 
+    fun photosOf(day: Int): List<GridPhoto> = photos.days[day].photos
+
     fun startOf(day: Int): Int = starts[day]
 
     fun itemOf(photoId: Long): Int? = itemOfPhoto.getOrDefault(photoId, -1).takeIf { it >= 0 }
@@ -45,8 +47,11 @@ data class GridItems(
     /** 틈이면 null. */
     fun photoAt(item: Int): GridPhoto? {
         val day = dayOf(item)
-        return photos.days[day].photos.getOrNull(item - starts[day])
+        return photosOf(day).getOrNull(item - starts[day])
     }
+
+    /** 날과 날 사이인지. */
+    fun isGap(item: Int): Boolean = photoAt(item) == null
 
     fun without(ids: Set<Long>): GridItems {
         if (ids.none { it in itemOfPhoto }) return this

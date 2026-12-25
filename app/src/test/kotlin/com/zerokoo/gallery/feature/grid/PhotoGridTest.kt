@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toOffset
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.data.model.Density
@@ -42,6 +44,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -69,6 +72,8 @@ class PhotoGridTest {
     private var viewedId by mutableStateOf<Long?>(null)
     private var width by mutableStateOf(411.dp)
     private var bottomBar by mutableStateOf(24.dp)
+    private var titleHeight by mutableStateOf(TOP)
+    private var selectedIds by mutableStateOf(emptySet<Long>())
 
     private fun show() {
         compose.setContent {
@@ -86,10 +91,12 @@ class PhotoGridTest {
                                 onChooseDensity = { density = it },
                                 state,
                                 backdrop = rememberBackdrop(),
-                                contentPadding = PaddingValues(top = TOP, bottom = bottomBar),
+                                contentPadding = PaddingValues(top = titleHeight, bottom = bottomBar),
                                 favoriteIds = emptySet(),
                                 viewedId,
                                 onOpen = { viewedId = it },
+                                selection =
+                                    GridSelection(selectedIds, onSelect = { selectedIds = it }, onStart = {}, onEnd = {}, actions = {}),
                             )
                         }
                     }
@@ -212,6 +219,43 @@ class PhotoGridTest {
         compose.waitForIdle()
 
         top() shouldBe seen
+    }
+
+    @Test fun `끌어서 고르는 사이에 제목 아래의 알림이 사라져도 이어서 고른다`() {
+        titleHeight = TOP + 60.dp
+        show()
+        val grid = compose.onNode(hasScrollToIndexAction())
+
+        fun centerOf(item: Int) =
+            compose.runOnIdle {
+                val cell = state.layoutInfo.visibleItemsInfo.first { it.index == item }
+                val inset = with(compose.density) { Offset(RailWidth.toPx(), titleHeight.toPx()) }
+                inset + cell.offset.toOffset() + Offset(cell.size.width / 2f, cell.size.height / 2f)
+            }
+        grid.performTouchInput {
+            down(centerOf(0))
+            advanceEventTime(1_000L)
+            moveTo(centerOf(4))
+        }
+        compose.runOnIdle { selectedIds.size shouldBe 5 }
+
+        titleHeight = TOP
+        compose.waitForIdle()
+        val far = centerOf(10)
+        grid.performTouchInput {
+            moveTo(far)
+            up()
+        }
+        compose.runOnIdle { selectedIds.size shouldBe 11 }
+    }
+
+    @Test fun `틈이 맨 위에 놓이면 그 아래 사진의 달이다`() {
+        show()
+        val items = GridItems(photos)
+        val gap = items.itemOf(180L)!! - 1
+        items.isGap(gap) shouldBe true
+        compose.runOnIdle { runBlocking { state.scrollToItem(gap) } }
+        compose.runOnIdle { items.monthAt(state) shouldBe YearMonth.of(2026, 5) }
     }
 
     private val narrow = 411.dp to Density.Three
@@ -386,7 +430,7 @@ class PhotoGridTest {
     }
 
     private val topPx get() = with(compose.density) { TOP.roundToPx() }
-    private val leftPx get() = with(compose.density) { 52.dp.roundToPx() }
+    private val leftPx get() = with(compose.density) { RailWidth.roundToPx() }
 
     /** 화면에서 그 높이에 있는 사진의 id. */
     private fun photoAt(onScreen: Int): Any =
@@ -532,8 +576,13 @@ class PhotoGridTest {
                         .config[SemanticsProperties.Text]
                         .single()
                         .text
-                val seen = GridItems(photos).dateOf(compose.runOnIdle { state.firstVisibleItemIndex })!!
-                label shouldBe "2025년 ${seen.monthValue}월"
+                val seen =
+                    compose
+                        .onAllNodes(hasContentDescription("일 사진", substring = true))
+                        .fetchSemanticsNodes()
+                        .filter { it.positionInRoot.y + it.size.height > topPx }
+                        .minBy { it.positionInRoot.y }
+                seen.config[SemanticsProperties.ContentDescription].single() shouldStartWith "$label "
             }
         }
     }
