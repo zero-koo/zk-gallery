@@ -165,6 +165,13 @@ class CalendarRepositoryImplTest {
         repo.dateUnknownFlow().first() shouldBe null
     }
 
+    @Test fun `앞날의 달에 하나뿐인 사진을 휴지통으로 보내면 그 달도 바로 없어진다`() = runTest {
+        takenAt("2030-05-01T00:00Z")
+        hidden.value = setOf(1L)
+
+        repo.monthsFlow().first() shouldBe listOf(YearMonth.of(2026, 6))
+    }
+
     @Test fun `날짜를 모르는 사진은 1970년이 아니라 날짜 모름에 있다`() = runTest {
         repo.dateUnknownFlow().first() shouldBe null
 

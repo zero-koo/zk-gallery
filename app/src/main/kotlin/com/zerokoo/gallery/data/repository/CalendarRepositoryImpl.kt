@@ -37,7 +37,7 @@ class CalendarRepositoryImpl(
             .flowOn(Dispatchers.Default)
 
     private fun monthsFlow(zone: ZoneId, thisMonth: YearMonth): Flow<List<YearMonth>> {
-        val ahead = photoIndexDao.takenBetween(thisMonth.plusMonths(1).atDay(1).startIn(zone), Long.MAX_VALUE)
+        val ahead = photoIndexDao.takenBetween(thisMonth.plusMonths(1).atDay(1).startIn(zone), Long.MAX_VALUE).withoutHidden()
         return combine(ahead, photoIndexDao.oldestTaken()) { photos, oldest ->
             val last = oldest?.let { YearMonth.from(it.dateIn(zone)) } ?: thisMonth
             photos.map { YearMonth.from(it.takenDateIn(zone)) }.distinct() +
@@ -68,7 +68,7 @@ class CalendarRepositoryImpl(
         photoIndexDao.takenBetween(first.startIn(zone), last.plusDays(1).startIn(zone) + REPEATED_MILLIS)
             .map { photos -> photos.filter { it.takenDateIn(zone) in first..last } }
 
-    /** 그날의 격자와 전체 화면은 스스로 가리므로 칸의 셈에만 쓴다. */
+    /** 그날의 격자와 전체 화면은 스스로 가리므로 달력에만 쓴다. */
     private fun Flow<List<GridPhoto>>.withoutHidden(): Flow<List<GridPhoto>> =
         combine(hidden) { photos, hidden -> photos.filterNot { it.mediaStoreId in hidden } }
 
