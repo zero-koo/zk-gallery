@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -55,7 +56,7 @@ class DrawnPhotos(
     private fun draw(id: Long): Bitmap {
         val side = 120
         val hue = (id * 47 % 360).toFloat()
-        return Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { bitmap ->
+        return createBitmap(side, side).also { bitmap ->
             val canvas = Canvas(bitmap)
             if (plain != null) return@also canvas.drawColor(plain)
             val paint = Paint()

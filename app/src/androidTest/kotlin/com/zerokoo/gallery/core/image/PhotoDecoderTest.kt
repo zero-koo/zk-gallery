@@ -8,6 +8,8 @@ import android.media.ExifInterface
 import android.net.Uri
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.kotest.assertions.throwables.shouldThrow
@@ -39,7 +41,7 @@ class PhotoDecoderTest {
 
     /** 가로 넷, 세로 셋으로 나눈 칸마다 색이 다르다. */
     private fun writeCells(orientation: Int = ExifInterface.ORIENTATION_NORMAL) {
-        val bitmap = Bitmap.createBitmap(COLUMNS * CELL, ROWS * CELL, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(COLUMNS * CELL, ROWS * CELL)
         val canvas = Canvas(bitmap)
         for (row in 0 until ROWS) {
             for (column in 0 until COLUMNS) {
@@ -65,7 +67,7 @@ class PhotoDecoderTest {
         y: Float,
     ): Int =
         copy(Bitmap.Config.ARGB_8888, false).run {
-            getPixel((x * width).toInt().coerceAtMost(width - 1), (y * height).toInt().coerceAtMost(height - 1))
+            get((x * width).toInt().coerceAtMost(width - 1), (y * height).toInt().coerceAtMost(height - 1))
         }
 
     private fun isNear(
@@ -112,7 +114,7 @@ class PhotoDecoderTest {
     /** 절반, 4분의 1, 8분의 1 을 넘으면 한 단계 큰 그림부터 풀어야 해서 메모리를 몇 배로 쓴다. */
     @Test fun a_big_photo_a_little_over_a_clean_fraction_is_read_at_that_fraction() =
         runBlocking<Unit> {
-            val big = Bitmap.createBitmap(4000, 3000, Bitmap.Config.RGB_565)
+            val big = createBitmap(4000, 3000, Bitmap.Config.RGB_565)
             file.outputStream().use { big.compress(Bitmap.CompressFormat.JPEG, 90, it) }
             for ((asked, given) in listOf(
                 510 to 500,

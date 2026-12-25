@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 모든 모듈에서 끄는 Android Lint 규칙과 그 까닭. 나머지는 기본으로 꺼진 것까지 모두 build.gradle.kts 가 오류로 켠다. -->
+<lint>
+    <!-- 새 버전이 나오거나 날짜가 지나면 코드가 그대로여도 결과가 바뀐다. 켜 두면 상관없는 PR 이 막힌다. -->
+    <issue id="AndroidGradlePluginVersion,GradleDependency,NewerVersionAvailable,OldTargetApi" severity="ignore" />
+    <issue id="ExpiredTargetSdkVersion,ExpiringTargetSdkVersion" severity="ignore" />
+    <!-- 까닭이 위와 같다. 구글이 그때그때 바꾸는 라이브러리 목록을 내려받아 견준다. -->
+    <issue
+        id="OutdatedLibrary,PlaySdkIndexDeprecated,PlaySdkIndexGenericIssues,PlaySdkIndexNonCompliant,PlaySdkIndexVulnerability,RiskyLibrary"
+        severity="ignore" />
+
+    <!-- 메서드 수를 아끼려고 private 을 넓히라고 한다. 릴리스에서는 R8 이 그 메서드를 없애고, 좁은 범위가 더 값지다. -->
+    <issue id="SyntheticAccessor" severity="ignore" />
+    <!-- 하나뿐인 화면 인자를 모두 content 라고 부르라고 한다. 여기서는 표지, 단추, 달처럼 자리의 이름이 뜻을 말한다. -->
+    <issue id="ComposableLambdaParameterNaming" severity="ignore" />
+    <!-- 지금 말이 같아도 자리가 다르다. 합치면 한쪽의 글을 고칠 때 다른 쪽도 바뀐다. -->
+    <issue id="DuplicateStrings" severity="ignore" />
+    <!-- androidx 로 바꾸면 사진을 읽는 코드가 바뀐다. 이 규칙이 피하려는 옛 안드로이드의 문제는 minSdk 30 에 없다. -->
+    <issue id="ExifInterface" severity="ignore" />
+
+    <!-- 단위 테스트가 도는 안드로이드는 minSdk 가 아니라 테스트마다 @Config 로 고른다. -->
+    <issue id="InlinedApi">
+        <ignore path="**/src/test/**" />
+    </issue>
+    <issue id="NewApi">
+        <ignore path="**/src/test/**" />
+    </issue>
+</lint>

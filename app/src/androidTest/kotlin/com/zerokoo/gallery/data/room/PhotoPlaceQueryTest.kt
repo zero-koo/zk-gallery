@@ -70,6 +70,8 @@ class PhotoPlaceQueryTest {
                             .size
                 } / 1_000_000.0
             }.sorted()
+        // 잰 값을 남기는 것이 이 시험의 일이다.
+        //noinspection LogConditional
         Log.i("PhotoPlaceQuery", "$name photos=$count median=%.1fms max=%.1fms".format(took[took.size / 2], took.last()))
         return count
     }

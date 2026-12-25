@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.core.graphics.get
 import com.zerokoo.gallery.core.theme.DarkColors
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.theme.LightColors
@@ -83,7 +84,7 @@ class MenuContrastTest {
         return Color(
             compose.activity.window
                 .pixels()
-                .getPixel(at.x.toInt(), at.y.toInt()),
+                .get(at.x.toInt(), at.y.toInt()),
         )
     }
 }

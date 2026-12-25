@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import io.kotest.common.ExperimentalKotest
 import io.kotest.property.Arb
 import io.kotest.property.PropTestConfig
 import io.kotest.property.arbitrary.bind
@@ -45,6 +46,7 @@ class PhotoIndexerPropertyTest {
     private val opArb: Arb<Op> = Arb.choice(addArb, deleteArb, mutateArb)
 
     @Test
+    @OptIn(ExperimentalKotest::class)
     fun `photo_index converges to MediaStore for any op sequence`() =
         runTest {
             checkAll(PropTestConfig(iterations = 50), Arb.list(opArb, 1..20)) { ops ->

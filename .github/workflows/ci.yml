@@ -29,6 +29,7 @@ jobs:
               assembleDebug assembleRelease assembleDebugAndroidTest
               checkDebugNoInternetPermission
               checkReleaseNoInternetPermission
+              :benchmark:check
           - name: unit-test
             tasks: test verifyRoborazziDebug
           - name: lint
