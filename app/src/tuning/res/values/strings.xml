@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="glass_tuning">zk glass</string>
+    <string name="glass_controls">Tune</string>
+    <string name="glass_refraction">Refraction %s</string>
+    <string name="glass_bezel">Edge width %s</string>
+    <string name="glass_blur">Blur %s</string>
+    <string name="glass_saturation">Saturation %s</string>
+    <string name="glass_tint">Tint %s</string>
+    <string name="glass_darkest">Darkest %s</string>
+    <string name="glass_brightest">Brightest %s</string>
+    <string name="glass_rim">Edge light %s</string>
+    <string name="glass_glow">Inner glow %s</string>
+    <string name="glass_reset">Reset</string>
+    <string name="glass_copy">Copy values</string>
+    <string name="glass_theme">Light or dark</string>
+</resources>

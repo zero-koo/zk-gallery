@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.measure
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
@@ -50,6 +51,11 @@ fun waitForFirstIndex() {
 
 fun MacrobenchmarkScope.openGallery() {
     startActivityAndWait()
+    find(By.desc(photo()))
+}
+
+fun MacrobenchmarkScope.openGlassTuning(glass: Boolean) {
+    startActivityAndWait(Intent().setClassName(GALLERY, "com.zerokoo.gallery.tuning.GlassTuningActivity").putExtra("glass", glass))
     find(By.desc(photo()))
 }
 

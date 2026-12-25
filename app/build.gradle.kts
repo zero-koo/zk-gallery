@@ -117,6 +117,13 @@ android {
         getByName("main").kotlin.srcDir("src/main/kotlin")
         getByName("test").kotlin.srcDir("src/test/kotlin")
         getByName("androidTest").kotlin.srcDir("src/androidTest/kotlin")
+        // 유리의 세기를 움직여 보는 화면. 다듬는 디버그와 속도를 재는 앱에만 있고 릴리스에는 없다.
+        listOf("debug", "benchmark").forEach { name ->
+            getByName(name) {
+                kotlin.srcDir("src/tuning/kotlin")
+                res.srcDir("src/tuning/res")
+            }
+        }
     }
 
     room {
