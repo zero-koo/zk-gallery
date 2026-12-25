@@ -11,12 +11,12 @@ banned=(
     'NW[A-Z][A-Za-z]*|CF(HTTP|Stream|Socket|Host)[A-Za-z]*|WK[A-Z][A-Za-z]*|SFSafariViewController'
     'AsyncImage|getaddrinfo|CLGeocoder|MK(Reverse)?Geocod[A-Za-z]*|MKLocalSearch[A-Za-z]*'
     # 주소를 받으면 인터넷에서도 읽는다. 기기의 파일은 FileManager 나 contentsOfFile 로 읽는다.
-    '((NS)?(Data|String|Array|Dictionary)|XMLParser|init)\(contentsOf'
+    '((NS(Mutable)?)?(Data|String|Array|Dictionary)|XMLParser|init)\(contentsOf|^ *contentsOf'
 )
 pattern=$(IFS='|'; echo "${banned[*]}")
 
-# 가짜로 이 값을 확인하는 테스트가 있으므로 테스트 타깃은 보지 않는다.
-grep -rnwE "$pattern" . --include='*.swift' --include='*.[chm]' --include='*.mm' --exclude-dir='*Tests'
+# 테스트는 가짜로 이 값을 확인해야 하므로(docs/specs/ios-v1.md) 보지 않는다.
+grep -rnwE "$pattern" . --include='*.swift' --include='*.[chm]' --include='*.mm' --exclude-dir=GalleryTests --exclude-dir=GalleryUITests
 case $? in
     0) echo '인터넷을 쓰는 코드가 있다. docs/adr/0027 을 본다.' >&2; exit 1 ;;
     1) echo '인터넷을 쓰는 코드가 없다.' ;;

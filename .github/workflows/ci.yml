@@ -27,13 +27,13 @@ jobs:
         with:
           fetch-depth: 2
       # PR 에서 받는 것은 main 에 합친 커밋이라 첫 부모와 견주면 PR 이 바꾼 것만 나온다.
-      # 이름을 바꾼 파일은 지운 것과 더한 것으로 나눠 옛 자리도 본다. main 에서는 늘 둘 다 검사한다.
+      # 이름을 바꾼 파일은 지운 것과 더한 것으로 나눠 옛 자리도 본다.
+      # base 가 main 이 아니면 둘 다 검사한다. base 를 main 으로 바꿔도 CI 가 다시 돌지 않아 건너뛴 채로 통과가 남는다.
       - id: platforms
-        if: github.event_name == 'pull_request'
+        if: github.base_ref == 'main'
         run: |
-          set -o pipefail
-          git -c core.quotepath=false diff --name-only --no-renames HEAD^1 HEAD |
-            .github/changed-platforms.sh | tee -a "$GITHUB_OUTPUT"
+          files=$(git -c core.quotepath=false diff --name-only --no-renames HEAD^1 HEAD)
+          .github/changed-platforms.sh <<<"$files" | tee -a "$GITHUB_OUTPUT"
 
   # 안드로이드의 작업은 늘 띄우고 단계만 건너뛴다. matrix 작업을 통째로 건너뛰면 필수 검사의 이름이 생기지 않는다.
   # 무엇이 바뀌었는지 알아내지 못하면 결과가 비고, 빈 결과는 'false' 가 아니라서 검사가 돈다.
@@ -139,7 +139,7 @@ jobs:
       - if: ${{ !cancelled() }}
         run: >-
           xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery
-          -destination 'platform=iOS Simulator,name=iPhone 17'
+          -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5'
           -derivedDataPath build/ios -resultBundlePath build/ios.xcresult
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
