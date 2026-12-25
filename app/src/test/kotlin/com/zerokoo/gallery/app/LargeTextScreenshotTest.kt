@@ -24,11 +24,15 @@ class LargeTextScreenshotTest {
     val compose = screenRule()
 
     @Test
-    fun `menu labels stay on one line`() {
-        compose.setContent { GalleryTheme { PlaceholderApp(photos = { ColorfulScreen() }) } }
-        compose.waitForIdle()
-        captureScreenRoboImage("src/test/snapshots/menu-large-text.png")
-    }
+    fun `menu labels stay on one line`() = captureMenu("menu-large-text")
+
+    @Test
+    @Config(qualifiers = "en-w228dp-h500dp-420dpi")
+    fun `names that cannot fit are left out instead of cut`() = captureMenu("menu-narrow-large-text")
+
+    @Test
+    @Config(qualifiers = "ko-rKR-w228dp-h500dp-420dpi")
+    fun `short names stay in a very narrow window`() = captureMenu("menu-narrow-large-text-ko")
 
     @Test
     fun `the more panel grows with its text`() {
@@ -40,9 +44,11 @@ class LargeTextScreenshotTest {
 
     @Test
     @Config(qualifiers = "ar-rEG-ldrtl-w475dp-h751dp-420dpi", fontScale = 1f)
-    fun `the menu starts at the right in a right to left language`() {
+    fun `the menu starts at the right in a right to left language`() = captureMenu("menu-rtl")
+
+    private fun captureMenu(name: String) {
         compose.setContent { GalleryTheme { PlaceholderApp(photos = { ColorfulScreen() }) } }
         compose.waitForIdle()
-        captureScreenRoboImage("src/test/snapshots/menu-rtl.png")
+        captureScreenRoboImage("src/test/snapshots/$name.png")
     }
 }
