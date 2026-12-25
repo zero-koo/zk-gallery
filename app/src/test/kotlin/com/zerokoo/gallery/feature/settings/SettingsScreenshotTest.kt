@@ -2,7 +2,6 @@ package com.zerokoo.gallery.feature.settings
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -71,12 +70,37 @@ class SettingsScreenshotTest(
             GalleryTheme {
                 PlaceholderApp(settings = { shown, onOpen, onBack ->
                     when (shown) {
-                        SettingsPage.Settings -> SettingsContent(state, {}, { _, _ -> }, {}, {}, { onOpen(SettingsPage.CrashLog) }, onBack)
-                        SettingsPage.CrashLog -> CrashLogContent(log, onShare = {}, onBack)
-                        SettingsPage.About -> AboutContent("0.1.0", onOpen, onBack)
-                        SettingsPage.Privacy -> PrivacyScreen(onBack)
-                        SettingsPage.Libraries -> LibrariesContent(LIBRARIES, { onOpen(SettingsPage.License) }, onBack)
-                        SettingsPage.License -> LicenseContent(LICENSE, onBack)
+                        SettingsPage.Settings -> {
+                            SettingsContent(
+                                state,
+                                onChooseTheme = {},
+                                onChooseDensity = { _, _ -> },
+                                onRebuildIndex = {},
+                                onSwitchCrashLog = {},
+                                onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
+                                onBack,
+                            )
+                        }
+
+                        SettingsPage.CrashLog -> {
+                            CrashLogContent(log, onShare = {}, onBack)
+                        }
+
+                        SettingsPage.About -> {
+                            AboutContent("0.1.0", onOpen, onBack)
+                        }
+
+                        SettingsPage.Privacy -> {
+                            PrivacyScreen(onBack)
+                        }
+
+                        SettingsPage.Libraries -> {
+                            LibrariesContent(LIBRARIES, { onOpen(SettingsPage.License) }, onBack)
+                        }
+
+                        SettingsPage.License -> {
+                            LicenseContent(LICENSE, onBack)
+                        }
                     }
                 })
             }
@@ -110,9 +134,7 @@ class SettingsScreenshotTest(
                 press("라이선스 전문 보기")
             }
 
-            else -> {
-                Unit
-            }
+            SettingsPage.Settings, SettingsPage.About -> {}
         }
         val file = "src/test/snapshots/settings-$name.png"
         if (name == "stop-crash-log") {

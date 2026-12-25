@@ -146,14 +146,14 @@ fun PhotoGrid(
                     MonthHeader(month.name(monthNames), if (pinned) barColor else MaterialTheme.colorScheme.surface)
                 }
             }
-            items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) {
-                val photo = photos[it]
+            items(photos.size, key = { photos[it].mediaStoreId }, contentType = { ItemType.Photo }) { place ->
+                val photo = photos[place]
                 val id = photo.mediaStoreId
                 PhotoCell(
                     photo,
-                    items.photos.zone,
+                    zone = items.photos.zone,
                     dates,
-                    thumbnailSize,
+                    size = thumbnailSize,
                     isFavorite = id in favoriteIds,
                     isViewed = id == viewedId,
                     isSelected = if (selecting) id in selectedIds else null,
@@ -166,8 +166,8 @@ fun PhotoGrid(
             }
         }
     }
-    GridFastScroller(items, density.columns, state) {
-        items.photos.months[it]
+    GridFastScroller(items, density.columns, state) { index ->
+        items.photos.months[index]
             .month
             .name(monthNames)
     }
@@ -177,10 +177,10 @@ internal fun LazyGridState.photoAt(point: Offset): HeldPhoto? =
     layoutInfo.visibleItemsInfo
         .filter { it.contentType == ItemType.Photo }
         .minByOrNull { (IntRect(it.offset, it.size).center.toOffset() - point).getDistanceSquared() }
-        ?.let {
+        ?.let { cell ->
             // 가운데가 머리글이나 틈이면 사진의 가까운 끝을 잡는다.
-            val y = point.y.coerceIn(it.offset.y.toFloat(), (it.offset.y + it.size.height).toFloat())
-            HeldPhoto(it.key as Long, y, (y - it.offset.y) / it.size.height)
+            val y = point.y.coerceIn(cell.offset.y.toFloat(), (cell.offset.y + cell.size.height).toFloat())
+            HeldPhoto(cell.key as Long, y, (y - cell.offset.y) / cell.size.height)
         }
 
 /**
@@ -330,7 +330,7 @@ private fun YearMonth?.name(names: DateTimeFormatter): String = this?.format(nam
 @Composable
 private fun SelectionMark(
     isSelected: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Box(

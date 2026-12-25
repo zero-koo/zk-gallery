@@ -53,7 +53,8 @@ fun PhotoInfoSheet(
 /** MediaStore 는 돌리기 전의 너비와 높이를 준다. */
 private val Photo.uprightSize: String?
     get() {
-        if (width == null || height == null || width == 0 || height == 0) return null
+        if (width == null || height == null) return null
+        if (width == 0 || height == 0) return null
         return if (orientationDegrees % 180 == 0) "$width × $height" else "$height × $width"
     }
 

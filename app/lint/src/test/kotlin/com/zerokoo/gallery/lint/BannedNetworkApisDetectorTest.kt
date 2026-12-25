@@ -11,32 +11,32 @@ class BannedNetworkApisDetectorTest {
             """
             package okhttp3
             class OkHttpClient
-            """.trimIndent(),
-        )
+            """,
+        ).indented()
 
     private fun javaNetStub() =
         kotlin(
             """
             package java.net
             class URL(spec: String)
-            """.trimIndent(),
-        )
+            """,
+        ).indented()
 
     private fun coroutinesStub() =
         kotlin(
             """
             package kotlinx.coroutines.flow
             interface Flow<T>
-            """.trimIndent(),
-        )
+            """,
+        ).indented()
 
     private fun roomStub() =
         kotlin(
             """
             package androidx.room
             annotation class Entity
-            """.trimIndent(),
-        )
+            """,
+        ).indented()
 
     @Test
     fun `flags okhttp3 import`() {

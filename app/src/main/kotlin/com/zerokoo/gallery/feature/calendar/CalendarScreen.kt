@@ -139,7 +139,7 @@ fun CalendarContent(
     val list = rows?.let { rememberLazyListState() }
     val scrolled by remember(list) { derivedStateOf { list?.canScrollBackward == true } }
     val top by remember(rows, list) {
-        derivedStateOf { if (list == null) null else rows.monthOf(list.firstVisibleItemIndex)?.let(rows.months::get) }
+        derivedStateOf { list?.let { rows.monthOf(it.firstVisibleItemIndex) }?.let(rows.months::get) }
     }
     // 글자가 크면 긴 달 이름이 들어가게 해를 뺀다. 빠른 넘기기의 표에는 해가 있다.
     val showsYear = LocalDensity.current.fontScale <= 1.3f || currentScreenWidth() == ScreenWidth.Wide
@@ -169,8 +169,8 @@ fun CalendarContent(
                     daysIn,
                     onOpenDay,
                     list,
-                    PaddingValues(top = TopRoom, bottom = listPadding.calculateBottomPadding()),
-                    with(LocalDensity.current) { weekHeight.toDp() },
+                    contentPadding = PaddingValues(top = TopRoom, bottom = listPadding.calculateBottomPadding()),
+                    weekHeight = with(LocalDensity.current) { weekHeight.toDp() },
                 )
                 if (weekHeight > 0) CalendarFastScroller(rows, list, CalendarMeasure(bottom, unknownPx, headerPx, weekHeight))
             }
@@ -201,9 +201,9 @@ private fun BoxScope.CalendarFastScroller(
 private fun WeekdayNames(first: DayOfWeek) {
     val locale = LocalConfiguration.current.locales[0]
     Row(Modifier.fillMaxWidth().padding(horizontal = SideMargin, vertical = 6.dp)) {
-        repeat(7) {
+        repeat(7) { days ->
             SmallText(
-                text = first.plus(it.toLong()).getDisplayName(TextStyle.SHORT, locale),
+                text = first.plus(days.toLong()).getDisplayName(TextStyle.SHORT, locale),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f).semantics { hideFromAccessibility() },
             )
@@ -256,7 +256,7 @@ private fun MonthList(
                             }
 
                             day != null -> {
-                                DayCell(date, day, dates, coverSize, isToday, cell) { onOpenDay(date) }
+                                DayCell(date, day, dates, coverSize, isToday, onClick = { onOpenDay(date) }, modifier = cell)
                             }
 
                             else -> {
@@ -368,7 +368,7 @@ private fun EmptyDay(
     number: Int,
     description: String,
     isToday: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val today = stringResource(R.string.today)
     Box(
@@ -389,8 +389,8 @@ private fun DayCell(
     dates: DateTimeFormatter,
     coverSize: ThumbnailSize,
     isToday: Boolean,
-    modifier: Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
     val today = stringResource(R.string.today)
@@ -480,5 +480,5 @@ private fun BoxScope.DayNumber(
 private fun Cover(
     photo: GridPhoto,
     size: ThumbnailSize,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) = ThumbnailImage(remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) }, modifier)

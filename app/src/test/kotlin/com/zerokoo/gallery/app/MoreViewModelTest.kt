@@ -23,8 +23,8 @@ class MoreViewModelTest {
     @get:Rule val room = InMemoryRoomRule()
 
     @Test
-    fun `a favorite in the trash is counted only in the trash`(): Unit =
-        runBlocking {
+    fun `a favorite in the trash is counted only in the trash`() =
+        runBlocking<Unit> {
             val source = FakeMediaStorePhotoSource()
             source.setPhotos((1L..5L).map { photo(it, dateTakenUtc = it, isTrashed = it > 3, expiresUtc = if (it > 3) it else null) })
             val favorites = FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider)

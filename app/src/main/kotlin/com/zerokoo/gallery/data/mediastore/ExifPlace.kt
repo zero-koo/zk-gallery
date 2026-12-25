@@ -2,6 +2,9 @@ package com.zerokoo.gallery.data.mediastore
 
 import com.zerokoo.gallery.data.model.Place
 
+/** 도, 분, 초. */
+private const val PARTS = 3
+
 /**
  * EXIF 의 `37/1,30/1,1500/100` 과 `N` 꼴에서 찍은 곳을 읽는다. 하나라도 없거나 틀리면 null 이다.
  * `ExifInterface.getLatLong` 은 소수점 아래를 버리는 Float 를 주고, 범위를 벗어난 값도 그대로 준다.
@@ -30,7 +33,7 @@ private fun degrees(
             negative -> -1.0
             else -> return null
         }
-    val parts = value?.split(",")?.takeIf { it.size == 3 } ?: return null
+    val parts = value?.split(",")?.takeIf { it.size == PARTS } ?: return null
     val (degrees, minutes, seconds) = parts.map { rational(it) ?: return null }
     return sign * (degrees + minutes / 60 + seconds / 3600)
 }

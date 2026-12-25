@@ -63,7 +63,6 @@ import com.zerokoo.gallery.app.GalleryApp
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.GridPhoto
-import com.zerokoo.gallery.data.model.PhotosByMonth
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
@@ -142,6 +141,9 @@ class ViewerScreenTest {
         }
     private val hidden = HiddenPhotos(source)
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
+
+    /** 휴지통으로 보낼지 시스템이 물은 사진. */
+    private val asked = CopyOnWriteArrayList<Long>()
     private val repository by lazy {
         val real = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
         object : PhotoRepository by real {
@@ -153,8 +155,7 @@ class ViewerScreenTest {
         }
     }
 
-    /** 휴지통으로 보낼지 시스템이 물은 사진과, 그 창에서 누르는 답. 답이 null 이면 [reply] 할 때까지 창이 떠 있다. */
-    private val asked = CopyOnWriteArrayList<Long>()
+    /** 시스템이 묻는 창에서 누르는 답. null 이면 [reply] 할 때까지 창이 떠 있다. */
     private var answer: Int? = Activity.RESULT_OK
     private var reply: ((Int) -> Unit)? = null
     private val system =
@@ -205,7 +206,7 @@ class ViewerScreenTest {
                         val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
                         val photos by remember { repository.photosByMonthFlow() }.collectAsState(grid)
                         GridContent(
-                            GridUiState(GridItems(photos), favoriteIds = favoriteIds),
+                            state = GridUiState(GridItems(photos), favoriteIds = favoriteIds),
                             partialAccess = false,
                             onPickPhotos = {},
                             onOpenCamera = {},
@@ -220,9 +221,12 @@ class ViewerScreenTest {
                             viewedId,
                             onOpen,
                             onBack,
-                            NoAlbumPicker,
-                            viewModel { DayViewModel(createSavedStateHandle(), calendar, favorites, settings) },
-                            viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, NoTrash, hidden) },
+                            pickAlbum = NoAlbumPicker,
+                            viewModel = viewModel { DayViewModel(createSavedStateHandle(), calendar, favorites, settings) },
+                            selectionViewModel =
+                                viewModel {
+                                    SelectionViewModel(createSavedStateHandle(), repository, favorites, NoTrash, hidden)
+                                },
                         )
                     },
                     favorites = { viewedId, onOpen, onBack ->
@@ -230,9 +234,12 @@ class ViewerScreenTest {
                             viewedId,
                             onOpen,
                             onBack,
-                            NoAlbumPicker,
-                            viewModel { FavoritesViewModel(repository, favorites, settings) },
-                            viewModel { SelectionViewModel(createSavedStateHandle(), repository, favorites, NoTrash, hidden) },
+                            pickAlbum = NoAlbumPicker,
+                            viewModel = viewModel { FavoritesViewModel(repository, favorites, settings) },
+                            selectionViewModel =
+                                viewModel {
+                                    SelectionViewModel(createSavedStateHandle(), repository, favorites, NoTrash, hidden)
+                                },
                         )
                     },
                     trash = {},
@@ -247,7 +254,15 @@ class ViewerScreenTest {
                                 onBack,
                                 NoAlbumPicker,
                                 viewModel {
-                                    ViewerViewModel(createSavedStateHandle(), repository, favorites, calendar, albums, hidden, decoder)
+                                    ViewerViewModel(
+                                        saved = createSavedStateHandle(),
+                                        photos = repository,
+                                        favorites,
+                                        calendar,
+                                        albums,
+                                        hidden,
+                                        decoder,
+                                    )
                                 },
                             )
                         }
@@ -391,11 +406,11 @@ class ViewerScreenTest {
         // 사진은 화면 한가운데에 놓이므로 위아래의 검은 곳이 같다. 3/8 자리의 세로줄에는 단추가 없다.
         val pixels =
             compose.runOnIdle {
-                compose.activity.window.decorView
-                    .run { createBitmap(width, height).also { draw(Canvas(it)) } }
+                val view = compose.activity.window.decorView
+                createBitmap(view.width, view.height).also { view.draw(Canvas(it)) }
             }
         val lit = (0 until pixels.height).filter { Color(pixels[pixels.width * 3 / 8, it]).luminance() > 0.05f }
-        (lit.first() + lit.last() - pixels.height) shouldBeInRange -6..6
+        lit.first() + lit.last() - pixels.height shouldBeInRange -6..6
     }
 
     @Test
@@ -540,7 +555,7 @@ class ViewerScreenTest {
     fun `the next photo comes even when the app was killed while asking`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
 
-        fun viewer() = ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder)
+        fun viewer() = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder)
         var viewer by mutableStateOf(viewer())
         compose.setContent { GalleryTheme { key(viewer) { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, viewer) } } }
         compose.waitUntil(5_000L) { source.reads > 0 && photoOf(20).isDisplayed() }
@@ -607,13 +622,13 @@ class ViewerScreenTest {
     @Test
     fun `the last seen photo opens again after the app was killed`() {
         val saved = SavedStateHandle(mapOf("photoId" to 20L))
-        ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder).onShow(19L)
+        ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder).onShow(19L)
         compose.setContent {
             ViewerScreen(
                 onShow = {},
                 onBack = {},
                 NoAlbumPicker,
-                remember { ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder) },
+                remember { ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder) },
             )
         }
         compose.waitUntil(5_000L) { photoOf(19).isDisplayed() }
@@ -802,7 +817,7 @@ class ViewerScreenTest {
         runBlocking { favorites.addAll(listOf(20L, 3L)) }
         val saved = SavedStateHandle(mapOf("photoId" to 20L, "from" to OpenedFrom.Favorites))
 
-        fun viewer() = ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder)
+        fun viewer() = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder)
         viewer().run {
             setFavorite(20L, isFavorite = false)
             onShow(3L)
@@ -854,7 +869,7 @@ class ViewerScreenTest {
         val evening = Instant.parse("2026-06-20T20:00:00Z").toEpochMilli()
         runBlocking { room.db.photoIndexDao().upsertAll(listOf(PhotoIndexEntity(20L, evening, 1L, 1L))) }
         val saved = SavedStateHandle(mapOf("photoId" to 20L, "from" to OpenedFrom.Day, "key" to "2026-06-20"))
-        val viewModel = ViewerViewModel(saved, repository, favorites, calendar, albums, hidden, decoder)
+        val viewModel = ViewerViewModel(saved, photos = repository, favorites, calendar, albums, hidden, decoder)
         compose.setContent { ViewerScreen(onShow = {}, onBack = {}, NoAlbumPicker, viewModel) }
         compose.waitUntil(5_000L) { photoOf(20).isDisplayed() }
 

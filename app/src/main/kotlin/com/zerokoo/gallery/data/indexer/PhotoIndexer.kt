@@ -41,13 +41,13 @@ class PhotoIndexer(
     suspend fun hasFirstIndex(): Boolean = generationToken.hasFirstIndex()
 
     /** 첫 색인을 끝낸 적이 없을 때만 [populateIndex] 를 한다. */
-    suspend fun populateFirstIndex(): Unit =
+    suspend fun populateFirstIndex() =
         mutex.withLock {
             if (!hasFirstIndex()) traced("firstIndex") { populate(_firstIndexPercent) }
         }
 
     /** Re-populates the index from MediaStore in batches so partial progress is visible. Idempotent. */
-    suspend fun populateIndex(): Unit = mutex.withLock { populate(_rebuildPercent) }
+    suspend fun populateIndex() = mutex.withLock { populate(_rebuildPercent) }
 
     private suspend fun populate(percent: MutableStateFlow<Int?>) {
         percent.value = 0

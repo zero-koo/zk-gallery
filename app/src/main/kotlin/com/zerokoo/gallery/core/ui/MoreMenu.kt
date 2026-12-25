@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.zerokoo.gallery.R
@@ -19,10 +20,11 @@ import com.zerokoo.gallery.R
 @Composable
 fun MoreMenu(
     @StringRes label: Int,
+    modifier: Modifier = Modifier,
     items: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
         IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(label)) }
         DropdownMenu(open, onDismissRequest = { open = false }) { items { open = false } }
     }

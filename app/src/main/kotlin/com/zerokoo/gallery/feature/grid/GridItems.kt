@@ -28,7 +28,7 @@ data class GridItems(
         photos.months.forEachIndexed { month, (_, inMonth) ->
             starts[month] = next
             next += headersPerMonth
-            inMonth.forEach { itemOfPhoto.set(it.mediaStoreId, next++) }
+            inMonth.forEach { itemOfPhoto[it.mediaStoreId] = next++ }
         }
         size = next
     }

@@ -35,6 +35,7 @@ class PlaceIndexWorker
         companion object {
             private const val UNIQUE_NAME = "photo_places"
             const val MAX_ATTEMPTS = 3
+            private const val BACKOFF_SECONDS = 30L
 
             /** 앞의 것이 실패해 기다리는 중이어도 [anew] 면 바로 시작한다. */
             fun start(
@@ -43,7 +44,7 @@ class PlaceIndexWorker
             ) {
                 val request =
                     OneTimeWorkRequestBuilder<PlaceIndexWorker>()
-                        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30L, TimeUnit.SECONDS)
+                        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
                         .build()
                 workManager.enqueueUniqueWork(UNIQUE_NAME, if (anew) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, request)
             }

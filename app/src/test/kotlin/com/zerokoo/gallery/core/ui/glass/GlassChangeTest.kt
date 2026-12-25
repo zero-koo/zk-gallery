@@ -66,9 +66,7 @@ class GlassChangeTest {
     private fun seen(): Color {
         compose.waitForIdle()
         return Color(
-            compose.activity.window
-                .pixels()
-                .get((x.value + 60).toInt(), 50),
+            compose.activity.window.pixels()[(x.value + 60).toInt(), 50],
         )
     }
 

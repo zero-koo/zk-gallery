@@ -94,11 +94,11 @@ fun GlassControls(
                             Slider(value, { onStyle(knob.write(style, it)) }, valueRange = knob.range, modifier = Modifier.fillMaxWidth())
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassTier.entries.forEach {
+                            GlassTier.entries.forEach { choice ->
                                 FilterChip(
-                                    selected = it == tier,
-                                    onClick = { onTier(if (it == tier) null else it) },
-                                    label = { Text(stringResource(it.label)) },
+                                    selected = choice == tier,
+                                    onClick = { onTier(if (choice == tier) null else choice) },
+                                    label = { Text(stringResource(choice.label)) },
                                 )
                             }
                         }

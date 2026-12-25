@@ -33,7 +33,14 @@ class MediaStoreContentObserverTest {
     private val dataStore = PreferenceDataStoreFactory.create(scope = TestScope(UnconfinedTestDispatcher())) { tokenFile }
     private val token = GenerationToken(dataStore)
     private val indexer by lazy {
-        PhotoIndexer(source, rule.db, rule.db.photoIndexDao(), rule.db.favoriteDao(), rule.db.albumDao(), token)
+        PhotoIndexer(
+            source,
+            db = rule.db,
+            photoIndexDao = rule.db.photoIndexDao(),
+            favoriteDao = rule.db.favoriteDao(),
+            albumDao = rule.db.albumDao(),
+            generationToken = token,
+        )
     }
     private val reader = FakePlaceReader()
     private var readingStarts = 0

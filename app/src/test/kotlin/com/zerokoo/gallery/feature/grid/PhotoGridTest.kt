@@ -81,16 +81,16 @@ class PhotoGridTest {
                         state = rememberLazyGridState()
                         Box(if (width == 0.dp) Modifier.size(0.dp) else Modifier.width(width)) {
                             PhotoGrid(
-                                GridItems(photos),
+                                items = GridItems(photos),
                                 density,
-                                Density.entries,
-                                { density = it },
+                                choices = Density.entries,
+                                onChooseDensity = { density = it },
                                 state,
-                                Color.White,
-                                PaddingValues(bottom = bottomBar),
-                                emptySet(),
+                                barColor = Color.White,
+                                contentPadding = PaddingValues(bottom = bottomBar),
+                                favoriteIds = emptySet(),
                                 viewedId,
-                                { viewedId = it },
+                                onOpen = { viewedId = it },
                             )
                         }
                     }
@@ -241,29 +241,29 @@ class PhotoGridTest {
     /** 접거나 펴서 화면이 다시 만들어지는 것과, 화면은 그대로 있고 크기만 바뀌는 것. */
     private val ways =
         mapOf<String, (Pair<Dp, Density>) -> Unit>(
-            "다시 만들어짐" to {
+            "다시 만들어짐" to { to ->
                 shown = false
                 compose.waitForIdle()
-                resize(it)
+                resize(to)
                 shown = true
             },
             "크기만 바뀜" to ::resize,
             // 창이 새로 붙으면 시스템 막대의 여백을 첫 화면을 놓은 뒤에 안다.
-            "여백이 늦게 들어옴" to {
+            "여백이 늦게 들어옴" to { to ->
                 shown = false
                 compose.waitForIdle()
-                resize(it)
+                resize(to)
                 bottomBar = 0.dp
                 shown = true
                 compose.waitForIdle()
                 bottomBar = 24.dp
             },
             // 메뉴가 아래에서 옆으로 옮겨 가는 동안 격자에 자리를 주지 않는 때가 있다.
-            "잠깐 자리가 없음" to {
+            "잠깐 자리가 없음" to { to ->
                 width = 0.dp
                 bottomBar = 0.dp
                 compose.waitForIdle()
-                resize(it)
+                resize(to)
                 bottomBar = 24.dp
             },
         )
@@ -355,7 +355,7 @@ class PhotoGridTest {
             state.layoutInfo.visibleItemsInfo
                 .first { it.key is Long }
                 .key as Long
-        ((before - still) in 0L..30L) shouldBe true
+        (before - still in 0L..30L) shouldBe true
         compose.mainClock.autoAdvance = true
     }
 

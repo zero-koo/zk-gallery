@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 fun MonthHeader(
     name: String,
     background: Color,
+    modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Text(
@@ -24,7 +25,7 @@ fun MonthHeader(
         style = MaterialTheme.typography.titleMedium,
         color = color,
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .background(background)
                 // 사진과 날짜마다 날짜를 읽으므로 머리글에는 멈추지 않는다.

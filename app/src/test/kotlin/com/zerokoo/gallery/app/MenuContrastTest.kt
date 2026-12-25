@@ -44,9 +44,9 @@ class MenuContrastTest {
 
     private var photo by mutableStateOf(Color.Black)
 
-    @Test fun `light`() = check(dark = false, selected = LightColors.primary, count = LightColors.onSurfaceVariant)
+    @Test fun light() = check(dark = false, selected = LightColors.primary, count = LightColors.onSurfaceVariant)
 
-    @Test fun `dark`() = check(dark = true, selected = DarkColors.onSurface, count = DarkColors.onSurfaceVariant)
+    @Test fun dark() = check(dark = true, selected = DarkColors.onSurface, count = DarkColors.onSurfaceVariant)
 
     private fun check(
         dark: Boolean,
@@ -57,15 +57,15 @@ class MenuContrastTest {
             GalleryTheme(darkTheme = dark) { PlaceholderApp(photos = { Box(Modifier.fillMaxSize().background(photo)) }) }
         }
         assertSoftly {
-            photoColors.forEach {
-                photo = it
+            photoColors.forEach { color ->
+                photo = color
                 withClue("고른 자리, $photo") {
                     behind(compose.onNode(hasText("사진") and isSelectable()), 0.12f).contrastWith(selected) shouldBeGreaterThanOrEqual 4.5
                 }
             }
             compose.onNode(hasContentDescription("더보기") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
-            photoColors.forEach {
-                photo = it
+            photoColors.forEach { color ->
+                photo = color
                 withClue("더보기의 장수, $photo") {
                     behind(compose.onNode(hasText("휴지통") and hasClickAction()), 0.8f).contrastWith(count) shouldBeGreaterThanOrEqual 4.5
                 }
@@ -82,9 +82,7 @@ class MenuContrastTest {
         val bounds = node.fetchSemanticsNode().boundsInWindow
         val at = Offset(bounds.left + bounds.width * across, bounds.center.y)
         return Color(
-            compose.activity.window
-                .pixels()
-                .get(at.x.toInt(), at.y.toInt()),
+            compose.activity.window.pixels()[at.x.toInt(), at.y.toInt()],
         )
     }
 }

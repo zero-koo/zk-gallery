@@ -114,17 +114,18 @@ fun AlbumsContent(
         GlassButton(
             R.drawable.ic_add,
             stringResource(R.string.new_album),
+            onClick = { naming = true },
             Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 6.dp, end = 12.dp),
-        ) { naming = true }
+        )
     }
 
     if (naming) {
         AlbumNameDialog(
             title = stringResource(R.string.new_album),
             confirm = stringResource(R.string.create),
-            onConfirm = {
+            onConfirm = { name ->
                 naming = false
-                onCreate(it)
+                onCreate(name)
             },
             onDismiss = { naming = false },
         )

@@ -70,7 +70,7 @@ class SettingsFlowTest {
 
             override val rebuildPercent = MutableStateFlow<Int?>(null)
             var rebuilds = 0
-            var answer = CompletableDeferred<Boolean>()
+            val answer = CompletableDeferred<Boolean>()
 
             override suspend fun rebuild(): Boolean {
                 rebuilds++

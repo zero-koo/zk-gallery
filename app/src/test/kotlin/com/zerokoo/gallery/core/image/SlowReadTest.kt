@@ -102,6 +102,8 @@ class SlowReadTest {
     @Test fun `사진은 한 번에 한 장만 읽는다`() {
         started = CountDownLatch(2)
         val scope = CoroutineScope(Dispatchers.IO)
+
+        @Suppress("SuspendFunSwallowedCancellation") // 읽은 결과가 아니라 함께 읽는 수만 본다.
         val reading = scope.launch { repeat(2) { launch { runCatching { decoder.whole(uri, IntSize(10, 10)) } } } }
         try {
             waitUntil { started.count == 1L }

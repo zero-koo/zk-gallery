@@ -45,8 +45,8 @@ class DeviceZoneTest {
         runTest {
             dateChangeFlow(app).test {
                 awaitItem()
-                listOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED).forEach {
-                    app.sendBroadcast(Intent(it))
+                listOf(Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED).forEach { action ->
+                    app.sendBroadcast(Intent(action))
                     shadowOf(app.mainLooper).idle()
                     awaitItem()
                 }

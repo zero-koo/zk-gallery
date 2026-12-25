@@ -1,5 +1,7 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.Lint
+import io.gitlab.arturbosch.detekt.Detekt
+import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 // Plugins applied per-module; declare them here so version catalog resolves.
@@ -17,6 +19,7 @@ plugins {
     alias(libs.plugins.room) apply false
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.licensee) apply false
+    alias(libs.plugins.detekt) apply false
 }
 
 // 모든 모듈의 모든 소스 폴더에서 경고를 오류로 본다. 빌드 스크립트의 경고는 gradle.properties 가 맡는다.
@@ -24,6 +27,24 @@ allprojects {
     tasks.withType<KotlinCompilationTask<*>>().configureEach { compilerOptions.allWarningsAsErrors = true }
     plugins.withId("com.android.application") { configure<ApplicationExtension> { lint.beStrict() } }
     plugins.withId("com.android.lint") { configure<Lint> { beStrict() } }
+}
+
+// detekt 는 두 번 본다. 플러그인은 빌드 변형의 소스 폴더만 알아서, 아무 변형에도 없는 폴더와 빌드 스크립트를 말없이 빠뜨린다.
+// 그래서 detekt 작업은 폴더를 가리지 않고 모든 파일을 보고, 타입을 알아야 하는 규칙은 변형마다 있는 작업이 본다.
+allprojects {
+    apply(plugin = "io.gitlab.arturbosch.detekt")
+    configure<DetektExtension> {
+        source.setFrom(fileTree(projectDir) { include("*.kts", "src/**/*.kt") })
+        config.setFrom(rootProject.file("detekt.yml"))
+        buildUponDefaultConfig = true
+    }
+    dependencies { "detektPlugins"(rootProject.libs.compose.rules.detekt) }
+    // 앱의 디버그 변형이 릴리스와 벤치마크의 소스를 모두 품는다.
+    val typed = setOf("detektMain", "detektTest", "detektDebug", "detektDebugUnitTest", "detektDebugAndroidTest")
+    // dependsOn 으로 이으면 한쪽이 실패할 때 다른 쪽의 위반이 보이지 않는다.
+    tasks.named("detekt") {
+        finalizedBy(tasks.withType<Detekt>().matching { it.name in typed || it.path == ":benchmark:detektBenchmark" })
+    }
 }
 
 // 이 셋은 lint.xml 에 적으면 Gradle 의 기본값에 덮인다. 끄는 규칙은 lint.xml 에 있다.

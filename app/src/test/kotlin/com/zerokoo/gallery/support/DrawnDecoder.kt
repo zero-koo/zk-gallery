@@ -54,18 +54,19 @@ class DrawnDecoder(
         uri: Uri,
         visible: Flow<VisiblePart>,
     ): Flow<PhotoPart> =
-        visible.map {
-            parts += it
-            PhotoPart(checkers(), it.area)
+        visible.map { part ->
+            parts += part
+            PhotoPart(checkers(), part.area)
         }
 
     /** 원본에서 읽은 곳이 화면을 채우는지 눈으로 볼 수 있게 바둑판을 준다. */
     private fun checkers() =
         createBitmap(80, 160).also { bitmap ->
             val canvas = Canvas(bitmap)
+            val paint = Paint()
             for (row in 0 until 8) {
                 for (column in 0 until 4) {
-                    val paint = Paint().apply { color = if ((row + column) % 2 == 0) Color.WHITE else Color.GRAY }
+                    paint.color = if ((row + column) % 2 == 0) Color.WHITE else Color.GRAY
                     canvas.drawRect(column * 20f, row * 20f, (column + 1) * 20f, (row + 1) * 20f, paint)
                 }
             }
@@ -92,18 +93,20 @@ class DrawnDecoder(
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
             paint.shader = null
             paint.color = color(180, 0.45f, 0.35f)
-            canvas.drawPath(
-                Path().apply {
-                    moveTo(0f, height * 0.8f)
-                    lineTo(width * 0.35f, height * 0.5f)
-                    lineTo(width * 0.6f, height * 0.72f)
-                    lineTo(width * 0.8f, height * 0.58f)
-                    lineTo(width.toFloat(), height * 0.75f)
-                    lineTo(width.toFloat(), height.toFloat())
-                    lineTo(0f, height.toFloat())
-                    close()
-                },
-                paint,
-            )
+            canvas.drawPath(hills(width.toFloat(), height.toFloat()), paint)
         }
+
+    private fun hills(
+        width: Float,
+        height: Float,
+    ) = Path().apply {
+        moveTo(0f, height * 0.8f)
+        lineTo(width * 0.35f, height * 0.5f)
+        lineTo(width * 0.6f, height * 0.72f)
+        lineTo(width * 0.8f, height * 0.58f)
+        lineTo(width, height * 0.75f)
+        lineTo(width, height)
+        lineTo(0f, height)
+        close()
+    }
 }

@@ -89,6 +89,7 @@ class SelectionTest {
     }
     private val hidden by lazy { HiddenPhotos(source) }
     private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
+    private val system = FakeSystemDialog { compose }
     private val repository by lazy {
         val real = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
         object : PhotoRepository by real {
@@ -96,7 +97,6 @@ class SelectionTest {
         }
     }
 
-    private val system = FakeSystemDialog { compose }
     private val asked get() = system.asked
 
     private fun waitToBeAsked() = system.waitToBeAsked()
