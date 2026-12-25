@@ -67,6 +67,12 @@ class MapScreenTest {
 
     private val menu get() = compose.onAllNodes(isSelectable()).fetchSemanticsNodes()
 
+    /** 고른 것이 풀린 상태는 ViewModel 이 작업 스레드에서 만들므로, 화면이 쉬는 것만 기다리면 모자란다. */
+    private fun waitForMenu() {
+        compose.waitUntil(5_000) { menu.size == 5 }
+        compose.waitForIdle()
+    }
+
     private fun pick(count: Int) {
         waitFor(pin(count))
         compose.onNode(pin(count)).performClick()
@@ -81,14 +87,12 @@ class MapScreenTest {
         menu.shouldBeEmpty()
 
         Espresso.pressBackUnconditionally()
-        compose.waitForIdle()
+        waitForMenu()
         compose.onAllNodesWithText("이곳에서 찍은 사진").fetchSemanticsNodes().shouldBeEmpty()
-        menu.size shouldBe 5
 
         pick(28)
         compose.onNodeWithContentDescription("뒤로").performClick()
-        compose.waitForIdle()
-        menu.size shouldBe 5
+        waitForMenu()
     }
 
     @Test

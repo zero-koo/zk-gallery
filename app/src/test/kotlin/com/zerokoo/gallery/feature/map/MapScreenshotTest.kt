@@ -6,6 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -87,19 +90,39 @@ class MapScreenshotTest(
         val korean = qualifiers.startsWith("ko")
         compose.onNode(hasText(if (korean) "지도" else "Map") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         // 핀은 다른 스레드에서 묶고, 읽는 중이라는 글은 조금 뒤에 나온다.
-        settle()
-        if (places.percent.value != null) {
-            val reading = hasText("35%", substring = true)
-            compose.waitUntil(5_000L) { compose.onAllNodes(reading).fetchSemanticsNodes().isNotEmpty() }
+        when (case) {
+            Case.NoKey, Case.ReadingFirst -> Unit
+            Case.NoPlaces -> waitFor(hasText("찍은 곳이 적힌 사진이 없어요"))
+            Case.Whole, Case.Folded28, Case.Side214, Case.Offline, Case.Reading -> waitForPins()
         }
+        if (places.percent.value != null) waitFor(hasText("35%", substring = true))
+        settle()
         case.picked?.let { count ->
             val pin = if (korean) "이곳에서 찍은 사진 ${count}장" else "$count photos taken here"
             compose.onNodeWithContentDescription(pin).performSemanticsAction(SemanticsActions.OnClick)
+            waitFor(hasText(if (korean) "이곳에서 찍은 사진" else "Photos taken here"))
+            waitForPins()
             settle()
         }
         captureScreenRoboImage("src/test/snapshots/map-$name.png")
     }
 
+    private fun waitFor(matcher: SemanticsMatcher) =
+        compose.waitUntil(5_000L) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    /** 핀에 적힌 장수를 더하면 모든 사진이 될 때까지. */
+    private fun waitForPins() {
+        val pins = hasContentDescription("이곳에서 찍은 사진", substring = true) or hasContentDescription("taken here", substring = true)
+        val digits = Regex("[0-9]+")
+        compose.waitUntil(5_000L) {
+            compose.onAllNodes(pins).fetchSemanticsNodes().sumOf { node ->
+                val name = node.config[SemanticsProperties.ContentDescription].single()
+                checkNotNull(digits.find(name)).value.toInt()
+            } == CITY.size
+        }
+    }
+
+    /** 판의 사진과 움직임이 끝나게 한다. */
     private fun settle() =
         repeat(8) {
             Thread.sleep(40)
