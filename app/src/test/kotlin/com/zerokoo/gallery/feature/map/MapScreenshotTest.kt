@@ -88,8 +88,8 @@ class MapScreenshotTest(
         compose.onNode(hasText(if (korean) "지도" else "Map") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         // 핀은 다른 스레드에서 묶고, 읽는 중이라는 글은 조금 뒤에 나온다.
         settle()
-        case.picked?.let {
-            val pin = if (korean) "이곳에서 찍은 사진 ${it}장" else "$it photos taken here"
+        case.picked?.let { count ->
+            val pin = if (korean) "이곳에서 찍은 사진 ${count}장" else "$count photos taken here"
             compose.onNodeWithContentDescription(pin).performSemanticsAction(SemanticsActions.OnClick)
             settle()
         }
@@ -107,8 +107,7 @@ class MapScreenshotTest(
     private fun NoKey() =
         Guide(
             stringResource(R.string.map_without_key),
-            detail =
-                stringResource(R.string.map_without_key_detail),
+            detail = stringResource(R.string.map_without_key_detail),
         )
 
     companion object {

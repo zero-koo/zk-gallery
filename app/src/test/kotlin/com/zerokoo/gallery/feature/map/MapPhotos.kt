@@ -20,9 +20,9 @@ val CITY: List<PlacedPhoto> =
             east: Double,
             last: LocalDate,
             everyDays: Long,
-        ) = repeat(count) {
-            val day = last.minusDays(it * everyDays)
-            val taken = day.atTime(3, 0).toInstant(ZoneOffset.UTC).toEpochMilli() - it
+        ) = repeat(count) { i ->
+            val day = last.minusDays(i * everyDays)
+            val taken = day.atTime(3, 0).toInstant(ZoneOffset.UTC).toEpochMilli() - i
             add(placed(size + 1L, LATITUDE + north, LONGITUDE + east, taken))
         }
         spot(214, 0.0, 0.0, LocalDate.of(2026, 12, 20), 4)

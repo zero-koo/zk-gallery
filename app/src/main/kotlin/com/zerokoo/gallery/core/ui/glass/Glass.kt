@@ -209,11 +209,8 @@ private class GlassNode(
             }
 
             GlassTier.Translucent -> {
-                if (kind !=
-                    GlassKind.Droplet
-                ) {
-                    drawRect(style.tint.copy(alpha = if (kind == GlassKind.Sheet) TRANSLUCENT_ALPHA else backdrop.opacity))
-                }
+                val alpha = if (kind == GlassKind.Sheet) TRANSLUCENT_ALPHA else backdrop.opacity
+                if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = alpha))
             }
 
             GlassTier.Blurred -> {

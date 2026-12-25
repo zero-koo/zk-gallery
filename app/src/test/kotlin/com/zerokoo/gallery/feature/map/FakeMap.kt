@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -62,27 +63,17 @@ fun FakeMap(
                 for (i in 0..30) drawLine(road, Offset(0f, i * step), Offset(size.width, (i - 2) * step), 5.dp.toPx())
             }.pointerInput(Unit) { detectTapGestures { drawing.events.onPickNothing() } },
     ) {
-        val pins = drawing.pins ?: return@BoxWithConstraints
-        val world = 256.0 * 2.0.pow(zoom.toDouble())
+        val world = PlaceClusters.WORLD_DP * 2.0.pow(zoom.toDouble()) * LocalDensity.current.density
         val middle = drawing.start.area.run { mercator((south + north) / 2, (west + east) / 2) }
-        val density = LocalDensity.current.density
-        val centerX = (constraints.maxWidth - drawing.covered.calculateRightPadding(LayoutDirection.Ltr).value * density) / 2
-        pins.shown.sortedBy { it.count }.forEach { cluster ->
+        val panel = with(LocalDensity.current) { drawing.covered.calculateRightPadding(LayoutDirection.Ltr).toPx() }
+        val center = Offset((constraints.maxWidth - panel) / 2, constraints.maxHeight * 0.42f)
+        drawing.pins?.shown.orEmpty().sortedBy { it.count }.forEach { cluster ->
             val look = PinLook(cluster, cluster.cover.mediaStoreId == drawing.selectedPhotoId)
             key(look) {
-                val picture = produceState<PinPicture?>(null, look) { value = pictures.whole(look) }.value ?: return@key
+                val picture by produceState<PinPicture?>(null, look) { value = pictures.whole(look) }
                 val (x, y) = mercator(cluster.latitude, cluster.longitude)
-                val at =
-                    IntOffset(
-                        (centerX + (x - middle.first) * world * density - picture.bitmap.width / 2).roundToInt(),
-                        (constraints.maxHeight * 0.42 + (y - middle.second) * world * density - picture.bitmap.height * picture.tip)
-                            .roundToInt(),
-                    )
-                Image(
-                    picture.bitmap.asImageBitmap(),
-                    contentDescription = drawing.words.describe(cluster),
-                    modifier = Modifier.offset { at }.clickable { drawing.events.onPick(cluster) },
-                )
+                val at = center + Offset(((x - middle.first) * world).toFloat(), ((y - middle.second) * world).toFloat())
+                picture?.let { FakePin(it, at, drawing.words.describe(cluster)) { drawing.events.onPick(cluster) } }
             }
         }
         // 구글의 로고가 놓이는 자리다. 메뉴와 판에 가리면 안 된다.
@@ -91,6 +82,22 @@ fun FakeMap(
         }
     }
 }
+
+@Composable
+private fun FakePin(
+    picture: PinPicture,
+    at: Offset,
+    name: String,
+    onClick: () -> Unit,
+) = Image(
+    picture.bitmap.asImageBitmap(),
+    contentDescription = name,
+    modifier =
+        Modifier
+            .offset {
+                IntOffset((at.x - picture.bitmap.width / 2f).roundToInt(), (at.y - picture.bitmap.height * picture.tip).roundToInt())
+            }.clickable(onClick = onClick),
+)
 
 private fun mercator(
     latitude: Double,

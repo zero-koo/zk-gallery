@@ -275,7 +275,7 @@ class PlaceIndexerTest {
             dao.placed().first() shouldBe
                 listOf(1L to 1_000L, 3L to 3_000L).sortedByDescending { it.second }.map { (id, taken) ->
                     val (latitude, longitude) = if (id == 1L) 10.0 to 20.0 else -10.0 to -179.0
-                    PlacedPhoto(id, latitude, longitude, taken, dateModifiedUtc = 1L)
+                    PlacedPhoto(id, latitude, longitude, taken, dateModifiedUtc = 1_000L)
                 }
         }
 }
