@@ -161,7 +161,6 @@ class ForeignIntentTest {
                 .first { it.isClickable }
                 .performAction(AccessibilityNodeInfo.ACTION_CLICK)
             automation.waitFor(R.string.new_album)
-            automation.goHome()
 
             val again = mainActivity(flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             callFromOtherApp(again.toScreen(idOf(MoreRoutes::class), idOf(TrashRoute::class)), unreadable = true)
