@@ -2,6 +2,7 @@ package com.zerokoo.gallery.support
 
 import android.app.UiAutomation
 import android.graphics.Rect
+import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
 import androidx.test.platform.app.InstrumentationRegistry
@@ -10,6 +11,7 @@ import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import kotlin.time.Duration.Companion.seconds
 
 /** 어느 앱의 것이든 지금 화면에서 이름이나 글이 [text] 인 것. */
@@ -43,17 +45,22 @@ suspend fun UiAutomation.resizeAndWaitFor(
     }
 }
 
-/**
- * 홈 키는 늦게 듣는다. 기다리지 않으면 그 뒤에 연 화면을 덮는다.
- * API 30 은 런처가 앞에 있어도 접근성 트리를 주지 않을 때가 있어, 초점이 어디 있는지 창 관리자에게 묻는다.
- */
-suspend fun goHome() {
+/** 홈 키는 늦게 듣는다. 기다리지 않으면 그 뒤에 연 화면을 덮는다. 런처가 트리를 줄 만큼 한가해져야 다 간 것이다. */
+suspend fun UiAutomation.goHome() {
     shell("input keyevent HOME")
     eventually(20.seconds) {
-        val focus = shell("dumpsys window").lines().filter { "mCurrentFocus=Window{" in it }
-        withClue(focus) { focus.any() && focus.none { "com.zerokoo.gallery" in it } shouldBe true }
+        val front = rootInActiveWindow?.packageName?.toString() ?: focusedWindowOnApi30()
+        front.shouldNotBeNull() shouldNotContain "com.zerokoo.gallery"
     }
 }
+
+/** API 30 은 런처가 앞에 있어도 끝내 트리를 주지 않을 때가 있다. 그 뒤의 버전은 초점이 가도 런처가 바쁘면 아직 다 간 것이 아니다. */
+private fun focusedWindowOnApi30(): String? =
+    if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) {
+        shell("dumpsys window").lines().find { "mCurrentFocus=Window{" in it }
+    } else {
+        null
+    }
 
 private fun string(
     @StringRes text: Int,
