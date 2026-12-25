@@ -2,7 +2,7 @@
 
 기기 안의 사진만 보는 갤러리 앱이다. 사진은 기기를 떠나지 않고 인터넷은 지도를 볼 때만 쓴다는 것이 이 앱의 약속이다.
 
-안드로이드 앱은 레포의 루트에 있다. iOS 앱은 `ios/` 에 따로 만들고 용어, 모양, 스펙만 함께 쓴다([ADR 0025](docs/adr/0025-ios-lives-in-this-repo-without-shared-code.md)). 아직 코드는 없다. 이 문서의 명령, 도구, 함정은 안드로이드의 것이다. iOS 를 만들 때는 `docs/specs/ios-v1.md` 를 먼저 읽는다. iOS 의 약속은 하나가 더 있다([ADR 0027](docs/adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md)).
+안드로이드 앱은 레포의 루트에 있다. iOS 앱은 `ios/` 에 따로 만들고 용어, 모양, 스펙만 함께 쓴다([ADR 0025](docs/adr/0025-ios-lives-in-this-repo-without-shared-code.md)). 아직 코드는 없다. 아래의 규칙 가운데 구글 지도, 권한, 테스트, 검사 도구, 명령, CI, 함정은 안드로이드의 것이다. iOS 를 만들 때는 `docs/specs/ios-v1.md` 를 먼저 읽는다. iOS 는 크게 연 사진의 원본이 iCloud 에만 있을 때도 인터넷을 쓴다([ADR 0027](docs/adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md)).
 
 ## 지킬 것
 

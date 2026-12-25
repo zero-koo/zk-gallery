@@ -14,12 +14,13 @@
 
 - 사진과 찍은 곳의 목록을 보내는 코드는 없다. 분석, 원격 오류 보고, 서버도 두지 않는다. 별, 앨범, 지우기가 다른 기기에 옮겨지는 것은 사용자가 켠 iCloud 사진이 하는 일이다.
 - 지도는 사진을 찍은 곳들이 다 보이게 열리므로 애플이 어느 지역을 보는지 알 수 있다. 안드로이드처럼 켜기 전에 까닭을 보이고, 켜기 전에는 지도를 만들지 않는다.
+- 애플이 지도 앱에서 받는 것은 [애플의 글](https://www.apple.com/legal/privacy/data/en/apple-maps/)에 있다. 다른 앱 안의 MapKit 이 무엇을 더 보내는지는 적힌 곳을 찾지 못했다. 개인정보 안내를 쓸 때(zk-gallery#63) 다시 본다.
 - 주소를 찾는 기능(지오코딩)과 장소 검색은 쓰지 않는다.
 
 ## 약속을 지키는 것
 
-- iOS 에는 `INTERNET` 권한이 없어 합친 매니페스트를 보는 방법을 쓸 수 없다. 대신 받아도 된다고 적는 자리(`isNetworkAccessAllowed = true`)를 전체 화면이 쓰는 한 곳에만 둔다. 이 값의 기본은 거짓이다([문서](https://developer.apple.com/documentation/photos/phimagerequestoptions/isnetworkaccessallowed)).
-- 앱의 코드에서 `URLSession`, `Network`, `WebKit`, 주소를 찾는 API 를 쓰지 않는지 검사가 본다.
+- iOS 에는 `INTERNET` 권한이 없어 합친 매니페스트를 보는 방법을 쓸 수 없다. 대신 받아도 된다고 적는 자리(`isNetworkAccessAllowed = true`)를 한 파일에만 둔다. 크게 연 사진을 보거나 공유하려고 받는 함수가 거기에 있다. 그림과 파일을 청하는 옵션이 저마다 이 값을 갖고 있어 셋 이상의 자리에 흩어지기 쉽다. 이 값의 기본은 거짓이다([문서](https://developer.apple.com/documentation/photos/phimagerequestoptions/isnetworkaccessallowed)).
+- 앱의 코드에서 `URLSession`, `Network`, `WebKit`, 주소를 찾는 API 를 쓰지 않는지, 위의 값이 그 파일에만 있는지 CI 의 검사가 본다. 검사는 iOS 의 뼈대(zk-gallery#54)에서 만든다.
 - 남의 라이브러리를 넣지 않는 것을 기본으로 한다.
 
 ## 고르지 않은 것

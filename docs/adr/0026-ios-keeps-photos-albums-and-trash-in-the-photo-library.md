@@ -26,7 +26,7 @@ iOS 앱은 사진 라이브러리(PhotoKit)를 하나뿐인 원본으로 쓴다.
 
 - iCloud 사진을 켠 사람은 여기서 지우거나 별을 주거나 앨범을 고치면 다른 기기에서도 바뀐다([애플](https://support.apple.com/ko-kr/108782)). 앱이 막지 않는다.
 - 되돌리기, 완전히 지우기, 비우기, 휴지통의 장수, 사진마다 지워질 날이 iOS 에는 없다.
-- 없는 사진을 가리는 일([ADR 0011](0011-only-photos-proven-deleted-leave-user-records.md))이 필요 없다. 기록이 앱에 없다.
+- 없는 사진을 가리는 일([ADR 0011](0011-only-photos-proven-deleted-leave-user-records.md))이 필요 없다. 앱에 남는 기록은 고른 표지뿐이고, 보이지 않아도 지우지 않는다.
 - 사진 앱에는 앨범의 표지를 바꾸는 공개 API 가 없다. 고른 표지만 앱에 담고 사진 앱에는 보이지 않는다.
 - 고른 사진만 허용했으면 이 앱이 만든 앨범만 보이고 고칠 수 있다([WWDC21](https://developer.apple.com/videos/play/wwdc2021/10046/)).
 - 앱을 지워도 앨범과 즐겨찾기는 사진 앱에 남는다.
