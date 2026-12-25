@@ -67,7 +67,7 @@ ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린
 
 base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때는 모두 돈다. 가르는 기준은 `.github/changed-platforms.sh` 에 있고, 루트에 파일이나 폴더를 더하면 거기에도 넣는다. 넣지 않으면 두 쪽이 다 돈다. 안드로이드의 작업에 단계를 더하면 다른 단계처럼 `if` 를 단다.
 
-안드로이드는 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돌고, iOS 는 `ios` 하나다. 안드로이드의 다섯은 필수 검사라서 iOS 나 문서만 고친 PR 에서도 이름이 뜨고 바로 통과한다. 실패하면 보고서가 실행 화면에 올라온다. 흔들리는 테스트를 재시도로 가리지 않는다. `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
+안드로이드는 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돌고, iOS 는 `ios` 하나다. 여섯이 모두 필수 검사다. 고치지 않은 쪽의 검사는, 안드로이드의 다섯은 단계를 건너뛰어 바로 통과하고 `ios` 는 작업째 건너뛰어 통과로 친다. 실패하면 보고서가 실행 화면에 올라온다. 흔들리는 테스트를 재시도로 가리지 않는다. `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
 
 ## 함정
 
@@ -108,5 +108,6 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
 - Swift 의 경고는 오류다.
 - 색은 `Colors.xcassets` 의 역할(`.surface`)로, 글자는 `textRole(.titleMedium)` 으로 쓴다. `primary` 는 SwiftUI 의 이름과 겹쳐 `AccentColor` 에 있다.
 - 사진 화면의 풍경은 유리를 보려고 그린 것이고 디버그 빌드에만 있다(`SamplePhotos`).
+- UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.
 - `check-network.sh` 는 소스의 이름만 본다. 남의 라이브러리 안이나, `url.lines`, `CGImageSourceCreateWithURL`, `AVPlayer(url:)` 처럼 주소를 받는 다른 시스템 함수는 잡지 못한다.
