@@ -20,9 +20,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlin.math.log2
@@ -31,7 +29,7 @@ import android.graphics.Rect as PixelRect
 
 class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder {
 
-    override suspend fun preview(uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
+    override suspend fun preview(uri: Uri): Bitmap? = readApart(Dispatchers.IO) {
         try {
             resolver.loadThumbnail(uri, Size(PREVIEW_PX, PREVIEW_PX), null)
         } catch (_: IOException) {
@@ -41,7 +39,7 @@ class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder 
         }
     }
 
-    override suspend fun whole(uri: Uri, bounds: IntSize): WholePhoto = withContext(Dispatchers.IO) {
+    override suspend fun whole(uri: Uri, bounds: IntSize): WholePhoto = readApart(Dispatchers.IO) {
         open(uri).use { if (it.statSize > MAX_BYTES) throw IOException("너무 큰 파일") }
         var source = IntSize.Zero
         val bitmap = try {
@@ -75,7 +73,7 @@ class AndroidPhotoDecoder(private val resolver: ContentResolver) : PhotoDecoder 
                 decoder.recycle()
             }
         }
-    }.catch { if (it !is IOException) throw it }.flowOn(Dispatchers.IO)
+    }.catch { if (it !is IOException) throw it }.readApart(Dispatchers.IO)
 
     private fun open(uri: Uri): ParcelFileDescriptor = try {
         resolver.openFileDescriptor(uri, "r") ?: throw FileNotFoundException()
