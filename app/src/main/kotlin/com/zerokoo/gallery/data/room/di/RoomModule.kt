@@ -6,6 +6,7 @@ import com.zerokoo.gallery.data.room.AppDatabase
 import com.zerokoo.gallery.data.room.dao.AlbumDao
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
 import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
+import com.zerokoo.gallery.data.room.dao.PhotoPlaceDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,6 +23,7 @@ object RoomModule {
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME).build()
 
     @Provides fun providePhotoIndexDao(db: AppDatabase): PhotoIndexDao = db.photoIndexDao()
+    @Provides fun providePhotoPlaceDao(db: AppDatabase): PhotoPlaceDao = db.photoPlaceDao()
     @Provides fun provideFavoriteDao(db: AppDatabase): FavoriteDao = db.favoriteDao()
     @Provides fun provideAlbumDao(db: AppDatabase): AlbumDao = db.albumDao()
 }

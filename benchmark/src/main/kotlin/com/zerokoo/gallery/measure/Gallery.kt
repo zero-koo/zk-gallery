@@ -59,6 +59,24 @@ fun MacrobenchmarkScope.openGlassTuning(glass: Boolean) {
     find(By.desc(photo()))
 }
 
+/** 찍은 곳을 지우고 처음부터 다시 읽기 시작한다. */
+fun readPlacesAgain() {
+    device.executeShellCommand("pm grant $GALLERY android.permission.ACCESS_MEDIA_LOCATION")
+    device.executeShellCommand("am start -W -n $GALLERY/com.zerokoo.gallery.tuning.PlaceCheckActivity")
+    val (start, turnOff) = By.text(text("place_start")) to By.text(text("turn_off"))
+    find(By.text(Pattern.compile("${Pattern.quote(text("place_start"))}|${Pattern.quote(text("turn_off"))}")))
+    device.findObject(turnOff)?.click()
+    find(start).click()
+    find(turnOff)
+}
+
+/** 읽기가 끝날 때까지 기다린다. */
+fun waitForPlaces() {
+    val reading = By.textStartsWith(text("place_check_reading").substringBefore("%"))
+    device.wait(Until.hasObject(reading), 5_000)
+    check(device.wait(Until.gone(reading), 600_000)) { "찍은 곳을 10분 안에 다 읽지 못했다" }
+}
+
 /** 격자의 사진이 읽는 글. */
 fun photo(): Pattern = Pattern.compile(
     text("photo_taken_on").split("%s").joinToString(".*") { Pattern.quote(it) },

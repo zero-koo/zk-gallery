@@ -96,6 +96,31 @@ benchmark/measure.sh run no-glass glass glass no-glass
 - 앨범에는 전용 측정이 없다. 같은 앱에서 앨범 열둘을 손으로 넘긴 `dumpsys gfxinfo` 를 사진 격자와 견줬다. 프레임 전체의 P50 이 17ms 로 같고(대부분 에뮬레이터의 GPU 시간이다), 늦은 프레임은 앨범이 0.6~3.9%, 격자가 1.5~2.1% 다. 그래서 이름표에 가벼운 판을 따로 두지 않는다.
 - G8(메모리)은 더 멀어졌다. 가장 높은 것이 접은 크기 84 → 121MB, 펼친 크기 91 → 103MB 다. 중앙값은 76 → 94MB (88~121), 85 → 97MB (89~103) 다. 앞의 값은 #27 을 고친 뒤 새 디자인을 넣기 전에 잰 것이다. 부하는 4.5~7.4 였다. 늘어난 것이 유리의 그림인지는 아직 가르지 않았다.
 
+## 찍은 곳을 읽는 동안 (#37)
+
+찍은 곳([ADR 0022](../adr/0022-places-are-read-only-while-turned-on.md))을 읽을 때와 읽지 않을 때를 짝으로 쟀다.
+
+```sh
+benchmark/measure.sh run places                              # 다 읽는 시간
+benchmark/measure.sh rows 30000
+benchmark/measure.sh run sync sync-places grid grid-places
+```
+
+2026-12-25, 위와 같은 종류의 에뮬레이터(API 35, 접은 크기)다. 맥에서 다른 일이 함께 돌아 부하(1분)가 5~18 이었다. **그래서 한도를 지키는지는 이 값으로 말하지 않고, 짝의 차이만 본다.** 값은 되풀이마다 구한 것의 중앙값이고 괄호는 흩어진 폭이다.
+
+| | 무엇 | 전 | 뒤 |
+|---|---|---|---|
+| G6 | 첫 색인 5천 장. 전은 이 기능이 없는 앱, 뒤는 있지만 켜지 않은 앱. 10번씩 두 회 | 235ms, 209ms (132~349) | 212ms, 207ms (138~446) |
+| G7 | 5만 줄, 되풀이마다 가장 느린 맞추기. 뒤는 다 읽어 둔 채로 새 사진도 읽는다 | 145ms (136~269, 8번) | 146ms (139~224, 10번) |
+| G2 | 5만 줄의 격자 P50. 뒤는 넘기는 동안 뒤에서 읽는다 | 7.2ms (5.8~17.1) | 7.0ms (5.8~29.6) |
+| | 같은 격자 P95 | 27ms (7~62) | 33ms (7~111) |
+
+- 첫 색인과 맞추기, 격자의 보통 프레임은 달라지지 않았다.
+- **격자의 느린 프레임(P95)이 늘어나는지는 가리지 못했다.** 읽지 않을 때도 되풀이마다 7~62ms 로 흔들렸고, 뒤의 높은 값은 10번 가운데 두 번에서 나왔다. 실제 기기에서 `grid`, `grid-places` 로 다시 잰다. 거기서도 늘어나면 읽는 스레드의 우선순위를 낮춘다.
+- 읽는 동안 자바 힙의 최고치는 20MB 에서 51MB 로 늘었다. 파일을 읽으며 생기는 쓰레기가 많다. 전체 화면을 열고 있을 때의 G8 은 읽는 동안에는 재지 않았다.
+- 1200만 화소 2만 장의 파일을 읽는 데 47~66초가 들었다(3번). 데이터베이스에 담는 시간은 뺀 것이다.
+- G7 의 전은 열 번 가운데 여덟 번이다. 아홉째에 추적이 31초에서 끊겨 재는 앱이 멈췄다.
+
 ## G8 에 못 미친 까닭
 
 전체 화면을 넘길 때마다 지금 장, 지나온 장, 다음 장을 한꺼번에 읽었다. 펼친 크기에서는 한 장만 읽어도 원본을 통째로 푼 46MB 와 줄인 16MB 가 함께 들었다. 네이티브 힙은 평소 50MB 쯤이다가 읽는 동안만 150MB 까지 올랐다. 두 가지를 고쳤다.
@@ -194,7 +219,8 @@ benchmark/measure.sh photos 5000  && benchmark/measure.sh run index
 benchmark/measure.sh photos 20000 && benchmark/measure.sh run index
 benchmark/measure.sh run start grid grid-again calendar viewer memory   # 접고
 benchmark/measure.sh run start grid grid-again calendar viewer memory   # 펴고
-benchmark/measure.sh rows 30000   && benchmark/measure.sh run sync
+benchmark/measure.sh run grid-places places                             # 찍은 곳을 읽는 동안
+benchmark/measure.sh rows 30000   && benchmark/measure.sh run sync sync-places
 benchmark/measure.sh report
 benchmark/measure.sh clean
 ```

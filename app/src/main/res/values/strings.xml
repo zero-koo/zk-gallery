@@ -18,6 +18,11 @@
     <string name="permission_settings_hint">Open Settings, then allow photos or media under Permissions.</string>
     <string name="open_settings">Open settings</string>
 
+    <string name="place_message">To show photos on a map, the app needs to read where they were taken</string>
+    <string name="place_promise">It reads the latitude and longitude saved in your photo files and keeps them only on this device.\nIt doesn\'t ask where you are now. Turning this off deletes the places it read.</string>
+    <string name="place_partial_hint">Android will ask whether to pick more photos. You don\'t have to.</string>
+    <string name="place_start">Start</string>
+
     <plurals name="picked_photos">
         <item quantity="one">%,d selected photo ·</item>
         <item quantity="other">%,d selected photos ·</item>
@@ -179,9 +184,9 @@
     <string name="privacy_promise">Nothing is collected</string>
     <string name="privacy_promise_detail">Everything stays on this device. The app has no internet permission, so it can\'t send your photos or records over the internet. There are no accounts and no ads.</string>
     <string name="privacy_kept">What is kept on the device</string>
-    <string name="privacy_kept_detail">A list of photos for finding them by date, your favorites, the albums you made, your settings, and small previews are kept inside the app. Other apps can\'t see them, and they are left out of Google backup and transfers to a new device. They are deleted with the app. Your photos stay on the device.</string>
+    <string name="privacy_kept_detail">A list of photos for finding them by date, your favorites, the albums you made, your settings, and small previews are kept inside the app. The latitude and longitude saved in your photo files are kept too, but only if you turn on reading where photos were taken. They are deleted as soon as you turn it off, or the next time you open the app if you take the permission away. Other apps can\'t see any of this, and it is left out of Google backup and transfers to a new device. It is all deleted with the app. Your photos stay on the device.</string>
     <string name="privacy_permissions">Permissions</string>
-    <string name="privacy_permissions_detail">The app only asks to see your photos. From Android 14 you can show it just the photos you pick. It doesn\'t use the permission to read where a photo was taken, or your device\'s location.\n\nSome permissions are used without asking. A library that builds the index adds them: seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and working in the background. None of them can connect to the internet.</string>
+    <string name="privacy_permissions_detail">The app asks to see your photos. From Android 14 you can show it just the photos you pick. It asks for the permission to read where photos were taken only when you turn that on. Android may allow it without asking you, so the app tells you first. The app doesn\'t use the permission to know where your device is now.\n\nSome permissions are used without asking. A library that builds the index adds them: seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and working in the background. None of them can connect to the internet.</string>
     <string name="privacy_sharing">When you share</string>
     <string name="privacy_sharing_detail">A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How the photo is used is up to that app.</string>
     <string name="privacy_crash_log">Crash log</string>

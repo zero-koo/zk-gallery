@@ -16,6 +16,11 @@
     <string name="permission_settings_hint">설정의 권한에서 사진이나 미디어를 허용해 주세요.</string>
     <string name="open_settings">설정 열기</string>
 
+    <string name="place_message">지도를 보려면 사진을 찍은 곳을 읽어야 해요</string>
+    <string name="place_promise">사진 파일에 적힌 위도와 경도를 읽어 이 기기에만 둬요.\n지금 있는 곳은 묻지 않아요. 끄면 읽어 둔 곳을 모두 지워요.</string>
+    <string name="place_partial_hint">사진을 더 고를지 묻는 창이 나와요.\n더 고르지 않아도 돼요.</string>
+    <string name="place_start">시작</string>
+
     <plurals name="picked_photos">
         <item quantity="other">고른 사진 %,d장 ·</item>
     </plurals>
@@ -165,9 +170,9 @@
     <string name="privacy_promise">아무 자료도 모으지 않아요</string>
     <string name="privacy_promise_detail">모든 자료는 이 기기에 남아요. 이 앱에는 인터넷 권한이 없어서 사진이나 기록을 인터넷으로 보낼 수 없어요. 계정과 광고도 없어요.</string>
     <string name="privacy_kept">기기에 남기는 것</string>
-    <string name="privacy_kept_detail">날짜로 빨리 찾기 위한 사진 목록, 즐겨찾기, 내 앨범, 설정, 작게 줄인 미리보기를 앱 안에 둬요. 다른 앱은 볼 수 없고, 구글 백업과 새 기기로 옮기기에도 들어가지 않아요. 앱을 지우면 함께 지워져요. 사진은 기기에 그대로 있어요.</string>
+    <string name="privacy_kept_detail">날짜로 빨리 찾기 위한 사진 목록, 즐겨찾기, 내 앨범, 설정, 작게 줄인 미리보기를 앱 안에 둬요. 찍은 곳 읽기를 직접 켰을 때만 사진 파일에 적힌 위도와 경도도 함께 둬요. 끄면 바로 지우고, 권한을 끄면 다음에 앱을 열 때 지워요. 다른 앱은 볼 수 없고, 구글 백업과 새 기기로 옮기기에도 들어가지 않아요. 앱을 지우면 함께 지워져요. 사진은 기기에 그대로 있어요.</string>
     <string name="privacy_permissions">쓰는 권한</string>
-    <string name="privacy_permissions_detail">사진을 보는 권한만 물어요. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있어요. 사진을 찍은 곳을 읽는 권한과 기기의 위치 권한은 쓰지 않아요.\n\n묻지 않고 쓰는 권한도 있어요. 색인을 만드는 라이브러리가 더한 것으로, 네트워크에 연결됐는지 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 화면 밖에서 일하기예요. 인터넷에 연결하는 권한은 아니에요.</string>
+    <string name="privacy_permissions_detail">사진을 보는 권한을 물어요. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있어요. 사진을 찍은 곳을 읽는 권한은 찍은 곳 읽기를 켤 때만 물어요. 안드로이드가 창 없이 허락하기도 해서 앱이 먼저 알려요. 기기가 지금 있는 위치를 아는 권한은 쓰지 않아요.\n\n묻지 않고 쓰는 권한도 있어요. 색인을 만드는 라이브러리가 더한 것으로, 네트워크에 연결됐는지 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 화면 밖에서 일하기예요. 인터넷에 연결하는 권한은 아니에요.</string>
     <string name="privacy_sharing">공유할 때</string>
     <string name="privacy_sharing_detail">공유를 누르고 받을 앱을 골라야만 사진이 그 앱으로 나가요. 원본 그대로라서 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있어요. 그 앱이 사진을 어떻게 쓰는지는 그 앱에 달려 있어요.</string>
     <string name="privacy_crash_log">오류 기록</string>

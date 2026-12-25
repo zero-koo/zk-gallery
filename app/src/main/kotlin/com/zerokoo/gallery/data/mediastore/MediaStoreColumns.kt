@@ -19,7 +19,7 @@ internal object MediaStoreColumns {
         MediaStore.Images.Media.IS_TRASHED,
         MediaStore.Images.Media.DATE_EXPIRES,
         MediaStore.Images.Media.ORIENTATION,
-        // LATITUDE / LONGITUDE deliberately omitted in v1 — see docs/adr/0005.
+        // LATITUDE / LONGITUDE 는 안드로이드 10 부터 늘 비어 있다. 찍은 곳은 [PlaceReader] 가 파일에서 읽는다.
     )
 
     /** Slim projection used by queryRowsForSync(), 격자와 색인이 함께 쓴다. */
