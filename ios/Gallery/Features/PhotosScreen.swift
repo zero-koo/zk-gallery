@@ -13,7 +13,7 @@ struct PhotosScreen: View {
 
     @ViewBuilder private var content: some View {
         if picked == 0 {
-            Guide(message: .noPickedPhotos, action: .pickPhotos, onAction: onPick)
+            Guide(message: .noPickedPhotos, action: .init(name: .pickPhotos, run: onPick))
         } else {
             ScrollView {
                 if let picked { pickedRow(picked) }
@@ -27,17 +27,18 @@ struct PhotosScreen: View {
     private func pickedRow(_ count: Int) -> some View {
         HStack(spacing: 4) {
             Text(.pickedPhotos(count))
+                .textRole(.bodyMedium)
                 .foregroundStyle(.onSurfaceVariant)
             Button(action: onPick) {
                 Text(.changePickedPhotos)
-                    .fontWeight(.semibold)
-                    .frame(minHeight: 44)
+                    .textRole(.labelLarge)
+                    .frame(minWidth: 48, minHeight: 48, alignment: .leading)
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .foregroundStyle(.onSurface)
+            .accessibilityLabel(Text(.changePickedPhotosSpoken))
         }
-        .textRole(.bodyMedium)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
     }

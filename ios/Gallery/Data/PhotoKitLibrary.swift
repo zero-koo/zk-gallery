@@ -27,6 +27,19 @@ struct PhotoKitLibrary: PhotoLibrary {
     }
 }
 
+extension PhotoAccess {
+    init(_ status: PHAuthorizationStatus, countPicked: () -> Int) {
+        switch status {
+        case .notDetermined: self = .notAsked
+        case .restricted: self = .restricted
+        case .authorized: self = .full
+        case .limited: self = .partial(picked: countPicked())
+        case .denied: self = .denied
+        @unknown default: self = .denied
+        }
+    }
+}
+
 private nonisolated final class ChangeObserver: NSObject, PHPhotoLibraryChangeObserver, Sendable {
     private let onChange: @Sendable () -> Void
 

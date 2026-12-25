@@ -2,10 +2,14 @@ import SwiftUI
 
 /// 사진 대신 화면 가운데에 두는 안내. 할 일이 있으면 단추 하나를 더한다.
 struct Guide: View {
+    struct Action {
+        let name: LocalizedStringResource
+        let run: () -> Void
+    }
+
     let message: LocalizedStringResource
     var detail: LocalizedStringResource?
-    var action: LocalizedStringResource?
-    var onAction: () -> Void = {}
+    var action: Action?
 
     var body: some View {
         ScrollView {
@@ -19,8 +23,8 @@ struct Guide: View {
                         .foregroundStyle(.onSurfaceVariant)
                 }
                 if let action {
-                    Button(action: onAction) {
-                        Text(action)
+                    Button(action: action.run) {
+                        Text(action.name)
                             .textRole(.labelLarge)
                             .foregroundStyle(.onPrimary)
                     }

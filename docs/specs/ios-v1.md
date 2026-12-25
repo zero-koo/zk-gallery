@@ -88,7 +88,7 @@
 - 권한은 `.readWrite` 하나만 요청한다. 묻는 창에 보이는 까닭(`NSPhotoLibraryUsageDescription`)도 한국어와 영어로 쓴다.
 - 「바꾸기」와 「사진 고르기」는 `presentLimitedLibraryPicker` 를 연다. 앱을 켤 때마다 iOS 가 스스로 묻는 창은 `PHPhotoLibraryPreventAutomaticLimitedAccessAlert` 로 끈다.
 - 고른 사진이 바뀌면 `PHPhotoLibraryChangeObserver` 로 안다(SDK). 권한은 앞으로 올 때마다 다시 보고 저장하지 않는다. 사진을 볼 수 없게 되면 메모리의 목록과 그림을 비운다.
-- 설정에서 권한을 바꾸면 iOS 가 앱을 끝낸다. 시뮬레이터에서 거절, 일부, 전체 사이를 바꿔 보았고 [개발자 포럼](https://developer.apple.com/forums/thread/64740)의 답도 같다. 그래서 돌아오면 사진 화면부터 다시 켜진다. 끝나도 남아도 위의 표대로 보여야 한다.
+- 설정에서 권한을 바꾸면 iOS 가 앱을 끝낸다. 시뮬레이터에서 거절, 일부, 전체 사이를 바꿔 보았고 [개발자 포럼](https://developer.apple.com/forums/thread/64740)의 답도 같다. 그래서 돌아오면 다시 켜지고, 지금은 사진 화면부터 보인다. 보던 자리를 되살리는 것은 [#65](#아이패드와-넓은-화면-65) 에서 한다. 끝나도 남아도 위의 표대로 보여야 한다.
 - 「설정 열기」는 `openSettingsURLString` 을 연다. iOS 26.5 시뮬레이터에서는 이 앱의 자리가 아니라 설정의 첫 화면에 멈춘다. 그래서 안내에 이 앱의 사진 접근을 허용하라고 적는다.
 - 일부 허용에서는 이 앱이 만든 앨범만 읽고 고친다([WWDC21](https://developer.apple.com/videos/play/wwdc2021/10046/)). 공유 앨범은 보이지 않는다([WWDC20](https://developer.apple.com/videos/play/wwdc2020/10641/)). 앞의 문서는 앨범을 만들 수도 없다고 적지만, iOS 26.5 시뮬레이터에서는 만들고 사진을 넣을 수 있었다. 앨범 화면에는 사진 앱의 앨범을 모두 보려면 전체 허용이 필요하다고 한 줄 적는다.
 - 고른 사진의 별을 읽을 수 있다는 것은 WWDC20 에서 보여 주었다. iOS 26.5 시뮬레이터에서는 고칠 수도 있었다. 고칠 수 없는 사진에서는 별 단추를 끈다([고칠 수 있는지](#코드의-모양)).

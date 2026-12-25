@@ -1,23 +1,23 @@
 #if DEBUG
-    import Foundation
+    import UIKit
 
-    /// 시뮬레이터에서 만들 수 없는 권한 상태를 UI 테스트가 켤 때 정한다. `-fakePhotoAccess partial -fakePickedPhotos 12`
+    /// UI 테스트가 켤 때 정하는 권한. `-fakePhotoAccess partial -fakePickedPhotos 12`
+    /// `-fakePhotoAccessAfterReturn` 은 앱을 떠났다 돌아왔을 때의 권한이다.
     final class FakePhotoLibrary: PhotoLibrary {
         private(set) var access: PhotoAccess
         let changes: AsyncStream<Void>
         private let change: AsyncStream<Void>.Continuation
 
-        init(access: PhotoAccess) {
+        init?(arguments: UserDefaults) {
+            guard let access = Self.access("fakePhotoAccess", in: arguments) else { return nil }
             self.access = access
             (changes, change) = AsyncStream.makeStream()
-        }
 
-        convenience init?(arguments: UserDefaults) {
-            switch arguments.string(forKey: "fakePhotoAccess") {
-            case "full": self.init(access: .full)
-            case "partial": self.init(access: .partial(picked: arguments.integer(forKey: "fakePickedPhotos")))
-            case "restricted": self.init(access: .restricted)
-            default: return nil
+            guard let later = Self.access("fakePhotoAccessAfterReturn", in: arguments) else { return }
+            Task {
+                for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification).map({ _ in }) {
+                    self.access = later
+                }
             }
         }
 
@@ -26,6 +26,18 @@
         func pickPhotos() {
             access = .partial(picked: 3)
             change.yield()
+        }
+
+        private static func access(_ key: String, in arguments: UserDefaults) -> PhotoAccess? {
+            switch arguments.string(forKey: key) {
+            case nil: nil
+            case "notAsked": .notAsked
+            case "full": .full
+            case "partial": .partial(picked: arguments.integer(forKey: "fakePickedPhotos"))
+            case "denied": .denied
+            case "restricted": .restricted
+            case let unknown?: preconditionFailure("\(key) \(unknown)")
+            }
         }
     }
 #endif

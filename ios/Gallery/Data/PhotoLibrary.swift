@@ -1,5 +1,3 @@
-import Photos
-
 /// 이 앱이 볼 수 있는 사진의 범위. 상태마다 보이는 화면은 docs/specs/ios-v1.md 의 권한 표에 있다.
 enum PhotoAccess: Equatable {
     case notAsked, denied, full
@@ -7,17 +5,6 @@ enum PhotoAccess: Equatable {
     case restricted
     /// 사용자가 고른 사진만 보인다.
     case partial(picked: Int)
-
-    init(_ status: PHAuthorizationStatus, countPicked: () -> Int) {
-        switch status {
-        case .notDetermined: self = .notAsked
-        case .restricted: self = .restricted
-        case .authorized: self = .full
-        case .limited: self = .partial(picked: countPicked())
-        case .denied: self = .denied
-        @unknown default: self = .denied
-        }
-    }
 
     /// 일부 허용에서 고른 사진의 수. 다른 상태에서는 nil 이다.
     var picked: Int? {

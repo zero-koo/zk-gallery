@@ -5,7 +5,7 @@ struct AskPermissionScreen: View {
     let onAllow: () -> Void
 
     var body: some View {
-        Guide(message: .permissionMessage, detail: .permissionPromise, action: .permissionAllow, onAction: onAllow)
+        Guide(message: .permissionMessage, detail: .permissionPromise, action: .init(name: .permissionAllow, run: onAllow))
     }
 }
 
@@ -14,9 +14,11 @@ struct OpenSettingsScreen: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Guide(message: .permissionMessage, detail: .permissionSettingsHint, action: .openSettings) {
-            if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
-        }
+        Guide(message: .permissionMessage, detail: .permissionSettingsHint, action: .init(name: .openSettings, run: openSettings))
+    }
+
+    private func openSettings() {
+        if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
     }
 }
 

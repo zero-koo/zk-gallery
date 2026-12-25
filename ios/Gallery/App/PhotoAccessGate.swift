@@ -32,7 +32,10 @@ struct PhotoAccessGate: View {
     private var gallery: some View {
         RootView(picked: access.picked, onPick: library.pickPhotos)
             .task {
-                for await _ in library.changes { access = library.access }
+                let changes = library.changes
+                // 듣기 시작하기 전에 바뀐 것을 놓치지 않는다.
+                access = library.access
+                for await _ in changes { access = library.access }
             }
     }
 
