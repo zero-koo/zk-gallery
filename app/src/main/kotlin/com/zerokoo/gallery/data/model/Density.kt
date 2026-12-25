@@ -23,9 +23,9 @@ enum class Density(
     }
 }
 
-/** 너비마다 따로 고른 열 수. 처음 값은 접으나 펼치나 사진의 크기가 비슷하게 정했다. */
+/** 너비마다 따로 고른 열 수. 처음 값은 사진 화면의 시안이 정했다. */
 data class Densities(
-    val narrow: Density = Density.Three,
+    val narrow: Density = Density.Four,
     val wide: Density = Density.Six,
 ) {
     operator fun get(width: ScreenWidth): Density =

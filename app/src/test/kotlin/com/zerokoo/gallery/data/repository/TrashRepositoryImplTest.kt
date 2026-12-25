@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
-import java.time.YearMonth
+import java.time.LocalDate
 import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
@@ -25,7 +25,7 @@ class TrashRepositoryImplTest {
 
     private fun at(time: String) = Instant.parse(time).toEpochMilli()
 
-    @Test fun `휴지통의 사진만 최근 것부터 달로 나누고, 지워질 때를 아는 것만 함께 준다`() =
+    @Test fun `휴지통의 사진만 최근 것부터 날로 나누고, 지워질 때를 아는 것만 함께 준다`() =
         runTest {
             source.setPhotos(
                 listOf(
@@ -36,8 +36,12 @@ class TrashRepositoryImplTest {
                 ),
             )
             val (photos, expiresUtc) = repo.photosFlow().first()
-            photos.months.map { m -> m.month to m.photos.map { it.mediaStoreId } } shouldBe
-                listOf(YearMonth.of(2026, 6) to listOf(4L, 2L), YearMonth.of(2026, 5) to listOf(1L))
+            photos.days.map { m -> m.date to m.photos.map { it.mediaStoreId } } shouldBe
+                listOf(
+                    LocalDate.of(2026, 6, 3) to listOf(4L),
+                    LocalDate.of(2026, 6, 1) to listOf(2L),
+                    LocalDate.of(2026, 5, 1) to listOf(1L),
+                )
             expiresUtc shouldBe mapOf(1L to 100L, 4L to 400L)
         }
 

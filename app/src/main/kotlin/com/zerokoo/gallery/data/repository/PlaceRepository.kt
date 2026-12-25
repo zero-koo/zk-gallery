@@ -1,6 +1,6 @@
 package com.zerokoo.gallery.data.repository
 
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.data.model.PlaceClusters
 import com.zerokoo.gallery.data.model.PlaceKey
 import kotlinx.coroutines.flow.Flow
@@ -25,5 +25,5 @@ interface PlaceRepository {
     suspend fun turnOff()
 
     /** 묶음 하나의 사진. 고를 때 누른 사진을 지워도 같이 있던 나머지는 남는다. */
-    fun photosFlow(key: PlaceKey): Flow<PhotosByMonth>
+    fun photosFlow(key: PlaceKey): Flow<PhotosByDay>
 }

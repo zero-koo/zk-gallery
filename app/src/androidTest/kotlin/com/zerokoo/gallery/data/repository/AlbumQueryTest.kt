@@ -38,7 +38,7 @@ class AlbumQueryTest {
         db.close()
     }
 
-    private fun AlbumPhotos.ids() = photos.months.flatMap { it.photos }.map { it.mediaStoreId }
+    private fun AlbumPhotos.ids() = photos.days.flatMap { it.photos }.map { it.mediaStoreId }
 
     @Test
     fun a_folder_is_an_album_with_its_name_and_photos() =

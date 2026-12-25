@@ -31,7 +31,7 @@ class FavoritesViewModel
          * 전체 화면에서 별을 풀고 돌아왔을 때 이미 빠져 있도록, 가려져 있는 동안에도 따라간다.
          */
         val state: StateFlow<GridUiState?> =
-            combine(photos.photosByMonthFlow(), favorites.favoriteIdsFlow(), settings.densities) { all, ids, densities ->
+            combine(photos.photosByDayFlow(), favorites.favoriteIdsFlow(), settings.densities) { all, ids, densities ->
                 GridUiState(GridItems(all.filter { it.mediaStoreId in ids }), densities, favoriteIds = ids)
             }.flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)

@@ -17,11 +17,12 @@ import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.data.model.GridPhoto
-import com.zerokoo.gallery.data.model.PhotoMonth
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotoDay
+import com.zerokoo.gallery.data.model.PhotosByDay
 import kotlinx.coroutines.Dispatchers
 import org.junit.rules.ExternalResource
 import java.io.IOException
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -78,28 +79,40 @@ class DrawnPhotos(
     }
 }
 
-/** 최근 달부터 [counts] 장씩. 번호는 최근 것일수록 크고, 한 달 안에서는 28일부터 하루에 하나씩 내려간다. */
-fun photosByMonth(
+/** 최근 달부터 [counts] 장씩. 한 달 안에서는 28일부터 하루에 [perDay] 장씩 내려간다. */
+fun photosByDay(
     vararg counts: Pair<YearMonth?, Int>,
+    perDay: Int = 1,
     zone: ZoneId = ZoneOffset.UTC,
-): PhotosByMonth {
-    var id = counts.sumOf { it.second }.toLong()
-    return PhotosByMonth(
+): PhotosByDay {
+    val days =
+        counts.flatMap { (month, count) ->
+            if (month == null) return@flatMap listOf(null to count)
+            require(count <= 28 * perDay) { "한 달에 다 들어가지 않는다" }
+            List(count) { it }.chunked(perDay).mapIndexed { index, photos -> month.atDay(28 - index) to photos.size }
+        }
+    return photosOn(*days.toTypedArray(), zone = zone)
+}
+
+/** 최근 날부터 그 장수만큼. 번호는 최근 것일수록 크다. 오늘은 [TODAY] 다. */
+fun photosOn(
+    vararg days: Pair<LocalDate?, Int>,
+    zone: ZoneId = ZoneOffset.UTC,
+): PhotosByDay {
+    var id = days.sumOf { it.second }.toLong()
+    return PhotosByDay(
         zone,
-        counts.map { (month, count) ->
-            PhotoMonth(
-                month,
-                List(count) { i ->
-                    val taken =
-                        month
-                            ?.atDay(28 - i % 28)
-                            ?.atTime(12, 0)
-                            ?.atZone(zone)
-                            ?.toInstant()
-                            ?.toEpochMilli()
-                    GridPhoto(id--, taken, dateModifiedUtc = 0L)
-                },
-            )
+        TODAY,
+        days.map { (date, count) ->
+            val taken =
+                date
+                    ?.atTime(12, 0)
+                    ?.atZone(zone)
+                    ?.toInstant()
+                    ?.toEpochMilli()
+            PhotoDay(date, List(count) { GridPhoto(id--, taken, dateModifiedUtc = 0L) })
         },
     )
 }
+
+val TODAY: LocalDate = LocalDate.of(2026, 6, 28)

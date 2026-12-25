@@ -18,7 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.Instant
-import java.time.YearMonth
+import java.time.LocalDate
 import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
@@ -45,7 +45,7 @@ class AlbumRepositoryImplTest {
         id: Long,
     ) = repo.photosFlow(AlbumKey(kind, id)).first()
 
-    private fun AlbumPhotos.ids() = photos.months.flatMap { it.photos }.map { it.mediaStoreId }
+    private fun AlbumPhotos.ids() = photos.days.flatMap { it.photos }.map { it.mediaStoreId }
 
     private val Album.coverId get() = cover?.mediaStoreId
 
@@ -97,7 +97,7 @@ class AlbumRepositoryImplTest {
             manual(id).coverId shouldBe 2L
         }
 
-    @Test fun `기기 앨범의 사진은 그 폴더의 것만 달로 나눠 준다`() =
+    @Test fun `기기 앨범의 사진은 그 폴더의 것만 날로 나눠 준다`() =
         runTest {
             fun at(day: String) = Instant.parse("${day}T12:00:00Z").toEpochMilli()
             source.setPhotos(
@@ -107,8 +107,8 @@ class AlbumRepositoryImplTest {
                     photo(3L, bucketId = 200L, dateTakenUtc = at("2026-06-02")),
                 ),
             )
-            photosOf(AlbumKind.System, 100L).photos.months.map { month -> month.month to month.photos.map { it.mediaStoreId } } shouldBe
-                listOf(YearMonth.of(2026, 6) to listOf(2L), YearMonth.of(2026, 5) to listOf(1L))
+            photosOf(AlbumKind.System, 100L).photos.days.map { day -> day.date to day.photos.map { it.mediaStoreId } } shouldBe
+                listOf(LocalDate.of(2026, 6, 1) to listOf(2L), LocalDate.of(2026, 5, 1) to listOf(1L))
             photosOf(AlbumKind.System, 999L).let { it.album to it.ids() } shouldBe (null to emptyList())
         }
 

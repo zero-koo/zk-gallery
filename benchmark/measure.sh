@@ -6,6 +6,7 @@
 #   install          잴 앱과 재는 앱을 만들어 넣는다. 쓰던 zk-gallery 와 이름이 달라 그 자료를 건드리지 않는다.
 #   photos <장수>    1200만 화소 사진을 그 장수가 될 때까지 더한다.
 #   rows <장수>      줄의 수만 채우는 작은 사진을 더한다.
+#   day <장수>       오늘 하루에 몰린 작은 사진을 더한다.
 #   run <이름>...    start index grid grid-again grid-places calendar viewer memory memory-strip sync sync-places places glass no-glass 가운데 고른 것을 잰다.
 #   unfolded, folded 에뮬레이터의 화면을 펼친 폴드의 크기로 바꾸거나 되돌린다. 폴드에서는 손으로 펴고 접는다.
 #   size             G9
@@ -135,6 +136,7 @@ case ${1:-} in
     install) install ;;
     photos) make photo "$2" $KB_PER_PHOTO ;;
     rows) make row "$2" 8 ;;
+    day) make day "$2" 8 ;;
     run) shift; for name; do measure "$name"; done ;;
     unfolded) unfolded ;;
     folded) folded ;;
@@ -157,5 +159,5 @@ case ${1:-} in
         clean
         size; build_time; report
         ;;
-    *) sed -n '2,19p' "$0"; exit 1 ;;
+    *) sed -n '2,20p' "$0"; exit 1 ;;
 esac

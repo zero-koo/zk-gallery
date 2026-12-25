@@ -42,7 +42,7 @@ class DayViewModel
         /** 아직 읽지 못했으면 null. */
         val state: StateFlow<GridUiState?> =
             combine(
-                calendar.photosFlow(date).map { GridItems(it, hasHeaders = false) },
+                calendar.photosFlow(date).map(::GridItems),
                 settings.densities,
                 favorites.favoriteIdsFlow(),
             ) { items, densities, favoriteIds -> GridUiState(items, densities, favoriteIds = favoriteIds) }

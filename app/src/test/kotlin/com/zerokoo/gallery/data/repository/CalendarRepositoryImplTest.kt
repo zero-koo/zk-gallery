@@ -79,11 +79,11 @@ class CalendarRepositoryImplTest {
                 awaitItem().keys shouldBe setOf(march31)
                 repo.photosFlow(march31).test {
                     awaitItem()
-                        .months
+                        .days
                         .single()
                         .photos.size shouldBe 1
                     zones.value = ZoneId.of("Asia/Seoul")
-                    awaitItem().months shouldBe emptyList()
+                    awaitItem().days shouldBe emptyList()
                 }
                 awaitItem() shouldBe emptyMap()
             }
@@ -107,7 +107,7 @@ class CalendarRepositoryImplTest {
                             repo
                                 .photosFlow(date)
                                 .first()
-                                .months
+                                .days
                                 .single()
                                 .photos
                         withClue("$name $date") {
@@ -139,14 +139,14 @@ class CalendarRepositoryImplTest {
             repo
                 .photosFlow(halloween)
                 .first()
-                .months
+                .days
                 .single()
                 .photos
                 .map { it.mediaStoreId } shouldBe listOf(2L, 1L)
             repo
                 .photosFlow(halloween.plusDays(1))
                 .first()
-                .months
+                .days
                 .single()
                 .photos
                 .map { it.mediaStoreId } shouldBe listOf(3L)
@@ -240,9 +240,9 @@ class CalendarRepositoryImplTest {
                 repo
                     .photosFlow(null)
                     .first()
-                    .months
+                    .days
                     .single()
-            unknown.month shouldBe null
+            unknown.date shouldBe null
             unknown.photos shouldBe listOf(GridPhoto(3L, null, 1L), GridPhoto(2L, null, 1L))
         }
 

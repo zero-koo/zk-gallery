@@ -8,6 +8,6 @@ data class TrashedPhoto(
 
 /** 휴지통의 격자에 놓을 사진과, 사진마다 완전히 지워질 때. 때를 모르는 사진은 [expiresUtc] 에 없다. */
 data class TrashedPhotos(
-    val photos: PhotosByMonth,
+    val photos: PhotosByDay,
     val expiresUtc: Map<Long, Long>,
 )

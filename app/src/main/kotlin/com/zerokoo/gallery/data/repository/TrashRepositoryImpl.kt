@@ -24,7 +24,7 @@ class TrashRepositoryImpl(
     override fun photosFlow(): Flow<TrashedPhotos> =
         combine(source.revision.mapLatest { untilAnswered(source::queryTrashed) }, zones) { trashed, zone ->
             TrashedPhotos(
-                photos = trashed.map { it.photo }.byMonth(zone, time.nowUtcMillis()),
+                photos = trashed.map { it.photo }.byDay(zone, time.nowUtcMillis()),
                 expiresUtc = buildMap { trashed.forEach { (photo, expires) -> if (expires != null) put(photo.mediaStoreId, expires) } },
             )
         }.distinctUntilChanged()

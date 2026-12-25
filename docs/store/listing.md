@@ -36,7 +36,7 @@ zk-gallery
 zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진을 인터넷으로 보내지 않습니다. 인터넷은 지도를 볼 때만 씁니다. 계정도 광고도 없습니다.
 
 사진 보기
-• 최근 사진부터 달마다 나눠 보여 줍니다.
+• 최근 사진부터 날마다 나눠 보여 줍니다.
 • 두 손가락으로 벌리고 오므려 한 줄에 놓이는 사진의 수를 바꿉니다.
 • 오른쪽 손잡이를 끌어 먼 달로 갑니다.
 • 사진을 누르면 전체 화면으로 열립니다. 옆으로 넘기거나 아래의 작은 사진을 골라 옮겨 가고, 확대하고, 아래로 쓸어 닫습니다.
@@ -102,7 +102,7 @@ Browse your photos by date, calendar, or map. Photos never leave your device.
 zk-gallery is a gallery for the photos on your phone. It doesn't send your photos over the internet. The internet is used only when you view the map. There are no accounts and no ads.
 
 Photos
-• See your photos by month, newest first.
+• See your photos day by day, newest first.
 • Pinch to change how many photos fit in a row.
 • Drag the handle on the right to jump to an earlier month.
 • Tap a photo to open it in full screen. Swipe to the next one, zoom in, or swipe down to close.
@@ -170,7 +170,7 @@ Works on Android 11 and later, in English and Korean.
 
 | | 휴대폰(9:16) | 폴더블 |
 |---|---|---|
-| 1 | 사진의 격자와 달 머리글, 라이트 | 펼친 4:3, 떠 있는 메뉴와 격자 |
+| 1 | 사진의 격자와 날짜 띠, 라이트 | 펼친 4:3, 떠 있는 메뉴와 격자 |
 | 2 | 달력 | 접은 10:16, 같은 격자 |
 | 3 | 앨범 목록 | 펼친 1:1, 달력 |
 | 4 | 여러 장을 고른 격자 | 펼친 4:3, 앨범 |

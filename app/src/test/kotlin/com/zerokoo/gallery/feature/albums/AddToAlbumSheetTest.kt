@@ -95,7 +95,7 @@ class AddToAlbumSheetTest {
 
         compose.onNodeWithText("새 앨범").assertDoesNotExist()
         told shouldBe listOf("‘여행’에 2장 넣었어요")
-        runBlocking { albums.photosFlow(AlbumKey(AlbumKind.Manual, trip)).first() }.photos.months.sumOf { it.photos.size } shouldBe 2
+        runBlocking { albums.photosFlow(AlbumKey(AlbumKind.Manual, trip)).first() }.photos.days.sumOf { it.photos.size } shouldBe 2
     }
 
     @Test

@@ -48,7 +48,7 @@ class GridViewModel
          */
         val state: StateFlow<GridUiState?> =
             combine(
-                photos.photosByMonthFlow().map(::GridItems),
+                photos.photosByDayFlow().map(::GridItems),
                 settings.densities,
                 longEnoughToTell(index.firstIndexPercent),
                 favorites.favoriteIdsFlow(),

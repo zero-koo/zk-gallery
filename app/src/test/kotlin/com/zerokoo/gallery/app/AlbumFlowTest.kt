@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.hasAnyAncestor
@@ -242,7 +243,7 @@ class AlbumFlowTest {
         waitForText("앨범이 비어 있어요")
         compose.onNodeWithText("제주 여행").assertIsDisplayed()
         compose.onNodeWithText("사진 보러 가기").performClick()
-        compose.onNode(hasText("사진") and !isSelectable()).assertIsDisplayed()
+        compose.onNode(hasText("사진") and isSelectable()).assertIsSelected()
     }
 
     @Test

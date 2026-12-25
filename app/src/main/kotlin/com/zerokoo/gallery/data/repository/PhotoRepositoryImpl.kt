@@ -4,7 +4,7 @@ import android.content.IntentSender
 import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
 import com.zerokoo.gallery.data.model.Photo
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,13 +27,13 @@ class PhotoRepositoryImpl(
     /** 마지막으로 읽은 목록. 그것을 보이던 격자가 쥐고 있는 동안만 남는다. */
     private class Kept(
         val revision: Int,
-        val photos: WeakReference<PhotosByMonth>,
+        val photos: WeakReference<PhotosByDay>,
     )
 
     @Volatile private var kept: Kept? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun photosByMonthFlow(reuse: Boolean): Flow<PhotosByMonth> =
+    override fun photosByDayFlow(reuse: Boolean): Flow<PhotosByDay> =
         combine(source.revision, zones, ::Pair)
             .mapLatest { (revision, zone) -> keptOf(revision, zone).takeIf { reuse } ?: read(revision, zone) }
             .distinctUntilChanged()
@@ -42,7 +42,7 @@ class PhotoRepositoryImpl(
     private fun keptOf(
         revision: Int,
         zone: ZoneId,
-    ): PhotosByMonth? =
+    ): PhotosByDay? =
         kept
             ?.takeIf { it.revision == revision }
             ?.photos
@@ -52,8 +52,8 @@ class PhotoRepositoryImpl(
     private suspend fun read(
         revision: Int,
         zone: ZoneId,
-    ): PhotosByMonth {
-        val read = untilAnswered(source::queryRowsForSync).map { it.photo }.byMonth(zone, time.nowUtcMillis())
+    ): PhotosByDay {
+        val read = untilAnswered(source::queryRowsForSync).map { it.photo }.byDay(zone, time.nowUtcMillis())
         // 같은 목록이면 화면의 StateFlow 는 앞의 것을 계속 쥔다. 새것을 기억하면 아무도 쥐지 않아 사라진다.
         val photos = kept?.photos?.get()?.takeIf { it == read } ?: read
         kept = Kept(revision, WeakReference(photos))

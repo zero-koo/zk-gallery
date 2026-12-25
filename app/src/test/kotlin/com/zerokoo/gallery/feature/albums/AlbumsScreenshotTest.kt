@@ -36,7 +36,7 @@ import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.inRtl
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -80,7 +80,7 @@ class AlbumsScreenshotTest(
     @Test
     fun albums() {
         val listed = if (case == Case.NoAlbums) DEVICE.take(1) else MINE + DEVICE
-        val photos = GridUiState(GridItems(if (case == Case.Empty) photosByMonth() else PHOTOS))
+        val photos = GridUiState(GridItems(if (case == Case.Empty) photosByDay() else PHOTOS))
         val state = AlbumUiState(if (case == Case.Empty) TRIP.copy(cover = null, count = 0) else TRIP, photos)
         if (case == Case.Removing) {
             compose.setContent { GalleryTheme { RemoveFromAlbumDialog(count = 3, onConfirm = {}, onDismiss = {}) } }
@@ -145,7 +145,7 @@ class AlbumsScreenshotTest(
     }
 
     companion object {
-        private val PHOTOS = photosByMonth(YearMonth.of(2026, 6) to 8, YearMonth.of(2026, 5) to 12)
+        private val PHOTOS = photosByDay(YearMonth.of(2026, 6) to 8, YearMonth.of(2026, 5) to 12, perDay = 5)
 
         private fun album(
             kind: AlbumKind,
@@ -162,7 +162,7 @@ class AlbumsScreenshotTest(
         )
 
         private val SELECTION =
-            GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onEnd = {}) {
+            GridSelection(setOf(20L, 18L, 17L), onSelect = {}, onStart = {}, onEnd = {}) {
                 PhotoActions(areFavorites = false, onShare = {}, onSetFavorite = {}, onTrash = {}, onAddToAlbum = {}, onRemove = {})
             }
         private val TRIP = album(AlbumKind.Manual, 11L, "제주 여행", 20)

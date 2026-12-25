@@ -50,12 +50,13 @@ sealed interface SelectionEvent {
 }
 
 /**
- * [ids] 가 비어 있으면 고르는 중이 아니다. 그 사이에 없어진 사진도 들어 있다.
+ * [ids] 에는 그 사이에 없어진 사진도 들어 있다. [isStarted] 는 고르기를 시작하고 아직 한 장도 고르지 않은 동안이다.
  * [hidden] 은 방금 보내거나 되돌리거나 지워서 목록에 있어도 가릴 사진이다.
  */
 data class SelectionState(
     val ids: Set<Long>,
     val hidden: Hidden = Hidden(),
+    val isStarted: Boolean = false,
 )
 
 /** 고른 사진과, 고른 사진으로 하는 일. 격자가 있는 화면마다 하나씩 있고, 화면을 돌리거나 앱이 끝났다 되살아나도 남는다. */
@@ -69,7 +70,8 @@ class SelectionViewModel
         private val trash: TrashRepository,
         private val hidden: HiddenPhotos,
     ) : ViewModel() {
-        private val selected = saved.getMutableStateFlow("selectedIds", LongArray(0))
+        /** 고르는 중이 아니면 null, 고르기를 시작하고 아직 고르지 않았으면 비어 있다. */
+        private val selected = saved.getMutableStateFlow<LongArray?>("selectedIds", null)
 
         /** 시스템이 묻고 있는 일. 그동안 사용자는 [selected] 를 바꿀 수 없고, 그 앞의 [MAX_URIS_PER_REQUEST] 장을 묻고 있다. 답은 앱이 되살아난 뒤에 올 수도 있다. */
         private val asking = saved.getMutableStateFlow<Asking?>("asking", null)
@@ -78,18 +80,29 @@ class SelectionViewModel
         val events: Flow<SelectionEvent> = toScreen.receiveAsFlow()
         private var requesting: Job? = null
 
+        private val ids: LongArray get() = selected.value ?: LongArray(0)
+
         val state: StateFlow<SelectionState> =
             combine(selected, asking, hidden.state, ::shown)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, shown(selected.value, asking.value, hidden.state.value))
 
         private fun shown(
-            selected: LongArray,
+            selected: LongArray?,
             asking: Asking?,
             hidden: Hidden,
-        ) = SelectionState(if (asking?.isSelection == false) emptySet() else selected.toSet(), hidden)
+        ): SelectionState {
+            val ids = if (asking?.isSelection == false) null else selected
+            return SelectionState(ids?.toSet().orEmpty(), hidden, isStarted = asking == null && ids?.isEmpty() == true)
+        }
+
+        fun start() {
+            if (asking.value == null) selected.value = LongArray(0)
+        }
 
         fun select(ids: Set<Long>) {
-            if (asking.value == null) selected.value = ids.toLongArray()
+            if (asking.value != null) return
+            // 마지막 한 장을 빼면 끝난다.
+            selected.value = ids.toLongArray().takeIf { it.isNotEmpty() }
         }
 
         init {
@@ -113,7 +126,7 @@ class SelectionViewModel
             }
             requesting?.cancel()
             asked?.let { finish(it, isRefused = it.done > 0) }
-            selected.value = LongArray(0)
+            selected.value = null
         }
 
         suspend fun mimeType(photoId: Long): String? = photos.getById(photoId)?.mimeType
@@ -184,10 +197,10 @@ class SelectionViewModel
                 SystemChange.Restore -> hidden.onRestored(changed)
                 SystemChange.DeletePermanently, SystemChange.EmptyTrash -> hidden.onDeleted(changed)
             }
-            selected.value = (failed + selected.value.drop(asked.size)).toLongArray()
+            selected.value = (failed + ids.drop(asked.size)).toLongArray()
             val next = answered.copy(step = Step.Requesting, done = answered.done + changed.size, missing = answered.missing + lost.size)
             when {
-                selected.value.isEmpty() -> {
+                ids.isEmpty() -> {
                     finish(next, isRefused = false)
                 }
 
@@ -207,13 +220,14 @@ class SelectionViewModel
             finished: Asking,
             isRefused: Boolean,
         ) {
-            asking.value = null
-            if (isRefused) toScreen.trySend(SelectionEvent.Refused(finished.change, finished.done, left = selected.value.size))
+            if (isRefused) toScreen.trySend(SelectionEvent.Refused(finished.change, finished.done, left = ids.size))
             if (finished.missing > 0) toScreen.trySend(SelectionEvent.NotInTrash(finished.missing))
-            if (!finished.isSelection) selected.value = LongArray(0)
+            // 남은 것이 없는데 비워 두면 고르기를 새로 시작한 것이 된다.
+            if (!finished.isSelection || ids.isEmpty()) selected.value = null
+            asking.value = null
         }
 
-        private fun batch(): List<Long> = selected.value.take(MAX_URIS_PER_REQUEST)
+        private fun batch(): List<Long> = ids.take(MAX_URIS_PER_REQUEST)
 
         private fun request() {
             val change = asking.value?.change ?: return
@@ -244,10 +258,10 @@ class SelectionViewModel
 
         /** 고르고 누르는 사이에 기한이 지나 지워졌거나 다른 앱이 되돌린 사진은 묻지 않는다. */
         private suspend fun dropNotInTrash() {
-            val before = selected.value
+            val before = ids
             val still = trash.stillTrashed(before.asList())
             selected.value = before.filter { it in still }.toLongArray()
-            asking.value = asking.value?.let { it.copy(missing = it.missing + before.size - selected.value.size) }
+            asking.value = asking.value?.let { it.copy(missing = it.missing + before.size - ids.size) }
         }
 
         /** Checking 은 허락을 받고 기기가 정말 했는지 보는 중이다. */
