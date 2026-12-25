@@ -145,7 +145,7 @@ class AlbumsScreenshotTest(
     }
 
     companion object {
-        private val PHOTOS = photosByDay(YearMonth.of(2026, 6) to 8, YearMonth.of(2026, 5) to 12)
+        private val PHOTOS = photosByDay(YearMonth.of(2026, 6) to 8, YearMonth.of(2026, 5) to 12, perDay = 5)
 
         private fun album(
             kind: AlbumKind,

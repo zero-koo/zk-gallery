@@ -12,7 +12,7 @@ class DayCornersTest {
         count: Int,
         columns: Int = 4,
     ) = List(count) { index ->
-        val shape = dayCorners(index, count, columns) as RoundedCornerShape? ?: return@List "...."
+        val shape = dayCorners(index, count, columns) as? RoundedCornerShape ?: return@List "...."
         listOf(shape.topStart, shape.topEnd, shape.bottomStart, shape.bottomEnd).joinToString("") {
             if (it == CornerSize(0.dp)) "." else "o"
         }

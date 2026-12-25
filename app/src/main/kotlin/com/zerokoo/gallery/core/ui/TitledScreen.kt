@@ -87,10 +87,11 @@ fun TitledScreen(
 fun ScreenTitle(
     title: String,
     isBig: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val style = if (isBig) bigTitleStyle() else MaterialTheme.typography.titleLarge
     val shrinking = if (isBig) TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = style.fontSize) else null
-    Text(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinking)
+    Text(text = title, modifier, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrinking)
 }
 
 /** 아랍어처럼 이어 쓰는 글자는 자간을 좁히면 넓이를 모자라게 재어 끝 글자가 잘린다. */

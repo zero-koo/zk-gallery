@@ -42,11 +42,11 @@ class FastScrollerTest {
                         items(500) { Box(Modifier.fillMaxWidth().height(20.dp)) }
                     }
                     FastScroller(
-                        Rows(height),
-                        list,
-                        rememberBackdrop(),
+                        heights = Rows(height),
+                        list = list,
+                        backdrop = rememberBackdrop(),
                         firstHeight = { list.firstVisibleItemIndex * 20 },
-                        list::requestScrollToItem,
+                        onScrollTo = list::requestScrollToItem,
                         month = null,
                     )
                 }

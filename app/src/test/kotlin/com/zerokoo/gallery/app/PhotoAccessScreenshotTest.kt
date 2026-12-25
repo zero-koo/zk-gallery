@@ -64,7 +64,7 @@ class PhotoAccessScreenshotTest(
     ) {
         Ask({ PermissionScreen(canAsk = true, onAllow = {}, onOpenSettings = {}) }),
         Settings({ PermissionScreen(canAsk = false, onAllow = {}, onOpenSettings = {}) }),
-        Picked({ Grid(photosByDay(YearMonth.of(2026, 6) to 5, YearMonth.of(2026, 5) to 7), partialAccess = true) }),
+        Picked({ Grid(photosByDay(YearMonth.of(2026, 6) to 5, YearMonth.of(2026, 5) to 7, perDay = 3), partialAccess = true) }),
         NonePicked({ Grid(photosByDay(), partialAccess = true) }),
     }
 

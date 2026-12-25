@@ -114,9 +114,12 @@ fun GridScaffold(
                     ) {
                         actions()
                         if (canStartSelecting && withPhotos != null) {
-                            GlassTextButton(backdrop, stringResource(R.string.select), Modifier.padding(start = 8.dp, end = 12.dp)) {
-                                selection.onStart()
-                            }
+                            GlassTextButton(
+                                backdrop,
+                                text = stringResource(R.string.select),
+                                onClick = selection.onStart,
+                                Modifier.padding(start = 8.dp, end = 12.dp),
+                            )
                         }
                     }
                 }

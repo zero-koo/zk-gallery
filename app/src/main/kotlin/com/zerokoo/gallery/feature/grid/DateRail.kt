@@ -37,6 +37,9 @@ private val NumberSize = 30.dp
 private val NameSize = 12.dp
 private val NameHeight = 17.dp
 
+/** 날짜가 제목 뒤로 이만큼 올라가면 다 옅어진다. */
+private val FadeHeight = 16.dp
+
 /** 숫자와 요일 사이. 칸이 작으면 여기부터 줄인다. */
 private val NameGap = 8.dp
 
@@ -58,7 +61,7 @@ internal fun DateRail(
     cell: Float,
     insetStart: Dp,
     insetTop: Dp,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val direction = LocalLayoutDirection.current
@@ -70,7 +73,10 @@ internal fun DateRail(
         forEachDay(state.layoutInfo.visibleItemsInfo, items, PhotoGap.roundToPx()) { day, top, bottom ->
             val date = items.photos.days[day].date
             val label = texts.of(date?.dayOfMonth, date?.dayOfWeek)
-            var y = insetTop.toPx() + labelTop(top, bottom, texts.height) + TopMargin.toPx()
+            val under = labelTop(top, bottom, texts.height)
+            // 제목의 글과 겹치기 전에 옅어진다.
+            val alpha = (1f + under / FadeHeight.toPx()).coerceIn(0f, 1f)
+            var y = insetTop.toPx() + under + TopMargin.toPx()
             label.forEachIndexed { line, text ->
                 val color =
                     when {
@@ -78,7 +84,7 @@ internal fun DateRail(
                         date == today -> colors.primary
                         else -> colors.onSurface
                     }
-                drawText(text, color, Offset(center - text.size.width / 2f, y))
+                drawText(text, color, Offset(center - text.size.width / 2f, y), alpha)
                 y += texts.nameFrom
             }
         }

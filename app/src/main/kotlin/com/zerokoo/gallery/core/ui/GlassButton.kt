@@ -58,8 +58,8 @@ fun GlassButton(
 fun GlassTextButton(
     backdrop: Backdrop,
     text: String,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Glass(backdrop, TextButtonHeight / 2, modifier) {
         Text(

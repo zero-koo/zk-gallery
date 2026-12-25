@@ -193,9 +193,9 @@ fun PhotoGrid(
                     val id = photo.mediaStoreId
                     PhotoCell(
                         photo,
-                        items.photos.zone,
+                        zone = items.photos.zone,
                         dates,
-                        thumbnailSize,
+                        size = thumbnailSize,
                         shape = dayCorners(inDay, photos.size, columns),
                         isFavorite = id in favoriteIds,
                         isViewed = id == viewedId,
@@ -210,7 +210,7 @@ fun PhotoGrid(
             }
             if (showsDates) {
                 val cell = cellSize(measure.width, measure.gap.toFloat(), columns)
-                DateRail(items, state, cell, insetStart, insetTop, Modifier.matchParentSize())
+                DateRail(items, state, cell, insetStart, insetTop, modifier = Modifier.matchParentSize())
             }
         }
         TopFade(state, insetTop, Modifier.matchParentSize())
@@ -231,7 +231,9 @@ internal fun dayCorners(
     val topEnd = index == columns - 1
     val bottomStart = index == (count - 1) / columns * columns
     val bottomEnd = index == count - 1 && count % columns == 0
-    return if (topStart || topEnd || bottomStart || bottomEnd) {
+    val isTop = topStart || topEnd
+    val isBottom = bottomStart || bottomEnd
+    return if (isTop || isBottom) {
         RoundedCornerShape(corner(topStart), corner(topEnd), corner(bottomEnd), corner(bottomStart))
     } else {
         null
@@ -246,7 +248,7 @@ internal fun dayCorners(
 private fun TopFade(
     state: LazyGridState,
     title: Dp,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val surface = MaterialTheme.colorScheme.surface
     Spacer(
@@ -512,7 +514,7 @@ private fun PhotoCell(
 
 /** 사진의 밝기를 알 수 없으므로 별의 둘레만 어둡게 하고 밖으로 갈수록 옅어진다. */
 @Composable
-private fun Star(modifier: Modifier) {
+private fun Star(modifier: Modifier = Modifier) {
     val scrim = MaterialTheme.colorScheme.scrim
     Icon(
         painter = painterResource(R.drawable.ic_favorites_selected),
