@@ -32,13 +32,15 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.GridPhoto
-import com.zerokoo.gallery.data.model.PhotoMonth
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotoDay
+import com.zerokoo.gallery.data.model.PhotosByDay
+import com.zerokoo.gallery.data.model.filter
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.UNFOLDED
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -50,6 +52,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 import java.time.YearMonth
 
 @RunWith(RobolectricTestRunner::class)
@@ -63,7 +66,7 @@ class PhotoGridTest {
 
     private lateinit var state: LazyGridState
     private var photos by mutableStateOf(
-        photosByMonth(YearMonth.of(2026, 6) to 90, YearMonth.of(2026, 5) to 90, YearMonth.of(2026, 4) to 90),
+        photosByDay(YearMonth.of(2026, 6) to 90, YearMonth.of(2026, 5) to 90, YearMonth.of(2026, 4) to 90, perDay = 30),
     )
     private var density by mutableStateOf(Density.Three)
     private var shown by mutableStateOf(true)
@@ -86,8 +89,8 @@ class PhotoGridTest {
                                 Density.entries,
                                 { density = it },
                                 state,
-                                Color.White,
-                                PaddingValues(bottom = bottomBar),
+                                rememberBackdrop(),
+                                PaddingValues(top = TOP, bottom = bottomBar),
                                 emptySet(),
                                 viewedId,
                                 { viewedId = it },
@@ -108,26 +111,25 @@ class PhotoGridTest {
         compose.waitForIdle()
     }
 
-    private fun change(photos: PhotosByMonth) {
+    private fun change(photos: PhotosByDay) {
         this.photos = photos
         compose.waitForIdle()
     }
 
-    /** 화면에 보이는 사진 가운데 맨 처음 것의 id 와 높이. */
+    /** 제목 아래에 보이는 사진 가운데 맨 처음 것의 id 와 높이. */
     private fun top(): Pair<Any, Int> =
         compose.runOnIdle {
             state.layoutInfo.visibleItemsInfo
-                .first { it.key is Long }
+                .first { it.key is Long && it.offset.y + it.size.height > 0 }
                 .let { it.key to it.offset.y }
         }
 
-    private fun PhotosByMonth.plusNewer(
+    private fun PhotosByDay.plusNewer(
         count: Int,
-        month: YearMonth = YearMonth.of(2026, 7),
-    ) = copy(months = listOf(PhotoMonth(month, List(count) { GridPhoto(10_000L + count - it, 0L, 0L) })) + months)
+        date: LocalDate = LocalDate.of(2026, 7, 1),
+    ) = copy(days = listOf(PhotoDay(date, List(count) { GridPhoto(10_000L + count - it, 0L, 0L) })) + days)
 
-    private fun PhotosByMonth.without(ids: LongRange) =
-        copy(months = months.map { m -> m.copy(photos = m.photos.filter { it.mediaStoreId !in ids }) })
+    private fun PhotosByDay.without(ids: LongRange) = filter { it.mediaStoreId !in ids }
 
     @Test fun `최근 사진이 한꺼번에 아무리 많이 더해져도 보던 사진이 같은 높이에 남는다`() {
         show()
@@ -219,18 +221,14 @@ class PhotoGridTest {
     private val narrow = 411.dp to Density.Three
     private val wide = 852.dp to Density.Six
 
-    /** 위에 붙은 달 머리글 바로 아래에 보이는 줄의 id 와, 그 줄의 얼마가 위로 가려졌는지. */
+    /** 제목 바로 아래에 보이는 줄의 id 와, 그 줄의 얼마가 위로 가려졌는지. */
     private fun topRow(): Pair<List<Any>, Float> =
         compose.runOnIdle {
-            val header =
-                state.layoutInfo.visibleItemsInfo
-                    .first { it.key !is Long }
-                    .size.height
-            val row =
-                state.layoutInfo.visibleItemsInfo.filter {
-                    it.key is Long && it.offset.y <= header && it.offset.y + it.size.height > header
-                }
-            row.map { it.key } to (header - row.first().offset.y).toFloat() / row.first().size.height
+            val row = state.layoutInfo.visibleItemsInfo.filter { it.key is Long && it.offset.y <= 0 && it.offset.y + it.size.height > 0 }
+            row.map { it.key } to -row
+                .first()
+                .offset.y
+                .toFloat() / row.first().size.height
         }
 
     private fun resize(to: Pair<Dp, Density>) {
@@ -301,11 +299,11 @@ class PhotoGridTest {
     @Config(qualifiers = "$UNFOLDED-420dpi")
     fun `맨 아래를 보다가 폈다 접으면 맨 아래에 남고, 펼쳐서 한 화면에 다 들어와도 그렇다`() {
         show()
-        val short = photosByMonth(YearMonth.of(2026, 6) to 25)
+        val short = photosByDay(YearMonth.of(2026, 6) to 25, perDay = 25)
         for (list in listOf(photos, short)) {
             change(list)
             for ((name, fold) in ways) {
-                withClue("$name, ${list.months.size}") {
+                withClue("$name, ${list.days.size}") {
                     scrollTo(id = 1)
                     val before = topRow()
                     repeat(3) {
@@ -359,19 +357,8 @@ class PhotoGridTest {
         compose.mainClock.autoAdvance = true
     }
 
-    @Test fun `넘기면 보고 있는 달의 머리글이 위에 붙는다`() {
-        show()
-        for ((id, month) in listOf(200L to "2026년 6월", 180L - 45 to "2026년 5월", 45L to "2026년 4월")) {
-            scrollTo(id)
-            compose
-                .onNodeWithText(month)
-                .fetchSemanticsNode()
-                .boundsInRoot.top shouldBe 0f
-        }
-    }
-
-    @Test fun `낭독기는 사진마다 날짜를 읽고 머리글에는 멈추지 않는다`() {
-        change(photosByMonth(null to 1, YearMonth.of(2026, 1) to 15))
+    @Test fun `낭독기는 사진마다 날짜를 읽는다`() {
+        change(photosByDay(null to 1, YearMonth.of(2026, 1) to 15))
         show()
 
         val cells = compose.onRoot().fetchSemanticsNode().descendants()
@@ -380,16 +367,13 @@ class PhotoGridTest {
             read[1] shouldBe "2026년 1월 28일 사진"
             read.last() shouldBe "2026년 1월 14일 사진"
         }
-        val header = compose.onNodeWithText("2026년 1월").fetchSemanticsNode()
-        (SemanticsProperties.HideFromAccessibility in header.config) shouldBe true
     }
 
     @Test
     @Config(qualifiers = "en-rUS-w411dp-h914dp-420dpi")
     fun `영어 기기에서는 영어로 읽는다`() {
-        change(photosByMonth(YearMonth.of(2026, 1) to 1))
+        change(photosByDay(YearMonth.of(2026, 1) to 1))
         show()
-        compose.onNodeWithText("January 2026").assertExists()
         compose.onNodeWithContentDescription("Photo, January 28, 2026").assertExists()
     }
 
@@ -406,10 +390,14 @@ class PhotoGridTest {
         compose.waitForIdle()
     }
 
-    /** 그 높이에 있는 사진의 id. */
-    private fun photoAt(y: Int): Any =
+    private val topPx get() = with(compose.density) { TOP.roundToPx() }
+    private val leftPx get() = with(compose.density) { 52.dp.roundToPx() }
+
+    /** 화면에서 그 높이에 있는 사진의 id. */
+    private fun photoAt(onScreen: Int): Any =
         compose.runOnIdle {
-            val x = state.layoutInfo.viewportSize.width / 2 - 50
+            val x = state.layoutInfo.viewportSize.width / 2 - 50 - leftPx
+            val y = onScreen - topPx
             state.layoutInfo.visibleItemsInfo
                 .first {
                     it.key is Long && y in it.offset.y..it.offset.y + it.size.height && x in it.offset.x..it.offset.x + it.size.width
@@ -418,7 +406,7 @@ class PhotoGridTest {
 
     private fun isAcross(id: Any): Boolean =
         compose.runOnIdle {
-            state.layoutInfo.visibleItemsInfo.any { it.key == id && 1000 in it.offset.y..it.offset.y + it.size.height }
+            state.layoutInfo.visibleItemsInfo.any { it.key == id && 1000 - topPx in it.offset.y..it.offset.y + it.size.height }
         }
 
     @Test fun `벌리고 오므리면 열 수가 바뀌고 두 손가락 사이의 사진이 그 자리에 남는다`() {
@@ -467,10 +455,13 @@ class PhotoGridTest {
         top() shouldBe seen
     }
 
-    @Test fun `머리글을 사이에 두고 벌려도 그 아래 사진이 제자리에 남는다`() {
+    @Test fun `날 사이의 틈에서 벌려도 그 아래 사진이 제자리에 남는다`() {
         show()
         scrollTo(id = 100)
-        val header = compose.runOnIdle { state.layoutInfo.visibleItemsInfo.last { it.contentType == ItemType.Header } }
+        val gap =
+            compose.runOnIdle {
+                state.layoutInfo.visibleItemsInfo.last { it.contentType == ItemType.Gap && it.index < GridItems(photos).itemOf(90)!! }
+            }
         val y = {
             compose.runOnIdle {
                 state.layoutInfo.visibleItemsInfo
@@ -480,7 +471,7 @@ class PhotoGridTest {
         }
         val before = y()
 
-        pinch(1.5f, at = header.offset.y + header.size.height * 0.8f)
+        pinch(1.5f, at = topPx + gap.offset.y + gap.size.height * 0.8f)
 
         density shouldBe Density.Two
         y() shouldBe before
@@ -500,10 +491,10 @@ class PhotoGridTest {
 
     @Test fun `손잡이가 보이는 동안 격자가 한 화면 안으로 줄어도 된다`() {
         show()
-        dragHandle(300f) { change(photosByMonth(YearMonth.of(2026, 6) to 4)) }
+        dragHandle(300f) { change(photosByDay(YearMonth.of(2026, 6) to 4)) }
         compose.onNodeWithTag("fast-scroller").assertDoesNotExist()
 
-        change(photosByMonth(YearMonth.of(2026, 6) to 300))
+        change(photosByDay(YearMonth.of(2026, 6) to 300, perDay = 300))
         compose.mainClock.advanceTimeBy(3_000L)
         compose.onNodeWithTag("fast-scroller").assertDoesNotExist()
     }
@@ -534,8 +525,8 @@ class PhotoGridTest {
         dragHandle(-5_000f) { state.canScrollBackward shouldBe false }
     }
 
-    @Test fun `손잡이 옆의 달은 위에 붙은 머리글의 달과 같다`() {
-        change(photosByMonth(*(12 downTo 1).map { YearMonth.of(2025, it) to it * 13 }.toTypedArray()))
+    @Test fun `손잡이 옆의 달은 제목 아래에 놓인 사진의 달이다`() {
+        change(photosByDay(*(12 downTo 1).map { YearMonth.of(2025, it) to it * 13 }.toTypedArray(), perDay = 7))
         show()
         for (dy in listOf(300f, 200f, 200f, 300f, -600f)) {
             dragHandle(dy) {
@@ -546,18 +537,14 @@ class PhotoGridTest {
                         .config[SemanticsProperties.Text]
                         .single()
                         .text
-                val pinned =
-                    compose
-                        .onAllNodes(hasText("2025년", substring = true) and !hasTestTag("fast-scroller-month"))
-                        .fetchSemanticsNodes()
-                        .minBy { kotlin.math.abs(it.positionInRoot.y) }
-                label shouldBe pinned.config[SemanticsProperties.Text].single().text
+                val seen = GridItems(photos).dateOf(compose.runOnIdle { state.firstVisibleItemIndex })!!
+                label shouldBe "2025년 ${seen.monthValue}월"
             }
         }
     }
 
     @Test fun `화면 몇 개뿐인 격자에는 손잡이가 없다`() {
-        change(photosByMonth(YearMonth.of(2026, 6) to 40))
+        change(photosByDay(YearMonth.of(2026, 6) to 40, perDay = 40))
         show()
         compose.mainClock.autoAdvance = false
         compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
@@ -567,3 +554,6 @@ class PhotoGridTest {
 
     private fun SemanticsNode.descendants(): List<SemanticsNode> = children.flatMap { listOf(it) + it.descendants() }
 }
+
+/** 제목이 가리는 높이. */
+private val TOP = 88.dp

@@ -50,12 +50,13 @@ sealed interface SelectionEvent {
 }
 
 /**
- * [ids] 가 비어 있으면 고르는 중이 아니다. 그 사이에 없어진 사진도 들어 있다.
+ * [ids] 에는 그 사이에 없어진 사진도 들어 있다. [isStarted] 는 고르기를 시작하고 아직 한 장도 고르지 않은 동안이다.
  * [hidden] 은 방금 보내거나 되돌리거나 지워서 목록에 있어도 가릴 사진이다.
  */
 data class SelectionState(
     val ids: Set<Long>,
     val hidden: Hidden = Hidden(),
+    val isStarted: Boolean = false,
 )
 
 /** 고른 사진과, 고른 사진으로 하는 일. 격자가 있는 화면마다 하나씩 있고, 화면을 돌리거나 앱이 끝났다 되살아나도 남는다. */
@@ -71,6 +72,9 @@ class SelectionViewModel
     ) : ViewModel() {
         private val selected = saved.getMutableStateFlow("selectedIds", LongArray(0))
 
+        /** 한 장도 고르지 않고 시작했다. 고르거나 끝내면 false 다. */
+        private val started = saved.getMutableStateFlow("started", false)
+
         /** 시스템이 묻고 있는 일. 그동안 사용자는 [selected] 를 바꿀 수 없고, 그 앞의 [MAX_URIS_PER_REQUEST] 장을 묻고 있다. 답은 앱이 되살아난 뒤에 올 수도 있다. */
         private val asking = saved.getMutableStateFlow<Asking?>("asking", null)
 
@@ -79,17 +83,24 @@ class SelectionViewModel
         private var requesting: Job? = null
 
         val state: StateFlow<SelectionState> =
-            combine(selected, asking, hidden.state, ::shown)
-                .stateIn(viewModelScope, SharingStarted.Eagerly, shown(selected.value, asking.value, hidden.state.value))
+            combine(selected, asking, hidden.state, started, ::shown)
+                .stateIn(viewModelScope, SharingStarted.Eagerly, shown(selected.value, asking.value, hidden.state.value, started.value))
 
         private fun shown(
             selected: LongArray,
             asking: Asking?,
             hidden: Hidden,
-        ) = SelectionState(if (asking?.isSelection == false) emptySet() else selected.toSet(), hidden)
+            started: Boolean,
+        ) = SelectionState(if (asking?.isSelection == false) emptySet() else selected.toSet(), hidden, started)
+
+        fun start() {
+            if (asking.value == null) started.value = true
+        }
 
         fun select(ids: Set<Long>) {
-            if (asking.value == null) selected.value = ids.toLongArray()
+            if (asking.value != null) return
+            selected.value = ids.toLongArray()
+            started.value = false
         }
 
         init {
@@ -105,6 +116,7 @@ class SelectionViewModel
 
         /** 나눠 묻는 사이에 끝내도 이미 끝난 것은 알린다. */
         fun end() {
+            started.value = false
             val asked = asking.value
             if (asked?.step == Step.Checking) {
                 // 허락받은 것이 몇 장 되었는지는 확인이 끝나야 안다. 그때 알리고 더 묻지 않는다.

@@ -3,8 +3,8 @@ package com.zerokoo.gallery.data.repository
 import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.model.GridPhoto
-import com.zerokoo.gallery.data.model.PhotoMonth
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotoDay
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,11 +70,12 @@ class CalendarRepositoryImpl(
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
 
-    override fun photosFlow(date: LocalDate?): Flow<PhotosByMonth> =
+    override fun photosFlow(date: LocalDate?): Flow<PhotosByDay> =
         inZone { zone ->
             val photos = if (date == null) photoIndexDao.dateUnknown() else takenIn(date, date, zone)
             photos.map { newestFirst ->
-                PhotosByMonth(zone, if (newestFirst.isEmpty()) emptyList() else listOf(PhotoMonth(date?.let(YearMonth::from), newestFirst)))
+                val today = time.nowInstant().atZone(zone).toLocalDate()
+                PhotosByDay(zone, today, if (newestFirst.isEmpty()) emptyList() else listOf(PhotoDay(date, newestFirst)))
             }
         }
 

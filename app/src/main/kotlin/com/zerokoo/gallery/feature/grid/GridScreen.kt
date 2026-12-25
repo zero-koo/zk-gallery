@@ -97,6 +97,7 @@ fun GridContent(
         onOpen = onOpen,
         snackbar = snackbar,
         selection = selection,
+        month = MonthPlace.Title,
         notice = { shown ->
             shown.indexPercent?.let { IndexingNotice(it) }
             if (partialAccess) PickedPhotos(shown.items.photoCount, onPickPhotos)

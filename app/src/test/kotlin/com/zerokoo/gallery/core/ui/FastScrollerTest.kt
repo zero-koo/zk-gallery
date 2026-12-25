@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +44,7 @@ class FastScrollerTest {
                     FastScroller(
                         Rows(height),
                         list,
+                        rememberBackdrop(),
                         firstHeight = { list.firstVisibleItemIndex * 20 },
                         list::requestScrollToItem,
                         month = null,
@@ -54,7 +56,7 @@ class FastScrollerTest {
         swipe()
         compose.onNodeWithTag("fast-scroller").assertExists()
 
-        height = 40
+        height = 50
         swipe()
         compose.onNodeWithTag("fast-scroller").assertDoesNotExist()
     }

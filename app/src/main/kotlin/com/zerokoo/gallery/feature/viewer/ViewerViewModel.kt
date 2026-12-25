@@ -11,7 +11,7 @@ import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.Photo
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.data.model.filter
 import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.CalendarRepository
@@ -98,12 +98,12 @@ class ViewerViewModel
             if (route.from == OpenedFrom.ManualAlbum) route.key!!.toLong().let { albumId -> { removeFromAlbum(albumId, it) } } else null
 
         /** 들어온 격자의 사진. [justOpened] 면 격자가 쥔 목록을 그대로 쓴다. 다시 앞으로 올 때는 알림 없이 바뀐 것이 있을 수 있어 새로 읽는다. */
-        private fun inGrid(justOpened: Boolean): Flow<PhotosByMonth> =
+        private fun inGrid(justOpened: Boolean): Flow<PhotosByDay> =
             route.run {
                 fun album(kind: AlbumKind) = albums.photosFlow(AlbumKey(kind, key!!.toLong())).map { it.photos }
                 when (from) {
                     OpenedFrom.Photos -> {
-                        photos.photosByMonthFlow(reuse = justOpened)
+                        photos.photosByDayFlow(reuse = justOpened)
                     }
 
                     OpenedFrom.Day -> {
@@ -111,7 +111,7 @@ class ViewerViewModel
                     }
 
                     OpenedFrom.Favorites -> {
-                        combine(photos.photosByMonthFlow(reuse = justOpened), favorites.favoriteIdsFlow(), unstarred) {
+                        combine(photos.photosByDayFlow(reuse = justOpened), favorites.favoriteIdsFlow(), unstarred) {
                             all,
                             starred,
                             unstarred,
@@ -150,22 +150,22 @@ class ViewerViewModel
                 if (last == null) {
                     read(currentId.value)?.let { emit(ViewerPages.of(ZoneId.systemDefault(), listOf(it), it.mediaStoreId, old = null)) }
                 }
-                combine(inGrid(justOpened = last == null), askingId, hidden.state, removed) { byMonth, asking, _, _ -> byMonth to asking }
-                    .collect { (byMonth, asking) ->
+                combine(inGrid(justOpened = last == null), askingId, hidden.state, removed) { byDay, asking, _, _ -> byDay to asking }
+                    .collect { (byDay, asking) ->
                         // 묻는 동안 사진이 없어지면 여기서 보낸 것인지 다른 앱이 지운 것인지 답을 받아야 안다.
                         if (asking != null) return@collect
                         val seen = currentId.value
                         // 함께 온 값은 askingId 보다 늦을 수 있다.
                         val gone = hidden.state.value.inGrids + removed.value
-                        val all = byMonth.months.flatMap { it.photos }
+                        val all = byDay.days.flatMap { it.photos }
                         val left = if (gone.isEmpty()) all else all.filter { it.mediaStoreId !in gone }
                         // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
                         val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
                         val pages =
                             when {
-                                moved != null -> ViewerPages.of(byMonth.zone, listOf(moved), seen, last)
-                                left.isEmpty() && seen in gone -> ViewerPages(byMonth.zone, emptyList(), current = 0)
-                                else -> ViewerPages.of(byMonth.zone, left, if (seen in gone) all.nextTo(seen, gone) else seen, last)
+                                moved != null -> ViewerPages.of(byDay.zone, listOf(moved), seen, last)
+                                left.isEmpty() && seen in gone -> ViewerPages(byDay.zone, emptyList(), current = 0)
+                                else -> ViewerPages.of(byDay.zone, left, if (seen in gone) all.nextTo(seen, gone) else seen, last)
                             }
                         last = pages
                         emit(pages)

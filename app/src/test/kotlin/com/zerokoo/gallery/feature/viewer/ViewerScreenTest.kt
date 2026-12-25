@@ -63,7 +63,7 @@ import com.zerokoo.gallery.app.GalleryApp
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.GridPhoto
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
@@ -88,7 +88,7 @@ import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.noViewerActions
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -130,13 +130,12 @@ class ViewerScreenTest {
     @get:Rule(order = 1)
     val compose = screenRule()
 
-    private val grid = photosByMonth(YearMonth.of(2026, 6) to 28)
+    private val grid = photosByDay(YearMonth.of(2026, 6) to 28)
     private val source =
         FakeMediaStorePhotoSource().apply {
             setPhotos(
-                grid.months
-                    .single()
-                    .photos
+                grid.days
+                    .flatMap { it.photos }
                     .map { photo(it.mediaStoreId, dateTakenUtc = it.dateTakenUtc) },
             )
         }
@@ -203,7 +202,7 @@ class ViewerScreenTest {
                 GalleryApp(
                     photos = { viewedId, onOpen ->
                         val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
-                        val photos by remember { repository.photosByMonthFlow() }.collectAsState(grid)
+                        val photos by remember { repository.photosByDayFlow() }.collectAsState(grid)
                         GridContent(
                             GridUiState(GridItems(photos), favoriteIds = favoriteIds),
                             partialAccess = false,
@@ -481,13 +480,13 @@ class ViewerScreenTest {
     @Test
     fun `the viewer takes the list the grid has instead of reading it again`() {
         // 앱에서는 뒤에 있는 격자가 쥐고 있다.
-        val held = runBlocking { repository.photosByMonthFlow().first() }
+        val held = runBlocking { repository.photosByDayFlow().first() }
         open(day = 20)
         photoOf(20).performTouchInput { swipeLeft() }
         photoOf(19).assertIsDisplayed()
         // 위에서 한 번, 격자가 한 번.
         source.reads shouldBe 2
-        held.months.size shouldBe 1
+        held.days.size shouldBe 28
     }
 
     @Test

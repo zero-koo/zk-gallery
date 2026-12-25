@@ -6,45 +6,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
 import com.zerokoo.gallery.core.ui.FastScroller
+import com.zerokoo.gallery.core.ui.glass.Backdrop
+import com.zerokoo.gallery.core.ui.rememberMonthNames
+import java.time.YearMonth
 
-/** 머리글이 있는 격자면 끄는 동안 달을 보여 준다. */
+/** [showsMonth] 면 끄는 동안 달을 보여 준다. */
 @Composable
-fun BoxScope.GridFastScroller(
+internal fun BoxScope.GridFastScroller(
     items: GridItems,
     columns: Int,
+    measure: GridMeasure,
     state: LazyGridState,
-    monthName: @Composable (month: Int) -> String,
+    backdrop: Backdrop,
+    showsMonth: Boolean,
 ) {
-    val gap = with(LocalDensity.current) { PhotoGap.roundToPx() }
-    val measure by remember(gap, items.hasHeaders) { derivedStateOf { state.measured(gap, items.hasHeaders) } }
-    val heights = measure?.let { remember(items, columns, it) { GridHeights(items, columns, it) } } ?: return
-    val month by remember(items) { derivedStateOf { items.monthOf(state.firstVisibleItemIndex) } }
+    val heights = remember(items, columns, measure) { GridHeights(items, columns, measure) }
+    val month by remember(items) { derivedStateOf { items.monthAt(state) } }
+    val monthNames = rememberMonthNames()
     FastScroller(
         heights = heights,
         list = state,
+        backdrop = backdrop,
         firstHeight = { heights.heightOf(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) },
         onScrollTo = state::requestScrollToItem,
-        month = if (items.hasHeaders) ({ monthName(month) }) else null,
+        month = if (showsMonth) ({ month.name(monthNames) }) else null,
     )
 }
 
-/** 머리글이 있는 격자는 놓인 머리글이 하나라도 있어야 크기를 안다. 사진을 보는 동안에는 늘 하나가 위에 붙어 있다. */
-private fun LazyGridState.measured(
-    gap: Int,
-    hasHeaders: Boolean,
-): GridMeasure? {
-    val header =
-        layoutInfo.visibleItemsInfo
-            .firstOrNull { it.contentType == ItemType.Header }
-            ?.size
-            ?.height
-    if (hasHeaders && header == null) return null
-    return GridMeasure(
-        viewport = layoutInfo.viewportSize.height - layoutInfo.afterContentPadding,
-        width = layoutInfo.viewportSize.width,
-        header = header ?: 0,
-        gap = gap,
-    )
-}
+/** 제목 바로 아래에 놓인 사진의 달. 「날짜 모름」이면 null. */
+internal fun GridItems.monthAt(state: LazyGridState): YearMonth? = dateOf(state.firstVisibleItemIndex)?.let(YearMonth::from)

@@ -70,6 +70,7 @@ import com.zerokoo.gallery.core.ui.SmallText
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.TitledScreen
 import com.zerokoo.gallery.core.ui.currentScreenWidth
+import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
 import com.zerokoo.gallery.core.ui.glass.backdropSource
@@ -154,6 +155,7 @@ fun CalendarContent(
                 WeekdayNames(firstDayOfWeek)
             }
             BoxWithConstraints {
+                val backdrop = rememberBackdrop()
                 val weekHeight =
                     with(LocalDensity.current) {
                         ((constraints.maxWidth - 2 * SideMargin.roundToPx()).coerceAtLeast(0) / 7 / cellRatio).roundToInt()
@@ -163,16 +165,18 @@ fun CalendarContent(
                 val bottom =
                     constraints.maxHeight - with(LocalDensity.current) { (TopRoom + listPadding.calculateBottomPadding()).roundToPx() }
                 KeepPlace(list, rows, weekHeight, bottom)
-                MonthList(
-                    rows,
-                    state,
-                    daysIn,
-                    onOpenDay,
-                    list,
-                    PaddingValues(top = TopRoom, bottom = listPadding.calculateBottomPadding()),
-                    with(LocalDensity.current) { weekHeight.toDp() },
-                )
-                if (weekHeight > 0) CalendarFastScroller(rows, list, CalendarMeasure(bottom, unknownPx, headerPx, weekHeight))
+                Box(Modifier.backdropSource(backdrop).background(MaterialTheme.colorScheme.surface)) {
+                    MonthList(
+                        rows,
+                        state,
+                        daysIn,
+                        onOpenDay,
+                        list,
+                        PaddingValues(top = TopRoom, bottom = listPadding.calculateBottomPadding()),
+                        with(LocalDensity.current) { weekHeight.toDp() },
+                    )
+                }
+                if (weekHeight > 0) CalendarFastScroller(rows, list, backdrop, CalendarMeasure(bottom, unknownPx, headerPx, weekHeight))
             }
         }
     }
@@ -182,6 +186,7 @@ fun CalendarContent(
 private fun BoxScope.CalendarFastScroller(
     rows: CalendarRows,
     list: LazyListState,
+    backdrop: Backdrop,
     measure: CalendarMeasure,
 ) {
     val heights = remember(rows, measure) { CalendarHeights(rows, measure) }
@@ -190,6 +195,7 @@ private fun BoxScope.CalendarFastScroller(
     FastScroller(
         heights = heights,
         list = list,
+        backdrop = backdrop,
         firstHeight = { heights.heightOf(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset) },
         onScrollTo = list::requestScrollToItem,
         month = { month?.let { rows.months[it].format(monthNames) } ?: stringResource(R.string.date_unknown) },

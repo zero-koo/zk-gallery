@@ -34,6 +34,7 @@ import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.filter
 import com.zerokoo.gallery.data.model.photoUri
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.HiddenPhotos
@@ -46,7 +47,7 @@ import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
@@ -62,7 +63,7 @@ import java.time.Duration
 import java.time.YearMonth
 import java.time.ZoneOffset
 
-/** 2026년 6월에 하루 한 장씩 있고, 번호가 날짜다. 세 열이라 첫 줄은 28, 27, 26일이다. */
+/** 2026년 6월에 하루 한 장씩 있고, 번호가 날짜다. 하루가 한 줄이다. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "ko-rKR-w411dp-h914dp-420dpi")
 class SelectionTest {
@@ -75,14 +76,13 @@ class SelectionTest {
     @get:Rule(order = 1)
     val compose = screenRule()
 
-    private var grid = photosByMonth(YearMonth.of(2026, 6) to 28)
+    private var grid = photosByDay(YearMonth.of(2026, 6) to 28)
     private var items by mutableStateOf(GridItems(grid))
     private val source by lazy {
         FakeMediaStorePhotoSource().apply {
             setPhotos(
-                grid.months
-                    .single()
-                    .photos
+                grid.days
+                    .flatMap { it.photos }
                     .map { photo(it.mediaStoreId) },
             )
         }
@@ -163,7 +163,7 @@ class SelectionTest {
         opened shouldBe null
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithText("사진").assertExists()
+        compose.onNodeWithText("6월").assertExists()
         photoOf(28).performClick()
         opened shouldBe 28L
     }
@@ -173,7 +173,27 @@ class SelectionTest {
         show()
         longPress(28)
         photoOf(28).performClick()
-        compose.onNodeWithText("사진").assertExists()
+        compose.onNodeWithText("6월").assertExists()
+    }
+
+    @Test
+    fun `the button starts with nothing selected, even after the app was ended, and back ends it`() {
+        show()
+        compose.onNodeWithText("고르기").performClick()
+        compose.onNodeWithText("0장 고름").assertExists()
+        button("휴지통으로 보내기").assertDoesNotExist()
+        photoOf(28).assertIsNotSelected()
+
+        restart()
+        compose.onNodeWithText("0장 고름").assertExists()
+        photoOf(28).performClick()
+        compose.onNodeWithText("1장 고름").assertExists()
+        opened shouldBe null
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("고르기").performClick()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("6월").assertExists()
     }
 
     @Test
@@ -210,7 +230,7 @@ class SelectionTest {
     @Test
     fun `dragging after a long press selects everything between, and dragging back lets go of it`() {
         show()
-        longPress(20)
+        longPress(22)
         val (from, far, near) = listOf(28, 24, 27).map { centerOf(it) - gridTop }
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
             down(from)
@@ -223,16 +243,16 @@ class SelectionTest {
             up()
         }
         compose.onNodeWithText("3장 고름").assertExists()
-        for (day in listOf(28, 27, 20)) photoOf(day).assertIsSelected()
+        for (day in listOf(28, 27, 22)) photoOf(day).assertIsSelected()
     }
 
     @Test
     fun `holding the drag at the edge scrolls on until the last photo`() {
-        grid = photosByMonth(YearMonth.of(2026, 6) to 90)
+        grid = photosByDay(YearMonth.of(2026, 6) to 90, perDay = 90)
         items = GridItems(grid)
         show()
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
-            down(Offset(100f, 400f))
+            down(Offset(200f, 400f))
             advanceEventTime(1_000L)
             moveTo(Offset(right - 100f, bottom - 1f))
         }
@@ -280,7 +300,7 @@ class SelectionTest {
         show()
         longPress(28)
         photoOf(27).performClick()
-        items = GridItems(grid.copy(months = grid.months.map { m -> m.copy(photos = m.photos.filter { it.mediaStoreId != 28L }) }))
+        items = GridItems(grid.filter { it.mediaStoreId != 28L })
         compose.onNodeWithText("1장 고름").assertExists()
 
         button("휴지통으로 보내기").performClick()
@@ -331,7 +351,7 @@ class SelectionTest {
 
     @Test
     fun `more than can be handed over at once is not shared, and says how many can be`() {
-        grid = photosByMonth(YearMonth.of(2026, 6) to 501)
+        grid = photosByDay(YearMonth.of(2026, 6) to 501, perDay = 501)
         items = GridItems(grid)
         show()
         compose.runOnUiThread { viewModel.select((1L..501L).toSet()) }
@@ -349,7 +369,7 @@ class SelectionTest {
         answer(Activity.RESULT_OK)
 
         asked shouldBe listOf("trash" to listOf(28L, 27L))
-        compose.onNodeWithText("사진").assertExists()
+        compose.onNodeWithText("6월").assertExists()
         compose.onNodeWithText("않았어요", substring = true).assertDoesNotExist()
     }
 
@@ -386,11 +406,11 @@ class SelectionTest {
 
         button("휴지통으로 보내기").performClick()
         answer(Activity.RESULT_OK)
-        compose.onNodeWithText("사진").assertExists()
+        compose.onNodeWithText("6월").assertExists()
     }
 
     private fun selectMany(count: Int) {
-        grid = photosByMonth(YearMonth.of(2026, 6) to count)
+        grid = photosByDay(YearMonth.of(2026, 6) to count, perDay = count)
         items = GridItems(grid)
         show()
         compose.runOnUiThread { viewModel.select((count.toLong() downTo 1L).toSet()) }
@@ -449,7 +469,7 @@ class SelectionTest {
         system.hold = null
         restart()
         answer(Activity.RESULT_OK)
-        compose.onNodeWithText("사진").assertExists()
+        compose.onNodeWithText("6월").assertExists()
     }
 
     @Test
@@ -470,11 +490,11 @@ class SelectionTest {
 
     @Test
     fun `a finger that trembles on the last row does not scroll the grid`() {
-        grid = photosByMonth(YearMonth.of(2026, 6) to 90)
+        grid = photosByDay(YearMonth.of(2026, 6) to 90, perDay = 90)
         items = GridItems(grid)
         show()
         compose.onNode(hasScrollToIndexAction()).performTouchInput {
-            down(Offset(100f, bottom - 20f))
+            down(Offset(200f, bottom - 20f))
             advanceEventTime(1_000L)
             moveBy(Offset(0f, 2f))
         }

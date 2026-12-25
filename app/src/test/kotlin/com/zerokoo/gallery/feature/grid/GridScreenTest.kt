@@ -37,7 +37,7 @@ import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.UNFOLDED
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -115,7 +115,7 @@ class GridScreenTest {
     ) = compose.setContent {
         GalleryTheme {
             GridContent(
-                GridUiState(GridItems(if (count == 0) photosByMonth() else photosByMonth(YearMonth.of(2026, 6) to count))),
+                GridUiState(GridItems(if (count == 0) photosByDay() else photosByDay(YearMonth.of(2026, 6) to count, perDay = 60))),
                 partialAccess,
                 onPickPhotos = { picks++ },
                 onOpenCamera = { cameras++ },
@@ -253,7 +253,7 @@ class GridScreenTest {
 
         compose.waitUntil(5_000L) {
             compose.waitForIdle()
-            settings.densities.value == Densities(narrow = Density.Two)
+            settings.densities.value == Densities(narrow = Density.Three)
         }
     }
 

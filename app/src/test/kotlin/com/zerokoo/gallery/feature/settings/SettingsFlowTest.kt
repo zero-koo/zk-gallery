@@ -119,7 +119,7 @@ class SettingsFlowTest {
     fun `the theme and the columns are chosen with one tap`() {
         openFromMore("설정")
         chip("기기 설정").assertIsSelected()
-        chip("3열").assertIsSelected()
+        chip("4열").assertIsSelected()
 
         chip("다크").performClick()
         chip("6열").performClick()

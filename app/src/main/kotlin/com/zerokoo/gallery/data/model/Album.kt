@@ -31,5 +31,5 @@ const val STRIP_PHOTOS = 4
 /** [album] 이 null 이면 이제 없는 앨범이다. */
 data class AlbumPhotos(
     val album: Album?,
-    val photos: PhotosByMonth,
+    val photos: PhotosByDay,
 )

@@ -19,7 +19,7 @@ import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.inRtl
 import com.zerokoo.gallery.support.noViewerActions
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -70,12 +70,12 @@ class ViewerScreenshotTest(
 
     @Test
     fun viewer() {
-        val photos = photosByMonth(YearMonth.of(2026, 6) to 20)
+        val photos = photosByDay(YearMonth.of(2026, 6) to 20)
         compose.setContent {
             GalleryTheme(darkTheme = true) {
                 ViewerContent(
                     ViewerUiState(
-                        ViewerPages.of(photos.zone, photos.months.single().photos, case.photoId, old = null),
+                        ViewerPages.of(photos.zone, photos.days.flatMap { it.photos }, case.photoId, old = null),
                         favoriteIds = setOf(Case.Landscape.photoId),
                     ),
                     decoder = DrawnDecoder(broken = setOf(Case.Broken.photoId)),

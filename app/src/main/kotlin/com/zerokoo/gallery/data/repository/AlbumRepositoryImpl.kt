@@ -56,7 +56,7 @@ class AlbumRepositoryImpl(
                     }
                 }
             }
-        return combine(album, zones) { (found, photos), zone -> AlbumPhotos(found, photos.byMonth(zone, time.nowUtcMillis())) }
+        return combine(album, zones) { (found, photos), zone -> AlbumPhotos(found, photos.byDay(zone, time.nowUtcMillis())) }
             .distinctUntilChanged()
             .flowOn(Dispatchers.Default)
     }

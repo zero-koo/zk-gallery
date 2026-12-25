@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
-import com.zerokoo.gallery.data.model.PhotosByMonth
+import com.zerokoo.gallery.data.model.PhotosByDay
 import com.zerokoo.gallery.feature.grid.GridContent
 import com.zerokoo.gallery.feature.grid.GridItems
 import com.zerokoo.gallery.feature.grid.GridUiState
@@ -13,7 +13,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -64,14 +64,14 @@ class PhotoAccessScreenshotTest(
     ) {
         Ask({ PermissionScreen(canAsk = true, onAllow = {}, onOpenSettings = {}) }),
         Settings({ PermissionScreen(canAsk = false, onAllow = {}, onOpenSettings = {}) }),
-        Picked({ Grid(photosByMonth(YearMonth.of(2026, 6) to 5, YearMonth.of(2026, 5) to 7), partialAccess = true) }),
-        NonePicked({ Grid(photosByMonth(), partialAccess = true) }),
+        Picked({ Grid(photosByDay(YearMonth.of(2026, 6) to 5, YearMonth.of(2026, 5) to 7), partialAccess = true) }),
+        NonePicked({ Grid(photosByDay(), partialAccess = true) }),
     }
 
     companion object {
         @Composable
         private fun Grid(
-            photos: PhotosByMonth,
+            photos: PhotosByDay,
             partialAccess: Boolean,
         ) = GridContent(GridUiState(GridItems(photos)), partialAccess, onPickPhotos = {}, onOpenCamera = {}, onChooseDensity = { _, _ -> })
 

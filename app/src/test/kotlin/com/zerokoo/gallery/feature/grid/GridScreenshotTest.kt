@@ -20,9 +20,11 @@ import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.TODAY
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.inRtl
-import com.zerokoo.gallery.support.photosByMonth
+import com.zerokoo.gallery.support.photosByDay
+import com.zerokoo.gallery.support.photosOn
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -59,20 +61,22 @@ class GridScreenshotTest(
         val selected: Set<Long> = emptySet(),
     ) {
         Top(GridUiState(GridItems(PHOTOS), favoriteIds = setOf(87L, 86L))),
-        Scrolled(GridUiState(GridItems(PHOTOS)), scrollTo = 14),
-        TwoColumns(GridUiState(GridItems(PHOTOS), Densities(Density.Two, Density.Two)), scrollTo = 14),
-        EightColumns(GridUiState(GridItems(PHOTOS), Densities(Density.Six, Density.Eight), favoriteIds = setOf(60L, 57L)), scrollTo = 14),
-        FastScroll(GridUiState(GridItems(YEAR)), scrollTo = 14, fastScroll = true),
+        Scrolled(GridUiState(GridItems(PHOTOS)), scrollTo = 9),
+        TwoColumns(GridUiState(GridItems(PHOTOS), Densities(Density.Two, Density.Two)), scrollTo = 9),
+        EightColumns(GridUiState(GridItems(PHOTOS), Densities(Density.Six, Density.Eight), favoriteIds = setOf(60L, 57L)), scrollTo = 9),
+        FastScroll(GridUiState(GridItems(YEAR)), scrollTo = 9, fastScroll = true),
         Selecting(GridUiState(GridItems(PHOTOS), favoriteIds = setOf(87L, 86L)), selected = setOf(90L, 88L, 87L, 84L, 83L)),
         SelectingSix(
             GridUiState(GridItems(PHOTOS), Densities(Density.Six, Density.Six), favoriteIds = setOf(76L, 72L)),
             selected = (75L..78L).toSet(),
         ),
-        SelectingDay(GridUiState(GridItems(DAY, hasHeaders = false)), screen = Screen.Day, selected = setOf(3L)),
+        SelectingDay(GridUiState(GridItems(DAY)), screen = Screen.Day, selected = setOf(3L)),
+        LongDay(GridUiState(GridItems(LONG_DAY)), scrollTo = 1_500),
+        Unknown(GridUiState(GridItems(UNKNOWN))),
         Indexing(GridUiState(GridItems(PHOTOS), indexPercent = 42)),
-        Empty(GridUiState(GridItems(photosByMonth()))),
-        Day(GridUiState(GridItems(DAY, hasHeaders = false)), screen = Screen.Day),
-        DayEmpty(GridUiState(GridItems(photosByMonth(), hasHeaders = false)), screen = Screen.Day),
+        Empty(GridUiState(GridItems(photosByDay()))),
+        Day(GridUiState(GridItems(DAY)), screen = Screen.Day),
+        DayEmpty(GridUiState(GridItems(photosByDay())), screen = Screen.Day),
         Favorites(GridUiState(GridItems(STARRED), favoriteIds = (1L..9L).toSet()), screen = Screen.Favorites),
         Trash(GridUiState(GridItems(STARRED), expiresUtc = EXPIRES), screen = Screen.Trash),
         TrashSix(
@@ -84,8 +88,8 @@ class GridScreenshotTest(
             screen = Screen.Trash,
         ),
         SelectingTrash(GridUiState(GridItems(STARRED), expiresUtc = EXPIRES), screen = Screen.Trash, selected = setOf(9L, 7L)),
-        TrashEmpty(GridUiState(GridItems(photosByMonth())), screen = Screen.Trash),
-        FavoritesEmpty(GridUiState(GridItems(photosByMonth())), screen = Screen.Favorites),
+        TrashEmpty(GridUiState(GridItems(photosByDay())), screen = Screen.Trash),
+        FavoritesEmpty(GridUiState(GridItems(photosByDay())), screen = Screen.Favorites),
     }
 
     private val compose = screenRule()
@@ -178,16 +182,24 @@ class GridScreenshotTest(
     }
 
     companion object {
+        /** 한 장뿐인 날, 줄이 덜 찬 날, 화면보다 긴 날이 섞여 있다. 오늘 사진이 있고 달이 바뀐다. */
         private val PHOTOS =
-            photosByMonth(
-                null to 2,
-                YearMonth.of(2026, 6) to 8,
-                YearMonth.of(2026, 5) to 40,
-                YearMonth.of(2026, 4) to 40,
+            photosOn(
+                TODAY to 6,
+                LocalDate.of(2026, 6, 27) to 1,
+                LocalDate.of(2026, 6, 25) to 8,
+                LocalDate.of(2026, 5, 31) to 1,
+                LocalDate.of(2026, 5, 30) to 1,
+                LocalDate.of(2026, 5, 9) to 3,
+                LocalDate.of(2026, 5, 2) to 70,
             )
-        private val YEAR = photosByMonth(*(12 downTo 1).map { YearMonth.of(2025, it) to 40 }.toTypedArray())
-        private val DAY = photosByMonth(YearMonth.of(2026, 6) to 14)
-        private val STARRED = photosByMonth(YearMonth.of(2026, 6) to 4, YearMonth.of(2026, 3) to 5)
+
+        /** 여행을 다녀온 하루. 넘기는 동안 날짜가 따라온다. */
+        private val LONG_DAY = photosOn(LocalDate.of(2025, 12, 24) to 2, LocalDate.of(2025, 12, 20) to 3_000, LocalDate.of(2025, 12, 1) to 1)
+        private val UNKNOWN = photosOn(null to 5, TODAY to 3, LocalDate.of(2026, 6, 1) to 9)
+        private val YEAR = photosByDay(*(12 downTo 1).map { YearMonth.of(2025, it) to 40 }.toTypedArray(), perDay = 7)
+        private val DAY = photosByDay(YearMonth.of(2026, 6) to 14, perDay = 14)
+        private val STARRED = photosByDay(YearMonth.of(2026, 6) to 4, YearMonth.of(2026, 3) to 5, perDay = 3)
 
         /** 아홉 장 가운데 한 장은 지워질 때를 모른다. */
         private val EXPIRES =
@@ -209,6 +221,9 @@ class GridScreenshotTest(
                 arrayOf("unfolded-eight", "$UNFOLDED-notnight-420dpi", 1f, Case.EightColumns),
                 arrayOf("phone-fast-scroll", "$PHONE-notnight-420dpi", 1f, Case.FastScroll),
                 arrayOf("unfolded-fast-scroll", "$UNFOLDED-night-420dpi", 1f, Case.FastScroll),
+                arrayOf("folded-long-day", "$FOLDED-notnight-420dpi", 1f, Case.LongDay),
+                arrayOf("unfolded-long-day", "$UNFOLDED-notnight-420dpi", 1f, Case.LongDay),
+                arrayOf("unknown-date", "$PHONE-notnight-420dpi", 1f, Case.Unknown),
                 arrayOf("indexing", "$PHONE-notnight-420dpi", 1f, Case.Indexing),
                 arrayOf("empty", "$PHONE-notnight-420dpi", 1f, Case.Empty),
                 arrayOf("day-phone-light", "$PHONE-notnight-420dpi", 1f, Case.Day),
@@ -242,6 +257,9 @@ class GridScreenshotTest(
                 arrayOf("selecting-popup-large-text", "en-w228dp-h400dp-notnight-420dpi", 2f, Case.Selecting),
                 arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.FastScroll),
                 arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, Case.Selecting),
+                arrayOf("rtl-dates", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.Top),
+                arrayOf("large-text-dates", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Top),
+                arrayOf("large-text-unknown", "$PHONE-notnight-420dpi", 2f, Case.Unknown),
                 arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Indexing),
             )
     }

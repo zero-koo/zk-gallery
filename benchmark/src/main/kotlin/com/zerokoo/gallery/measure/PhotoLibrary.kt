@@ -36,6 +36,9 @@ object PhotoLibrary {
     /** 줄의 수만 채우는 아주 작은 사진. */
     fun fillRows(total: Int) = add("row", total, List(KINDS) { drawn(it, 32, 24) })
 
+    /** 하루에 몰린 아주 작은 사진. 지금부터 1초씩 거슬러 간다. */
+    fun fillDay(total: Int) = add("day", total, List(KINDS) { drawn(it, 32, 24) }) { newest, i -> newest.minusSeconds(i.toLong()) }
+
     /** 다른 앱이 사진을 한 장 더하거나 지운 것처럼 한다. */
     fun change(turn: Int) {
         if (turn % 2 == 0) {
@@ -49,6 +52,7 @@ object PhotoLibrary {
         kind: String,
         total: Int,
         drawn: List<ByteArray>,
+        takenAt: (newest: OffsetDateTime, i: Int) -> OffsetDateTime = ::scattered,
     ) {
         val newest = OffsetDateTime.now(ZoneOffset.UTC)
         val existing = names(kind)
@@ -56,15 +60,21 @@ object PhotoLibrary {
         val writes: List<Future<*>> =
             (0 until total).filter { name(kind, it) !in existing }.map { i ->
                 workers.submit {
-                    // 5천 장만 있을 때도 10년에 흩어지도록 순서를 섞는다. 소수를 곱하면 겹치지 않는다.
-                    val place = i * 7_919L % MAX_PHOTOS
-                    val takenAt = newest.minus(Duration.ofMinutes(SPAN_HOURS * 60 * place / MAX_PHOTOS))
-                    insert(name(kind, i), "album-%02d".format(i % ALBUMS), takenAt, drawn[i % drawn.size])
+                    insert(name(kind, i), "album-%02d".format(i % ALBUMS), takenAt(newest, i), drawn[i % drawn.size])
                 }
             }
         writes.forEach { it.get() }
         workers.shutdown()
         check(names(kind).size >= total) { "사진이 모자란다: ${names(kind).size} / $total" }
+    }
+
+    /** 5천 장만 있을 때도 10년에 흩어지도록 순서를 섞는다. 소수를 곱하면 겹치지 않는다. */
+    private fun scattered(
+        newest: OffsetDateTime,
+        i: Int,
+    ): OffsetDateTime {
+        val place = i * 7_919L % MAX_PHOTOS
+        return newest.minus(Duration.ofMinutes(SPAN_HOURS * 60 * place / MAX_PHOTOS))
     }
 
     private fun name(
