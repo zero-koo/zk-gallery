@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,19 +17,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
@@ -64,11 +64,12 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
+import kotlin.math.ceil
 
 private val CellGap = 2.dp
 
 /** 다시 쓰는 줄이 머리글과 주 사이에서 섞이지 않게 나눈다. */
-private enum class RowType { Unknown, Header, Week }
+internal enum class RowType { Unknown, Header, Week }
 
 /** [onOpenDay] 는 누른 날을 받는다. null 이면 「날짜 모름」이다. */
 @Composable
@@ -87,7 +88,7 @@ fun CalendarContent(
     val locale = LocalConfiguration.current.locales[0]
     val firstDayOfWeek = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val rows = state?.run { remember(months, unknown != null, firstDayOfWeek) { CalendarRows(months, unknown != null, firstDayOfWeek) } }
-    val list = rows?.let { rememberListState(it) }
+    val list = rows?.let { rememberLazyListState() }
     val scrolled by remember(list) { derivedStateOf { list?.canScrollBackward == true } }
     TitledScreen(stringResource(R.string.calendar), scrolled) { barColor, listPadding ->
         if (state != null && rows != null && list != null) {
@@ -95,34 +96,17 @@ fun CalendarContent(
                 state.indexPercent?.let { IndexingNotice(it) }
                 WeekdayNames(firstDayOfWeek)
             }
-            Box {
+            BoxWithConstraints {
+                with(LocalDensity.current) {
+                    val gap = CellGap.roundToPx()
+                    val weekHeight = if (constraints.maxWidth == 0) 0 else ceil((constraints.maxWidth - 6 * gap) / 7f).toInt() + gap
+                    KeepPlace(list, rows, weekHeight, bottom = constraints.maxHeight - listPadding.calculateBottomPadding().roundToPx())
+                }
                 MonthList(rows, state.unknown, daysIn, onOpenDay, list, barColor, listPadding)
                 CalendarFastScroller(rows, list)
             }
         }
     }
-}
-
-/**
- * 보던 자리를 줄의 번호가 아니라 달로 남긴다. 앱이 끝난 사이에 위에 달이나 「날짜 모름」이 생겨도 보던 달이 나온다.
- * 맨 위를 보고 있었으면 남기지 않아 새로 생긴 것이 보인다.
- */
-@Composable
-private fun rememberListState(rows: CalendarRows): LazyListState {
-    val saver = remember(rows) {
-        listSaver<LazyListState, Any>(
-            save = { list ->
-                val month = rows.monthOf(list.firstVisibleItemIndex)
-                if (month == null || list.atTop) {
-                    emptyList()
-                } else {
-                    listOf("${rows.months[month]}", list.firstVisibleItemIndex - rows.startOf(month), list.firstVisibleItemScrollOffset)
-                }
-            },
-            restore = { (month, line, offset) -> LazyListState(rows.rowOf(YearMonth.parse(month as String), line as Int), offset as Int) },
-        )
-    }
-    return rememberSaveable(saver = saver) { LazyListState() }
 }
 
 @Composable
@@ -139,8 +123,6 @@ private fun BoxScope.CalendarFastScroller(rows: CalendarRows, list: LazyListStat
         month = { month?.let { rows.months[it].format(monthNames) } ?: stringResource(R.string.date_unknown) },
     )
 }
-
-private val LazyListState.atTop get() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
 /** 놓인 머리글과 주가 하나씩은 있어야 크기를 안다. 「날짜 모름」은 보이지 않으면 한 주의 높이로 본다. */
 private fun LazyListState.measured(): CalendarMeasure? {
@@ -183,10 +165,6 @@ private fun MonthList(
     val monthNames = rememberMonthNames()
     val dates = rememberDateNames(FormatStyle.FULL)
     val coverSize = ThumbnailSize.forCell(LocalWindowInfo.current.containerSize.width / 7)
-    // 위에 「날짜 모름」이나 앞날의 달이 생기면 LazyColumn 은 보던 달에 남는다. 맨 위를 보고 있었으면 새로 생긴 것을 보여 준다.
-    SideEffect {
-        if (list.atTop) list.requestScrollToItem(0)
-    }
     LazyColumn(state = list, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
         if (unknown != null) {
             item(key = "unknown", contentType = RowType.Unknown) { UnknownRow(unknown, coverSize) { onOpenDay(null) } }

@@ -17,6 +17,9 @@ import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.support.DrawnPhotos
+import com.zerokoo.gallery.support.FOLDED
+import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
@@ -90,15 +93,14 @@ class CalendarScreenshotTest(private val name: String, private val qualifiers: S
                 month.atDay(day) to DayBucket(count, GridPhoto(month.monthValue * 100L + day, 0L, 0L))
             }
 
-        private const val PHONE = "ko-rKR-w411dp-h914dp"
-        private const val UNFOLDED = "ko-rKR-w880dp-h960dp"
-
         /** 5 는 유월의 가운데다. 유월과 비어 있는 오월이 함께 보인다. */
         @JvmStatic
         @Parameters(name = "{0}")
         fun cases(): List<Array<Any>> = listOf(
             arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, 0),
             arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, 5),
+            arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, 5),
+            arrayOf("folded-dark", "$FOLDED-night-420dpi", 1f, 0),
             arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 5),
             arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
             arrayOf("fast-scroll-phone-light", "$PHONE-notnight-420dpi", 1f, 0),
