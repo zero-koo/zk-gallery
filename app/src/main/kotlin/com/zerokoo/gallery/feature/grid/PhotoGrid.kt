@@ -47,6 +47,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -166,6 +167,7 @@ fun PhotoGrid(
     val shortDates = rememberShortDateNames()
     val thumbnailSize = ThumbnailSize.forCell(measure.width / columns)
 
+    val markSize = with(LocalDensity.current) { MarkSize.forCell((measure.width / columns).toDp()) }
     val endPinch by rememberUpdatedState {
         val next = density.afterPinch(pinch.fingers, choices)
         pinch.end(if (next == density) null else state.photoAt(pinch.center - origin))
@@ -199,6 +201,7 @@ fun PhotoGrid(
                         zone = items.photos.zone,
                         dates,
                         size = thumbnailSize,
+                        markSize = markSize,
                         shape = dayCorners(inDay, photos.size, columns),
                         isFavorite = id in favoriteIds,
                         isViewed = id == viewedId,
@@ -432,9 +435,29 @@ private val LazyGridState.topPhoto get() = layoutInfo.visibleItemsInfo.firstTopP
 @Composable
 internal fun YearMonth?.name(names: DateTimeFormatter): String = this?.format(names) ?: stringResource(R.string.date_unknown)
 
+/** 고르는 동안 칸에 두는 표시와, 고른 사진을 줄이는 둘레의 크기. */
+private enum class MarkSize(
+    val mark: Dp,
+    val check: Dp,
+    val margin: Dp,
+    val frame: Dp,
+    val corner: Dp,
+) {
+    Regular(mark = 26.dp, check = 18.dp, margin = 7.dp, frame = 8.dp, corner = 16.dp),
+
+    /** 좁은 창의 작은 칸에서 고른 사진이 표시에 다 가려지지 않게 한다. */
+    Small(mark = 18.dp, check = 14.dp, margin = 3.dp, frame = 4.dp, corner = 10.dp),
+    ;
+
+    companion object {
+        fun forCell(side: Dp) = if (side < 52.dp) Small else Regular
+    }
+}
+
 @Composable
 private fun SelectionMark(
     isSelected: Boolean,
+    size: MarkSize,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -442,11 +465,16 @@ private fun SelectionMark(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .size(24.dp)
-                .background(if (isSelected) colors.primary else colors.scrim.copy(alpha = 0.3f), CircleShape)
-                .border(2.dp, if (isSelected) colors.onPrimary else Color.White, CircleShape),
+                .size(size.mark)
+                .then(
+                    if (isSelected) {
+                        Modifier.background(colors.primary, CircleShape)
+                    } else {
+                        Modifier.background(colors.scrim.copy(alpha = 0.3f), CircleShape).border(2.dp, Color.White, CircleShape)
+                    },
+                ),
     ) {
-        if (isSelected) Icon(painterResource(R.drawable.ic_check), null, tint = colors.onPrimary, modifier = Modifier.size(16.dp))
+        if (isSelected) Icon(painterResource(R.drawable.ic_check), null, tint = colors.onPrimary, modifier = Modifier.size(size.check))
     }
 }
 
@@ -456,6 +484,7 @@ private fun PhotoCell(
     zone: ZoneId,
     dates: DateTimeFormatter,
     size: ThumbnailSize,
+    markSize: MarkSize,
     shape: Shape?,
     isFavorite: Boolean,
     isViewed: Boolean,
@@ -495,12 +524,15 @@ private fun PhotoCell(
                     }
             },
     ) {
-        ThumbnailImage(
-            thumbnail = remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) },
-            // 줄어든 둘레로 고른 사진을 색 없이도 알아본다.
-            modifier = Modifier.fillMaxSize().padding(if (isSelected == true) 8.dp else 0.dp),
-        )
-        if (isSelected != null) SelectionMark(isSelected, Modifier.align(Alignment.TopStart).padding(4.dp))
+        // 줄어든 둘레로 고른 사진을 색 없이도 알아본다.
+        Box(if (isSelected == true) Modifier.selectedFrame(markSize) else Modifier) {
+            ThumbnailImage(
+                thumbnail = remember(photo, size) { Thumbnail(photo.contentUri, photo.dateModifiedUtc, size) },
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (isFavorite) Star(Modifier.align(Alignment.BottomStart))
+        }
+        if (isSelected != null) SelectionMark(isSelected, markSize, Modifier.align(Alignment.TopEnd).padding(markSize.margin))
         if (expires != null) {
             SmallTextOnPhoto(
                 expires.format(shortDates),
@@ -511,9 +543,14 @@ private fun PhotoCell(
                     .clearAndSetSemantics {},
             )
         }
-        if (isFavorite) Star(Modifier.align(Alignment.BottomStart))
     }
 }
+
+@Composable
+private fun Modifier.selectedFrame(size: MarkSize): Modifier =
+    background(MaterialTheme.colorScheme.run { primary.copy(alpha = 0.22f).compositeOver(surface) })
+        .padding(size.frame)
+        .clip(RoundedCornerShape(size.corner))
 
 /** 사진의 밝기를 알 수 없으므로 별의 둘레만 어둡게 하고 밖으로 갈수록 옅어진다. */
 @Composable

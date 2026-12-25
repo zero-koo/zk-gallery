@@ -16,7 +16,6 @@ import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
-import com.zerokoo.gallery.core.ui.MenuRoom
 import com.zerokoo.gallery.data.model.PlaceCluster
 import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.support.DrawnPhotos
@@ -50,9 +49,9 @@ class MapScreenTest {
     private fun show() {
         compose.setContent {
             GalleryTheme {
-                PlaceholderApp(map = { links ->
-                    val spied = MapLinks({ id, key -> opened += id to key }, { shownAll += it }, links.onRoom)
-                    TestMap(FakePlaces(CITY), spied, zoom) { onGoogleMaps += it }
+                PlaceholderApp(map = {
+                    val spied = MapLinks({ id, key -> opened += id to key }, { key -> shownAll += key })
+                    TestMap(FakePlaces(CITY), spied, zoom) { cluster -> onGoogleMaps += cluster }
                 })
             }
         }
@@ -144,7 +143,7 @@ class MapScreenTest {
                 MapContent(
                     state = MapUiState(photoCount = 0, everywhere = null, percent = null, pins = null, selected = null),
                     viewedId = null,
-                    links = MapLinks({ _, _ -> }, {}, { room -> check(room == MenuRoom.Full) }),
+                    links = MapLinks({ _, _ -> }, {}),
                     onMove = {},
                     onSelect = {},
                     onUnselect = {},

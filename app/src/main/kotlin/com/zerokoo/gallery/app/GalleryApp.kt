@@ -13,12 +13,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.LifecycleOwner
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -30,6 +34,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.zerokoo.gallery.core.ui.LocalMenuSpace
+import com.zerokoo.gallery.core.ui.LocalOnMenuRoom
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import com.zerokoo.gallery.core.ui.MenuRoom
 import com.zerokoo.gallery.core.ui.PhotoTransition
@@ -99,8 +104,8 @@ fun GalleryApp(
                         photos = { photos(viewedId) { open(ViewerRoute(it)) } },
                         calendar = calendar,
                         day = { route, onBack -> day(viewedId, { open(ViewerRoute(it, OpenedFrom.Day, route.day)) }, onBack) },
-                        map = { onOpenPlace, onRoom ->
-                            map(viewedId, MapLinks({ photoId, key -> open(ViewerRoute.ofPlace(photoId, key)) }, onOpenPlace, onRoom))
+                        map = { onOpenPlace ->
+                            map(viewedId, MapLinks({ photoId, key -> open(ViewerRoute.ofPlace(photoId, key)) }, onOpenPlace))
                         },
                         place = { route, onBack -> place(viewedId, { open(ViewerRoute.ofPlace(it, route.key)) }, onBack) },
                         favorites = { onBack -> favorites(viewedId, { open(ViewerRoute(it, OpenedFrom.Favorites)) }, onBack) },
@@ -127,7 +132,7 @@ private fun MenuScreens(
     photos: @Composable () -> Unit,
     calendar: @Composable (onOpenDay: (LocalDate?) -> Unit) -> Unit,
     day: @Composable (DayRoute, onBack: () -> Unit) -> Unit,
-    map: @Composable (onOpenPlace: (PlaceKey) -> Unit, onRoom: (MenuRoom) -> Unit) -> Unit,
+    map: @Composable (onOpenPlace: (PlaceKey) -> Unit) -> Unit,
     place: @Composable (PlaceRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
@@ -138,10 +143,26 @@ private fun MenuScreens(
     moreCounts: @Composable () -> Map<MoreItem, Int>,
 ) {
     val navController = rememberNavController()
-    val current = navController.currentBackStackEntryAsState().value?.destination
+    val entry by navController.currentBackStackEntryAsState()
+    val current = entry?.destination
     var moreOpen by rememberSaveable { mutableStateOf(false) }
 
-    var mapRoom by rememberSaveable { mutableStateOf(MenuRoom.Full) }
+    // 자리를 바꾸는 동안에는 두 화면이 함께 있다. 떠나는 화면이 내준 자리는 쓰지 않는다.
+    var given by rememberSaveable { mutableStateOf<Pair<String, MenuRoom>?>(null) }
+    val onRoom =
+        remember {
+            { screen: LifecycleOwner, room: MenuRoom ->
+                val id = (screen as NavBackStackEntry).id
+                if (room != MenuRoom.Full) {
+                    given = id to room
+                } else if (given?.first == id) {
+                    given = null
+                }
+            }
+        }
+    val room = given?.takeIf { it.first == entry?.id }?.second ?: MenuRoom.Full
+    // 판을 연 채 접어 메뉴가 사라지면, 보이지 않는 판이 화면을 낭독기에서 가린다.
+    LaunchedEffect(room) { if (room == MenuRoom.None) moreOpen = false }
     val onMap = current?.hasRoute<MapRoute>() == true
     val backdrop = if (onMap) rememberMapBackdrop() else rememberBackdrop()
 
@@ -154,13 +175,13 @@ private fun MenuScreens(
                 .backdropSource(backdrop)
                 .background(MaterialTheme.colorScheme.surface),
         ) {
-            CompositionLocalProvider(LocalMenuSpace provides menuSpace) {
+            CompositionLocalProvider(LocalMenuSpace provides menuSpace, LocalOnMenuRoom provides onRoom) {
                 GalleryNavHost(
                     navController,
                     photos,
                     calendar,
                     day,
-                    map = { onOpenPlace -> map(onOpenPlace) { mapRoom = it } },
+                    map,
                     place,
                     favorites,
                     trash,
@@ -173,7 +194,7 @@ private fun MenuScreens(
         }
         GlassMenu(
             backdrop = backdrop,
-            room = if (onMap) mapRoom else MenuRoom.Full,
+            room = room,
             selectedTab = Tab.entries.find { current.isWithin(it.route) },
             onTab = { if (current.isWithin(it.route)) navController.returnToStart(it) else navController.switchTo(it) },
             selectedMore = MoreItem.entries.find { current.isWithin(it.route) },

@@ -2,7 +2,6 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -24,6 +23,7 @@ import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.MoreMenu
+import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.Density
@@ -94,7 +94,7 @@ fun AlbumContent(
         onBack = links.onBack,
         snackbar = snackbar,
         selection = selection,
-        actions = { if (isManual && album != null) ManageMenu(name, onRename, links.onPickCover.takeIf { album.count > 0 }, onDelete) },
+        actions = { if (isManual && album != null) ManageMenu(it, name, onRename, links.onPickCover.takeIf { album.count > 0 }, onDelete) },
         whenEmpty = {
             when {
                 !isManual -> Guide(stringResource(R.string.no_photos_left), stringResource(R.string.back), links.onBack)
@@ -113,6 +113,7 @@ private enum class Managing { Name, Delete }
 /** [onPickCover] 가 null 이면 고를 사진이 없다. */
 @Composable
 private fun ManageMenu(
+    backdrop: Backdrop,
     name: String,
     onRename: (String) -> Unit,
     onPickCover: (() -> Unit)?,
@@ -120,21 +121,10 @@ private fun ManageMenu(
 ) {
     var asking by rememberSaveable { mutableStateOf<Managing?>(null) }
 
-    MoreMenu(R.string.manage_album) { close ->
-        DropdownMenuItem({ Text(stringResource(R.string.rename)) }, onClick = {
-            close()
-            asking = Managing.Name
-        })
-        if (onPickCover != null) {
-            DropdownMenuItem({ Text(stringResource(R.string.pick_cover)) }, onClick = {
-                close()
-                onPickCover()
-            })
-        }
-        DropdownMenuItem({ Text(stringResource(R.string.delete_album)) }, onClick = {
-            close()
-            asking = Managing.Delete
-        })
+    MoreMenu(backdrop, R.string.manage_album) {
+        Item(R.string.rename, { asking = Managing.Name })
+        if (onPickCover != null) Item(R.string.pick_cover, onPickCover)
+        Item(R.string.delete_album, { asking = Managing.Delete })
     }
 
     val done = { asking = null }

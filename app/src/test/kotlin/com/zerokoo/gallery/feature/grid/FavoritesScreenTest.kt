@@ -2,7 +2,9 @@ package com.zerokoo.gallery.feature.grid
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -98,7 +100,7 @@ class FavoritesScreenTest {
     fun `taking the star off the selected photos takes them out and ends the selection`() {
         longPress(4)
         compose.onNodeWithContentDescription("2026년 6월 1일 사진, 즐겨찾기").performClick()
-        compose.onNodeWithContentDescription("즐겨찾기").performClick()
+        compose.onNode(hasText("즐겨찾기") and isToggleable()).performClick()
         waitForDays(2)
         compose.onNodeWithText("즐겨찾기").assertExists()
     }

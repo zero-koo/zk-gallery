@@ -11,7 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 
-/** 첫 색인을 만드는 동안 위쪽 막대 아래에 두는 알림줄. */
+/** 첫 색인을 만드는 동안 제목 아래에 두는 알림줄. */
 @Composable
 fun IndexingNotice(
     percent: Int,

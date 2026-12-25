@@ -8,8 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertTouchHeightIsEqualTo
-import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -31,6 +30,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.size
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerokoo.gallery.R
@@ -63,6 +63,7 @@ import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.screenRule
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -294,7 +295,7 @@ class AlbumFlowTest {
         photoOf(4).performTouchInput { longClick() }
         compose.onNodeWithText("1장 고름").assertIsDisplayed()
         compose.onNodeWithContentDescription("앨범 관리").assertDoesNotExist()
-        compose.onNodeWithContentDescription("즐겨찾기").performClick()
+        compose.onNodeWithText("즐겨찾기").performClick()
         compose.waitUntil(5_000L) { runBlocking { favorites.favoriteIdsFlow().first() } == setOf(4L) }
     }
 
@@ -516,11 +517,14 @@ class AlbumFlowTest {
         compose.onNodeWithText("여행").performSemanticsAction(SemanticsActions.OnClick)
         select(4)
         compose.onNodeWithText("1장", substring = true).assertIsDisplayed()
-        listOf("고르기 끝내기", "즐겨찾기", "더 보기").forEach {
-            compose.onNodeWithContentDescription(it).assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
+        listOf("고르기 끝내기", "더 보기", "공유", "즐겨찾기", "앨범에 넣기", "휴지통으로 보내기").forEach { name ->
+            val button = compose.onNode((hasText(name) or hasContentDescription(name)) and hasClickAction())
+            val size = button.assertIsDisplayed().getUnclippedBoundsInRoot().size
+            // 점으로 맞추며 0.5dp 까지 모자랄 수 있다.
+            minOf(size.width, size.height) shouldBeGreaterThan 47.5.dp
         }
         press("더 보기")
-        listOf("공유", "앨범에 넣기", "앨범에서 빼기", "휴지통으로 보내기").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("앨범에서 빼기").assertIsDisplayed()
     }
 
     @Test

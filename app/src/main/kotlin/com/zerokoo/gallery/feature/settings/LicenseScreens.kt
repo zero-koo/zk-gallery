@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +25,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.GroupRow
 import com.zerokoo.gallery.core.ui.TitledScreen
+import com.zerokoo.gallery.core.ui.groupPart
 import com.zerokoo.gallery.data.model.Library
 import com.zerokoo.gallery.data.repository.LicenseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -70,10 +72,11 @@ fun LibrariesContent(
                 Text(stringResource(R.string.show_license))
             }
         }
-        items(libraries, key = { it.coordinates }, contentType = { "library" }) {
-            ListItem(
-                headlineContent = { Text(it.name) },
-                supportingContent = { Text("${it.coordinates} ${it.version}") },
+        itemsIndexed(libraries, key = { _, library -> library.coordinates }, contentType = { _, _ -> "library" }) { index, library ->
+            GroupRow(
+                library.name,
+                "${library.coordinates} ${library.version}",
+                Modifier.groupPart(isFirst = index == 0, isLast = index == libraries.lastIndex),
             )
         }
     }

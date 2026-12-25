@@ -2,12 +2,9 @@ package com.zerokoo.gallery.feature.settings
 
 import android.content.Intent
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -15,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.GlassButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.data.model.CrashLog
 import com.zerokoo.gallery.data.repository.CrashLogRepository
@@ -56,7 +54,7 @@ fun CrashLogContent(
         title = stringResource(R.string.crash_log),
         onBack = onBack,
         actions = {
-            if (text != null) IconButton({ onShare(text) }) { Icon(painterResource(R.drawable.ic_share), stringResource(R.string.share)) }
+            if (text != null) GlassButton(it, R.drawable.ic_share, stringResource(R.string.share), onClick = { onShare(text) })
         },
         whenEmpty =
             if (log == null || text != null) {
