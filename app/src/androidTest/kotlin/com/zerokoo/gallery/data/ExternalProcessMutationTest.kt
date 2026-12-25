@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.provider.MediaStore
+import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zerokoo.gallery.data.mediastore.AndroidMediaStorePhotoSource
@@ -42,7 +43,7 @@ class ExternalProcessMutationTest {
             val flipPending = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 1) }
             context.contentResolver.update(uri, flipPending, null, null)
             val bmp =
-                Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply {
+                createBitmap(16, 16).apply {
                     eraseColor(Color.BLUE)
                 }
             // Ensure at least 1 wall-clock second passes so DATE_MODIFIED (stored in seconds) ticks.

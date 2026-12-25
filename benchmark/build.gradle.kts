@@ -50,3 +50,6 @@ dependencies {
 
 // 사진을 만들고 잴 차례를 정하는 것은 measure.sh 다. 이대로 돌리면 사진이 없는 앱을 잰다.
 tasks.matching { it.name.startsWith("connected") }.configureEach { enabled = false }
+
+// 이 모듈에는 테스트도 린트도 없어 check 가 컴파일도 하지 않는다. 컴파일러의 경고를 여기서 잡는다.
+tasks.named("check").configure { dependsOn("compileBenchmarkKotlin") }

@@ -43,6 +43,16 @@ ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
 ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린다
 ```
 
+코드를 보는 도구마다 맡은 일이 다르다. 모두 위의 전체 검사와 CI 에서 돌고, 경고 하나에도 실패한다.
+
+| 도구 | 맡은 일 | 명령 | 설정 |
+| --- | --- | --- | --- |
+| ktlint | 코드의 모양 | `ktlintCheck`, 고치기는 `ktlintFormat` | `.editorconfig` |
+| Kotlin 컴파일러 | 타입, 낡은 API, 실험 API | 컴파일할 때마다 | `build.gradle.kts`, 빌드 스크립트는 `gradle.properties` |
+| Android Lint | 안드로이드 API 와 버전, 리소스, 매니페스트 | `lint` | 켜기는 `build.gradle.kts`, 끄기는 `lint.xml` |
+
+- 위반은 고친다. baseline 파일로 덮지 않는다. 규칙이 정말 맞지 않으면 그 자리나 설정에서 까닭과 함께 끈다.
+- Android Lint 는 benchmark 모듈과 `app/src/benchmark` 의 매니페스트를 보지 못한다. AGP 가 그 모듈에 린트 작업을 만들지 않고, `lint` 는 디버그만 본다.
 - 기기 테스트는 `ANDROID_SERIAL` 이 없으면 실패한다. 끝나면 그 기기의 앱과 앱 데이터를 지우니 실제 기기를 고르지 않는다.
 - 화면 그림은 `app/src/test/snapshots/` 에 두고 커밋한다. 맥에서 찍은 그림이 CI 의 리눅스에서도 맞는다. 크기는 `support/Screens.kt` 의 `PHONE`, `FOLDED`, `UNFOLDED` 를 쓴다.
 - 다른 일과 함께 돌릴 때는 `--max-workers=4 -Dorg.gradle.jvmargs=-Xmx3g` 로 낮춘다.

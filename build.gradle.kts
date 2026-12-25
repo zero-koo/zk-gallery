@@ -1,3 +1,7 @@
+import com.android.build.api.dsl.ApplicationExtension
+import com.android.build.api.dsl.Lint
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+
 // Plugins applied per-module; declare them here so version catalog resolves.
 plugins {
     base
@@ -13,6 +17,20 @@ plugins {
     alias(libs.plugins.room) apply false
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.licensee) apply false
+}
+
+// 모든 모듈의 모든 소스 폴더에서 경고를 오류로 본다. 빌드 스크립트의 경고는 gradle.properties 가 맡는다.
+allprojects {
+    tasks.withType<KotlinCompilationTask<*>>().configureEach { compilerOptions.allWarningsAsErrors = true }
+    plugins.withId("com.android.application") { configure<ApplicationExtension> { lint.beStrict() } }
+    plugins.withId("com.android.lint") { configure<Lint> { beStrict() } }
+}
+
+// 이 셋은 lint.xml 에 적으면 Gradle 의 기본값에 덮인다. 끄는 규칙은 lint.xml 에 있다.
+fun Lint.beStrict() {
+    checkAllWarnings = true
+    warningsAsErrors = true
+    checkTestSources = true
 }
 
 val ktlint =

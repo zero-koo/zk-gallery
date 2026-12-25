@@ -135,6 +135,7 @@ class SelectionTest {
     }
 
     /** 앱이 끝났다 되살아난다. 남는 것은 Bundle 에 든 것뿐이다. */
+    @Suppress("RestrictedApi") // 공개된 길로 상태를 담고 되살리려면 가짜 SavedStateRegistryOwner 를 만들어야 한다.
     private fun restart() {
         val bundle = saved.savedStateProvider().saveState()
         saved = SavedStateHandle.createHandle(bundle, null)

@@ -19,6 +19,7 @@ import kotlin.concurrent.thread
 @RunWith(AndroidJUnit4::class)
 class ViewerMemory {
     @Test
+    @Suppress("DEPRECATION") // measure.sh 의 OUT 이 이 폴더다. 함께 바꾼다.
     fun peak() {
         val file =
             File(

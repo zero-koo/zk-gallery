@@ -3,6 +3,7 @@ package com.zerokoo.gallery.data.mediastore
 import android.graphics.Bitmap
 import android.media.MediaScannerConnection
 import android.os.Environment
+import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
@@ -36,7 +37,7 @@ class HiddenFoldersTest {
     private fun addPhoto(folder: File) {
         folder.mkdirs()
         val photo = File(folder, "photo.jpg")
-        photo.outputStream().use { Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        photo.outputStream().use { createBitmap(16, 16).compress(Bitmap.CompressFormat.JPEG, 90, it) }
         val scanned = CountDownLatch(1)
         MediaScannerConnection.scanFile(context, arrayOf(photo.path), null) { _, _ -> scanned.countDown() }
         check(scanned.await(10, TimeUnit.SECONDS)) { "${photo.path} 를 스캔하지 못했다" }

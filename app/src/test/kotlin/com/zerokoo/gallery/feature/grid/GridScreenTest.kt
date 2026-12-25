@@ -1,7 +1,6 @@
 package com.zerokoo.gallery.feature.grid
 
 import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -16,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
+import androidx.core.graphics.createBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -284,7 +284,7 @@ class GridScreenTest {
                 GridScreen(partialAccess = false, onPickPhotos = {}, viewedId = null, onOpen = {}, NoAlbumPicker, viewModel, selecting)
             }
         }
-        val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(4, 4)
         val message = "저장 공간이 모자라"
 
         thumbnails.write("a", bitmap)

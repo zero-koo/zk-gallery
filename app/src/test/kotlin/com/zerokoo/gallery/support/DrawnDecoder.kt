@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.Shader
 import android.net.Uri
 import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
 import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.image.PhotoPart
 import com.zerokoo.gallery.core.image.VisiblePart
@@ -60,7 +61,7 @@ class DrawnDecoder(
 
     /** 원본에서 읽은 곳이 화면을 채우는지 눈으로 볼 수 있게 바둑판을 준다. */
     private fun checkers() =
-        Bitmap.createBitmap(80, 160, Bitmap.Config.ARGB_8888).also { bitmap ->
+        createBitmap(80, 160).also { bitmap ->
             val canvas = Canvas(bitmap)
             for (row in 0 until 8) {
                 for (column in 0 until 4) {
@@ -75,7 +76,7 @@ class DrawnDecoder(
         width: Int,
         height: Int,
     ): Bitmap =
-        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+        createBitmap(width, height).also { bitmap ->
             given?.add(id to bitmap)
             val canvas = Canvas(bitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
