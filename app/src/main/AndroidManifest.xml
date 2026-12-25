@@ -53,6 +53,11 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="${mapsApiKey}" />
 
+        <!-- Play 서비스가 옛것이면 구글 지도가 안드로이드 9 에서 빠진 이 라이브러리를 찾다가 앱까지 죽인다. -->
+        <uses-library
+            android:name="org.apache.http.legacy"
+            android:required="false" />
+
         <activity
             android:name=".app.MainActivity"
             android:exported="true">

@@ -186,7 +186,7 @@ fun MapContent(
             MapDrawing(
                 pins = state.pins,
                 selectedPhotoId = selected?.cluster?.cover?.mediaStoreId,
-                start = MapStart(state.everywhere, settled = state.percent == null),
+                start = state.everywhere,
                 covered = covered,
                 words =
                     PinWords(

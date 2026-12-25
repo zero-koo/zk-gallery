@@ -64,7 +64,7 @@ fun FakeMap(
             }.pointerInput(Unit) { detectTapGestures { drawing.events.onPickNothing() } },
     ) {
         val world = PlaceClusters.WORLD_DP * 2.0.pow(zoom.toDouble()) * LocalDensity.current.density
-        val middle = drawing.start.area.run { mercator((south + north) / 2, (west + east) / 2) }
+        val middle = drawing.start.run { mercator((south + north) / 2, (west + east) / 2) }
         val panel = with(LocalDensity.current) { drawing.covered.calculateRightPadding(LayoutDirection.Ltr).toPx() }
         val center = Offset((constraints.maxWidth - panel) / 2, constraints.maxHeight * 0.42f)
         drawing.pins?.shown.orEmpty().sortedBy { it.count }.forEach { cluster ->

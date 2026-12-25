@@ -59,6 +59,9 @@ private val Around = 120.dp
 /** 처음 보일 때 핀과 화면 끝 사이. */
 private val StartMargin = 64.dp
 
+/** 핀은 가리키는 곳의 위로 선다. 맨 위의 핀이 이름표에 가리지 않게 [StartMargin] 에 이만큼 더 비운다. */
+private val PinRise = 56.dp
+
 /** 보이는 자리가 좁으면 [StartMargin] 대신 그 너비를 이것으로 나눈 만큼만 둔다. */
 private const val START_MARGIN_AT_MOST = 4
 
@@ -73,17 +76,12 @@ class MapDrawing(
     val pins: Pins?,
     /** 고른 묶음의 대표 사진. */
     val selectedPhotoId: Long?,
-    val start: MapStart,
+    /** 처음에 보일 영역. 찍은 곳을 읽는 동안 넓어지면, 사용자가 지도를 움직이기 전까지는 다시 맞춘다. */
+    val start: MapArea,
     /** 메뉴와 판이 가리는 둘레. 구글의 로고가 이만큼 비켜선다. */
     val covered: PaddingValues,
     val words: PinWords,
     val events: MapEvents,
-)
-
-/** 처음에 보일 영역. 찍은 곳을 다 읽으면([settled]), 사용자가 지도를 움직이지 않았을 때 [area] 를 다시 보인다. */
-class MapStart(
-    val area: MapArea,
-    val settled: Boolean,
 )
 
 /** 핀에 적는 장수와, 낭독기가 핀에서 읽는 글. */
@@ -122,7 +120,7 @@ fun GoogleMapCanvas(
     LaunchedEffect(view) {
         val map = view.awaitMap()
         map.setMapStyle(MapStyleOptions.loadRawResourceStyle(context, if (dark) R.raw.map_dark else R.raw.map_light))
-        MapOnScreen(view, map, direction, now = { now }, touched = moved != null) { moved = it }.run()
+        MapOnScreen(view, map, direction, now = { now }, resumedAt = moved?.target) { moved = it }.run()
     }
 }
 
@@ -145,8 +143,8 @@ private class MapOnScreen(
     private val map: GoogleMap,
     private val direction: LayoutDirection,
     private val now: () -> MapDrawing,
-    /** 사용자가 지도를 움직였거나 핀을 골랐는지. */
-    private var touched: Boolean,
+    /** 전에 보던 자리. 여기서 이어 보는 동안은 판이 조금 늦게 열려도 이 자리를 보이는 곳의 가운데에 둔다. */
+    private var resumedAt: LatLng?,
     private val onTouched: (CameraPosition) -> Unit,
 ) {
     private val density = Density(view.context)
@@ -154,15 +152,18 @@ private class MapOnScreen(
 
     /** 방금 고른 핀. 판이 열려 보이는 자리가 줄면 이 핀을 그 가운데로 옮긴다. */
     private var picked: PlaceCluster? = null
-    private var lastCovered: Rect? = null
+
+    /** 사용자가 지도를 움직였거나 핀을 골랐는지. */
+    private var touched = resumedAt != null
+    private var hadPick = false
+    private var lastCovered = Rect()
 
     suspend fun run() =
         coroutineScope {
             map.isIndoorEnabled = false
             listen()
-            cover(now().covered.toRect())
-            launch { snapshotFlow { now().covered.toRect() }.collect(::keepPlaceUnder) }
-            launch { snapshotFlow { now().start.settled }.collect { if (!touched) showAll(now().start.area) } }
+            launch { snapshotFlow { now().covered.toRect() }.collect(::makeRoom) }
+            launch { snapshotFlow { now().start }.collect { if (!touched) showAll(it) } }
             launch { stops.receiveAsFlow().collectLatest { watchDrawing() } }
 
             val words = now().words
@@ -180,13 +181,17 @@ private class MapOnScreen(
         map.setOnCameraMoveStartedListener { reason ->
             if (reason == REASON_GESTURE) {
                 touched = true
+                resumedAt = null
                 picked = null
             }
         }
         map.setOnCameraMoveListener { tellMove() }
         map.setOnCameraIdleListener {
             tellMove()
-            if (touched) onTouched(map.cameraPosition)
+            if (touched) {
+                val center = resumedAt ?: map.projection.fromScreenLocation(centerOf(lastCovered))
+                onTouched(CameraPosition.fromLatLngZoom(center, map.cameraPosition.zoom))
+            }
             stops.trySend(Unit)
         }
         map.setOnMapClickListener { now().events.onPickNothing() }
@@ -194,6 +199,7 @@ private class MapOnScreen(
 
     private fun pick(cluster: PlaceCluster) {
         touched = true
+        resumedAt = null
         picked = cluster
         now().events.onPick(cluster)
         // 판이 이미 열려 있으면 보이는 자리가 바뀌지 않는다.
@@ -223,26 +229,52 @@ private class MapOnScreen(
 
     private fun showAll(area: MapArea) {
         val covered = now().covered.toRect()
-        val room = minOf(view.width - covered.left - covered.right, view.height - covered.top - covered.bottom)
+        val rise = with(density) { PinRise.roundToPx() }
+        val room = minOf(view.width - covered.left - covered.right, view.height - covered.top - covered.bottom - rise)
         val margin = minOf(with(density) { StartMargin.roundToPx() }, room / START_MARGIN_AT_MOST).coerceAtLeast(0)
         val bounds = LatLngBounds(LatLng(area.south, area.west), LatLng(area.north, area.east))
+        map.setPadding(covered.left, covered.top + rise, covered.right, covered.bottom)
         map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, margin))
         if (map.cameraPosition.zoom > START_MAX_ZOOM) map.moveCamera(CameraUpdateFactory.zoomTo(START_MAX_ZOOM))
+        coverInPlace(covered)
         tellMove()
     }
 
     private fun goTo(cluster: PlaceCluster) = map.animateCamera(CameraUpdateFactory.newLatLng(cluster.position))
 
-    /** 가린 둘레가 바뀌면 지도의 가운데도 바뀌어 그림이 움직인다. 고른 핀이 없으면 보던 그림이 그대로 있게 되돌린다. */
-    private fun keepPlaceUnder(covered: Rect) {
-        if (covered == lastCovered) return
-        val center = Point((covered.left + view.width - covered.right) / 2, (covered.top + view.height - covered.bottom) / 2)
-        val under = map.projection.fromScreenLocation(center)
-        cover(covered)
-        map.moveCamera(CameraUpdateFactory.newLatLng(under))
-        if (now().selectedPhotoId == null) picked = null
-        picked?.let(::goTo)
+    /** 메뉴와 판이 바뀔 때. 이어 보던 자리나 방금 고른 핀이 있으면 그것을 보이는 곳의 가운데에 둔다. */
+    private fun makeRoom(covered: Rect) {
+        val hasPick = now().selectedPhotoId != null
+        if (hadPick && !hasPick) {
+            resumedAt = null
+            picked = null
+        }
+        hadPick = hasPick
+        val resumed = resumedAt
+        if (resumed != null) {
+            cover(covered)
+            moveToCenter(resumed)
+        } else {
+            coverInPlace(covered)
+            picked?.let(::goTo)
+        }
     }
+
+    /** 보던 그림을 그대로 두고 가린 둘레만 바꾼다. */
+    private fun coverInPlace(covered: Rect) {
+        val under = map.projection.fromScreenLocation(centerOf(covered))
+        cover(covered)
+        moveToCenter(under)
+    }
+
+    /** Play 서비스가 옛것이면 가린 둘레를 바꾼 뒤 카메라가 움직일 때 그림이 따라온다. 같은 자리로는 움직이지 않으므로 한 픽셀 밀었다 온다. */
+    private fun moveToCenter(place: LatLng) {
+        map.moveCamera(CameraUpdateFactory.scrollBy(1f, 0f))
+        map.moveCamera(CameraUpdateFactory.newLatLng(place))
+    }
+
+    private fun centerOf(covered: Rect) =
+        Point((covered.left + view.width - covered.right) / 2, (covered.top + view.height - covered.bottom) / 2)
 
     private fun cover(covered: Rect) {
         lastCovered = covered
