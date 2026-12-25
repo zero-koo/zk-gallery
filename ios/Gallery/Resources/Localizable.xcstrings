@@ -13,7 +13,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\uc571 \uc815\ubcf4"
+            "value" : "앱 정보"
           }
         }
       }
@@ -30,7 +30,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\uc568\ubc94"
+            "value" : "앨범"
           }
         }
       }
@@ -47,7 +47,24 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\ub2ec\ub825"
+            "value" : "달력"
+          }
+        }
+      }
+    },
+    "changePickedPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바꾸기"
           }
         }
       }
@@ -64,7 +81,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\uc990\uaca8\ucc3e\uae30"
+            "value" : "즐겨찾기"
           }
         }
       }
@@ -81,7 +98,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\uc9c0\ub3c4"
+            "value" : "지도"
           }
         }
       }
@@ -98,7 +115,143 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\ub354\ubcf4\uae30"
+            "value" : "더보기"
+          }
+        }
+      }
+    },
+    "noPickedPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No photos selected yet"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 고른 사진이 없어요"
+          }
+        }
+      }
+    },
+    "openSettings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open settings"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 열기"
+          }
+        }
+      }
+    },
+    "permissionAllow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용"
+          }
+        }
+      }
+    },
+    "permissionMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow access to your photos to see them here"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 보려면 사진 권한을 허용해 주세요"
+          }
+        }
+      }
+    },
+    "permissionPromise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your photos are not sent anywhere.\nThe internet is used only when you view the map, and when you open a photo that is only in iCloud."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 어디에도 보내지 않아요.\n인터넷은 지도를 볼 때와, iCloud에만 있는 사진을 크게 열 때만 써요."
+          }
+        }
+      }
+    },
+    "permissionRestricted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos can’t be shown on this device"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서는 사진을 볼 수 없어요"
+          }
+        }
+      }
+    },
+    "permissionRestrictedDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Time or the organization that manages this device doesn’t allow apps to use photos."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크린 타임이나 이 기기를 관리하는 곳에서 사진 권한을 막아 두었어요."
+          }
+        }
+      }
+    },
+    "permissionSettingsHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Settings, allow this app to access your photos."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정에서 이 앱의 사진 접근을 허용해 주세요."
           }
         }
       }
@@ -115,7 +268,59 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\uc0ac\uc9c4"
+            "value" : "사진"
+          }
+        }
+      }
+    },
+    "pickPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select photos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 고르기"
+          }
+        }
+      }
+    },
+    "pickedPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld selected photo ·"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld selected photos ·"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "고른 사진 %lld장 ·"
+                }
+              }
+            }
           }
         }
       }
@@ -132,7 +337,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\uc124\uc815"
+            "value" : "설정"
           }
         }
       }
@@ -149,7 +354,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "\ud734\uc9c0\ud1b5"
+            "value" : "휴지통"
           }
         }
       }
