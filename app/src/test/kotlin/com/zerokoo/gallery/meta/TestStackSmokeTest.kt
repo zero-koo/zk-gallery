@@ -1,4 +1,4 @@
-package com.zerokoo.gallery._meta
+package com.zerokoo.gallery.meta
 
 import android.os.Build
 import app.cash.turbine.test

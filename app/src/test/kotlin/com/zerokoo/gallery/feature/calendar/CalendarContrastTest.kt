@@ -58,8 +58,8 @@ class CalendarContrastTest {
                 for (up in listOf(0.9f, 0.5f)) {
                     withClue("$day, 글자의 $up") {
                         val y = cell.bottom - with(density) { 3.dp.toPx() } - size * up
-                        Color(pixels.getPixel((cell.left + cell.width * 0.2f).toInt(), y.toInt())).contrastWith(Color.White) shouldBeGreaterThanOrEqual
-                            4.5
+                        val pixel = pixels.getPixel((cell.left + cell.width * 0.2f).toInt(), y.toInt())
+                        Color(pixel).contrastWith(Color.White) shouldBeGreaterThanOrEqual 4.5
                     }
                 }
             }

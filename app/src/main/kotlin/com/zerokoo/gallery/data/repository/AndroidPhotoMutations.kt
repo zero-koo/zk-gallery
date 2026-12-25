@@ -19,11 +19,9 @@ class AndroidPhotoMutations(
     private fun urisFor(ids: List<Long>): List<Uri> =
         ids.map { ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, it) }
 
-    fun buildTrashRequest(ids: List<Long>): IntentSender =
-        MediaStore.createTrashRequest(resolver, urisFor(ids), /* value = */ true).intentSender
+    fun buildTrashRequest(ids: List<Long>): IntentSender = MediaStore.createTrashRequest(resolver, urisFor(ids), true).intentSender
 
-    fun buildRestoreRequest(ids: List<Long>): IntentSender =
-        MediaStore.createTrashRequest(resolver, urisFor(ids), /* value = */ false).intentSender
+    fun buildRestoreRequest(ids: List<Long>): IntentSender = MediaStore.createTrashRequest(resolver, urisFor(ids), false).intentSender
 
     fun buildDeletePermanentlyRequest(ids: List<Long>): IntentSender = MediaStore.createDeleteRequest(resolver, urisFor(ids)).intentSender
 
