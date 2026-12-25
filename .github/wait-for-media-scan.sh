@@ -5,6 +5,10 @@
 # 끝난 스캔은 MediaProvider 가 파일에 남긴 기록으로 본다. 그래서 이미 끝났어도 안다. 안드로이드 11 은 같은
 # 스캔을 이어서 한 번 더 하므로, 스캔을 하는 MediaService 가 멈춘 것까지 본다.
 #
+# 안드로이드 11 은 켜질 때 MediaUpgradeReceiver 가 스캔과 함께 internal.db 를 열다가 가끔 죽고, 쓰기 잠금을 쥔
+# 연결을 남긴다. 그러면 스캔은 SQLITE_BUSY 로 버려지고 다시 돌지 않는다. 잠금은 그 프로세스가 끝나야 풀린다.
+# 끝내면 시스템이 저장소를 다시 붙이면서 첫 스캔을 다시 시킨다.
+#
 #   ANDROID_SERIAL=emulator-5554 .github/wait-for-media-scan.sh [한도, 초]
 set -u
 limit=${1:-300}
@@ -12,7 +16,10 @@ began=$(date +%s)
 
 scans() { adb shell dumpsys activity provider com.android.providers.media.MediaProvider 2>&1 | tr -d '\r' | grep 'Scanned .* due to'; }
 scanning() { adb shell dumpsys activity services 2>&1 | grep 'ServiceRecord{.*com.android.providers.media.MediaService'; }
+dropped() { adb logcat -d -s MediaProvider:W 2>&1 | grep 'Failed operation Intent .*MEDIA_MOUNTED'; }
+restart_provider() { adb shell am force-stop "$(adb shell pm list packages providers.media.module | tr -d '\r' | sed 's/^package://')"; }
 
+restarted=
 until scans | grep 'Scanned external_primary due to REASON_MOUNTED' && ! scanning; do
     if [ "$(($(date +%s) - began))" -ge "$limit" ]; then
         echo "::error::${limit}초 안에 첫 미디어 스캔이 끝나지 않았다. 아래는 기기의 상태, 끝난 스캔, 도는 서비스, MediaProvider 의 마지막 로그다."
@@ -20,8 +27,13 @@ until scans | grep 'Scanned external_primary due to REASON_MOUNTED' && ! scannin
         adb get-state || exit 1
         scans
         scanning
-        adb logcat -d -s MediaProvider:V MediaService:V ModernMediaScanner:V | tail -n 40
+        adb logcat -d -s MediaProvider:V MediaService:V ModernMediaScanner:V | grep -v 'Failed to visit' | tail -n 200
         exit 1
+    fi
+    if [ -z "$restarted" ] && dropped && ! scanning; then
+        echo "첫 미디어 스캔이 버려졌다. 잠금을 쥔 MediaProvider 를 끝내고 다시 기다린다."
+        restart_provider
+        restarted=1
     fi
     sleep 2
 done
