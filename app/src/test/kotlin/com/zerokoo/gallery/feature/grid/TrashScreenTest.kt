@@ -8,7 +8,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -84,21 +83,24 @@ class TrashScreenTest {
 
     private var saved = SavedStateHandle()
     private var savedSelection = SavedStateHandle()
-    private var trashing: TrashViewModel? = null
-    private var selecting: SelectionViewModel? = null
+    private lateinit var viewModel: TrashViewModel
+    private lateinit var selecting: SelectionViewModel
     private var process by mutableIntStateOf(0)
 
-    private fun show() {
+    private fun createViewModels() {
         val favorites = FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider)
         val photos = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
+        viewModel = TrashViewModel(saved, trash, FakeGridSettings(), time)
+        selecting = SelectionViewModel(savedSelection, photos, favorites, trash, hidden)
+    }
+
+    private fun show() {
+        if (!::viewModel.isInitialized) createViewModels()
         compose.runOnUiThread {
             compose.activity.setContent {
                 key(process) {
-                    val viewModel = trashing ?: TrashViewModel(saved, trash, FakeGridSettings(), time).also { trashing = it }
-                    val selection =
-                        selecting ?: SelectionViewModel(savedSelection, photos, favorites, trash, hidden).also { selecting = it }
                     CompositionLocalProvider(LocalActivityResultRegistryOwner provides system) {
-                        GalleryTheme { TrashScreen(onBack = {}, viewModel, selection) }
+                        GalleryTheme { TrashScreen(onBack = {}, viewModel, selecting) }
                     }
                 }
             }
@@ -109,8 +111,7 @@ class TrashScreenTest {
     private fun restart() {
         saved = SavedStateHandle.createHandle(saved.savedStateProvider().saveState(), null)
         savedSelection = SavedStateHandle.createHandle(savedSelection.savedStateProvider().saveState(), null)
-        trashing = null
-        selecting = null
+        createViewModels()
         process++
         compose.waitForIdle()
     }
@@ -445,7 +446,7 @@ class TrashScreenTest {
         fill(trashed = 2_100)
         show()
         compose.waitUntil(5_000L) { shown().isNotEmpty() }
-        compose.runOnUiThread { selecting!!.ask(SystemChange.DeletePermanently, (1L..2_100L).toSet()) }
+        compose.runOnUiThread { selecting.ask(SystemChange.DeletePermanently, (1L..2_100L).toSet()) }
         system.waitToBeAsked()
         system.asked
             .last()

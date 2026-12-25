@@ -57,8 +57,8 @@ fun TrashScreen(
         onChooseDensity = viewModel::choose,
         onBack,
         onEmpty = { deleting = SystemChange.EmptyTrash },
-        snackbar.host,
-        selection,
+        snackbar = snackbar.host,
+        selection = selection,
     )
 
     val change = deleting ?: return

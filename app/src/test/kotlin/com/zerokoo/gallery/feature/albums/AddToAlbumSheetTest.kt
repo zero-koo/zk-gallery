@@ -42,32 +42,34 @@ class AddToAlbumSheetTest {
         AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
     }
     private var saved = SavedStateHandle()
-    private var viewModel: AddToAlbumViewModel? = null
+    private lateinit var viewModel: AddToAlbumViewModel
     private var isOpen by mutableStateOf(true)
     private val told = mutableListOf<String?>()
 
     private val restoration by lazy { StateRestorationTester(compose) }
 
-    private fun show() =
+    private fun show() {
+        viewModel = AddToAlbumViewModel(saved, albums)
         restoration.setContent {
             GalleryTheme {
                 if (isOpen) {
                     AddToAlbumSheet(
                         photoIds = setOf(1L, 2L),
-                        onClose = {
-                            told += it
+                        onClose = { added ->
+                            told += added
                             isOpen = false
                         },
-                    ) { viewModel ?: AddToAlbumViewModel(saved, albums).also { viewModel = it } }
+                    ) { viewModel }
                 }
             }
         }
+    }
 
     /** 앱이 끝났다 되살아난다. 남는 것은 Bundle 에 든 것뿐이다. */
     @Suppress("RestrictedApi") // 공개된 길로 상태를 담고 되살리려면 가짜 SavedStateRegistryOwner 를 만들어야 한다.
     private fun restart() {
         saved = SavedStateHandle.createHandle(saved.savedStateProvider().saveState(), null)
-        viewModel = null
+        viewModel = AddToAlbumViewModel(saved, albums)
         restoration.emulateSavedInstanceStateRestore()
     }
 
@@ -84,7 +86,7 @@ class AddToAlbumSheetTest {
         compose.waitUntil(5_000L) {
             compose.mainClock.advanceTimeByFrame()
             compose.waitForIdle()
-            viewModel?.adding?.value is Adding.Added
+            viewModel.adding.value is Adding.Added
         }
         told shouldBe emptyList()
         restart()

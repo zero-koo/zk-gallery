@@ -31,7 +31,7 @@ fun FavoritesScreen(
         onBack,
         viewedId,
         onOpen,
-        snackbar.host,
+        snackbar = snackbar.host,
         selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
     )
 }

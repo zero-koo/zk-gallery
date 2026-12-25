@@ -34,7 +34,7 @@ fun DayScreen(
         onBack,
         viewedId,
         onOpen,
-        snackbar.host,
+        snackbar = snackbar.host,
         selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
     )
 }
