@@ -20,7 +20,8 @@
 - `CONTEXT.md`: 용어. 코드의 이름과 화면의 글도 이 말을 따른다.
 - `docs/adr/`: 정한 것과 이유.
 - `docs/specs/v1.md`: 앞으로 만들 화면의 기준과, 지금 데이터 계층의 빈틈.
-- `docs/specs/release.md`: 출시 전에 볼 것.
+- `docs/specs/release.md`: 출시 순서, 서명, 기기에서 볼 것, Play 의 규칙.
+- `docs/store/`: 스토어 글, 개인정보처리방침, Play Console 양식의 답. 기능이나 권한, 저장하고 내보내는 것을 바꾸면 함께 고친다.
 - `docs/agents/issue-tracker.md`: 할 일을 읽고 알리는 법.
 
 ## 명령
