@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -186,9 +187,13 @@ class ViewerScreenTest {
     private val albums by lazy { AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, zones) }
     private var decoder = DrawnDecoder()
 
+    /** 격자에 놓인 사진의 수. */
+    private var gridCount = 0
+
     private fun open(day: Int) {
         showApp()
-        compose.waitUntil(5_000L) { source.reads > 0 }
+        // 처음에는 [grid] 가 놓인다. 읽은 목록으로 바뀌기 전에 누르면 다른 자리를 누를 수 있다.
+        compose.waitUntil(5_000L) { source.reads > 0 && gridCount == source.visibleCount }
         compose.waitForIdle()
         val hasOthers = source.visibleCount > 1
         // 하루에 한 장이라 날마다 사진과 틈이 하나씩이다.
@@ -209,6 +214,7 @@ class ViewerScreenTest {
                     photos = { viewedId, onOpen ->
                         val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
                         val photos by remember { repository.photosByDayFlow() }.collectAsState(grid)
+                        SideEffect { gridCount = photos.days.sumOf { it.photos.size } }
                         GridContent(
                             state = GridUiState(GridItems(photos), favoriteIds = favoriteIds),
                             partialAccess = false,
