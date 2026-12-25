@@ -173,9 +173,9 @@ private class MapOnScreen(
                     if (now().selectedPhotoId != null) goTo(it)
                 }
             try {
-                snapshotFlow {
-                    now().pins to now().selectedPhotoId
-                }.conflate().collect { (shown, selected) -> if (shown != null) pins.show(shown, selected) }
+                snapshotFlow { now().pins to now().selectedPhotoId }.conflate().collect { (shown, selected) ->
+                    if (shown != null) pins.show(shown, selected)
+                }
             } finally {
                 pins.stop()
             }

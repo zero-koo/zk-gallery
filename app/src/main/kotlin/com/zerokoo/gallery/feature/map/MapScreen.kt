@@ -2,8 +2,6 @@ package com.zerokoo.gallery.feature.map
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -35,7 +33,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -160,7 +158,11 @@ fun MapContent(
                 beside -> MenuRoom.BesidePanel
                 else -> MenuRoom.None
             }
-        LaunchedEffect(room) { links.onRoom(room) }
+        // 사진이 모두 없어지거나 찍은 곳을 꺼서 판이 사라질 때도 메뉴를 돌려준다.
+        DisposableEffect(room) {
+            links.onRoom(room)
+            onDispose { links.onRoom(MenuRoom.Full) }
+        }
         BackHandler(enabled = selected != null, onBack = onUnselect)
 
         var bottomPanel by remember { mutableIntStateOf(0) }
@@ -213,28 +215,13 @@ fun MapContent(
             if (!drawn) NotLoaded(backdrop)
         }
 
-        val slide: (Int) -> Int = { it / 4 }
         AnimatedContent(
             targetState = selected,
             contentKey = { it != null },
             contentAlignment = if (beside) Alignment.TopEnd else Alignment.BottomCenter,
             transitionSpec = {
-                val enter: EnterTransition =
-                    if (beside) {
-                        slideInHorizontally(initialOffsetX = slide)
-                    } else {
-                        slideInVertically(
-                            initialOffsetY = slide,
-                        )
-                    }
-                val exit: ExitTransition =
-                    if (beside) {
-                        slideOutHorizontally(targetOffsetX = slide)
-                    } else {
-                        slideOutVertically(
-                            targetOffsetY = slide,
-                        )
-                    }
+                val enter = if (beside) slideInHorizontally { it / 4 } else slideInVertically { it / 4 }
+                val exit = if (beside) slideOutHorizontally { it / 4 } else slideOutVertically { it / 4 }
                 fadeIn() + enter togetherWith fadeOut() + exit using SizeTransform(clip = false)
             },
             modifier = Modifier.align(if (beside) Alignment.TopEnd else Alignment.BottomCenter),

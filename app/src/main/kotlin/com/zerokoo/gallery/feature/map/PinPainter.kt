@@ -32,7 +32,8 @@ class PinPicture(
 class PinPainter(
     context: Context,
 ) {
-    private val density = context.resources.displayMetrics.density
+    /** `Canvas` 에도 `density` 가 있어 이름을 다르게 둔다. */
+    private val pxPerDp = context.resources.displayMetrics.density
     private val font = ResourcesCompat.getFont(context, R.font.barlow_semi_condensed_digits)
 
     /** 핀은 글자를 따라 커지지 않으므로 장수도 조금만 커진다. */
@@ -46,7 +47,7 @@ class PinPainter(
     fun photoPx(
         count: Int,
         selected: Boolean,
-    ): Int = ((diameter(count, selected) - BORDER * 2) * density).roundToInt()
+    ): Int = ((diameter(count, selected) - BORDER * 2) * pxPerDp).roundToInt()
 
     /** [photo] 가 null 이면 자리만 회색으로 둔다. [label] 이 null 이면 장수를 적지 않는다. */
     fun paint(
@@ -55,22 +56,22 @@ class PinPainter(
         label: String?,
         selected: Boolean,
     ): PinPicture {
-        val radius = diameter(count, selected) / 2 * density
-        val corner = CORNER * density * (radius / (MAX_DIAMETER / 2 * density))
-        val center = MARGIN * density + radius
+        val radius = diameter(count, selected) / 2 * pxPerDp
+        val corner = CORNER * pxPerDp * (radius / (MAX_DIAMETER / 2 * pxPerDp))
+        val center = MARGIN * pxPerDp + radius
         val tip = center + radius * sqrt(2f) - corner * (sqrt(2f) - 1)
-        val height = tip + MARGIN * density
+        val height = tip + MARGIN * pxPerDp
         val bitmap = createBitmap(ceil(center * 2).toInt(), ceil(height).toInt())
         val canvas = Canvas(bitmap)
 
         val body =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = if (selected) blue else Color.WHITE
-                setShadowLayer(7 * density, 0f, 3 * density, SHADOW)
+                setShadowLayer(7 * pxPerDp, 0f, 3 * pxPerDp, SHADOW)
             }
         canvas.drawPath(drop(center, radius, corner), body)
 
-        val hole = radius - BORDER * density
+        val hole = radius - BORDER * pxPerDp
         val filling =
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
                 color = EMPTY
@@ -115,12 +116,12 @@ class PinPainter(
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE
                 typeface = font
-                textSize = 16 * density * fontScale
+                textSize = 16 * pxPerDp * fontScale
                 textAlign = Paint.Align.CENTER
             }
-        val halfHeight = 11 * density * fontScale
-        val halfWidth = maxOf(text.measureText(label) / 2 + 7 * density, halfHeight)
-        val border = 2 * density
+        val halfHeight = 11 * pxPerDp * fontScale
+        val halfWidth = maxOf(text.measureText(label) / 2 + 7 * pxPerDp, halfHeight)
+        val border = 2 * pxPerDp
         // 자리가 많은 장수는 그림 밖으로 나가지 않게 왼쪽으로 민다.
         val middle = minOf(x, width - halfWidth - border)
 
