@@ -224,13 +224,13 @@ private fun GalleryNavHost(
         exitTransition = { fadeOut(tween(durationMillis = 90)) },
     ) {
         composable<PhotosRoute> { photos() }
-        navigation<CalendarRoutes>(startDestination = CalendarRoute) {
+        navigation<CalendarRoutes>(startDestination = Tab.Calendar.start) {
             composable<CalendarRoute> {
                 calendar { date -> navController.navigate(DayRoute(date?.toString())) { launchSingleTop = true } }
             }
             composable<DayRoute> { day(it.toRoute()) { navController.popBackStack<DayRoute>(inclusive = true) } }
         }
-        navigation<AlbumRoutes>(startDestination = AlbumsRoute) {
+        navigation<AlbumRoutes>(startDestination = Tab.Albums.start) {
             composable<AlbumsRoute> { entry ->
                 albums { (kind, id), name ->
                     // 새 앨범을 저장하는 사이에 다른 곳을 열었으면 그 위에 열지 않는다.

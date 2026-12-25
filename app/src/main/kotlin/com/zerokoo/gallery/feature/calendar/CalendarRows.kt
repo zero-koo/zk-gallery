@@ -14,10 +14,11 @@ class CalendarRows(val months: List<YearMonth>, val hasUnknown: Boolean, firstDa
 
     fun startOf(month: Int): Int = starts[month]
 
-    /** 「날짜 모름」의 줄이면 -1. */
-    fun monthOf(row: Int): Int = starts.binarySearch(row).let { if (it >= 0) it else -it - 2 }.coerceAtMost(months.lastIndex)
+    /** 「날짜 모름」의 줄이면 null. */
+    fun monthOf(row: Int): Int? =
+        starts.binarySearch(row).let { if (it >= 0) it else -it - 2 }.coerceAtMost(months.lastIndex).takeIf { it >= 0 }
 
-    /** 그 달의 [line] 번째 줄. 그 달이 없어졌으면 그 앞의 가장 가까운 달로 간다. */
+    /** 그 달의 [line] 번째 줄. 그 달이 없어졌으면 그보다 앞선 가장 가까운 달로, 그것도 없으면 마지막 달로 간다. */
     fun rowOf(month: YearMonth, line: Int): Int {
         val at = months.indexOfFirst { it <= month }
         return when {
@@ -43,9 +44,8 @@ class CalendarHeights(private val rows: CalendarRows, private val measure: Calen
 
     override val scrollable: Int = (tops.last() - measure.viewport).coerceAtLeast(0)
 
-    override fun heightOf(item: Int, offset: Int): Int {
-        val month = rows.monthOf(item)
-        if (month < 0) return offset
+    fun heightOf(item: Int, offset: Int): Int {
+        val month = rows.monthOf(item) ?: return offset
         val line = item - rows.startOf(month)
         return tops[month] + offset + if (line == 0) 0 else measure.header + (line - 1) * measure.week
     }

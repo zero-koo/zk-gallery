@@ -113,7 +113,7 @@ private fun rememberListState(rows: CalendarRows): LazyListState {
         listSaver<LazyListState, Any>(
             save = { list ->
                 val month = rows.monthOf(list.firstVisibleItemIndex)
-                if (month < 0 || (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0)) {
+                if (month == null || list.atTop) {
                     emptyList()
                 } else {
                     listOf("${rows.months[month]}", list.firstVisibleItemIndex - rows.startOf(month), list.firstVisibleItemScrollOffset)
@@ -136,9 +136,11 @@ private fun BoxScope.CalendarFastScroller(rows: CalendarRows, list: LazyListStat
         list = list,
         firstHeight = { heights.heightOf(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset) },
         onScrollTo = list::requestScrollToItem,
-        month = { rows.months.getOrNull(month)?.format(monthNames) ?: stringResource(R.string.date_unknown) },
+        month = { month?.let { rows.months[it].format(monthNames) } ?: stringResource(R.string.date_unknown) },
     )
 }
+
+private val LazyListState.atTop get() = firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
 /** 놓인 머리글과 주가 하나씩은 있어야 크기를 안다. 「날짜 모름」은 보이지 않으면 한 주의 높이로 본다. */
 private fun LazyListState.measured(): CalendarMeasure? {
@@ -183,7 +185,7 @@ private fun MonthList(
     val coverSize = ThumbnailSize.forCell(LocalWindowInfo.current.containerSize.width / 7)
     // 위에 「날짜 모름」이나 앞날의 달이 생기면 LazyColumn 은 보던 달에 남는다. 맨 위를 보고 있었으면 새로 생긴 것을 보여 준다.
     SideEffect {
-        if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
+        if (list.atTop) list.requestScrollToItem(0)
     }
     LazyColumn(state = list, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
         if (unknown != null) {

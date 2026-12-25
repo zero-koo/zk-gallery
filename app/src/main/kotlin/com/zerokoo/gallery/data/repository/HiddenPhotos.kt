@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** [inGrids] 는 휴지통 밖의 격자와 전체 화면에서, [inTrash] 는 휴지통에서 가릴 사진이다. */
+/** [inGrids] 는 휴지통 밖의 격자와 전체 화면, 달력의 칸에서, [inTrash] 는 휴지통에서 가릴 사진이다. */
 data class Hidden(val inGrids: Set<Long> = emptySet(), val inTrash: Set<Long> = emptySet())
 
 /**

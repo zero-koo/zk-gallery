@@ -23,7 +23,7 @@ class GridHeights(private val items: GridItems, private val columns: Int, privat
 
     override val scrollable: Int = (tops.last() - measure.gap - measure.viewport).coerceAtLeast(0)
 
-    override fun heightOf(item: Int, offset: Int): Int {
+    fun heightOf(item: Int, offset: Int): Int {
         val month = items.monthOf(item)
         val photo = item - items.startOf(month) - items.headersPerMonth
         return tops[month] + offset + if (photo < 0) 0 else header + photo / columns * row

@@ -41,7 +41,7 @@ class CalendarRowsTest {
     }
 
     @Test fun `날짜 모름의 줄은 어느 달도 아니다`() {
-        rows(hasUnknown = true).monthOf(0) shouldBe -1
+        rows(hasUnknown = true).monthOf(0) shouldBe null
         rows(hasUnknown = false).monthOf(0) shouldBe 0
     }
 

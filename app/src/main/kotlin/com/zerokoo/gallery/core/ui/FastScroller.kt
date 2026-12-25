@@ -56,8 +56,6 @@ interface ScrollHeights {
     /** 끝까지 넘긴 높이. */
     val scrollable: Int
 
-    fun heightOf(item: Int, offset: Int): Int
-
     /** 그 높이에 있는 줄의 첫 자리와, 그 줄에서 더 넘긴 높이. */
     fun itemAt(height: Int): Pair<Int, Int>
 }
