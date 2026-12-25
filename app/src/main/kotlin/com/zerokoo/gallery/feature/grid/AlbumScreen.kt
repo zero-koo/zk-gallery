@@ -22,6 +22,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.AlbumNameDialog
 import com.zerokoo.gallery.core.ui.AlbumPicker
+import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.data.model.AlbumKind
@@ -136,7 +137,7 @@ private fun ManageMenu(name: String, onRename: (String) -> Unit, onPickCover: ((
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.delete_album)) }
             },
-            dismissButton = { TextButton(done) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { CancelButton(done) },
         )
         null -> Unit
     }

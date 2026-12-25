@@ -30,7 +30,7 @@ class LicenseRepositoryImpl(private val context: Context) : LicenseRepository {
         /** Licensee 플러그인이 빌드할 때 넣는다. */
         const val ARTIFACTS = "app/cash/licensee/artifacts.json"
 
-        /** DataStore 는 protobuf 를 이름만 바꿔 품고 있다. POM 에는 적지 않아 [ARTIFACTS] 에 나오지 않는다. */
-        val LICENSES = listOf("licenses/apache-2.0.txt", "licenses/protobuf.txt")
+        /** 날짜의 숫자는 Barlow 글꼴이다. DataStore 는 protobuf 를 이름만 바꿔 품고 있다. POM 에는 적지 않아 [ARTIFACTS] 에 나오지 않는다. */
+        val LICENSES = listOf("licenses/apache-2.0.txt", "licenses/protobuf.txt", "licenses/barlow-ofl.txt")
     }
 }

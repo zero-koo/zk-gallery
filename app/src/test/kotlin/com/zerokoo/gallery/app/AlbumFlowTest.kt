@@ -367,7 +367,8 @@ class AlbumFlowTest {
     fun `a very narrow window shows how many are selected and keeps every action`() {
         trip(1L, 4L)
         openAlbums(until = "여행")
-        compose.onNodeWithText("여행").performClick()
+        // 이 창에서는 앨범이 메뉴 뒤에 있어 손가락으로 누르면 메뉴가 눌린다.
+        compose.onNodeWithText("여행").performSemanticsAction(SemanticsActions.OnClick)
         select(4)
         compose.onNodeWithText("1장", substring = true).assertIsDisplayed()
         listOf("고르기 끝내기", "즐겨찾기", "더 보기").forEach {

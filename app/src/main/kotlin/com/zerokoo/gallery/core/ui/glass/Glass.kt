@@ -60,6 +60,9 @@ enum class GlassKind {
     /** 글이나 아이콘을 얹는 판. */
     Pane,
 
+    /** 글이 여러 줄인 큰 판. 더 진하고 흐려 덜 중요한 글도 읽힌다. */
+    Sheet,
+
     /** 뒤의 것을 감싸 도드라지게 하는 맑은 물방울. 글이 읽히게 하는 바탕이 없다. */
     Droplet,
 }
@@ -67,7 +70,7 @@ enum class GlassKind {
 /**
  * [backdrop] 위에 뜨는 물방울 유리. [radius] 가 높이의 절반을 넘으면 알약이 된다.
  * 메뉴, 단추, 이름표처럼 떠 있는 것에만 쓰고 유리 위에 겹치지 않는다. 유리를 누른 것은 뒤로 새지 않는다.
- * 위의 글은 `onSurface` 로 쓴다. `onSurfaceVariant` 는 밝거나 어두운 사진 위에서 대비가 모자란다.
+ * [GlassKind.Pane] 위의 글은 `onSurface` 로 쓴다. `onSurfaceVariant` 는 대비가 모자라 [GlassKind.Sheet] 에서만 쓴다.
  */
 @Composable
 fun Glass(
@@ -167,8 +170,8 @@ private class GlassNode(private var backdrop: Backdrop, private var radius: Dp, 
     private fun DrawScope.drawBody() {
         when (backdrop.tier) {
             // 휘지 않는 물방울은 테두리만 남긴다. 바탕을 칠하면 감싼 것이 가려진다.
-            GlassTier.Solid -> if (kind == GlassKind.Pane) drawRect(style.tint.copy(alpha = 1f))
-            GlassTier.Translucent -> if (kind == GlassKind.Pane) drawRect(style.tint.copy(alpha = TRANSLUCENT_ALPHA))
+            GlassTier.Solid -> if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = 1f))
+            GlassTier.Translucent -> if (kind != GlassKind.Droplet) drawRect(style.tint.copy(alpha = TRANSLUCENT_ALPHA))
             GlassTier.Blurred -> {
                 drawBackdrop()
                 drawRect(Color.White.copy(alpha = style.darkest))

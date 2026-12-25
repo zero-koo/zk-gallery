@@ -75,6 +75,8 @@ fun BoxScope.FastScroller(
     val handlePx = with(LocalDensity.current) { HandleSize.toPx() }
     val viewport = heights.viewport
     val track = viewport - handlePx
+    // 아주 낮은 창에서는 메뉴 위에 손잡이가 들어갈 자리도 없다.
+    if (track <= 0) return
 
     /** 끄는 손잡이의 높이. 끌지 않으면 null. */
     var dragged by remember { mutableStateOf<Float?>(null) }

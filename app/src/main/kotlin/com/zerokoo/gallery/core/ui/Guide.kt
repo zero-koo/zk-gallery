@@ -37,7 +37,7 @@ fun Guide(
     detail: String? = null,
     button: @Composable () -> Unit = {},
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().padding(bottom = LocalMenuSpace.current), contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())

@@ -6,6 +6,7 @@
     <string name="calendar">Calendar</string>
     <string name="albums">Albums</string>
     <string name="more">More</string>
+    <string name="close_more">Close more</string>
     <string name="favorites">Favorites</string>
     <string name="trash">Trash</string>
     <string name="settings">Settings</string>
@@ -174,7 +175,7 @@
     <string name="privacy_detail">What this app sees and where it keeps it</string>
     <string name="open_source_licenses">Open source licenses</string>
     <string name="open_source_licenses_detail">Libraries included in this app</string>
-    <string name="libraries_intro">This app includes the open source libraries below and Material Symbols icons by Google. They are under the Apache License 2.0. Protocol Buffers, which is part of DataStore, is under the BSD 3-Clause License.</string>
+    <string name="libraries_intro">This app includes the open source libraries below and Material Symbols icons by Google. They are under the Apache License 2.0. Protocol Buffers, which is part of DataStore, is under the BSD 3-Clause License. The Barlow Semi Condensed typeface, used for dates, is under the SIL Open Font License 1.1.</string>
     <string name="show_license">Read the full licenses</string>
     <string name="license_text">Full licenses</string>
 

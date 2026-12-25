@@ -34,6 +34,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isSelectable
@@ -657,6 +658,7 @@ class ViewerScreenTest {
         compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("2026년 6월 20일 사진").fetchSemanticsNodes().size == 2 }
         compose.onAllNodesWithContentDescription("2026년 6월 20일 사진").onFirst().performClick()
         waitForViewer()
+        compose.waitUntil(5_000L) { trash.isDisplayed() }
         trash.performClick()
         compose.waitUntil(5_000L) { asked == listOf(20L) }
         compose.waitForIdle()
@@ -671,7 +673,7 @@ class ViewerScreenTest {
     private fun openFromFavorites(day: Int, vararg starred: Long) {
         runBlocking { favorites.addAll(starred.toList()) }
         showApp()
-        compose.onNode(hasText("더보기") and isSelectable()).performClick()
+        compose.onNode(hasContentDescription("더보기") and isSelectable()).performClick()
         compose.onNode(hasText("즐겨찾기") and hasClickAction()).performClick()
         compose.waitUntil(5_000L) { favoriteOf(day).isDisplayed() }
         compose.waitForIdle()
@@ -744,7 +746,8 @@ class ViewerScreenTest {
         compose.waitUntil(5_000L) { photoOf(20).isDisplayed() }
         photoOf(20).performClick()
         waitForViewer()
-        compose.onNodeWithContentDescription("휴지통으로 보내기").performClick()
+        compose.waitUntil(5_000L) { trash.isDisplayed() }
+        trash.performClick()
         waitForGrid()
         compose.onNodeWithText("2026년 6월 20일").assertIsDisplayed()
         asked shouldBe listOf(20L)

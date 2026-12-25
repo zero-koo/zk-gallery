@@ -11,11 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.theme.DarkColors
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.theme.LightColors
+import com.zerokoo.gallery.support.contrastWith
+import com.zerokoo.gallery.support.photoColors
 import com.zerokoo.gallery.support.pixels
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.assertions.assertSoftly
@@ -37,9 +38,6 @@ class GlassContrastTest {
     @get:Rule
     val compose = screenRule()
 
-    private val levels = listOf(0f, 0.5f, 1f)
-    private val photos = levels.flatMap { red -> levels.flatMap { green -> levels.map { blue -> Color(red, green, blue) } } }
-
     @Test fun `text is readable on light glass over any photo`() = check(dark = false, text = LightColors.onSurface)
 
     @Test fun `text is readable on dark glass over any photo`() = check(dark = true, text = DarkColors.onSurface)
@@ -50,7 +48,7 @@ class GlassContrastTest {
                 Column {
                     GlassTier.entries.forEach { tier ->
                         CompositionLocalProvider(LocalGlassTier provides tier) {
-                            Row { photos.forEach { GlassOver(it) } }
+                            Row { photoColors.forEach { GlassOver(it) } }
                         }
                     }
                 }
@@ -60,7 +58,7 @@ class GlassContrastTest {
         val screen = compose.activity.window.pixels()
         assertSoftly {
             GlassTier.entries.forEachIndexed { row, tier ->
-                photos.forEachIndexed { column, photo ->
+                photoColors.forEachIndexed { column, photo ->
                     val glass = Bitmap.createBitmap(screen, column * SIDE, row * SIDE, SIDE, SIDE)
                     withClue("$tier over $photo") { glass.worstContrast(text) shouldBeGreaterThanOrEqual 4.5 }
                 }
@@ -81,8 +79,7 @@ class GlassContrastTest {
     private fun Bitmap.worstContrast(text: Color): Double {
         var worst = Double.MAX_VALUE
         for (y in INSET until height - INSET) for (x in INSET until width - INSET) {
-            val (dark, light) = listOf(Color(getPixel(x, y)).luminance(), text.luminance()).sorted()
-            worst = minOf(worst, (light + 0.05) / (dark + 0.05))
+            worst = minOf(worst, Color(getPixel(x, y)).contrastWith(text))
         }
         return worst
     }

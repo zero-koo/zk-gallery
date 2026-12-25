@@ -3,11 +3,9 @@ package com.zerokoo.gallery.feature.settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -30,7 +28,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
+import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.ChoiceChips
+import com.zerokoo.gallery.core.ui.Progress
 import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
@@ -125,7 +125,7 @@ private fun RebuildIndex(percent: Int?, onRebuild: () -> Unit) {
                 Text(stringResource(R.string.rebuild_index_detail))
                 if (percent != null) {
                     Text(stringResource(R.string.indexing, percent), Modifier.padding(top = 8.dp))
-                    LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                    Progress(percent, Modifier.padding(top = 4.dp))
                 }
             }
         },
@@ -149,7 +149,7 @@ private fun CrashLogSwitch(enabled: Boolean, hasLog: Boolean, onSetEnabled: (Boo
             title = { Text(stringResource(R.string.stop_crash_log_question), style = MaterialTheme.typography.titleLarge) },
             text = { Text(stringResource(R.string.stop_crash_log_detail)) },
             confirmButton = { TextButton({ close(); onSetEnabled(false) }) { Text(stringResource(R.string.turn_off)) } },
-            dismissButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = { CancelButton(close) },
         )
     }
 }

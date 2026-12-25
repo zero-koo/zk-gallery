@@ -3,15 +3,19 @@ package com.zerokoo.gallery.core.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -27,9 +31,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.zerokoo.gallery.R
 
 /**
- * 위쪽 막대 아래로 목록이 지나가는 화면의 틀. [onBack] 이 없으면 뒤로 가기가 없다.
+ * 위쪽 막대 아래로 목록이 지나가는 화면의 틀. [onBack] 이 없으면 메뉴의 첫 화면이라 뒤로 가기가 없고 제목이 크다.
  * [actions] 는 제목 옆의 단추다. [bar] 가 있으면 제목과 단추 대신 놓인다. 높이는 같아야 아래의 목록이 움직이지 않는다.
- * [content] 는 막대의 색과, 목록의 끝이 비워야 할 시스템 막대의 자리를 받는다.
+ * [content] 는 막대의 색과, 목록의 끝이 비워야 할 시스템 막대와 메뉴의 자리를 받는다.
  * [scrolled] 는 목록에서 읽는다. TopAppBar 의 scrollBehavior 는 손으로 넘긴 양만 세어, 되살아난 자리나 옮겨 간 자리를 모른다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,7 +51,7 @@ fun TitledScreen(
     Scaffold(
         topBar = {
             if (bar != null) bar(barColor) else TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(title, style = if (onBack == null) MaterialTheme.typography.headlineLarge else LocalTextStyle.current, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
@@ -60,6 +64,7 @@ fun TitledScreen(
             )
         },
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets(bottom = LocalMenuSpace.current)),
     ) { padding ->
         val direction = LocalLayoutDirection.current
         val aboveBottom = PaddingValues(

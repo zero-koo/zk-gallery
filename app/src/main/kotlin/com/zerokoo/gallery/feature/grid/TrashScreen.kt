@@ -22,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
+import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.IgnoreCoveredTouches
 import com.zerokoo.gallery.data.model.Density
@@ -125,10 +126,6 @@ internal fun DeleteDialog(all: Boolean, count: Int, onDelete: () -> Unit, onDism
                 Text(stringResource(R.string.delete_permanently))
             }
         },
-        dismissButton = {
-            TextButton(onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
+        dismissButton = { CancelButton(onDismiss) },
     )
 }
