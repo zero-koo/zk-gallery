@@ -113,5 +113,6 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
 - 가짜 사진은 `-fakePhotos 300` 처럼 장수로 넣는다. 가짜로 켜면 열 수 같은 앱의 설정을 비우고 시작한다. 남기려면 `-keepsSettings YES` 를 준다.
 - 시뮬레이터를 오래 켜 두면 `simctl ui appearance dark` 를 앱이 따르지 않을 때가 있다. 기기를 다시 켠다.
 - UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다. 전체 화면의 iCloud 원본은 `-fakeOriginals receiving`, 화면 녹화는 `-fakeCapture YES` 로 흉내 낸다.
+- UI 테스트에서 기다릴 때는 `eventually`, `appears()`, `disappears()` 를 쓴다. CI 의 시뮬레이터는 몇십 초씩 멈춰서 시간으로 재는 `waitForExistence(timeout:)` 와 `wait(for:timeout:)` 는 앱이 맞아도 실패한다. 알림처럼 스스로 사라지는 것은 `-fakeStaysShown YES` 로 남겨 두고 본다. 바로 읽으므로 움직이는 도중일 수 있다. 자리를 재거나 돌아온 앱을 누르기 전에는 멈춘 것을 본다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.
 - `check-network.sh` 는 소스의 이름만 본다. 남의 라이브러리 안이나, `url.lines`, `CGImageSourceCreateWithURL`, `AVPlayer(url:)` 처럼 주소를 받는 다른 시스템 함수는 잡지 못한다.
