@@ -98,6 +98,16 @@ struct RootView: View {
             guard let opened = albums.opened, let viewer, viewer.album == opened.id else { return }
             if opened.isGone { viewer.update(to: []) } else if let photos = opened.photos { viewer.update(to: photos.photos) }
         }
+        #if DEBUG || MEASURES
+            .task {
+                await Measure.run(
+                    .init(show: { menu.go(to: $0) }) {
+                        if let first = store.photos?.photos.first {
+                            open(first.id, among: store.photos, stayingInside: false, from: cellSpace)
+                        }
+                    })
+            }
+        #endif
         .onChange(of: selectable) { if let selectable { selection.update(to: selectable.photos) } }
         // 고르는 동안에는 격자가 없어질 때만 화면이 바뀐다. 닫기와 메뉴가 없는 화면에 갇히지 않게 고르기도 끝낸다.
         .onChange(of: menu.pages) { if selection.isOn { selection.end() } }
