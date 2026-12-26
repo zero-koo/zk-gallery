@@ -21,7 +21,12 @@ struct PhotoStoreTests {
         following.cancel()
     }
 
-    @Test(.timeLimit(.minutes(1))) func readsAgainWhenTheDayChanges() async {
+    @Test(
+        .timeLimit(.minutes(1)),
+        arguments: [
+            UIApplication.significantTimeChangeNotification, .NSSystemTimeZoneDidChange, NSLocale.currentLocaleDidChangeNotification,
+        ])
+    func readsAgainWhenTheClockChanges(name: Notification.Name) async {
         let library = ListLibrary([])
         let store = PhotoStore()
         let following = Task { await store.follow(library) }
@@ -29,7 +34,7 @@ struct PhotoStoreTests {
 
         library.unannounced = [.taken(day: 1, hour: 1)]
         await until {
-            NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
+            NotificationCenter.default.post(name: name, object: nil)
             return store.photos?.photos.map(\.id) == ["1-1"]
         }
         following.cancel()

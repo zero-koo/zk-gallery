@@ -14,6 +14,8 @@ nonisolated struct GridLayout: Equatable {
 
     let photos: PhotosByDay
     let columns: Int
+    /// 첫 열의 왼쪽.
+    let leading: CGFloat
     /// 칸의 한 변.
     let cell: CGFloat
     /// 날마다 첫 줄의 위.
@@ -22,8 +24,10 @@ nonisolated struct GridLayout: Equatable {
 
     private var row: CGFloat { cell + Self.gap }
 
-    init(photos: PhotosByDay, columns: Int, width: CGFloat) {
-        let room = width - Self.rail - Self.side - Self.gap * CGFloat(columns - 1)
+    /// 하루뿐인 격자는 날짜가 제목이라 날짜가 설 자리를 비우지 않는다.
+    init(photos: PhotosByDay, columns: Int, width: CGFloat, showsDates: Bool = true) {
+        let leading = showsDates ? Self.rail : Self.side
+        let room = width - leading - Self.side - Self.gap * CGFloat(columns - 1)
         let cell = max(room / CGFloat(columns), 1)
         var tops: [CGFloat] = []
         var next: CGFloat = 0
@@ -34,6 +38,7 @@ nonisolated struct GridLayout: Equatable {
         }
         self.photos = photos
         self.columns = columns
+        self.leading = leading
         self.cell = cell
         self.tops = tops
         height = next - Self.dayGap
@@ -48,7 +53,7 @@ nonisolated struct GridLayout: Equatable {
     func origin(of photo: Int) -> CGPoint {
         let day = photos.day(of: photo)
         let (rows, column) = (photo - photos.days[day].photos.lowerBound).quotientAndRemainder(dividingBy: columns)
-        return CGPoint(x: Self.rail + CGFloat(column) * row, y: tops[day] + CGFloat(rows) * row)
+        return CGPoint(x: leading + CGFloat(column) * row, y: tops[day] + CGFloat(rows) * row)
     }
 
     /// 그 높이에 있는 날. 틈이면 그 아래의 날이다.
@@ -76,7 +81,7 @@ nonisolated struct GridLayout: Equatable {
     /// 그 점에 가장 가까운 사진. 줄부터 고른다. 덜 찬 줄의 빈 끝에서는 그 줄의 마지막 사진이다.
     func photo(at point: CGPoint) -> Int {
         let first = firstPhoto(at: point.y)
-        let column = min(max(Int((point.x - Self.rail) / row), 0), columns - 1)
+        let column = min(max(Int((point.x - leading) / row), 0), columns - 1)
         return min(first + column, photos.days[photos.day(of: first)].photos.upperBound - 1)
     }
 }

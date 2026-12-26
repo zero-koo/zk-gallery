@@ -37,7 +37,7 @@ struct ViewerScreen: View {
         .persistentSystemOverlays(showsBars ? .automatic : .hidden)
         // 바탕이 늘 검어서 그 위의 안내와 시스템 막대의 글이 희어야 한다.
         .preferredColorScheme(.dark)
-        .navigationTransition(.zoom(sourceID: model.seenID ?? "", in: cellSpace))
+        .navigationTransition(.zoom(sourceID: OpenedCell(grid: model.source, photo: model.seenID ?? ""), in: cellSpace))
         .sheet(isPresented: $showsInfo) {
             if let id = model.seenID { PhotoInfoSheet(photo: id, library: model.library).preferredColorScheme(theme) }
         }

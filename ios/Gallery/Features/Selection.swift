@@ -55,11 +55,11 @@ import SwiftUI
         sharing.stop()
     }
 
-    /// 없어진 사진은 세지도 보내지도 않는다.
+    /// 없어진 사진은 세지도 보내지도 않는다. 고를 사진이 하나도 없으면 끝낸다.
     func update(to photos: [Photo]) {
         self.photos = photos
         ids = Set(photos.map(\.id))
-        if let chosen, !chosen.isSubset(of: ids) { choose(chosen) }
+        if let chosen, ids.isEmpty || !chosen.isSubset(of: ids) { choose(chosen) }
         // 지웠다는 답이 오지 않아도 모두 없어졌으면 지운 것이다.
         if let deletion, deletion.photos.isDisjoint(with: ids) { finish(deletion) }
     }

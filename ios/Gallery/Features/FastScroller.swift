@@ -2,22 +2,25 @@ import SwiftUI
 
 /// 넘기는 동안 오른쪽에 나오는 유리 손잡이. 끌면 그 비율의 자리로 가고, 도착한 달을 옆에 보여 준다.
 struct FastScroller: View {
-    let layout: GridLayout
+    /// 넘기는 것 전체의 높이.
+    let height: CGFloat
     let scroll: GridScroll
+    /// 그 높이에 있는 달. nil 이면 적지 않는다.
+    let month: (CGFloat) -> Date?
     let onScroll: (CGFloat) -> Void
     @Environment(\.hidesByItself) private var hidesByItself
     @State private var isShown = false
     /// 끄는 손잡이의 위. 끌지 않으면 nil 이다.
     @State private var dragged: CGFloat?
 
-    /// 이만큼의 화면을 넘는 격자에서만 쓸모 있다.
+    /// 이만큼의 화면을 넘을 때만 쓸모 있다.
     private static let fewestScreens: CGFloat = 4
 
     var body: some View {
         let isMoving = scroll.isMoving || dragged != nil
         ZStack {
-            if isShown, layout.height > scroll.place.viewport * Self.fewestScreens {
-                FastScrollHandle(layout: layout, scroll: scroll, dragged: $dragged, onScroll: onScroll)
+            if isShown, height > scroll.place.viewport * Self.fewestScreens {
+                FastScrollHandle(height: height, scroll: scroll, month: month, dragged: $dragged, onScroll: onScroll)
                     .transition(.opacity)
             }
         }
@@ -35,8 +38,9 @@ struct FastScroller: View {
 }
 
 private struct FastScrollHandle: View {
-    let layout: GridLayout
+    let height: CGFloat
     let scroll: GridScroll
+    let month: (CGFloat) -> Date?
     @Binding var dragged: CGFloat?
     let onScroll: (CGFloat) -> Void
 
@@ -48,11 +52,11 @@ private struct FastScrollHandle: View {
     var body: some View {
         let place = scroll.place
         let track = max(place.viewport - Self.size.height, 1)
-        let scrollable = max(layout.height - place.viewport, 1)
+        let scrollable = max(height - place.viewport, 1)
         let top = dragged ?? min(max(place.offset / scrollable, 0), 1) * track
         HStack(spacing: 10 - (Self.touch - Self.size.width - Self.margin)) {
-            if dragged != nil {
-                Text(layout.photos.days[layout.day(at: place.offset)].date, format: .dateTime.year().month(.wide))
+            if dragged != nil, let month = month(place.offset) {
+                Text(month, format: .dateTime.year().month(.wide))
                     .textRole(.titleMedium)
                     .foregroundStyle(.onSurface)
                     .padding(.horizontal, 18)

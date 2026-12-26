@@ -71,13 +71,13 @@ import XCTest
     func testReturningWithFewerPhotosKeepsTheScreen() {
         let fewer = ["-fakePhotoAccessAfterReturn", "partial", "-fakePhotos", "12"]
         launch(language: "ko", arguments: ["-fakePhotoAccess", "full"] + fewer)
-        app.buttons["달력"].tap()
-        XCTAssertTrue(app.navigationBars["달력"].appears())
+        app.buttons["앨범"].tap()
+        XCTAssertTrue(app.navigationBars["앨범"].appears())
 
         leaveAndReturn()
         // 돌아오는 도중에 누르면 아무것도 눌리지 않는다.
         XCTAssertTrue(eventually { app.buttons["사진"].isHittable })
-        XCTAssertTrue(app.navigationBars["달력"].exists)
+        XCTAssertTrue(app.navigationBars["앨범"].exists)
         app.buttons["사진"].tap()
         XCTAssertTrue(app.staticTexts["고른 사진 12장 ·"].appears())
     }

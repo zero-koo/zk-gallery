@@ -12,6 +12,8 @@ enum PhotoLoading: Equatable {
 /// 전체 화면 하나가 열려 있는 동안의 상태.
 @Observable final class ViewerModel: Identifiable {
     let library: any PhotoLibrary
+    /// 이 사진을 연 격자. 그 안에서만 넘어간다.
+    let source: GridSource
     private(set) var pages: ViewerPages
     /// 넘기는 도중이면 두 장의 사이다.
     private(set) var place: CGFloat
@@ -29,7 +31,8 @@ enum PhotoLoading: Equatable {
     /// 라이브러리가 바뀌었다고 알리기 전에 보일 별.
     private var favorites: [Photo.ID: Bool] = [:]
 
-    init(photos: [Photo], opened: Photo.ID, library: any PhotoLibrary) {
+    init(photos: [Photo], opened: Photo.ID, in source: GridSource, library: any PhotoLibrary) {
+        self.source = source
         self.photos = photos
         self.library = library
         sharing = Sharing(library: library)

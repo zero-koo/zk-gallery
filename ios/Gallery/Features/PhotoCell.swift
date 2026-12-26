@@ -8,17 +8,9 @@ struct PhotoCell: View, Equatable {
     let library: any PhotoLibrary
     /// 고르는 중이 아니면 nil 이다.
     let isChosen: Bool?
-    @State private var thumbnail: UIImage?
-    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        let request = Request(photo: photo.id, modified: photo.modified, side: Int((side * displayScale).rounded(.up)))
-        return Color(.surfaceContainer)
-            .overlay {
-                if let thumbnail {
-                    Image(uiImage: thumbnail).resizable().scaledToFill()
-                }
-            }
+        PhotoThumbnail(photo: photo, side: side, library: library)
             .overlay(alignment: .bottomLeading) { if photo.isFavorite { star } }
             .clipShape(.rect(cornerRadius: isChosen == true ? (isSmall ? 10 : 16) : 0))
             .padding(isChosen == true ? (isSmall ? 4 : 8) : 0)
@@ -30,11 +22,6 @@ struct PhotoCell: View, Equatable {
             .accessibilityElement()
             .accessibilityLabel(Text(photo.spokenName))
             .accessibilityAddTraits(isChosen == true ? [.isImage, .isSelected] : .isImage)
-            .task(id: request) {
-                for await image in library.thumbnails(of: request.photo, side: request.side) {
-                    thumbnail = image
-                }
-            }
     }
 
     private var isSmall: Bool { side < 52 }
@@ -67,12 +54,6 @@ struct PhotoCell: View, Equatable {
                     center: .center, startRadius: 0, endRadius: 17
                 )
             }
-    }
-
-    private struct Request: Equatable {
-        let photo: Photo.ID
-        let modified: Date?
-        let side: Int
     }
 
     nonisolated static func == (one: Self, other: Self) -> Bool {

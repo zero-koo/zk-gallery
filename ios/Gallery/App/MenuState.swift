@@ -48,29 +48,46 @@ enum MoreItem: CaseIterable {
 
 /// 메뉴의 자리 위에 쌓이는 화면.
 enum Page: Hashable {
+    /// 달력에서 누른 날의 격자.
+    case day(Day)
     case more(MoreItem)
     case crashLog, privacy, licenses
 }
 
-/// 지금 보고 있는 곳. 더보기의 화면은 그것을 연 자리 위에 놓이고, 자리를 고르면 닫힌다.
+/// 지금 보고 있는 곳. 자리마다 보던 화면을 남긴다. 더보기의 화면은 그것을 연 자리 위에 놓이고, 자리를 고르면 닫힌다.
 struct MenuState {
     private(set) var tab = MenuTab.photos
+    private var pagesOnTabs: [MenuTab: [Page]] = [:]
+
     /// [tab] 위에 쌓인 화면.
-    var pages: [Page] = []
+    var pages: [Page] {
+        get { self[tab] }
+        set { self[tab] = newValue }
+    }
+
+    subscript(tab: MenuTab) -> [Page] {
+        get { pagesOnTabs[tab] ?? [] }
+        set { pagesOnTabs[tab] = newValue }
+    }
 
     /// 더보기에서 연 화면. 그 안쪽의 화면에 있을 때 다시 열면 첫 화면으로 돌아온다.
     var more: MoreItem? {
         get {
-            if case .more(let item) = pages.first { item } else { nil }
+            pages.lazy.compactMap { if case .more(let item) = $0 { item } else { nil } }.first
         }
-        set { pages = newValue.map { [.more($0)] } ?? [] }
+        set {
+            let below = pages.prefix { if case .more = $0 { false } else { true } }
+            pages = below + (newValue.map { [.more($0)] } ?? [])
+        }
     }
 
     /// 메뉴에서 고른 것으로 보일 자리. 더보기의 화면에 있는 동안은 없다.
     var selectedTab: MenuTab? { more == nil ? tab : nil }
 
+    /// 고른 자리를 다시 누르면 그 자리의 첫 화면으로 간다.
     mutating func go(to tab: MenuTab) {
-        self.tab = tab
+        if selectedTab == tab { pages = [] }
         more = nil
+        self.tab = tab
     }
 }

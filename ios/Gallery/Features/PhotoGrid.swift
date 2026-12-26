@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// 날마다 한 덩어리로 이은 사진과, 그 왼쪽의 날짜. [seenMonth] 에 제목 아래에 보이는 첫 사진의 달을 적는다.
+/// 날마다 한 덩어리로 이은 사진과, 그 왼쪽의 날짜.
 struct PhotoGrid: View {
+    let source: GridSource
     let photos: PhotosByDay
     let library: any PhotoLibrary
     let selection: Selection
-    @Binding var seenMonth: Date?
+    /// 제목 아래에 보이는 첫 사진의 달을 적는 곳. 하루뿐인 격자면 nil 이고, 날짜와 달을 보이지 않는다.
+    let seenMonth: Binding<Date?>?
     /// 전체 화면으로 보고 있는 사진. 돌아올 칸이 화면에 있게 그 자리로 넘긴다.
     let opened: Photo.ID?
     /// 전체 화면이 커져 나올 칸을 찾는 곳.
@@ -18,12 +20,14 @@ struct PhotoGrid: View {
             let isWide = window.size.width >= Columns.wideWindow
             let columns = isWide ? \Settings.Values.wideColumns : \.narrowColumns
             LaidGrid(
-                layout: GridLayout(photos: photos, columns: settings.values[keyPath: columns], width: window.size.width),
+                source: source,
+                layout: GridLayout(
+                    photos: photos, columns: settings.values[keyPath: columns], width: window.size.width, showsDates: seenMonth != nil),
                 library: library,
                 selection: selection,
                 choices: Columns.choices(isWide: isWide),
                 onChooseColumns: { settings.values[keyPath: columns] = $0 },
-                seenMonth: $seenMonth,
+                seenMonth: seenMonth,
                 opened: opened,
                 cellSpace: cellSpace,
                 onOpen: onOpen
@@ -34,12 +38,13 @@ struct PhotoGrid: View {
 
 /// 보이는 칸만 셈한 자리에 놓는다. LazyVGrid 는 놓지 않은 줄의 높이를 어림해서, 멀리 넘기거나 다시 놓을 때 보던 자리를 잃는다.
 private struct LaidGrid: View {
+    let source: GridSource
     let layout: GridLayout
     let library: any PhotoLibrary
     let selection: Selection
     let choices: [Int]
     let onChooseColumns: (Int) -> Void
-    @Binding var seenMonth: Date?
+    let seenMonth: Binding<Date?>?
     let opened: Photo.ID?
     let cellSpace: Namespace.ID
     let onOpen: (Photo.ID) -> Void
@@ -100,7 +105,11 @@ private struct LaidGrid: View {
         .task(id: drag != nil) { await scrollWhileDragging() }
         .sensoryFeedback(.selection, trigger: selection.chosen?.count ?? 0) { _, _ in drag != nil }
         .overlay(alignment: .topTrailing) {
-            FastScroller(layout: layout, scroll: scroll) { position.scrollTo(y: $0) }
+            FastScroller(height: layout.height, scroll: scroll) { offset in
+                seenMonth == nil ? nil : layout.photos.days[layout.day(at: offset)].date
+            } onScroll: {
+                position.scrollTo(y: $0)
+            }
         }
     }
 
@@ -113,14 +122,16 @@ private struct LaidGrid: View {
         let chosen = selection.chosen
         return ZStack(alignment: .topLeading) {
             Color.clear
-            ForEach(photos.day(of: seen.lowerBound)...photos.day(of: seen.upperBound - 1), id: \.self) { day in
-                DateLabel(
-                    date: photos.days[day].date,
-                    isToday: photos.days[day].date == photos.today,
-                    dayHeight: layout.height(ofDay: day),
-                    cell: layout.cell
-                )
-                .offset(y: layout.top(ofDay: day))
+            if seenMonth != nil {
+                ForEach(photos.day(of: seen.lowerBound)...photos.day(of: seen.upperBound - 1), id: \.self) { day in
+                    DateLabel(
+                        date: photos.days[day].date,
+                        isToday: photos.days[day].date == photos.today,
+                        dayHeight: layout.height(ofDay: day),
+                        cell: layout.cell
+                    )
+                    .offset(y: layout.top(ofDay: day))
+                }
             }
             ForEach(Array(zip(seen, photos.photos[seen])), id: \.1.id) { index, photo in
                 let inDay = photos.days[photos.day(of: index)].photos
@@ -133,7 +144,7 @@ private struct LaidGrid: View {
                     isChosen: chosen?.contains(photo.id)
                 )
                 .equatable()
-                .matchedTransitionSource(id: photo.id, in: cellSpace)
+                .matchedTransitionSource(id: OpenedCell(grid: source, photo: photo.id), in: cellSpace)
                 .onTapGesture { press(photo.id) }
                 .accessibilityAction { press(photo.id) }
                 .accessibilityActions {
@@ -153,9 +164,10 @@ private struct LaidGrid: View {
     private func follow(_ offset: CGFloat) {
         let steps = Int((max(offset, 0) / Self.step).rounded(.down))
         if steps != self.steps { self.steps = steps }
+        guard let seenMonth else { return }
         let day = layout.photos.days[layout.day(at: offset)].date
         let month = Calendar.current.dateInterval(of: .month, for: day)?.start
-        if month != seenMonth { seenMonth = month }
+        if month != seenMonth.wrappedValue { seenMonth.wrappedValue = month }
     }
 
     // MARK: 고르기
@@ -219,7 +231,7 @@ private struct LaidGrid: View {
             return
         }
         if let kept, abs(kept.offset - offset) < 1 { return }
-        kept = (layout.hold(at: CGPoint(x: GridLayout.rail, y: 0), offset: offset), offset)
+        kept = (layout.hold(at: CGPoint(x: layout.leading, y: 0), offset: offset), offset)
     }
 
     /// 사진이나 칸의 크기가 바뀌어도 맨 위에 보이던 사진을 같은 높이에 둔다. 맨 위를 보고 있었으면 새 사진이 보이게 맨 위에 둔다.
@@ -237,7 +249,7 @@ private struct LaidGrid: View {
         guard let wanted = layout.offset(for: held, in: old) else { return follow(scroll.place.offset) }
         let offset = min(max(wanted, 0), max(layout.height - viewport, 0))
         let isGone = layout.photos.place(of: held.photo) == nil
-        kept = offset > 0 ? (isGone ? layout.hold(at: CGPoint(x: GridLayout.rail, y: 0), offset: offset) : held, offset) : nil
+        kept = offset > 0 ? (isGone ? layout.hold(at: CGPoint(x: layout.leading, y: 0), offset: offset) : held, offset) : nil
         if offset != scroll.place.offset { position.scrollTo(y: offset) }
         follow(offset)
     }

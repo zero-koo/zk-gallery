@@ -32,6 +32,12 @@ import Testing
         #expect(!selection.isOn)
     }
 
+    @Test func endsWhenNothingIsLeftToSelect() {
+        selection.start()
+        selection.update(to: [])
+        #expect(!selection.isOn)
+    }
+
     @Test func staysEmptyWhenOtherPhotosChange() {
         selection.start()
         selection.update(to: [photos[2]])

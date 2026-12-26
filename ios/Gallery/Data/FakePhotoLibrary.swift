@@ -2,10 +2,13 @@
     import SwiftUI
 
     /// UI 테스트가 켤 때 정하는 권한과 사진. `-fakePhotoAccess partial -fakePhotos 12`
+    /// `-fakePhotoDays 0,3,-40` 은 오늘과 사흘 전, 40일 뒤에 두 장씩 넣는다.
     /// `-fakePhotoAccessAfterReturn` 은 앱을 떠났다 돌아왔을 때의 권한이다. 앞의 테스트가 바꾼 설정은 지우고, `-keepsSettings YES` 면 둔다.
     final class FakePhotoLibrary: PhotoLibrary {
         private(set) var access: PhotoAccess
         private let count: Int
+        /// 며칠 전에 찍었는지. 음수면 앞날이다.
+        private let days: [Int]
         private var added: [Photo] = []
         private var favorites: [Photo.ID: Bool] = [:]
         private var deleted: Set<Photo.ID> = []
@@ -20,6 +23,7 @@
             if !arguments.bool(forKey: "keepsSettings") { try? FileManager.default.removeItem(at: Settings.appFolder) }
             self.access = access
             count = arguments.integer(forKey: "fakePhotos")
+            days = (arguments.string(forKey: "fakePhotoDays") ?? "").split(separator: ",").compactMap { Int($0) }
             originals = Originals(in: arguments)
             cancelsDeleting = arguments.bool(forKey: "fakeCancelsDeleting")
             (changes, change) = AsyncStream.makeStream()
@@ -44,7 +48,7 @@
             var day = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
             var left = 0
             let all =
-                added
+                added + photosOnDays
                 + (0..<count).reversed().map { index in
                     if left == 0 {
                         left = [4, 1, 7, 13, 2, 5][index % 6]
@@ -56,6 +60,19 @@
                         isFavorite: favorites["\(index)"] ?? (index % 7 == 0), size: Self.size)
                 }
             return all.filter { !deleted.contains($0.id) }
+        }
+
+        private var photosOnDays: [Photo] {
+            let noon = Calendar.current.startOfDay(for: .now).addingTimeInterval(12 * 3600)
+            return days.flatMap { ago in
+                (0..<2).map { index in
+                    let id = "\((ago + 1000) * 10 + index)"
+                    let day = Calendar.current.date(byAdding: .day, value: -ago, to: noon) ?? noon
+                    return Photo(
+                        id: id, taken: day.addingTimeInterval(-Double(index)), modified: nil, isFavorite: favorites[id] ?? false,
+                        size: Self.size)
+                }
+            }
         }
 
         func image(of photo: Photo.ID, _ wanted: LargeImage) -> AsyncStream<ImageStep> {
