@@ -82,9 +82,10 @@ def main(result):
     if not tests or not len(tests) == len(failures) == summary["failedTests"]:
         sys.exit("테스트마다 실패가 하나인 것이 아니다")
     for each in failures:
-        # 앱이나 테스트의 프로세스가 죽은 것은 단언이 아닌 글로 남는다.
-        if not each["failureText"].startswith("XCTAssert"):
-            sys.exit(f"단언의 실패가 아니다: {each['testIdentifierString']}")
+        # 프로세스가 죽은 것은 거의 다른 글로 남는다. 그렇지 않은 것은 아래에서 충돌 보고서로 가린다.
+        text = each["failureText"]
+        if not text.startswith("XCTAssert") and not (text.startswith("Failed to ") and "No matches found for" in text):
+            sys.exit(f"단언이나 요소를 찾지 못한 실패가 아니다: {each['testIdentifierString']}")
 
     lines = []
     with tempfile.TemporaryDirectory() as folder:

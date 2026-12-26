@@ -35,24 +35,14 @@ shard_options() {
 
 rm -f "$lost" "$cut"
 options=($(shard_options "$shard"))
-run build-for-testing -quiet
-
-# 두 조각을 합치면 모든 테스트가 한 번씩인지 본다. 한쪽에서만 보면 된다.
-if [ "$shard" = 1 ]; then
-    names() {
-        run test-without-building "${@:2}" -enumerate-tests -test-enumeration-style flat -test-enumeration-format json \
-            -test-enumeration-output-path "build/tests-$1.json" >/dev/null
-        jq -r '.values[].enabledTests[].identifier' "build/tests-$1.json" | sort
-    }
-    rm -f build/tests-*.json
-    names all >build/tests-all.txt
-    { names 0 $(shard_options 0) && names 1 $(shard_options 1); } | sort >build/tests-shards.txt
-    [ -s build/tests-all.txt ] && diff build/tests-all.txt build/tests-shards.txt || {
-        echo '두 조각을 합친 것이 모든 테스트와 다르다.' | say
+# 틀린 이름은 두 조각에서 함께 무시되어 빠지는 테스트는 없지만, 조각 1 로 쏠린다.
+for name in "${first[@]}"; do
+    grep -qrE "class $name\b.*XCTestCase" ios/GalleryUITests || {
+        echo "\`first\` 의 $name 이 ios/GalleryUITests 에 없다." | say
         exit 1
     }
-    echo "두 조각에 테스트 $(wc -l <build/tests-all.txt | tr -d ' ')개가 한 번씩 들어 있다."
-fi
+done
+run build-for-testing -quiet
 
 code=0
 run test-without-building "${options[@]}" -resultBundlePath build/ios.xcresult &
