@@ -165,12 +165,10 @@ jobs:
           id=$(ios/simulator.sh)
           echo "id=$id" >> "$GITHUB_OUTPUT"
       - if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
-        run: >-
-          xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery
-          -destination 'id=${{ steps.simulator.outputs.id }}'
-          -derivedDataPath build/ios -resultBundlePath build/ios.xcresult
+        run: ios/test.sh '${{ steps.simulator.outputs.id }}'
+      # 다시 돌려 통과한 때도 올린다. 사라진 누름이 얼마나 잦은지 뒤에 셀 수 있다.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: ${{ failure() || hashFiles('build/lost-touches.txt') != '' }}
         with:
           name: reports-ios
-          path: build/ios.xcresult
+          path: build/ios*.xcresult
