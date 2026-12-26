@@ -77,8 +77,10 @@ jobs:
             **/build/reports/
             **/build/outputs/roborazzi/
 
-  device-test:
-    name: device-test (API ${{ matrix.api-level }})
+  # 테스트를 러너의 해시로 둘로 나눈다. 새 테스트도 스스로 한쪽에 들어가 빠지지 않는다.
+  # 조각의 수를 바꾸면 shard 의 목록과 numShards 를 함께 바꾼다. 어긋나면 어느 조각도 돌리지 않는 테스트가 생긴다.
+  device-shard:
+    name: device-shard (API ${{ matrix.api-level }}, ${{ matrix.shard }})
     needs: changes
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -87,6 +89,7 @@ jobs:
       fail-fast: false
       matrix:
         api-level: [30, 36]
+        shard: [0, 1]
     steps:
       - if: needs.changes.outputs.android != 'false'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,14 +118,33 @@ jobs:
           disable-animations: true
           script: |
             ANDROID_SERIAL=emulator-5554 .github/wait-for-media-scan.sh
-            ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
+            ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.numShards=2 -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.shard }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: reports-device-${{ matrix.api-level }}
+          name: reports-device-${{ matrix.api-level }}-${{ matrix.shard }}
           path: |
             **/build/reports/
             **/build/outputs/androidTest-results/
+
+  # 필수 검사의 이름이다. 건너뛴 필수 검사는 통과로 치므로 always() 로 늘 띄운다.
+  # needs 의 결과는 matrix 전체에 하나뿐이라, 조각 하나가 실패하면 두 버전이 함께 실패한다.
+  device-test:
+    name: device-test (API ${{ matrix.api-level }})
+    needs: device-shard
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [30, 36]
+    steps:
+      - env:
+          RESULT: ${{ needs.device-shard.result }}
+        run: |
+          echo "조각의 결과: $RESULT"
+          [ "$RESULT" = success ]
 
   ios:
     needs: changes
