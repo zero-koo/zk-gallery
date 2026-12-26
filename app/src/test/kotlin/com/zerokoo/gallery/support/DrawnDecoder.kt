@@ -56,7 +56,7 @@ class DrawnDecoder(
     ): Flow<PhotoPart> =
         visible.map { part ->
             parts += part
-            PhotoPart(checkers(), part.area)
+            PhotoPart(checkers().also { given?.add(uri.lastPathSegment!!.toLong() to it) }, part.area)
         }
 
     /** 원본에서 읽은 곳이 화면을 채우는지 눈으로 볼 수 있게 바둑판을 준다. */
