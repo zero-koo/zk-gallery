@@ -124,6 +124,9 @@ fun PhotoPage(
     DisposableEffect(Unit) { onDispose { if (pulled != Offset.Zero) currentOnClosing(false) } }
 
     var part by remember(uri, version) { mutableStateOf<PhotoPart?>(null) }
+    // rememberPicture 의 그림처럼, 바뀐 조각은 바로 놓는다.
+    val drawnPart = part
+    DisposableEffect(drawnPart) { onDispose { drawnPart?.bitmap?.recycle() } }
     val needsPart = zoom.sharpPart != null
     LaunchedEffect(uri, version, needsPart) {
         if (needsPart) {

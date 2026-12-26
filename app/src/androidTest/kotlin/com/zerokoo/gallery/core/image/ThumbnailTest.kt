@@ -1,8 +1,24 @@
 package com.zerokoo.gallery.core.image
 
+import android.content.ContentProvider
+import android.content.ContentResolver
+import android.content.ContentValues
+import android.content.res.AssetFileDescriptor
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.net.Uri
+import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Debug
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
+import androidx.compose.ui.unit.IntSize
+import androidx.core.content.contentValuesOf
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import coil3.EventListener
@@ -18,8 +34,10 @@ import coil3.request.Options
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
+import coil3.toBitmap
 import com.zerokoo.gallery.core.image.di.ImageModule
 import com.zerokoo.gallery.support.MediaStoreTestHelper
+import io.kotest.assertions.withClue
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -38,6 +56,7 @@ import okio.Sink
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 
@@ -79,12 +98,13 @@ class ThumbnailTest {
         size: ThumbnailSize,
         cache: ThumbnailCache,
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
+        resolver: ContentResolver = context.contentResolver,
     ): ImageResult {
         val loader =
             ImageLoader
                 .Builder(context)
                 .memoryCache(null)
-                .components { add(ThumbnailFetcher.Factory(context.contentResolver, cache, dispatcher)) }
+                .components { add(ThumbnailFetcher.Factory(resolver, cache, dispatcher)) }
                 .build()
         return loader.execute(ImageRequest.Builder(context).data(Thumbnail(uri, modifiedUtc = 1L, size)).build())
     }
@@ -102,6 +122,98 @@ class ThumbnailTest {
                     load(uri, size, cache).sides() shouldBe (size.px to size.px)
                 }
             }
+        }
+
+    /** 가운데의 정사각형이 원본은 빨갛고 기기의 썸네일은 파랗다. 그 밖은 초록이다. */
+    private inner class RedPhotoWithBlueThumbnail(
+        private val thumbnail: IntSize,
+    ) : ContentProvider() {
+        override fun openTypedAssetFile(
+            uri: Uri,
+            mimeTypeFilter: String,
+            opts: Bundle?,
+            signal: CancellationSignal?,
+        ): AssetFileDescriptor {
+            val isThumbnail = opts?.containsKey(ContentResolver.EXTRA_SIZE) == true
+            val size = if (isThumbnail) thumbnail else thumbnail * 4
+            val file = File.createTempFile("photo", ".jpg", this@ThumbnailTest.context.cacheDir)
+            val drawn = createBitmap(size.width, size.height).apply { eraseColor(Color.GREEN) }
+            val side = minOf(size.width, size.height).toFloat()
+            val left = (size.width - side) / 2
+            val top = (size.height - side) / 2
+            val paint = Paint().apply { color = if (isThumbnail) Color.BLUE else Color.RED }
+            Canvas(drawn).drawRect(left, top, left + side, top + side, paint)
+            file.outputStream().use { drawn.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            val opened = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            file.delete()
+            return AssetFileDescriptor(opened, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+        }
+
+        override fun onCreate() = true
+
+        override fun getType(uri: Uri) = "image/jpeg"
+
+        override fun query(
+            uri: Uri,
+            projection: Array<String>?,
+            selection: String?,
+            selectionArgs: Array<String>?,
+            sortOrder: String?,
+        ) = null
+
+        override fun insert(
+            uri: Uri,
+            values: ContentValues?,
+        ) = null
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<String>?,
+        ) = 0
+
+        override fun delete(
+            uri: Uri,
+            selection: String?,
+            selectionArgs: Array<String>?,
+        ) = 0
+    }
+
+    @Test fun the_photo_is_read_only_when_the_devices_thumbnail_is_smaller_than_the_cell() =
+        runBlocking<Unit> {
+            // 폴드8 의 4:3 썸네일, 그것을 세운 것, 16:9, 짧은 변이 딱 맞는 것과 하나 모자란 것.
+            val thumbnails = listOf(444 to 333, 333 to 444, 444 to 250, 444 to 192, 444 to 191)
+            val read =
+                thumbnails.map { (width, height) ->
+                    val provider = RedPhotoWithBlueThumbnail(IntSize(width, height))
+                    val uri = "content://photos/$width-$height".toUri()
+                    val result = load(uri, ThumbnailSize.Small, cache(), resolver = ContentResolver.wrap(provider))
+                    result.sides() shouldBe (192 to 192)
+                    val square = (result as SuccessResult).image.toBitmap().copy(Bitmap.Config.ARGB_8888, false)
+                    val corners = listOf(square[4, 4], square[187, 4], square[4, 187], square[187, 187])
+                    withClue("$width x $height 의 가운데가 아니다") { corners.none { Color.green(it) > 128 } shouldBe true }
+                    if (Color.blue(corners[0]) > Color.red(corners[0])) "thumbnail" else "photo"
+                }
+            read shouldBe listOf("thumbnail", "thumbnail", "thumbnail", "thumbnail", "photo")
+        }
+
+    /** 기기의 썸네일은 JPEG 라 투명한 곳이 검다. */
+    @Test fun a_transparent_photo_stays_transparent_in_a_small_cell() =
+        runBlocking<Unit> {
+            val uri = insert(8, 8)
+            val clear = createBitmap(1600, 1200)
+            val file =
+                context.contentResolver.query(uri, arrayOf(MediaStore.Images.Media.DATA), null, null)!!.use { rows ->
+                    rows.moveToFirst()
+                    File(rows.getString(0))
+                }
+            file.outputStream().use { clear.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            context.contentResolver.update(uri, contentValuesOf(MediaStore.Images.Media.MIME_TYPE to "image/png"), null, null)
+
+            val square = load(uri, ThumbnailSize.Small, cache()).shouldBeInstanceOf<SuccessResult>().image.toBitmap()
+
+            Color.alpha(square.copy(Bitmap.Config.ARGB_8888, false)[96, 96]) shouldBe 0
         }
 
     @Test fun a_small_photo_is_not_enlarged() =
