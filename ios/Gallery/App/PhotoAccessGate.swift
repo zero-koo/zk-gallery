@@ -16,7 +16,7 @@ struct PhotoAccessGate: View {
     var body: some View {
         content
             // 사용자가 앱을 쓸어 껐다. 이미 멈춘 앱을 끄면 오지 않는다.
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in places.forget() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in NSLog("DBG willTerminate"); places.forget() }
             // iOS 는 설정에서 권한이 바뀐 것을 따로 알려 주지 않는다.
             .onChange(of: scenePhase) {
                 if scenePhase == .active { access = library.access }

@@ -23,16 +23,18 @@ final class SeenPlacesFile {
 
     init(folder: URL = AppFolder.url) {
         self.folder = folder
+        NSLog("DBG start file=%d", FileManager.default.fileExists(atPath: folder.appending(path: Self.file).path) ? 1 : 0)
         last = AppFolder.read(SeenPlaces.self, from: Self.file, in: folder) ?? SeenPlaces()
     }
 
     func save(_ places: SeenPlaces) {
         last = places
+        NSLog("DBG save viewer=%d", places.viewer == nil ? 0 : 1)
         AppFolder.write(places, to: Self.file, in: folder)
     }
 
     /// 다음에 켜면 처음 자리에서 시작한다.
-    func forget() { try? FileManager.default.removeItem(at: folder.appending(path: Self.file)) }
+    func forget() { NSLog("DBG forget"); try? FileManager.default.removeItem(at: folder.appending(path: Self.file)) }
 }
 
 /// 목록 하나가 보고 있는 자리. 넘길 때마다 바뀌므로 화면이 지켜보지 않는다.

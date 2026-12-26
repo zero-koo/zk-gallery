@@ -258,6 +258,7 @@ struct RootView: View {
     private func reopen() {
         guard let held = reopening, let shelf = shelf(on: menu.pages.last) else { return }
         reopening = nil
+        NSLog("DBG reopen")
         guard let place = shelf.photos.place(nearest: held.photo) else { return }
         let photo = shelf.photos[place].id
         var now = Transaction()

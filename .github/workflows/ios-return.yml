@@ -1,0 +1,34 @@
+name: iOS return
+on:
+  push:
+    branches: [test/ios-return]
+permissions:
+  contents: read
+jobs:
+  repeat:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          id=$(ios/simulator.sh)
+          xcrun simctl bootstatus "$id" -b > /dev/null
+          options=(-project ios/Gallery.xcodeproj -scheme Gallery -destination "id=$id" -derivedDataPath build/ios)
+          xcodebuild build-for-testing -quiet "${options[@]}"
+          code=0
+          xcodebuild test-without-building "${options[@]}" -parallel-testing-enabled NO \
+            -only-testing:GalleryUITests/ReturnTests/testOpensTheNextPhotoWhenTheSeenOneIsGone \
+            -test-iterations 60 -resultBundlePath build/return.xcresult > log.txt 2>&1 || code=$?
+          grep -E "error: |Test Case.*(passed|failed)" log.txt | sort | uniq -c | tail -70
+          xcrun simctl spawn "$id" log show --last 55m --info --style compact \
+            --predicate 'process == "Gallery" AND eventMessage CONTAINS "DBG"' > build/dbg.log || true
+          exit $code
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: return
+          path: |
+            build/return.xcresult
+            build/dbg.log
