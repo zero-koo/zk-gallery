@@ -24,6 +24,7 @@
 - `docs/adr/`: 정한 것과 이유.
 - `docs/specs/v1.md`: 앞으로 만들 화면의 기준과, 지금 데이터 계층의 빈틈.
 - `docs/specs/ios-v1.md`: iOS 앱의 기준. `v1.md` 와 다른 것만 있다. `v1.md` 의 동작을 바꾸면 iOS 에서도 맞는지 보고 함께 고친다.
+- `docs/specs/ios-device.md`: 실제 아이폰과 아이패드가 생기면 볼 것. 시뮬레이터에서 볼 수 없는 것을 더하면 여기에 적는다.
 - `docs/specs/release.md`: 출시 순서, 서명, 기기에서 볼 것, Play 의 규칙.
 - `docs/specs/performance.md`: 성능을 잰 결과와 실제 기기에서 재는 법.
 - `docs/store/`: 스토어 글, 개인정보처리방침, Play Console 양식의 답. 기능이나 권한, 저장하고 내보내는 것을 바꾸면 함께 고친다.
