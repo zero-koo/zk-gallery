@@ -94,7 +94,7 @@ import notify
     }
 
     /// 앱을 뒤로 보낸 다음 끝낸다. 설정에서 권한을 바꾸면 iOS 가 이렇게 한다.
-    /// `app.state` 는 앱이 물러난 것을 알기 전에 바뀐다. 그때 끝내면 앱이 자리를 담지 못하므로 담았다는 알림을 본다.
+    /// `app.state` 는 앱이 물러난 것을 알기 전에 바뀐다. 그때 끝내면 앱이 자리를 담지 못하므로 담았다는 알림도 본다.
     private func dieAndComeBack(_ changes: [String] = []) {
         var saved: Int32 = 0
         var isSaved: Int32 = 0
@@ -103,6 +103,7 @@ import notify
         // 등록한 뒤 처음 보면 알림이 없어도 참이다.
         notify_check(saved, &isSaved)
         XCUIDevice.shared.press(.home)
+        XCTAssertTrue(eventually { app.state != .runningForeground })
         XCTAssertTrue(eventually { notify_check(saved, &isSaved) == UInt32(NOTIFY_STATUS_OK) && isSaved != 0 })
         app.terminate()
         app.launchArguments += ["-keepsSettings", "YES"] + changes
