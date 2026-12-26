@@ -69,7 +69,9 @@ struct ViewerScreen: View {
 
     private var gone: some View {
         // 안내 위에서도 옆으로 넘긴다.
-        Guide(message: .photoGone, background: .clear).allowsHitTesting(false)
+        Guide(message: .photoGone, background: .clear)
+            .allowsHitTesting(false)
+            .announced(.photoGone, for: model.seenID)
     }
 }
 
@@ -85,6 +87,7 @@ private struct ViewerStatus: View {
                     .font(.system(size: 44))
                     .foregroundStyle(.onSurfaceVariant)
                     .accessibilityLabel(Text(.photoBroken))
+                    .announced(.photoBroken, for: model.seenID)
                 Spacer()
             }
             if let progress = model.sharing.progress {
@@ -107,6 +110,7 @@ private struct ViewerStatus: View {
                     .buttonStyle(.plain)
                 }
                 .modifier(GlassBubble())
+                .announced(.originalNotReceived, for: model.seenID)
             }
             if let notice = model.notice { NoticeBubble(notice: notice) { model.hide(notice) } }
         }

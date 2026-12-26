@@ -146,7 +146,7 @@ private struct PlacesOnMap: View {
             .frame(maxWidth: 360, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .glassEffect(.regular, in: .rect(cornerRadius: 24))
-            .onAppear { AccessibilityNotification.Announcement(String(localized: .mapNotLoaded)).post() }
+            .announced(.mapNotLoaded)
     }
 }
 
