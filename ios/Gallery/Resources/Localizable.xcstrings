@@ -35,6 +35,23 @@
         }
       }
     },
+    "appleMaps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Maps"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "애플 지도"
+          }
+        }
+      }
+    },
     "back" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -133,6 +150,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고른 사진 바꾸기"
+          }
+        }
+      }
+    },
+    "cluster" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo taken here"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos taken here"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "이곳에서 찍은 사진 %lld장"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "clusterFacts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld photo · %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld photos · %2$@"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld장 · %2$@"
+                }
+              }
+            }
           }
         }
       }
@@ -286,6 +373,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앞뒤 사진"
+          }
+        }
+      }
+    },
+    "fromTo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
           }
         }
       }
@@ -545,6 +649,58 @@
         }
       }
     },
+    "mapNotLoaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The map couldn’t be loaded. Check your internet connection. You can still see your photos."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지도를 받지 못했어요. 인터넷 연결을 확인해 주세요. 사진은 그대로 볼 수 있어요."
+          }
+        }
+      }
+    },
+    "mapPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "사진 %lld장"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "more" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -596,6 +752,23 @@
         }
       }
     },
+    "noPhotosLeft" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No photos here anymore"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 사진이 없어요"
+          }
+        }
+      }
+    },
     "noPickedPhotos" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -613,6 +786,40 @@
         }
       }
     },
+    "noPlaces" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of your photos say where they were taken"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찍은 곳이 적힌 사진이 없어요"
+          }
+        }
+      }
+    },
+    "noPlacesDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos you take with location turned on in the Camera app will show up here."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카메라 앱에서 위치 정보를 켜고 찍은 사진이 여기에 나와요."
+          }
+        }
+      }
+    },
     "notDeleted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -626,6 +833,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진을 지우지 않았어요"
+          }
+        }
+      }
+    },
+    "openInAppleMaps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Apple Maps"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "애플 지도에서 열기"
           }
         }
       }
@@ -847,6 +1071,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진"
+          }
+        }
+      }
+    },
+    "photosTakenHere" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos taken here"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이곳에서 찍은 사진"
           }
         }
       }
@@ -1494,6 +1735,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "공유할 원본을 받지 못했어요"
+          }
+        }
+      }
+    },
+    "showAllPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all photos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 모두 보기"
           }
         }
       }

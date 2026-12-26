@@ -79,6 +79,13 @@ import UIKit
         #expect(!model.abilities.canDelete)
     }
 
+    @Test func staysInsideTheClusterItWasOpenedFrom() {
+        let model = ViewerModel(photos: [photos[0], photos[2]], opened: "3-1", library: SlowLibrary(), stayingInside: true)
+        model.update(to: photos)
+        #expect(model.pages.pages.map(\.id) == ["5-1", "3-1"])
+        #expect(model.seenID == "3-1")
+    }
+
     private func until(_ condition: () -> Bool) async {
         while !condition() { await Task.yield() }
     }
@@ -94,6 +101,7 @@ private final class SlowLibrary: PhotoLibrary {
     func requestAccess() async {}
     func pickPhotos() {}
     func photos() async -> [Photo] { [] }
+    func places() async -> [Photo.ID: Place] { [:] }
     func thumbnails(of _: Photo.ID, side _: Int) -> AsyncStream<UIImage> { AsyncStream { $0.finish() } }
     func image(of _: Photo.ID, _: LargeImage) -> AsyncStream<ImageStep> { AsyncStream { $0.finish() } }
     func original(of _: Photo.ID) -> AsyncStream<FileStep> {

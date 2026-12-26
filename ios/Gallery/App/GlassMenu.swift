@@ -3,6 +3,8 @@ import SwiftUI
 /// 화면 위에 뜨는 유리 메뉴. 왼쪽 아래의 알약과 오른쪽 아래의 더보기 단추다.
 struct GlassMenu: View {
     @Binding var state: MenuState
+    /// 오른쪽에 선 판이 차지하는 너비. 있으면 더보기 단추가 메뉴 옆으로 온다.
+    var sidePanel: CGFloat = 0
     @ScaledMetric(relativeTo: .caption) private var scaledName = 12
 
     /// 목록의 마지막 줄과 메뉴 사이.
@@ -19,12 +21,12 @@ struct GlassMenu: View {
     var body: some View {
         GeometryReader { window in
             let side = window.size.width < 320 ? 8 : Self.margin
-            let room = window.size.width - side * 2 - Self.roundButton - Self.gap
+            let room = window.size.width - sidePanel - side * 2 - Self.roundButton - Self.gap
             let tabWidth = min(72, (room - Self.plateInset * 2) / CGFloat(MenuTab.allCases.count))
             GlassEffectContainer {
                 HStack {
                     tabs(width: tabWidth)
-                    Spacer(minLength: Self.gap)
+                    if sidePanel > 0 { Spacer().frame(width: 16) } else { Spacer(minLength: Self.gap) }
                     moreButton
                 }
                 .padding(.horizontal, side)

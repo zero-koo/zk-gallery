@@ -132,6 +132,7 @@ private final class AskedLibrary: PhotoLibrary {
     func requestAccess() async {}
     func pickPhotos() {}
     func photos() async -> [Photo] { [] }
+    func places() async -> [Photo.ID: Place] { [:] }
     func thumbnails(of _: Photo.ID, side _: Int) -> AsyncStream<UIImage> { AsyncStream { $0.finish() } }
     func original(of _: Photo.ID) -> AsyncStream<FileStep> { AsyncStream { $0.finish() } }
     func details(of _: Photo.ID) async -> PhotoDetails? { nil }

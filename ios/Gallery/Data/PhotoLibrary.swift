@@ -22,6 +22,8 @@ protocol PhotoLibrary {
 
     /// 볼 수 있는 모든 사진. 순서는 정해져 있지 않다.
     func photos() async -> [Photo]
+    /// 찍은 곳이 적힌 사진의 자리. 파일은 열지 않는다.
+    func places() async -> [Photo.ID: Place]
     /// 한 변이 [side] 픽셀인 칸을 채우는 그림. 흐린 것부터 온다. iCloud 에서 받지 않으므로 흐린 것만 오거나 아무것도 오지 않을 수 있다.
     func thumbnails(of photo: Photo.ID, side: Int) -> AsyncStream<UIImage>
 

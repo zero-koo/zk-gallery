@@ -1,0 +1,255 @@
+import MapKit
+import SwiftUI
+
+/// 애플 지도와 그 위의 핀. 이것을 두는 순간부터 애플과 연결된다.
+struct MapCanvas: UIViewRepresentable {
+    let clusters: PlaceClusters
+    /// 처음에 보일 영역. 넓어지면, 사용자가 지도를 움직이기 전까지는 다시 맞춘다.
+    let start: MapArea
+    let selected: FoundCluster?
+    /// 메뉴와 판이 가리는 둘레. 애플의 로고가 이만큼 비켜선다.
+    let covered: UIEdgeInsets
+    let library: any PhotoLibrary
+    let events: Events
+
+    struct Events {
+        let onLevel: (Int) -> Void
+        let onPick: (Photo.ID) -> Void
+        let onPickNothing: () -> Void
+        /// 지도의 그림을 받았는지. 인터넷이 없으면 얼마 뒤에 거짓이 온다.
+        let onDrawn: (Bool) -> Void
+    }
+
+    func makeCoordinator() -> MapOnScreen { MapOnScreen(self) }
+
+    func makeUIView(context: Context) -> MKMapView { context.coordinator.map }
+
+    func updateUIView(_: MKMapView, context: Context) { context.coordinator.update(to: self) }
+
+    static func dismantleUIView(_: MKMapView, coordinator: MapOnScreen) { coordinator.stop() }
+}
+
+final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
+    let map = LaidMapView()
+    private let pins: PinBoard
+    private var now: MapCanvas
+    private var aim = Aim.everywhere
+    private var slow: Task<Void, Never>?
+
+    /// 메뉴와 판이 바뀌어도 보이는 곳의 가운데에 둘 것.
+    private enum Aim: Equatable {
+        /// 아직 사용자가 움직이지 않았다. 모든 핀을 보인다.
+        case everywhere
+        /// 방금 고른 핀. 판이 열려 보이는 자리가 줄면 그 가운데로 옮긴다.
+        case picked(MapSpot)
+        /// 사용자가 지도를 움직였다. 보던 자리를 그대로 둔다.
+        case free
+    }
+
+    /// 핀을 더 찾아 둘 화면 밖의 둘레. 핀 하나의 높이다.
+    private static let around: CGFloat = 120
+    /// 처음 보일 때 핀과 화면 끝 사이.
+    private static let startMargin: CGFloat = 64
+    /// 핀은 가리키는 곳의 위로 선다. 맨 위의 핀이 이름표에 가리지 않게 더 비운다.
+    private static let pinRise: CGFloat = 56
+    /// 한곳에서만 찍었어도 이보다 가까이에서 시작하지 않는다. 동네가 보이는 크기다.
+    private static let startLevel = 15
+    /// 이만큼 기다려도 지도의 그림을 다 받지 못하면 알린다.
+    private static let slowSeconds = 6
+
+    init(_ canvas: MapCanvas) {
+        now = canvas
+        pins = PinBoard(map: map, library: canvas.library)
+        super.init()
+        let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+        look.pointOfInterestFilter = .excludingAll
+        map.preferredConfiguration = look
+        // 핀은 늘 아래를 가리키고, 보이는 영역은 늘 네모다.
+        map.isRotateEnabled = false
+        map.isPitchEnabled = false
+        map.insetsLayoutMarginsFromSafeArea = false
+        map.layoutMargins = canvas.covered
+        map.delegate = self
+        map.onResize = { [weak self] in self?.settle(animated: false) }
+        listen()
+    }
+
+    func update(to canvas: MapCanvas) {
+        let old = now
+        now = canvas
+        if canvas.selected == nil, case .picked = aim { aim = .free }
+        if old.covered != canvas.covered || old.start != canvas.start {
+            // 여백을 바꾸면 MapKit 이 보던 곳을 남은 자리의 가운데로 옮긴다.
+            let seen = map.wholeRect
+            map.layoutMargins = canvas.covered
+            map.show(seen, animated: false)
+            settle(animated: true)
+        }
+        showPins()
+    }
+
+    func stop() {
+        slow?.cancel()
+        map.delegate = nil
+    }
+
+    // MARK: 보이는 자리
+
+    private func settle(animated: Bool) {
+        guard map.bounds.width > 0 else { return }
+        switch aim {
+        case .everywhere: showAll()
+        case .picked(let spot): center(spot, animated: animated)
+        case .free: break
+        }
+        showPins()
+    }
+
+    private func showAll() {
+        var room = map.open
+        room.origin.y += Self.pinRise
+        room.size.height -= Self.pinRise
+        let margin = max(min(Self.startMargin, min(room.width, room.height) / 4), 0)
+        room = room.insetBy(dx: margin, dy: margin)
+        guard room.width > 0, room.height > 0 else { return }
+        let nearest = 1 / (PlaceClusters.world * Double(1 << Self.startLevel))
+        // 1pt 에 담을 세계의 너비.
+        let scale = max(now.start.width / room.width, now.start.height / room.height, nearest) * MKMapSize.world.width
+        let middle = MapSpot(x: now.start.left + now.start.width / 2, y: now.start.top + now.start.height / 2).point
+        let rect = MKMapRect(
+            x: middle.x - room.midX * scale, y: middle.y - room.midY * scale,
+            width: map.bounds.width * scale, height: map.bounds.height * scale)
+        map.show(rect, animated: false)
+    }
+
+    private func center(_ spot: MapSpot, animated: Bool) {
+        let at = map.convert(spot.coordinate, toPointTo: map)
+        var rect = map.wholeRect
+        let scale = rect.width / map.bounds.width
+        rect.origin.x += (at.x - map.open.midX) * scale
+        rect.origin.y += (at.y - map.open.midY) * scale
+        map.show(rect, animated: animated && !UIAccessibility.isReduceMotionEnabled)
+    }
+
+    private func showPins() {
+        guard map.bounds.width > 0 else { return }
+        let rect = map.wholeRect
+        let scale = rect.width / map.bounds.width
+        let seen = rect.insetBy(dx: -Self.around * scale, dy: -Self.around * scale)
+        let world = MKMapSize.world.width
+        let level = PlaceClusters.level(mapWidth: map.bounds.width, part: rect.width / world)
+        let area = MapArea(left: seen.minX / world, top: seen.minY / world, width: seen.width / world, height: seen.height / world)
+        pins.show(now.clusters, in: area, level: level, chosen: now.selected?.cluster.cover)
+        now.events.onLevel(level)
+    }
+
+    // MARK: 손짓
+
+    private func listen() {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(movedByHand))
+        doubleTap.numberOfTapsRequired = 2
+        tap.require(toFail: doubleTap)
+        let twoFingerTap = UITapGestureRecognizer(target: self, action: #selector(movedByHand))
+        twoFingerTap.numberOfTouchesRequired = 2
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(movedByHand))
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(movedByHand))
+        for gesture in [tap, doubleTap, twoFingerTap, pan, pinch] {
+            gesture.delegate = self
+            map.addGestureRecognizer(gesture)
+        }
+    }
+
+    @objc private func movedByHand() { aim = .free }
+
+    /// 지도의 빈 곳을 눌렀다.
+    @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        var view = map.hitTest(tap.location(in: map), with: nil)
+        while let inside = view {
+            if inside is PinView { return }
+            view = inside.superview
+        }
+        now.events.onPickNothing()
+    }
+
+    func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool { true }
+
+    // MARK: MKMapViewDelegate
+
+    func mapViewDidChangeVisibleRegion(_: MKMapView) { showPins() }
+
+    func mapView(_: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+        (annotation as? Pin).map(pins.view(for:))
+    }
+
+    func mapView(_ map: MKMapView, didSelect annotation: any MKAnnotation) {
+        // 고른 것은 앱이 기억한다. 남겨 두면 같은 핀을 다시 눌러도 오지 않는다.
+        map.deselectAnnotation(annotation, animated: false)
+        guard let pin = annotation as? Pin else { return }
+        aim = .picked(pin.cluster.spot)
+        now.events.onPick(pin.cluster.cover)
+        // 판이 이미 열려 있으면 가리는 자리가 바뀌지 않는다.
+        if now.selected != nil { center(pin.cluster.spot, animated: true) }
+    }
+
+    func mapViewWillStartLoadingMap(_: MKMapView) { waitForDrawing() }
+
+    func mapViewDidFailLoadingMap(_: MKMapView, withError _: any Error) { waitForDrawing() }
+
+    /// 받지 못해도 `mapViewDidFinishLoadingMap` 은 온다. 빈 채로 그린 것은 여기에서만 안다.
+    func mapViewDidFinishRenderingMap(_: MKMapView, fullyRendered: Bool) {
+        guard fullyRendered, !isOffline else { return waitForDrawing() }
+        slow?.cancel()
+        slow = nil
+        now.events.onDrawn(true)
+    }
+
+    private func waitForDrawing() {
+        guard slow == nil else { return }
+        slow = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.slowSeconds))
+            if !Task.isCancelled { self?.now.events.onDrawn(false) }
+        }
+    }
+
+    /// `-fakeMapOffline YES` 면 지도를 끝내 받지 못한 것으로 본다.
+    private var isOffline: Bool {
+        #if DEBUG
+            UserDefaults.standard.bool(forKey: "fakeMapOffline")
+        #else
+            false
+        #endif
+    }
+}
+
+/// 크기가 정해지거나 바뀐 때를 알린다.
+final class LaidMapView: MKMapView {
+    var onResize: () -> Void = {}
+    private var laid = CGSize.zero
+
+    /// 화면 전체에 보이는 영역. `visibleMapRect` 는 읽을 때도 정할 때도 여백 안의 영역이다.
+    var wholeRect: MKMapRect {
+        let scale = open.width > 0 ? visibleMapRect.width / open.width : 0
+        return MKMapRect(
+            x: visibleMapRect.minX - open.minX * scale, y: visibleMapRect.minY - open.minY * scale,
+            width: bounds.width * scale, height: bounds.height * scale)
+    }
+
+    func show(_ rect: MKMapRect, animated: Bool) {
+        guard open.width > 0, open.height > 0 else { return }
+        let scale = rect.width / bounds.width
+        let inside = MKMapRect(
+            x: rect.minX + open.minX * scale, y: rect.minY + open.minY * scale, width: open.width * scale, height: open.height * scale)
+        setVisibleMapRect(inside, animated: animated)
+    }
+
+    /// 여백 안쪽. 메뉴와 판에 가리지 않는 곳이다.
+    var open: CGRect { bounds.inset(by: layoutMargins) }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != laid else { return }
+        laid = bounds.size
+        onResize()
+    }
+}
