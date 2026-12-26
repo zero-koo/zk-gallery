@@ -120,4 +120,5 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
 - 달력을 넘긴 뒤에는 사진이 있는 날의 `isHittable` 이 눌리는데도 거짓이다. 앱 안에서 `accessibilityHitTest` 로 짚으면 맞게 잡힌다. 테스트에서는 그 자리(`coordinate`)를 눌러 확인한다.
 - 지도의 핀은 접근성 트리에 두 번 나온다. UI 테스트에서는 `otherElements["AnnotationContainer"].buttons` 로 찾는다. `pinch` 는 지도 전체가 아니라 핀에 한다. 지도에 하면 손가락이 유리 메뉴 위에서 시작해 듣지 않는다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.
+- CI 의 시뮬레이터는 `ios/simulator.sh` 가 고른다. 막 켜진 러너는 시뮬레이터를 몇 분 동안 모를 때가 있어, 이름으로 바로 부르면 xcodebuild 가 1분 만에 기기가 없다고 끝난다.
 - `check-network.sh` 는 소스의 이름만 본다. 남의 라이브러리 안이나, `url.lines`, `CGImageSourceCreateWithURL`, `AVPlayer(url:)` 처럼 주소를 받는 다른 시스템 함수는 잡지 못한다.
