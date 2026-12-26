@@ -11,6 +11,7 @@ struct PhotosScreen: View {
     let opened: Photo.ID?
     /// 전체 화면이 커져 나올 칸을 찾는 곳.
     let cellSpace: Namespace.ID
+    let keptPlace: KeptPlace<HeldPhoto>
     let onOpen: (Photo.ID) -> Void
     @State private var seenMonth: Date?
 
@@ -33,6 +34,7 @@ struct PhotosScreen: View {
         if let photos, !photos.photos.isEmpty {
             PhotoGrid(
                 photos: photos, library: library, selection: selection, seenMonth: $seenMonth, opened: opened, cellSpace: cellSpace,
+                keptPlace: keptPlace,
                 onOpen: onOpen
             )
             // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.

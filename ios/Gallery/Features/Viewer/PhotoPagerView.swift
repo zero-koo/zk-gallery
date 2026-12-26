@@ -8,6 +8,9 @@ final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate, U
     /// 시스템의 전환이 놓친, 아래로 빠르게 쓴 것.
     var onClose: () -> Void = {}
 
+    /// 되살린 사진에서 키워 보던 곳. 처음 놓은 장에 한 번 쓴다.
+    var restoredZoom: PhotoZoom?
+
     private let pictures: any PhotoPictures
     private let scroll = UIScrollView()
     private var pages: [ViewerPage<Viewed>] = []
@@ -95,6 +98,8 @@ final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate, U
     func retry() {
         current?.retry()
     }
+
+    var looking: PhotoZoom? { current?.looking }
 
     private var current: PhotoPageView? {
         let page = Int(place.rounded())
@@ -197,6 +202,10 @@ final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate, U
     private func settleIfStill() {
         guard bounds.width > 0, glide == nil, !scroll.isDragging, !scroll.isDecelerating, place == place.rounded() else { return }
         for view in views.values { view.isCurrent = view === current }
+        if let restoredZoom, let current {
+            self.restoredZoom = nil
+            current.place(at: restoredZoom)
+        }
     }
 
     func scrollViewDidScroll(_: UIScrollView) {

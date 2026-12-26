@@ -10,6 +10,7 @@ struct PlaceScreen: View {
     /// 전체 화면으로 보고 있는 사진.
     let opened: Photo.ID?
     let cellSpace: Namespace.ID
+    let keptPlace: KeptPlace<HeldPhoto>
     let onOpen: (Photo.ID, FoundCluster) -> Void
     @State private var finder: ClusterFinder?
     @State private var shown: (found: FoundCluster, days: PhotosByDay)?
@@ -31,6 +32,7 @@ struct PlaceScreen: View {
         if let shown {
             PhotoGrid(
                 photos: shown.days, library: library, selection: selection, seenMonth: $seenMonth, opened: opened, cellSpace: cellSpace,
+                keptPlace: keptPlace,
                 onOpen: { onOpen($0, shown.found) })
         } else if isEmpty {
             Guide(message: .noPhotosLeft)

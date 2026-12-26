@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// 되살릴 때 다시 보일 지도.
+struct HeldMap: Codable, Equatable {
+    var selected: PlaceKey?
+    var spot: HeldSpot?
+    /// 판에서 맨 앞에 보이는 사진.
+    var panel: Photo.ID?
+}
+
 /// 찍은 곳으로 묶은 사진과 지도에서 고른 묶음. 켠 동안에만 있고 저장하지 않는다.
 @Observable final class MapModel {
     /// 아직 읽지 않았으면 nil 이다.
@@ -8,8 +16,27 @@ import SwiftUI
     private(set) var selected: FoundCluster?
     @ObservationIgnored private var finder: ClusterFinder?
     @ObservationIgnored private var level = 0
+    @ObservationIgnored weak var onScreen: MapOnScreen?
+    /// 되살린 자리. 지도를 만들 때 쓴다.
+    @ObservationIgnored let restoredSpot: HeldSpot?
     /// [clusters] 를 만든 목록.
     @ObservationIgnored private var photos: PhotosByDay?
+
+    /// 판에서 넘긴 자리.
+    @ObservationIgnored let keptPanel: KeptPlace<Photo.ID>
+
+    init(restored: HeldMap? = nil) {
+        keptPanel = KeptPlace(restored: restored?.panel)
+        restoredSpot = restored?.spot
+        guard let selected = restored?.selected else { return }
+        finder = ClusterFinder(photo: selected.photo)
+        level = selected.level
+    }
+
+    var held: HeldMap {
+        let restored = finder.map { PlaceKey(photo: $0.photo, level: level) }
+        return HeldMap(selected: selected?.key ?? restored, spot: onScreen == nil ? restoredSpot : onScreen?.held, panel: keptPanel.held)
+    }
 
     func read(_ photos: PhotosByDay, from library: any PhotoLibrary) async {
         guard photos != self.photos else { return }

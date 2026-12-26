@@ -61,7 +61,7 @@ nonisolated struct CalendarLayout: Equatable {
 }
 
 /// 다시 놓아도 같은 높이에 있어야 하는 곳. [month] 의 첫 주에서 [weeks] 주만큼 내려온 곳이 화면의 [y] 에 있었다.
-nonisolated struct HeldWeek: Equatable {
+nonisolated struct HeldWeek: Codable, Equatable {
     let month: Day
     let weeks: CGFloat
     let y: CGFloat

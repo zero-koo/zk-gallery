@@ -1,36 +1,45 @@
 import SwiftUI
 
+/// 앨범의 목록에서 보고 있는 자리.
+struct HeldAlbums: Codable, Equatable {
+    var shown = AlbumsShown.all
+    /// 맨 위에 보이는 앨범.
+    var top: Album.ID?
+}
+
+/// 앨범의 목록에 보일 것.
+enum AlbumsShown: String, Codable, CaseIterable {
+    case all, mine, device
+
+    fileprivate var name: LocalizedStringResource {
+        switch self {
+        case .all: .albumsAll
+        case .mine: .albumsMine
+        case .device: .albumsDevice
+        }
+    }
+
+    fileprivate var nothing: LocalizedStringResource { self == .device ? .noPhotos : .noAlbums }
+
+    fileprivate func has(_ album: Album) -> Bool {
+        switch self {
+        case .all: true
+        case .mine: album.kind == .mine
+        case .device: album.kind == .device
+        }
+    }
+}
+
 /// 앨범의 목록. 앨범마다 최근 사진을 이은 띠로 놓는다.
 struct AlbumsScreen: View {
     let library: any PhotoLibrary
     /// 사용자가 고른 사진만 보인다.
     let isPartial: Bool
+    let keptPlace: KeptPlace<HeldAlbums>
     let onOpen: (Album.ID) -> Void
     @Environment(AlbumStore.self) private var store
-    @State private var shown = Shown.all
+    @State private var place = HeldAlbums()
     @State private var isNaming = false
-
-    private enum Shown: CaseIterable {
-        case all, mine, device
-
-        var name: LocalizedStringResource {
-            switch self {
-            case .all: .albumsAll
-            case .mine: .albumsMine
-            case .device: .albumsDevice
-            }
-        }
-
-        var nothing: LocalizedStringResource { self == .device ? .noPhotos : .noAlbums }
-
-        func has(_ album: Album) -> Bool {
-            switch self {
-            case .all: true
-            case .mine: album.kind == .mine
-            case .device: album.kind == .device
-            }
-        }
-    }
 
     var body: some View {
         content
@@ -38,7 +47,7 @@ struct AlbumsScreen: View {
             // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    ChoiceChips(choices: Shown.allCases, chosen: $shown) { Text($0.name) }
+                    ChoiceChips(choices: AlbumsShown.allCases, chosen: $place.shown) { Text($0.name) }
                     if isPartial {
                         Text(.albumsNeedFullAccess)
                             .textRole(.bodyMedium)
@@ -51,6 +60,8 @@ struct AlbumsScreen: View {
                 .background(.surface, ignoresSafeAreaEdges: .horizontal)
             }
             .navigationTitle(Text(.albums))
+            .onAppear { if let restored = keptPlace.takeRestored() { place = restored } }
+            .onChange(of: place) { keptPlace.keep(place) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -67,9 +78,9 @@ struct AlbumsScreen: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let albums = store.albums?.filter(shown.has) {
+        if let albums = store.albums?.filter(place.shown.has) {
             if albums.isEmpty {
-                Guide(message: shown.nothing)
+                Guide(message: place.shown.nothing)
             } else {
                 GeometryReader { window in
                     let columns = window.size.width >= Columns.wideWindow ? 2 : 1
@@ -85,8 +96,10 @@ struct AlbumsScreen: View {
                                 .buttonStyle(.plain)
                             }
                         }
+                        .scrollTargetLayout()
                         .padding(.vertical, 8)
                     }
+                    .scrollPosition(id: $place.top, anchor: .top)
                 }
             }
         } else {

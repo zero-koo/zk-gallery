@@ -4,7 +4,7 @@ import SwiftUI
 /// 자리를 따로 두지 않고 큰 사진의 자리로 놓는다. 넘기는 도중에도 큰 사진과 어긋나지 않는다.
 struct Filmstrip: View {
     let model: ViewerModel
-    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.isWideWindow) private var isWide
     /// 끌기 시작할 때의 자리.
     @State private var grabbed: CGFloat?
     @GestureState private var isDragging = false
@@ -17,7 +17,7 @@ struct Filmstrip: View {
     var body: some View {
         let place = model.place
         let pages = model.pages.pages
-        let longest: CGFloat = width == .compact ? 326 : 506
+        let longest: CGFloat = isWide ? 506 : 326
         let near = Int(place.rounded())
         let reach = Int((longest / FilmstripPlace.step / 2).rounded(.up))
         let shown = max(near - reach, 0)..<max(min(near + reach + 1, pages.count), max(near - reach, 0))

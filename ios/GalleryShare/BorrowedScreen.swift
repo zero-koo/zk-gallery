@@ -63,6 +63,7 @@ struct BorrowedScreen: View {
                 Spacer()
                 if model.pages.pages.count > 1 { count }
             }
+            .containerCornerOffset(.leading, sizeToFit: true)
             if model.left > 0 {
                 Text(.notPhotos(model.left))
                     .textRole(.bodyMedium)

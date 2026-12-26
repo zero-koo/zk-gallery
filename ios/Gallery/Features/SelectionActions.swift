@@ -4,7 +4,6 @@ import SwiftUI
 struct SelectionActions: View {
     let selection: Selection
     let library: any PhotoLibrary
-    @State private var adding: PhotosToAdd?
     private var sharing: Sharing { selection.sharing }
 
     var body: some View {
@@ -21,12 +20,12 @@ struct SelectionActions: View {
             if selection.chosen?.isEmpty == false {
                 PhotoActionBar(
                     isFavorite: selection.isFavorite,
-                    canShare: sharing.isIdle,
+                    sharing: sharing,
                     // 할 수 없는 사진은 누른 뒤에 빼고 알린다.
                     abilities: PhotoAbilities(canFavorite: true, canDelete: true),
                     onShare: selection.share,
                     onSetFavorite: { isFavorite in Task { await selection.setFavorite(isFavorite) } },
-                    onAddToAlbum: { adding = PhotosToAdd(photos: selection.chosenInOrder) },
+                    onAddToAlbum: { selection.adding = PhotosToAdd(photos: selection.chosenInOrder) },
                     onDelete: { Task { await selection.delete() } }
                 )
                 .transition(.opacity)
@@ -36,8 +35,7 @@ struct SelectionActions: View {
         .animation(.default, value: selection.chosen?.isEmpty)
         .animation(.default, value: selection.notice)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .addToAlbumSheet($adding, library: library, onDone: selection.tell)
-        .sheet(item: Bindable(sharing).ready) { ShareSheet(files: $0) }
+        .addToAlbumSheet(Bindable(selection).adding, library: library, onDone: selection.tell)
         .alert(
             Text(.originalsNotReceived(sharing.incomplete?.missing ?? 0)),
             // 단추가 답한다. 여기서도 답하면 나머지를 보내기 전에 지울 수 있다.

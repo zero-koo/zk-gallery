@@ -1,7 +1,7 @@
 import Foundation
 
 /// 메뉴에서 바로 가는 자리.
-enum MenuTab: CaseIterable {
+enum MenuTab: String, Codable, CaseIterable {
     case photos, calendar, map, albums
 
     var name: LocalizedStringResource {
@@ -24,7 +24,7 @@ enum MenuTab: CaseIterable {
 }
 
 /// 더보기에서 여는 화면.
-enum MoreItem: CaseIterable {
+enum MoreItem: String, Codable, CaseIterable {
     case favorites, trash, settings, about
 
     var name: LocalizedStringResource {
@@ -47,7 +47,7 @@ enum MoreItem: CaseIterable {
 }
 
 /// 메뉴의 자리 위에 쌓이는 화면.
-enum Page: Hashable {
+enum Page: Codable, Hashable {
     /// 달력에서 누른 날의 격자.
     case day(Day)
     case album(Album.ID)
@@ -60,7 +60,7 @@ enum Page: Hashable {
 }
 
 /// 지금 보고 있는 곳. 자리마다 보던 화면을 남긴다. 더보기의 화면은 그것을 연 자리 위에 놓이고, 자리를 고르면 닫힌다.
-struct MenuState {
+struct MenuState: Codable, Equatable {
     private(set) var tab = MenuTab.photos
     private var pagesOnTabs: [MenuTab: [Page]] = [:]
 
@@ -74,6 +74,9 @@ struct MenuState {
         get { pagesOnTabs[tab] ?? [] }
         set { pagesOnTabs[tab] = newValue }
     }
+
+    /// 자리마다 쌓인 모든 화면.
+    var allPages: [Page] { pagesOnTabs.values.flatMap { $0 } }
 
     /// 더보기에서 연 화면. 그 안쪽의 화면에 있을 때 다시 열면 첫 화면으로 돌아온다.
     var more: MoreItem? {

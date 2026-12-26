@@ -1,16 +1,26 @@
 import SwiftUI
 
+/// 되살릴 때 다시 고르는 사진.
+struct HeldChoice: Codable, Equatable {
+    let photos: Set<Photo.ID>
+    var isAddingToAlbum = false
+}
+
 /// 격자에서 여러 장을 골라 한 번에 처리하는 상태. 격자가 무엇을 보이든 같다(docs/adr/0016).
 @Observable final class Selection {
     /// 고르는 중이 아니면 nil 이다. 「고르기」로 시작하면 비어 있을 수 있다.
     private(set) var chosen: Set<Photo.ID>?
     let sharing: Sharing
     private(set) var notice: Notice?
+    /// 앨범에 넣는 판에 넘긴 사진.
+    var adding: PhotosToAdd?
 
     @ObservationIgnored private let library: any PhotoLibrary
     private let onDelete: (Set<Photo.ID>) -> Void
     private var photos: [Photo] = []
     private var ids: Set<Photo.ID> = []
+    /// 되살린 뒤 목록을 읽으면 앨범에 넣는 판을 다시 연다.
+    @ObservationIgnored private var reopensAdding: Bool
     @ObservationIgnored private var deletion: Deletion?
     /// 몇 번째 고르기인지. 앞의 고르기에서 시킨 일의 답을 가려낸다.
     @ObservationIgnored private var round = 0
@@ -24,7 +34,9 @@ import SwiftUI
         let left: Int
     }
 
-    init(library: any PhotoLibrary, onDelete: @escaping (Set<Photo.ID>) -> Void = { _ in }) {
+    init(library: any PhotoLibrary, restored: HeldChoice? = nil, onDelete: @escaping (Set<Photo.ID>) -> Void = { _ in }) {
+        chosen = restored?.photos
+        reopensAdding = restored?.isAddingToAlbum == true
         self.library = library
         self.onDelete = onDelete
         sharing = Sharing(library: library)
@@ -36,6 +48,8 @@ import SwiftUI
         guard let chosen, !chosen.isEmpty else { return false }
         return photos.allSatisfy { $0.isFavorite || !chosen.contains($0.id) }
     }
+
+    var held: HeldChoice? { chosen.map { HeldChoice(photos: $0, isAddingToAlbum: adding != nil || reopensAdding) } }
 
     // MARK: 고르기
 
@@ -62,6 +76,8 @@ import SwiftUI
         self.photos = photos
         ids = Set(photos.map(\.id))
         if let chosen, ids.isEmpty || !chosen.isSubset(of: ids) { choose(chosen) }
+        if reopensAdding, isOn { adding = PhotosToAdd(photos: chosenInOrder) }
+        reopensAdding = false
         // 지웠다는 답이 오지 않아도 모두 없어졌으면 지운 것이다.
         if let deletion, deletion.photos.isDisjoint(with: ids) { finish(deletion) }
     }
