@@ -136,7 +136,7 @@ import XCTest
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The map couldn’t'")).firstMatch.appears())
         try audit()
         // 알림이 위쪽의 핀을 덮고 있다.
-        app.otherElements["AnnotationContainer"].buttons["8 photos taken here"].firstMatch.tap()
+        app.otherElements["Map"].children(matching: .button)["8 photos taken here"].firstMatch.tap()
         XCTAssertTrue(app.buttons["See all photos"].appears())
         try audit()
     }
@@ -150,8 +150,10 @@ import XCTest
 
     private var map: XCUIElement { app.maps.firstMatch }
 
+    /// 핀은 지도의 바로 아래와 `AnnotationContainer` 의 안에 두 번 나온다. 안의 것은 지도가 멈춘 뒤에도 빠져 있을 때가 있다.
     private var pins: XCUIElementQuery {
-        app.otherElements["AnnotationContainer"].buttons.matching(NSPredicate(format: "label MATCHES '이곳에서 찍은 사진 [0-9]+장'"))
+        app.otherElements["지도"].children(matching: .button)
+            .matching(NSPredicate(format: "label MATCHES '이곳에서 찍은 사진 [0-9]+장'"))
     }
 
     private func pin(_ count: Int) -> XCUIElement { pins["이곳에서 찍은 사진 \(count)장"].firstMatch }

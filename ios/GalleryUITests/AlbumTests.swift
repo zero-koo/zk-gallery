@@ -13,16 +13,14 @@ import XCTest
         app.buttons["새 앨범"].tap()
         XCTAssertTrue(app.alerts["새 앨범"].appears())
         XCTAssertFalse(app.alerts.buttons["만들기"].isEnabled)
-        app.alerts.textFields.firstMatch.typeText("Trip")
-        app.alerts.buttons["만들기"].tap()
+        type("Trip", toRead: "Trip", then: "만들기")
         XCTAssertTrue(app.navigationBars["Trip"].appears())
         XCTAssertTrue(app.staticTexts["앨범이 비어 있어요"].appears())
 
         app.buttons["앨범 관리"].tap()
         app.buttons["이름 바꾸기"].tap()
         XCTAssertTrue(app.alerts["이름 바꾸기"].appears())
-        app.alerts.textFields.firstMatch.typeText("2")
-        app.alerts.buttons["저장"].tap()
+        type("2", toRead: "Trip2", then: "저장")
         XCTAssertTrue(app.navigationBars["Trip2"].appears())
 
         app.buttons["앨범 관리"].tap()
@@ -56,8 +54,7 @@ import XCTest
         app.buttons["앨범에 넣기"].tap()
         app.buttons["새 앨범"].firstMatch.tap()
         XCTAssertTrue(app.alerts["새 앨범"].appears())
-        app.alerts.textFields.firstMatch.typeText("Trip")
-        app.alerts.buttons["만들어 넣기"].tap()
+        type("Trip", toRead: "Trip", then: "만들어 넣기")
         XCTAssertTrue(app.staticTexts["‘Trip’에 1장 넣었어요"].appears())
     }
 
@@ -171,6 +168,15 @@ import XCTest
         XCTAssertTrue(app.staticTexts["아직 만든 앨범이 없어요"].appears())
         app.buttons["기기 앨범"].tap()
         XCTAssertTrue(app.staticTexts["아직 사진이 없어요"].appears())
+    }
+
+    /// 키보드가 처음 뜰 때는 친 글이 몇 초 뒤에 들어온다. 그 전에는 단추가 꺼져 있거나 옛 이름으로 끝난다.
+    private func type(_ text: String, toRead name: String, then button: String) {
+        let field = app.alerts.textFields.firstMatch
+        field.typeText(text)
+        XCTAssertTrue(eventually { field.value as? String == name })
+        XCTAssertTrue(eventually { app.alerts.buttons[button].isEnabled })
+        app.alerts.buttons[button].tap()
     }
 
     private func openCovers() {
