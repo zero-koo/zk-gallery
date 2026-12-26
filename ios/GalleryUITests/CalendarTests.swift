@@ -29,6 +29,17 @@ import XCTest
         XCTAssertTrue(day(2).exists)
     }
 
+    func testAPhotoTappedWhileGoingBackDoesNotOpen() throws {
+        launch(["-fakePhotoDays", "0"])
+        day(0).tap()
+        let back = app.navigationBars.buttons["BackButton"]
+        XCTAssertTrue(eventually { back.isHittable })
+
+        try app.tapTogether(back, app.photos.element(boundBy: 1))
+        XCTAssertTrue(back.disappears())
+        XCTAssertTrue(eventually { app.buttons["앨범"].isHittable })
+    }
+
     func testSelectsAndDeletesPhotosOfTheDay() {
         launch(["-fakePhotoDays", "0,1,2"])
         day(0).tap()
