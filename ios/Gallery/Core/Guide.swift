@@ -46,3 +46,10 @@ struct Guide: View {
         .background(background)
     }
 }
+
+extension View {
+    /// 누르지 않아도 나타나는 안내를 화면 낭독기가 스스로 읽게 한다. 떠 있는 채로 [subject] 가 바뀌면 다시 읽는다.
+    func announced(_ text: LocalizedStringResource, for subject: String? = nil) -> some View {
+        onChange(of: subject, initial: true) { AccessibilityNotification.Announcement(String(localized: text)).post() }
+    }
+}

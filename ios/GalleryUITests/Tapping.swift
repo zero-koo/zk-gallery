@@ -2,8 +2,9 @@ import XCTest
 
 extension XCUIApplication {
     /// 두 곳을 거의 함께 누른다. 세로 화면에서만 맞다. `tap()` 은 움직임이 끝나기를 기다려서 화면이 바뀌는 동안에는 누를 수 없다.
+    /// [secondAt] 은 둘째 것의 왼쪽 끝에서 얼마나 떨어진 곳을 누르는지다. 0 부터 1 까지.
     /// 공개된 방법이 없어 XCTest 안의 것을 부른다. 테스트에만 있고 앱에는 들어가지 않는다.
-    @MainActor func tapTogether(_ first: XCUIElement, _ second: XCUIElement) throws {
+    @MainActor func tapTogether(_ first: XCUIElement, _ second: XCUIElement, secondAt spot: CGFloat = 0.5) throws {
         typealias NewTouch = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Unmanaged<AnyObject>
         typealias LiftUp = @convention(c) (AnyObject, Selector, Double) -> Void
         typealias NewRecord = @convention(c) (AnyObject, Selector, NSString, Int) -> Unmanaged<AnyObject>
@@ -20,7 +21,7 @@ extension XCUIApplication {
             return (unsafeBitCast(object.method(for: selector), to: T.self), selector)
         }
 
-        let points = [first, second].map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) }
+        let points = [(first, 0.5), (second, spot)].map { CGPoint(x: $0.frame.minX + $0.frame.width * $1, y: $0.frame.midY) }
         let newRecord = try make("XCSynthesizedEventRecord")
         let (initRecord, record) = try method("initWithName:interfaceOrientation:", of: newRecord, as: NewRecord.self)
         let events = try XCTUnwrap(initRecord(newRecord, record, "tapTogether", 1).takeRetainedValue() as? NSObject)

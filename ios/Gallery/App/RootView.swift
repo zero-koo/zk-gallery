@@ -59,13 +59,16 @@ struct RootView: View {
                     SelectionActions(selection: selection, library: library)
                 } else if !isPanelOpen || isBeside {
                     // 좁은 창에서는 지도의 판이 메뉴를 대신한다.
-                    GlassMenu(state: $menu, favorites: store.favorites?.photos.count, sidePanel: isPanelOpen ? MapPanel.sideWidth : 0)
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            menuHeight = $0
-                        }
-                        .transition(.opacity)
+                    GlassMenu(
+                        state: Binding(get: { menu }, set: { if viewer == nil { menu = $0 } }),
+                        favorites: store.favorites?.photos.count, sidePanel: isPanelOpen ? MapPanel.sideWidth : 0
+                    )
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        menuHeight = $0
+                    }
+                    .transition(.opacity)
                 }
             }
             .animation(.default, value: selection.isOn)
@@ -98,6 +101,8 @@ struct RootView: View {
             guard let opened = albums.opened, let viewer, viewer.album == opened.id else { return }
             if opened.isGone { viewer.update(to: []) } else if let photos = opened.photos { viewer.update(to: photos.photos) }
         }
+        // 사진을 누르고 전체 화면이 그려지기 전에 이어 누른 것은 뒤의 화면이 받는다. 그때는 고르기, 메뉴, 다른 사진을 모두 듣지 않는다.
+        .onChange(of: selection.isOn) { if viewer != nil { selection.end() } }
         .onChange(of: selectable) { if let selectable { selection.update(to: selectable.photos) } }
         // 고르는 동안에는 격자가 없어질 때만 화면이 바뀐다. 닫기와 메뉴가 없는 화면에 갇히지 않게 고르기도 끝낸다.
         .onChange(of: menu.pages) { if selection.isOn { selection.end() } }
@@ -219,7 +224,7 @@ struct RootView: View {
     }
 
     private func open(_ photo: Photo.ID, from shelf: Shelf?, restored: HeldViewer? = nil) {
-        guard let shelf else { return }
+        guard let shelf, viewer == nil else { return }
         viewerSpace = shelf.space
         viewer = ViewerModel(
             photos: shelf.photos, opened: photo, library: library, stayingInside: shelf.stayingInside, album: shelf.album,

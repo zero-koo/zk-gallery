@@ -23,6 +23,17 @@ import XCTest
         XCTAssertTrue(app.photos.matching(NSPredicate(format: "label == %@", seen)).firstMatch.isHittable)
     }
 
+    /// 전체 화면이 그려지기 전에 누른 것은 뒤의 격자가 받는다.
+    func testSelectTappedWhileOpeningDoesNotStartSelecting() throws {
+        launch(["-fakeStall", "0.1"])
+        // 고르기의 왼쪽 끝은 전체 화면의 단추가 놓이지 않는 곳이다. 늦게 닿아도 다른 것이 열리지 않는다.
+        try app.tapTogether(app.photos.element(boundBy: 1), app.buttons["고르기"], secondAt: 0.05)
+        XCTAssertTrue(eventually { !app.photos.firstMatch.isHittable })
+        app.swipeDown()
+        XCTAssertTrue(eventually { app.photos.firstMatch.isHittable })
+        XCTAssertTrue(app.buttons["고르기"].exists)
+    }
+
     /// 시스템의 전환은 이렇게 빠른 쓸기를 받지 않는다.
     func testClosesWithAFastSwipe() {
         open()
@@ -135,12 +146,16 @@ import XCTest
 
     /// 다섯째 사진 앞뒤로 날이 바뀌어, 넘기면 날짜가 달라진다.
     private func open(_ arguments: [String] = [], photo: Int = 4, waitingFor button: String = "정보") {
+        launch(arguments)
+        app.photos.element(boundBy: photo).tap()
+        XCTAssertTrue(app.buttons[button].firstMatch.appears())
+    }
+
+    private func launch(_ arguments: [String] = []) {
         app.launchArguments =
             ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-fakePhotoAccess", "full", "-fakePhotos", "300"] + arguments
         app.launch()
         XCTAssertTrue(app.photos.firstMatch.appears())
-        app.photos.element(boundBy: photo).tap()
-        XCTAssertTrue(app.buttons[button].firstMatch.appears())
     }
 
     private func isBlack(at place: CGPoint) -> Bool {

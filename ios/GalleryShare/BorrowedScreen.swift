@@ -53,6 +53,7 @@ struct BorrowedScreen: View {
             .padding(.horizontal, 16)
             .accessibilityElement(children: .combine)
             .allowsHitTesting(false)
+            .announced(.photoBroken, for: model.pages.seen?.id)
         }
     }
 
