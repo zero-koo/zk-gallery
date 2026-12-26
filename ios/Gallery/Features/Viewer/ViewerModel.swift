@@ -24,13 +24,16 @@ enum PhotoLoading: Equatable {
 
     @ObservationIgnored weak var pager: PhotoPagerView?
     @ObservationIgnored private var photos: [Photo]
+    /// 이 안에서만 넘어간다. nil 이면 모든 사진이다.
+    private let only: Set<Photo.ID>?
     @ObservationIgnored private var deleting: Set<Photo.ID> = []
     @ObservationIgnored private var deleted: Set<Photo.ID> = []
     /// 라이브러리가 바뀌었다고 알리기 전에 보일 별.
     private var favorites: [Photo.ID: Bool] = [:]
 
-    init(photos: [Photo], opened: Photo.ID, library: any PhotoLibrary) {
+    init(photos: [Photo], opened: Photo.ID, library: any PhotoLibrary, stayingInside: Bool = false) {
         self.photos = photos
+        only = stayingInside ? Set(photos.map(\.id)) : nil
         self.library = library
         sharing = Sharing(library: library)
         let pages = ViewerPages(photos, current: opened)
@@ -65,6 +68,7 @@ enum PhotoLoading: Equatable {
     }
 
     func update(to photos: [Photo]) {
+        let photos = only.map { only in photos.filter { only.contains($0.id) } } ?? photos
         self.photos = photos
         favorites = [:]
         let ids = Set(photos.map(\.id))

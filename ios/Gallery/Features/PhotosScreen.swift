@@ -20,15 +20,7 @@ struct PhotosScreen: View {
             .navigationTitle(title)
             // 기본값은 어두운 사진이 밑에 오면 라이트에서도 막대를 회색으로, 글을 흰색으로 바꾼다.
             .scrollEdgeEffectStyle(.hard, for: .top)
-            .toolbar {
-                if selection.isOn {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(action: selection.end) { Label(String(localized: .endSelection), systemImage: "xmark") }
-                    }
-                } else if photos?.photos.isEmpty == false {
-                    ToolbarItem(placement: .topBarTrailing) { Button(action: selection.start) { Text(.select) } }
-                }
-            }
+            .selectionBar(selection, canStart: photos?.photos.isEmpty == false)
     }
 
     private var title: Text {

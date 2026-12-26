@@ -10,6 +10,7 @@
         private var favorites: [Photo.ID: Bool] = [:]
         private var deleted: Set<Photo.ID> = []
         private let originals: Originals
+        private let spread: FakePlaces
         private var hasFailed = false
         private let cancelsDeleting: Bool
         let changes: AsyncStream<Void>
@@ -21,6 +22,7 @@
             self.access = access
             count = arguments.integer(forKey: "fakePhotos")
             originals = Originals(in: arguments)
+            spread = FakePlaces(in: arguments)
             cancelsDeleting = arguments.bool(forKey: "fakeCancelsDeleting")
             (changes, change) = AsyncStream.makeStream()
 
@@ -56,6 +58,11 @@
                         isFavorite: favorites["\(index)"] ?? (index % 7 == 0), size: Self.size)
                 }
             return all.filter { !deleted.contains($0.id) }
+        }
+
+        func places() async -> [Photo.ID: Place] {
+            let all = await photos().compactMap { photo in Int(photo.id).flatMap(spread.place).map { (photo.id, $0) } }
+            return Dictionary(uniqueKeysWithValues: all)
         }
 
         func image(of photo: Photo.ID, _ wanted: LargeImage) -> AsyncStream<ImageStep> {

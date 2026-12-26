@@ -36,6 +36,15 @@ struct PhotoKitLibrary: PhotoLibrary {
         return photos
     }
 
+    @concurrent func places() async -> [Photo.ID: Place] {
+        var places: [Photo.ID: Place] = [:]
+        PHAsset.fetchAssets(with: .image, options: .everySource).enumerateObjects { asset, _, _ in
+            guard let at = asset.location?.coordinate, let place = Place(latitude: at.latitude, longitude: at.longitude) else { return }
+            places[asset.localIdentifier] = place
+        }
+        return places
+    }
+
     func thumbnails(of photo: Photo.ID, side: Int) -> AsyncStream<UIImage> {
         thumbnails.images(of: photo, side: side)
     }

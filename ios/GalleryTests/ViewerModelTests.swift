@@ -77,4 +77,11 @@ import Testing
         await deleting.value
         #expect(!model.abilities.canDelete)
     }
+
+    @Test func staysInsideTheClusterItWasOpenedFrom() {
+        let model = ViewerModel(photos: [photos[0], photos[2]], opened: "3-1", library: SlowLibrary(), stayingInside: true)
+        model.update(to: photos)
+        #expect(model.pages.pages.map(\.id) == ["5-1", "3-1"])
+        #expect(model.seenID == "3-1")
+    }
 }

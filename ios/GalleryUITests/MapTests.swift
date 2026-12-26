@@ -1,0 +1,148 @@
+import XCTest
+
+/// 지도의 그림은 받지 못해도 된다. 핀은 앱이 그린다.
+@MainActor final class MapTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testPinsMergeAndSplitWithTheZoom() {
+        openMap()
+        XCTAssertTrue(app.staticTexts["지도, 사진 60장"].appears())
+        XCTAssertTrue(eventually { pinCounts() == [7, 7, 8, 8, 30] })
+
+        // 지도 전체에서 오므리면 손가락이 메뉴 위에서 시작한다.
+        pin(30).pinch(withScale: 0.2, velocity: -2)
+        XCTAssertTrue(eventually { pinCounts() == [60] })
+
+        XCTAssertTrue(
+            eventually {
+                if pinCounts().count > 1 { return true }
+                // 지도 전체에서 벌리면 핀이 화면 밖으로 밀려난다.
+                pin(60).pinch(withScale: 3, velocity: 3)
+                return false
+            })
+    }
+
+    /// 애플 지도는 온 세계가 보일 만큼 줄지 않는다.
+    func testStartsAtTheMostPhotographedPlaceWhenTheWorldDoesNotFit() {
+        openMap(places: "everywhere")
+        XCTAssertTrue(
+            eventually {
+                guard let most = pinCounts().last, most >= 15 else { return false }
+                return abs(pin(most).frame.midX - app.frame.midX) < 2
+            })
+    }
+
+    func testAPinOpensItsPhotosAndNothingElse() {
+        openMap()
+        XCTAssertTrue(pin(30).appears())
+        pin(30).tap()
+        XCTAssertTrue(app.buttons["사진 모두 보기"].appears())
+        XCTAssertTrue(app.buttons["더보기"].disappears())
+        XCTAssertTrue(app.buttons["애플 지도에서 열기"].exists)
+        // 묶음이 그대로 있고, 판 위의 남은 자리의 가운데에 온다.
+        XCTAssertTrue(eventually { pin(30).exists && pin(30).isSelected && abs(pin(30).frame.midX - app.frame.midX) < 2 })
+        XCTAssertTrue(pin(8).exists)
+        let chosen = pin(30).frame
+
+        app.photos.firstMatch.tap()
+        XCTAssertTrue(app.buttons["정보"].appears())
+        app.buttons["뒤로"].firstMatch.tap()
+
+        XCTAssertTrue(eventually { app.buttons["사진 모두 보기"].isHittable })
+        app.buttons["사진 모두 보기"].tap()
+        XCTAssertTrue(app.navigationBars["이곳에서 찍은 사진"].appears())
+        XCTAssertTrue(app.buttons["더보기"].appears())
+        // 여기서도 고를 수 있고, 고르는 동안에는 뒤로 가지 않는다.
+        app.navigationBars.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
+        XCTAssertFalse(app.navigationBars.buttons["BackButton"].exists)
+        app.photos.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["1장 고름"].appears())
+        XCTAssertTrue(app.buttons["지우기"].appears())
+        app.navigationBars.buttons["고르기 끝내기"].tap()
+        XCTAssertTrue(app.navigationBars["이곳에서 찍은 사진"].appears())
+        app.navigationBars.buttons["BackButton"].tap()
+
+        // 판은 돌아와도 열려 있고, 지도의 빈 곳을 누르면 닫힌다.
+        XCTAssertTrue(eventually { app.buttons["사진 모두 보기"].isHittable })
+        map.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.25)).tap()
+        XCTAssertTrue(app.buttons["사진 모두 보기"].disappears())
+        XCTAssertTrue(app.buttons["더보기"].appears())
+        // 닫아도 보던 곳은 움직이지 않는다.
+        XCTAssertTrue(eventually { !pin(30).isSelected && abs(pin(30).frame.maxY - chosen.maxY) < 2 })
+    }
+
+    func testThePanelStandsBesideTheMapWhenWide() {
+        openMap()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(eventually { app.frame.width > app.frame.height })
+        // 낮은 화면에서는 모두 보이게 줄어 한 묶음이 된다.
+        XCTAssertTrue(pin(60).appears())
+        pin(60).tap()
+        XCTAssertTrue(app.buttons["사진 모두 보기"].appears())
+        XCTAssertTrue(eventually { app.buttons["더보기"].isHittable })
+        XCTAssertLessThan(app.buttons["더보기"].frame.maxX, app.buttons["사진 모두 보기"].frame.minX)
+    }
+
+    func testSaysWhenThereAreNoPlaces() {
+        openMap(places: "none")
+        XCTAssertTrue(app.staticTexts["찍은 곳이 적힌 사진이 없어요"].appears())
+        XCTAssertFalse(map.exists)
+    }
+
+    func testSaysWhenTheMapDoesNotCome() {
+        openMap(arguments: ["-fakeMapOffline", "YES"])
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '지도를 받지 못했어요'")).firstMatch.appears())
+        XCTAssertTrue(pin(30).isHittable)
+    }
+
+    func testIsUsableWithTheLargestText() throws {
+        openMap(
+            language: "en",
+            arguments: ["-fakeMapOffline", "YES", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The map couldn’t'")).firstMatch.appears())
+        try audit()
+        // 알림이 위쪽의 핀을 덮고 있다.
+        app.otherElements["AnnotationContainer"].buttons["8 photos taken here"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["See all photos"].appears())
+        try audit()
+    }
+
+    /// 애플의 「법적 정보」는 우리가 키울 수 없다.
+    private func audit() throws {
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait]) { issue in
+            issue.element?.elementType == .link
+        }
+    }
+
+    private var map: XCUIElement { app.maps.firstMatch }
+
+    private var pins: XCUIElementQuery {
+        app.otherElements["AnnotationContainer"].buttons.matching(NSPredicate(format: "label MATCHES '이곳에서 찍은 사진 [0-9]+장'"))
+    }
+
+    private func pin(_ count: Int) -> XCUIElement { pins["이곳에서 찍은 사진 \(count)장"].firstMatch }
+
+    private func pinCounts() -> [Int] {
+        pins.allElementsBoundByIndex.compactMap { Int($0.label.filter(\.isNumber)) }.sorted()
+    }
+
+    private func openMap(places: String = "cities", language: String = "ko", arguments: [String] = []) {
+        app.launchArguments =
+            [
+                "-AppleLanguages", "(\(language))", "-AppleLocale", language == "ko" ? "ko_KR" : "en_US",
+                "-fakePhotoAccess", "full", "-fakePhotos", "60", "-fakePlaces", places,
+            ] + arguments
+        app.launch()
+        app.buttons[language == "ko" ? "지도" : "Map"].tap()
+        app.buttons[language == "ko" ? "시작" : "Start"].tap()
+    }
+}

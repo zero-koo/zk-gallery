@@ -14,6 +14,8 @@ final class SlowLibrary: PhotoLibrary {
     var originals: [Photo.ID: FileStep] = [:]
     /// 원본을 받으면서 얼마나 받았는지 알리지 않는다.
     var staysSilent = false
+    var spots: [Photo.ID: Place] = [:]
+    var whileReadingPlaces: () -> Void = {}
     private(set) var isShareStopped = false
     let access = PhotoAccess.full
     let changes = AsyncStream<Void> { $0.finish() }
@@ -21,6 +23,10 @@ final class SlowLibrary: PhotoLibrary {
     func requestAccess() async {}
     func pickPhotos() {}
     func photos() async -> [Photo] { [] }
+    func places() async -> [Photo.ID: Place] {
+        whileReadingPlaces()
+        return spots
+    }
     func thumbnails(of _: Photo.ID, side _: Int) -> AsyncStream<UIImage> { AsyncStream { $0.finish() } }
     func image(of _: Photo.ID, _: LargeImage) -> AsyncStream<ImageStep> { AsyncStream { $0.finish() } }
     func original(of photo: Photo.ID) -> AsyncStream<FileStep> {
