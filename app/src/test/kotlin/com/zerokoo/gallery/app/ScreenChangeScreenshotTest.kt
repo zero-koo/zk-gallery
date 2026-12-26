@@ -61,7 +61,7 @@ class ScreenChangeScreenshotTest(
                 },
             ).around(compose)
 
-    private fun showApp() {
+    private fun showApp(photoIsRead: Boolean = true) {
         compose.setContent {
             GalleryTheme {
                 GalleryApp(
@@ -83,7 +83,7 @@ class ScreenChangeScreenshotTest(
                     viewer = { _, onBack ->
                         closeViewer = onBack
                         Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
-                            Photo(Modifier.fillMaxWidth(0.6f).aspectRatio(1f))
+                            if (photoIsRead) Photo(Modifier.fillMaxWidth(0.6f).aspectRatio(1f), isOneImage = true)
                         }
                     },
                 )
@@ -92,9 +92,17 @@ class ScreenChangeScreenshotTest(
         compose.waitForIdle()
     }
 
+    /** 격자의 칸은 바탕과 사진을 겹쳐 그린다. 옅어지는 동안 바탕이 비치면 안 된다. */
     @Composable
-    private fun Photo(modifier: Modifier = Modifier) =
-        Box(modifier.sharedPhoto(PHOTO).background(Brush.verticalGradient(listOf(Color.Yellow, Color.Magenta))))
+    private fun Photo(
+        modifier: Modifier = Modifier,
+        isOneImage: Boolean = false,
+    ) = Box(
+        modifier
+            .sharedPhoto(PHOTO, isOneImage)
+            .then(if (isOneImage) Modifier else Modifier.background(Color.Cyan))
+            .background(Brush.verticalGradient(listOf(Color.Yellow, Color.Magenta))),
+    )
 
     private fun tab(label: String) = compose.onNode(hasText(label) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
 
@@ -128,6 +136,13 @@ class ScreenChangeScreenshotTest(
         showApp()
         onUi { openViewer() }
         captureAfter(8, "viewer-open")
+    }
+
+    @Test
+    fun `the tile stays while the opened photo is being read`() {
+        showApp(photoIsRead = false)
+        onUi { openViewer() }
+        captureAfter(8, "viewer-reading")
     }
 
     @Test
