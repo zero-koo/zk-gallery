@@ -8,8 +8,15 @@ struct RootView: View {
     @State private var menu = MenuState()
     @State private var menuHeight: CGFloat = 0
     @State private var viewer: ViewerModel?
+    @State private var selection: Selection
     @Namespace private var cellSpace
     @Environment(\.colorScheme) private var theme
+
+    init(library: any PhotoLibrary, isPartial: Bool) {
+        self.library = library
+        self.isPartial = isPartial
+        _selection = State(initialValue: Selection(library: library))
+    }
 
     var body: some View {
         GeometryReader { window in
@@ -17,18 +24,27 @@ struct RootView: View {
                 tabs
                     // 안전 영역에 더하면 TabView 안의 목록까지 전해지지 않는다. 목록은 홈 표시줄의 자리를 스스로 비운다.
                     .contentMargins(.bottom, max(0, menuHeight + GlassMenu.gapAbove - window.safeAreaInsets.bottom), for: .scrollContent)
-                GlassMenu(state: $menu)
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.height
-                    } action: {
-                        menuHeight = $0
-                    }
+                if selection.isOn {
+                    SelectionActions(selection: selection)
+                } else {
+                    GlassMenu(state: $menu)
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: {
+                            menuHeight = $0
+                        }
+                }
             }
+            .animation(.default, value: selection.isOn)
             // 메뉴는 시스템의 탭 막대처럼 홈 표시줄의 자리까지 내려간다.
             .ignoresSafeArea(.container, edges: .bottom)
         }
         .task { await store.follow(library) }
-        .onChange(of: store.photos) { if let photos = store.photos { viewer?.update(to: photos.photos) } }
+        .onChange(of: store.photos) {
+            guard let photos = store.photos else { return }
+            viewer?.update(to: photos.photos)
+            selection.update(to: photos.photos)
+        }
         .fullScreenCover(item: $viewer) { viewer in
             ViewerScreen(model: viewer, cellSpace: cellSpace, theme: theme)
                 #if DEBUG
@@ -56,7 +72,8 @@ struct RootView: View {
         switch tab {
         case .photos:
             PhotosScreen(
-                photos: store.photos, library: library, isPartial: isPartial, opened: viewer?.seenID, cellSpace: cellSpace
+                photos: store.photos, library: library, isPartial: isPartial, selection: selection, opened: viewer?.seenID,
+                cellSpace: cellSpace
             ) { opened in
                 viewer = ViewerModel(photos: store.photos?.photos ?? [], opened: opened, library: library)
             }

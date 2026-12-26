@@ -7,7 +7,7 @@ struct GlassMenu: View {
 
     /// 목록의 마지막 줄과 메뉴 사이.
     static let gapAbove: CGFloat = 12
-    private static let margin: CGFloat = 20
+    static let margin: CGFloat = 20
     private static let roundButton: CGFloat = 64
     private static let plateInset: CGFloat = 6
     private static let gap: CGFloat = 8

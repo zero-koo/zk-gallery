@@ -16,9 +16,7 @@ enum PhotoLoading: Equatable {
     /// 넘기는 도중이면 두 장의 사이다.
     private(set) var place: CGFloat
     var loading = PhotoLoading.ready
-    /// 공유할 원본을 iCloud 에서 받은 만큼. 받는 중이 아니면 nil 이다.
-    private(set) var sharing: Double?
-    var shared: SharedFile?
+    let sharing: Sharing
     private(set) var notice: Notice?
     private(set) var abilities = PhotoAbilities()
     /// 하나뿐이던 사진을 지웠다.
@@ -28,25 +26,13 @@ enum PhotoLoading: Equatable {
     @ObservationIgnored private var photos: [Photo]
     @ObservationIgnored private var deleting: Set<Photo.ID> = []
     @ObservationIgnored private var deleted: Set<Photo.ID> = []
-    private var share: Task<Void, Never>?
     /// 라이브러리가 바뀌었다고 알리기 전에 보일 별.
     private var favorites: [Photo.ID: Bool] = [:]
-
-    struct Notice: Equatable, Identifiable {
-        let id = UUID()
-        let text: LocalizedStringResource
-
-        static func == (one: Self, other: Self) -> Bool { one.id == other.id }
-    }
-
-    struct SharedFile: Identifiable {
-        let url: URL
-        var id: URL { url }
-    }
 
     init(photos: [Photo], opened: Photo.ID, library: any PhotoLibrary) {
         self.photos = photos
         self.library = library
+        sharing = Sharing(library: library)
         let pages = ViewerPages(photos, current: opened)
         self.pages = pages
         place = CGFloat(pages.current)
@@ -54,8 +40,6 @@ enum PhotoLoading: Equatable {
 
     var seen: Photo? { pages.seen?.photo }
     var seenID: Photo.ID? { pages.seen?.id }
-    /// 공유할 원본을 꺼내는 중이다.
-    var isSharing: Bool { share != nil }
     var isFavorite: Bool { seen.map { favorites[$0.id] ?? $0.isFavorite } ?? false }
 
     // MARK: 넘기기
@@ -71,12 +55,12 @@ enum PhotoLoading: Equatable {
 
     private func seenChanged() {
         abilities = PhotoAbilities()
-        cancelShare()
+        sharing.stop()
     }
 
     func readAbilities() async {
         guard let id = seenID else { return }
-        let abilities = await library.abilities(for: id)
+        let abilities = await library.abilities(for: [id])[id] ?? PhotoAbilities()
         if id == seenID { self.abilities = abilities }
     }
 
@@ -104,60 +88,29 @@ enum PhotoLoading: Equatable {
     func setFavorite(_ isFavorite: Bool) async {
         guard let id = seenID else { return }
         favorites[id] = isFavorite
-        if await !library.setFavorite(isFavorite, of: id) {
+        if await !library.setFavorite(isFavorite, of: [id]) {
             favorites[id] = nil
-            notice = Notice(text: .favoriteNotChanged)
+            notice = Notice(.favoriteNotChanged)
         }
     }
 
     /// 지웠다는 답이나 목록에서 없어지는 것 가운데 먼저 온 것으로 끝낸다.
     func delete() async {
         guard let id = seenID, deleting.insert(id).inserted else { return }
-        let result = await library.delete(id)
+        let result = await library.delete([id])
         guard deleting.remove(id) != nil else { return }
         switch result {
         case .deleted:
             deleted.insert(id)
             showPhotos()
-        case .cancelled: notice = Notice(text: .notDeleted)
-        case .failed: notice = Notice(text: .deleteFailed)
+        case .cancelled: notice = Notice(.notDeleted)
+        case .failed: notice = Notice(.deleteFailed)
         }
     }
 
-    func startShare() {
-        guard let id = seenID, share == nil else { return }
-        share = Task {
-            for await step in library.original(of: id) {
-                switch step {
-                case .file(let url) where Task.isCancelled: Self.remove(url)
-                case _ where Task.isCancelled: break
-                case .receiving(let part): sharing = part
-                case .file(let url): shared = SharedFile(url: url)
-                case .failed: notice = Notice(text: .shareFailed)
-                }
-            }
-            if !Task.isCancelled {
-                sharing = nil
-                share = nil
-            }
-        }
-    }
-
-    func cancelShare() {
-        share?.cancel()
-        share = nil
-        sharing = nil
-    }
-
-    /// 사진의 작은 그림이 든 공유 판은 가리는 화면보다 위에 뜬다.
-    func closeShare() {
-        cancelShare()
-        shared = nil
-    }
-
-    /// 공유 판이 닫히면 꺼낸 원본을 지운다.
-    static func remove(_ url: URL) {
-        try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+    func share() {
+        guard let id = seenID else { return }
+        sharing.start([id]) { [weak self] in self?.notice = Notice(.shareFailed) }
     }
 
     func hide(_ notice: Notice) {

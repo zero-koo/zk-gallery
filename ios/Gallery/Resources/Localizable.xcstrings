@@ -194,13 +194,48 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn’t delete the photo"
+            "value" : "Couldn’t delete"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진을 지우지 못했어요"
+          }
+        }
+      }
+    },
+    "deleteImpossible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo can’t be deleted"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos can’t be deleted"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld장은 지울 수 없는 사진이에요"
+                }
+              }
+            }
           }
         }
       }
@@ -218,6 +253,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "지우기"
+          }
+        }
+      }
+    },
+    "endSelection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop selecting"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고르기 끝내기"
+          }
+        }
+      }
+    },
+    "favoriteImpossible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo can’t be marked as a favorite"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos can’t be marked as favorites"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld장은 즐겨찾기를 바꿀 수 없는 사진이에요"
+                }
+              }
+            }
           }
         }
       }
@@ -619,7 +706,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Photo not deleted"
+            "value" : "Not deleted"
           }
         },
         "ko" : {
@@ -698,6 +785,41 @@
         }
       }
     },
+    "originalsNotReceived" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn’t get the original of %lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn’t get the originals of %lld photos"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld장은 원본을 받지 못했어요"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "permissionAllow" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -738,13 +860,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your photos are not sent anywhere.\nThe internet is used only when you view the map, and when you open a photo that is only in iCloud."
+            "value" : "Your photos are not sent anywhere.\nThe internet is used only when you view the map, and when you open or share a photo that is only in iCloud."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사진을 어디에도 보내지 않아요.\n인터넷은 지도를 볼 때와, iCloud에만 있는 사진을 크게 열 때만 써요."
+            "value" : "사진을 어디에도 보내지 않아요.\n인터넷은 지도를 볼 때와, iCloud에만 있는 사진을 크게 열거나 공유할 때만 써요."
           }
         }
       }
@@ -971,6 +1093,23 @@
         }
       }
     },
+    "preparingToShare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting photos ready to share"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유할 사진을 준비하는 중"
+          }
+        }
+      }
+    },
     "privacy" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1113,13 +1252,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This app doesn’t copy your photos. It shows the ones in the Photos app. Deleting a photo or changing a favorite here changes it there too. If iCloud Photos is on, iOS carries the change to your other devices.\n\nIf an original is only in iCloud, just the one photo you open in full screen or share is downloaded from your iCloud."
+            "value" : "This app doesn’t copy your photos. It shows the ones in the Photos app. Deleting a photo or changing a favorite here changes it there too. If iCloud Photos is on, iOS carries the change to your other devices.\n\nIf an original is only in iCloud, it is downloaded from your iCloud only when you open the photo in full screen or share it."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 앱은 사진을 복사해 두지 않고 사진 앱의 것을 그대로 보여 줘요. 여기서 지우거나 즐겨찾기를 바꾸면 사진 앱에서도 바뀌어요. iCloud 사진을 켰으면 iOS가 다른 기기에도 옮겨요.\n\n원본이 iCloud에만 있으면, 크게 열거나 공유하는 그 한 장만 내 iCloud에서 받아요."
+            "value" : "이 앱은 사진을 복사해 두지 않고 사진 앱의 것을 그대로 보여 줘요. 여기서 지우거나 즐겨찾기를 바꾸면 사진 앱에서도 바뀌어요. iCloud 사진을 켰으면 iOS가 다른 기기에도 옮겨요.\n\n원본이 iCloud에만 있으면, 크게 열거나 공유하는 사진만 내 iCloud에서 받아요."
           }
         }
       }
@@ -1249,13 +1388,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The maker of this app collects nothing. There are no accounts and no ads. The internet is used only when you view the map, and when you open a photo that is only in iCloud, or share it from there."
+            "value" : "The maker of this app collects nothing. There are no accounts and no ads. The internet is used only when you view the map, and when you open or share a photo that is only in iCloud."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앱을 만든 사람은 아무 자료도 모으지 않아요. 계정과 광고도 없어요. 인터넷은 지도를 볼 때와, iCloud에만 있는 사진을 크게 열어 보거나 거기서 공유할 때만 써요."
+            "value" : "앱을 만든 사람은 아무 자료도 모으지 않아요. 계정과 광고도 없어요. 인터넷은 지도를 볼 때와, iCloud에만 있는 사진을 크게 열거나 공유할 때만 써요."
           }
         }
       }
@@ -1447,6 +1586,58 @@
         }
       }
     },
+    "select" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고르기"
+          }
+        }
+      }
+    },
+    "selectedCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld selected"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld장 고름"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1494,6 +1685,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "공유할 원본을 받지 못했어요"
+          }
+        }
+      }
+    },
+    "shareTheRest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Share the other %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Share the other %lld"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "나머지 %lld장 공유"
+                }
+              }
+            }
           }
         }
       }
@@ -1647,6 +1873,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "라이트"
+          }
+        }
+      }
+    },
+    "tooManyToShare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You can share %lld photo at a time"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You can share up to %lld photos at a time"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "한 번에 %lld장까지 공유할 수 있어요"
+                }
+              }
+            }
           }
         }
       }

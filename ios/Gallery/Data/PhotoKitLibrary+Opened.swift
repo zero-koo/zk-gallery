@@ -1,7 +1,7 @@
 import Photos
 import Synchronization
 
-/// 전체 화면에서 사진 한 장을 두고 묻고 고치는 것.
+/// 전체 화면이나 고르기에서 사진을 두고 묻고 고치는 것.
 extension PhotoKitLibrary {
     func image(of photo: Photo.ID, _ wanted: LargeImage) -> AsyncStream<ImageStep> {
         opened.image(of: photo, wanted)
@@ -27,26 +27,35 @@ extension PhotoKitLibrary {
         )
     }
 
-    @concurrent func abilities(for photo: Photo.ID) async -> PhotoAbilities {
-        guard let asset = PHAsset.find(photo) else { return PhotoAbilities() }
-        return PhotoAbilities(canFavorite: asset.canPerform(.properties), canDelete: asset.canPerform(.delete))
+    @concurrent func abilities(for photos: [Photo.ID]) async -> [Photo.ID: PhotoAbilities] {
+        var abilities: [Photo.ID: PhotoAbilities] = [:]
+        for asset in PHAsset.find(photos) {
+            abilities[asset.localIdentifier] = PhotoAbilities(
+                canFavorite: asset.canPerform(.properties), canDelete: asset.canPerform(.delete)
+            )
+        }
+        return abilities
     }
 
-    @concurrent func setFavorite(_ isFavorite: Bool, of photo: Photo.ID) async -> Bool {
+    @concurrent func setFavorite(_ isFavorite: Bool, of photos: [Photo.ID]) async -> Bool {
         // 고칠 수 없는 것을 고치려 하면 앱이 죽는다.
-        guard let asset = PHAsset.find(photo), asset.canPerform(.properties) else { return false }
+        let assets = PHAsset.find(photos)
+        guard !assets.isEmpty, assets.allSatisfy({ $0.canPerform(.properties) }) else { return false }
         do {
-            try await PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest(for: asset).isFavorite = isFavorite }
+            try await PHPhotoLibrary.shared().performChanges {
+                for asset in assets { PHAssetChangeRequest(for: asset).isFavorite = isFavorite }
+            }
             return true
         } catch {
             return false
         }
     }
 
-    @concurrent func delete(_ photo: Photo.ID) async -> DeleteResult {
-        guard let asset = PHAsset.find(photo), asset.canPerform(.delete) else { return .failed }
+    @concurrent func delete(_ photos: [Photo.ID]) async -> DeleteResult {
+        let assets = PHAsset.find(photos)
+        guard !assets.isEmpty, assets.allSatisfy({ $0.canPerform(.delete) }) else { return .failed }
         do {
-            try await PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest.deleteAssets([asset] as NSArray) }
+            try await PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest.deleteAssets(assets as NSArray) }
             return .deleted
         } catch let error as PHPhotosError where error.code == .userCancelled {
             return .cancelled
@@ -58,7 +67,12 @@ extension PhotoKitLibrary {
 
 extension PHAsset {
     @Sendable nonisolated static func find(_ photo: Photo.ID) -> PHAsset? {
-        fetchAssets(withLocalIdentifiers: [photo], options: .everySource).firstObject
+        find([photo]).first
+    }
+
+    nonisolated static func find(_ photos: [Photo.ID]) -> [PHAsset] {
+        let found = fetchAssets(withLocalIdentifiers: photos, options: .everySource)
+        return found.objects(at: IndexSet(integersIn: 0..<found.count))
     }
 
     /// 편집해도 바뀌지 않는 이름.

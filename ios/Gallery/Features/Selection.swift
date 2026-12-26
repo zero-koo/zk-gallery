@@ -1,0 +1,135 @@
+import SwiftUI
+
+/// 격자에서 여러 장을 골라 한 번에 처리하는 상태. 격자가 무엇을 보이든 같다(docs/adr/0016).
+@Observable final class Selection {
+    /// 고르는 중이 아니면 nil 이다. 「고르기」로 시작하면 비어 있을 수 있다.
+    private(set) var chosen: Set<Photo.ID>?
+    let sharing: Sharing
+    private(set) var notice: Notice?
+
+    @ObservationIgnored private let library: any PhotoLibrary
+    private var photos: [Photo] = []
+    private var ids: Set<Photo.ID> = []
+    @ObservationIgnored private var deletion: Deletion?
+    /// 몇 번째 고르기인지. 앞의 고르기에서 시킨 일의 답을 가려낸다.
+    @ObservationIgnored private var round = 0
+
+    static let mostShared = 500
+
+    private struct Deletion {
+        let id = UUID()
+        let photos: Set<Photo.ID>
+        /// 지울 수 없어 빼고 보낸 장수.
+        let left: Int
+    }
+
+    init(library: any PhotoLibrary) {
+        self.library = library
+        sharing = Sharing(library: library)
+    }
+
+    var isOn: Bool { chosen != nil }
+    /// 고른 것이 모두 즐겨찾기다.
+    var isFavorite: Bool {
+        guard let chosen, !chosen.isEmpty else { return false }
+        return photos.allSatisfy { $0.isFavorite || !chosen.contains($0.id) }
+    }
+
+    // MARK: 고르기
+
+    func start() { chosen = [] }
+
+    /// 마지막 한 장을 빼면 끝난다. 끄는 사이에 없어진 사진은 다시 들이지 않는다.
+    func choose(_ photos: Set<Photo.ID>) {
+        let photos = photos.intersection(ids)
+        if photos.isEmpty { end() } else if photos != chosen { chosen = photos }
+    }
+
+    func toggle(_ photo: Photo.ID) { choose((chosen ?? []).symmetricDifference([photo])) }
+
+    func end() {
+        chosen = nil
+        notice = nil
+        deletion = nil
+        round += 1
+        sharing.stop()
+    }
+
+    /// 없어진 사진은 세지도 보내지도 않는다.
+    func update(to photos: [Photo]) {
+        self.photos = photos
+        ids = Set(photos.map(\.id))
+        if let chosen, !chosen.isSubset(of: ids) { choose(chosen) }
+        // 지웠다는 답이 오지 않아도 모두 없어졌으면 지운 것이다.
+        if let deletion, deletion.photos.isDisjoint(with: ids) { finish(deletion) }
+    }
+
+    // MARK: 할 일
+
+    func setFavorite(_ isFavorite: Bool) async {
+        let round = round
+        let (able, unable) = await split(\.canFavorite)
+        var isDone = true
+        if !able.isEmpty { isDone = await library.setFavorite(isFavorite, of: able) }
+        guard round == self.round else { return }
+        if !isDone { tell(.favoriteNotChanged) } else if unable > 0 { tell(.favoriteImpossible(unable)) }
+    }
+
+    /// 지웠다는 답이나 목록에서 없어지는 것 가운데 먼저 온 것으로 끝낸다.
+    func delete() async {
+        let round = round
+        let (able, unable) = await split(\.canDelete)
+        // 두 번 누르면 확인 창이 두 번 뜬다. 답이 오지 않은 채 고른 것이 바뀌었으면 새로 묻는다.
+        guard round == self.round, deletion?.photos != Set(able) else { return }
+        let deletion = Deletion(photos: Set(able), left: unable)
+        guard !able.isEmpty else { return finish(deletion) }
+        self.deletion = deletion
+        let result = await library.delete(able)
+        guard self.deletion?.id == deletion.id else { return }
+        switch result {
+        case .deleted: finish(deletion)
+        case .cancelled:
+            self.deletion = nil
+            tell(.notDeleted)
+        case .failed:
+            self.deletion = nil
+            tell(.deleteFailed)
+        }
+    }
+
+    private func finish(_ deletion: Deletion) {
+        self.deletion = nil
+        if let chosen { choose(chosen.subtracting(deletion.photos)) }
+        if deletion.left > 0 { tell(.deleteImpossible(deletion.left)) }
+    }
+
+    /// 고른 것을 할 수 있는 것과, 할 수 없는 것의 수로 나눈다.
+    private func split(_ ability: KeyPath<PhotoAbilities, Bool>) async -> (able: [Photo.ID], unable: Int) {
+        let ids = chosenInOrder
+        let abilities = await library.abilities(for: ids)
+        let able = ids.filter { abilities[$0]?[keyPath: ability] == true }
+        return (able, ids.count - able.count)
+    }
+
+    private var chosenInOrder: [Photo.ID] {
+        guard let chosen else { return [] }
+        return photos.lazy.map(\.id).filter(chosen.contains)
+    }
+
+    // MARK: 공유
+
+    /// 누른 때에 고른 것을 보낸다. 꺼내는 동안 고른 것이 바뀌어도 그대로다.
+    func share() {
+        let ids = chosenInOrder
+        guard ids.count <= Self.mostShared else { return tell(.tooManyToShare(Self.mostShared)) }
+        sharing.start(ids) { [weak self] in self?.tell(.shareFailed) }
+    }
+
+    private func tell(_ text: LocalizedStringResource) {
+        if isOn { notice = Notice(text) }
+    }
+
+    func hide(_ notice: Notice) {
+        if self.notice == notice { self.notice = nil }
+    }
+}
