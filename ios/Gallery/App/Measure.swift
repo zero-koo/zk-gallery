@@ -10,31 +10,50 @@
             let openFirstPhoto: () -> Void
         }
 
+        private enum Scenario {
+            case start, viewer
+            case grid(speed: Double)
+            case calendar(speed: Double)
+
+            /// 넘기지 않는 빠르기는 멀쩡해 보이는 값을 남기므로 받지 않는다.
+            init(_ name: String, speed: Double) {
+                switch name {
+                case "start": self = .start
+                case "viewer": self = .viewer
+                case "grid" where speed > 0: self = .grid(speed: speed)
+                case "calendar" where speed > 0: self = .calendar(speed: speed)
+                default: Measure.finish("wrong \(name) speed=\(speed)")
+                }
+            }
+        }
+
         static func run(_ screens: Screens) async {
             let arguments = UserDefaults.standard
             if arguments.integer(forKey: "seed") > 0 {
                 seed(arguments.integer(forKey: "seed"), after: arguments.integer(forKey: "seeded"))
                 finish("seeded")
             }
-            guard let what = arguments.string(forKey: "measure") else { return }
+            guard let name = arguments.string(forKey: "measure") else { return }
             let speed = arguments.double(forKey: "speed")
+            let scenario = Scenario(name, speed: speed)
             let grid = await scroll { $0.contentSize.height > $0.bounds.height * 4 }
             await nextFrame()
             let start = Date.now.timeIntervalSince(processStart) * 1000
-            if what == "start" { finish("start ms=\(Int(start)) memory=\(memory())") }
+            if case .start = scenario { finish("start ms=\(Int(start)) memory=\(memory())") }
 
             // 켠 뒤의 일이 끝나기를 기다린다.
             try? await Task.sleep(for: .seconds(3))
             let frames = Frames()
-            switch what {
-            case "grid": await move(grid, speed: speed, for: 10)
-            case "calendar":
+            switch scenario {
+            case .start: break
+            case .grid(let speed): await move(grid, speed: speed, for: 10)
+            case .calendar(let speed):
                 screens.show(.calendar)
                 let calendar = await scroll { $0 !== grid && $0.contentSize.height > $0.bounds.height * 4 }
                 try? await Task.sleep(for: .seconds(2))
                 frames.clear()
                 await move(calendar, speed: speed, for: 10)
-            case "viewer":
+            case .viewer:
                 screens.openFirstPhoto()
                 let pager = await scroll { $0.isPagingEnabled && $0.contentSize.width > $0.bounds.width * 4 }
                 try? await Task.sleep(for: .seconds(2))
@@ -43,9 +62,8 @@
                     pager.setContentOffset(CGPoint(x: pager.contentOffset.x + pager.bounds.width, y: 0), animated: true)
                     try? await Task.sleep(for: .milliseconds(400))
                 }
-            default: preconditionFailure("measure \(what)")
             }
-            finish("\(what) speed=\(Int(speed)) \(frames.summary)")
+            finish("\(name) speed=\(Int(speed)) \(frames.summary)")
         }
 
         private static func finish(_ line: String) -> Never {
@@ -115,10 +133,12 @@
         private static func seed(_ count: Int, after seeded: Int) {
             let pictures = (0..<40).map { picture($0) }
             let noon = Calendar.current.startOfDay(for: .now).addingTimeInterval(-12 * 3600)
-            for first in stride(from: seeded, to: seeded + count, by: 200) { add(first..<min(first + 200, seeded + count), pictures, noon) }
+            for first in stride(from: seeded, to: seeded + count, by: 200) {
+                add(first..<min(first + 200, seeded + count), pictures: pictures, before: noon)
+            }
         }
 
-        private nonisolated static func add(_ photos: Range<Int>, _ pictures: [Data], _ noon: Date) {
+        private nonisolated static func add(_ photos: Range<Int>, pictures: [Data], before noon: Date) {
             do {
                 try PHPhotoLibrary.shared().performChangesAndWait {
                     for index in photos {
@@ -178,6 +198,7 @@
         var summary: String {
             let times = all.map(\.time).sorted()
             func at(_ part: Double) -> String { ms(times[min(Int(Double(times.count) * part), times.count - 1)]) }
+            // 60Hz 에서 한 번 거른 33.3ms 가 반올림에 따라 들고 나지 않게 조금 위에서 가른다.
             let long = all.enumerated().filter { $0.element.time > 34 }.map { "\($0.offset):\(ms($0.element.time))/\(ms($0.element.cpu))" }
             return "frames=\(times.count) p50=\(at(0.5)) p95=\(at(0.95)) p99=\(at(0.99)) max=\(at(1)) over33=\(long.count) "
                 + "memory=\(peak) long=[\(long.joined(separator: " "))]"

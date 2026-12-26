@@ -2,7 +2,7 @@ import Photos
 import XCTest
 
 /// 사용자가 하는 일을 기기의 실제 사진과 시스템의 창으로 처음부터 끝까지 따라간다. 갈래와 경계는 가짜 사진을 쓰는 다른 테스트가 본다.
-/// 사진은 오늘, 어제, 그제의 한 장씩이라 날짜로 알아보고, 기기에 다른 사진이 있어도 격자의 맨 앞에 놓인다.
+/// 사진은 오늘, 어제, 그제의 한 장씩이고 날짜로 알아본다. 기기에 그 사흘의 다른 사진이 없어야 한다.
 @MainActor final class UserFlowTests: XCTestCase {
     private let app = XCUIApplication()
     private var added: [String] = []
@@ -29,9 +29,9 @@ import XCTest
 
     func testOpensAPhotoAndTurnsToTheNext() {
         photo(0).tap()
-        XCTAssertTrue(eventually { strip == name(of: 0) })
+        XCTAssertTrue(eventually { opened(0).isHittable })
         app.swipeLeft()
-        XCTAssertTrue(eventually { strip == name(of: 1) })
+        XCTAssertTrue(eventually { opened(1).isHittable })
     }
 
     func testDeletesAPhotoAndTellsHowToRecoverIt() {
@@ -99,18 +99,17 @@ import XCTest
         XCTAssertTrue(app.navigationBars["1장 고름"].appears())
     }
 
-    /// 전체 화면의 사진 띠가 읽는, 보고 있는 사진.
-    private var strip: String? { app.otherElements["앞뒤 사진"].firstMatch.value as? String }
+    /// 전체 화면에 크게 나온 사진. 격자의 칸은 그림이 아니라 단추다.
+    private func opened(_ ago: Int) -> XCUIElement { app.images.matching(NSPredicate(format: "label == %@", name(of: ago))).firstMatch }
 
     // MARK: 기기의 사진
 
     /// 사진을 넣고 지우는 것은 앱이 아니라 테스트라서 테스트도 권한을 받는다.
     private func allowThisTest() async throws {
         guard PHPhotoLibrary.authorizationStatus(for: .readWrite) != .authorized else { return }
-        async let status = PHPhotoLibrary.requestAuthorization(for: .readWrite)
-        await Task.yield()
+        let asking = Task.detached { await PHPhotoLibrary.requestAuthorization(for: .readWrite) }
         SystemWindows.answer(.full)
-        let answer = await status
+        let answer = await asking.value
         XCTAssertEqual(answer, .authorized)
     }
 
