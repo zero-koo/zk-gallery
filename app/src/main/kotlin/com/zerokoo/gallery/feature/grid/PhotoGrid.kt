@@ -61,6 +61,8 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
@@ -87,6 +89,9 @@ import kotlin.math.roundToInt
 
 /** LazyVerticalGrid 가 목록이 바뀔 때 보던 칸을 스스로 찾는 거리. */
 private const val COMPOSE_KEEPS = 200
+
+/** 돌아온 격자에서 보던 사진을 화면의 몇 분의 1 아래에 둘지. */
+private const val VIEWED_FROM_TOP = 3
 
 /** 사진 사이. */
 internal val PhotoGap = 2.dp
@@ -363,21 +368,27 @@ private fun showViewedOnReturn(
 ): (Long) -> Unit {
     var left by rememberSaveable { mutableStateOf(false) }
     val isCovered = LocalIsCovered.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(state, isCovered) {
         if (!left || isCovered) return@LaunchedEffect
+        viewedId?.let(items::itemOf)?.let { state.show(it) }
+        // 뒤로 가기를 미리 보는 동안에는 아직 돌아온 것이 아니다. 그만두면 다시 덮인다.
+        lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
         left = false
-        val item = viewedId?.let(items::itemOf) ?: return@LaunchedEffect
-        val layout = snapshotFlow { state.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
-        val isSeen =
-            layout.visibleItemsInfo.any {
-                it.index == item && it.offset.y >= 0 && it.offset.y + it.size.height <= layout.viewportEndOffset
-            }
-        if (!isSeen) state.scrollToItem(item, -(layout.viewportSize.height / 3))
     }
     return { id ->
         left = true
         onOpen(id)
     }
+}
+
+private suspend fun LazyGridState.show(item: Int) {
+    val layout = snapshotFlow { layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+    val isSeen =
+        layout.visibleItemsInfo.any {
+            it.index == item && it.offset.y >= 0 && it.offset.y + it.size.height <= layout.viewportEndOffset
+        }
+    if (!isSeen) scrollToItem(item, -(layout.viewportSize.height / VIEWED_FROM_TOP))
 }
 
 /** 화면에 놓인 것. [placed] 는 칸의 크기가 바뀌었을 때 화면 맨 위에 두려 한 사진이다. */
