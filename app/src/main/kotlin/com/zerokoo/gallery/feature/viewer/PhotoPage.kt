@@ -188,7 +188,7 @@ fun PhotoPage(
                         scaleY = zoom.scale
                         translationX = zoom.offset.x
                         translationY = zoom.offset.y
-                    }.then(if (isCurrent && gridId != null) Modifier.sharedPhoto(gridId) else Modifier)
+                    }.then(if (isCurrent && gridId != null) Modifier.sharedPhoto(gridId, isOneImage = part == null) else Modifier)
                     .aspectRatio(shown.bitmap.width.toFloat() / shown.bitmap.height)
                     .clipToBounds()
                     .drawBehind {
