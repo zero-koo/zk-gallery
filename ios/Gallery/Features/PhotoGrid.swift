@@ -4,6 +4,7 @@ import SwiftUI
 struct PhotoGrid: View {
     let photos: PhotosByDay
     let library: any PhotoLibrary
+    let selection: Selection
     @Binding var seenMonth: Date?
     /// 전체 화면으로 보고 있는 사진. 돌아올 칸이 화면에 있게 그 자리로 넘긴다.
     let opened: Photo.ID?
@@ -19,6 +20,7 @@ struct PhotoGrid: View {
             LaidGrid(
                 layout: GridLayout(photos: photos, columns: settings.values[keyPath: columns], width: window.size.width),
                 library: library,
+                selection: selection,
                 choices: Columns.choices(isWide: isWide),
                 onChooseColumns: { settings.values[keyPath: columns] = $0 },
                 seenMonth: $seenMonth,
@@ -34,6 +36,7 @@ struct PhotoGrid: View {
 private struct LaidGrid: View {
     let layout: GridLayout
     let library: any PhotoLibrary
+    let selection: Selection
     let choices: [Int]
     let onChooseColumns: (Int) -> Void
     @Binding var seenMonth: Date?
@@ -45,6 +48,7 @@ private struct LaidGrid: View {
     @State private var position = ScrollPosition()
     @State private var pinch: Pinch?
     @GestureState private var isPinching = false
+    @State private var drag: DragSelect?
     /// 넘긴 높이를 [step] 으로 끊은 것. 이것이 바뀔 때만 칸을 다시 놓는다.
     @State private var steps = 0
     /// `scroll.place` 를 읽으면 넘길 때마다 칸을 다시 놓게 되어 높이만 따로 둔다.
@@ -64,9 +68,10 @@ private struct LaidGrid: View {
                 .scaleEffect(pinch?.scale ?? 1, anchor: pinchAnchor)
                 .contentShape(.rect)
                 .simultaneousGesture(pinchGesture)
+                .gesture(LongPressDrag(onStart: startDrag, onMove: moveDrag, onEnd: { drag = nil }))
         }
         .scrollPosition($position)
-        .scrollDisabled(pinch?.isTouching == true)
+        .scrollDisabled(pinch?.isTouching == true || drag != nil)
         .scrollIndicators(.hidden)
         .onScrollGeometryChange(for: GridScroll.Place.self) {
             GridScroll.Place($0)
@@ -92,6 +97,8 @@ private struct LaidGrid: View {
                 settle()
             }
         }
+        .task(id: drag != nil) { await scrollWhileDragging() }
+        .sensoryFeedback(.selection, trigger: selection.chosen?.count ?? 0) { _, _ in drag != nil }
         .overlay(alignment: .topTrailing) {
             FastScroller(layout: layout, scroll: scroll) { position.scrollTo(y: $0) }
         }
@@ -103,6 +110,7 @@ private struct LaidGrid: View {
         let top = CGFloat(steps) * Self.step
         let seen = layout.photos(from: top - ahead, to: top + Self.step + viewport + ahead)
         let photos = layout.photos
+        let chosen = selection.chosen
         return ZStack(alignment: .topLeading) {
             Color.clear
             ForEach(photos.day(of: seen.lowerBound)...photos.day(of: seen.upperBound - 1), id: \.self) { day in
@@ -121,12 +129,22 @@ private struct LaidGrid: View {
                     photo: photo,
                     side: layout.cell,
                     corners: .init(index: index - inDay.lowerBound, count: inDay.count, columns: layout.columns),
-                    library: library
+                    library: library,
+                    isChosen: chosen?.contains(photo.id)
                 )
                 .equatable()
                 .matchedTransitionSource(id: photo.id, in: cellSpace)
-                .onTapGesture { onOpen(photo.id) }
-                .accessibilityAction { onOpen(photo.id) }
+                .onTapGesture { press(photo.id) }
+                .accessibilityAction { press(photo.id) }
+                .accessibilityActions {
+                    if chosen == nil {
+                        Button {
+                            selection.toggle(photo.id)
+                        } label: {
+                            Text(.select)
+                        }
+                    }
+                }
                 .offset(x: origin.x, y: origin.y)
             }
         }
@@ -138,6 +156,59 @@ private struct LaidGrid: View {
         let day = layout.photos.days[layout.day(at: offset)].date
         let month = Calendar.current.dateInterval(of: .month, for: day)?.start
         if month != seenMonth { seenMonth = month }
+    }
+
+    // MARK: 고르기
+
+    private func press(_ photo: Photo.ID) {
+        if selection.isOn { selection.toggle(photo) } else { onOpen(photo) }
+    }
+
+    private func startDrag(at point: CGPoint) {
+        let place = layout.photo(at: point)
+        guard pinch == nil, CGRect(origin: layout.origin(of: place), size: CGSize(width: layout.cell, height: layout.cell)).contains(point)
+        else { return }
+        let photo = layout.photos.photos[place].id
+        drag = DragSelect(from: photo, base: selection.chosen ?? [], finger: scroll.place.onScreen(point))
+        chooseDragged(at: scroll.place.offset)
+    }
+
+    private func moveDrag(to point: CGPoint) {
+        drag?.move(to: scroll.place.onScreen(point))
+        chooseDragged(at: scroll.place.offset)
+    }
+
+    private func chooseDragged(at offset: CGFloat) {
+        guard let drag else { return }
+        let end = layout.photo(at: CGPoint(x: drag.finger.x, y: offset + drag.finger.y - scroll.place.top))
+        guard end != drag.end else { return }
+        self.drag?.end = end
+        guard let chosen = drag.chosen(to: end, in: layout.photos) else {
+            self.drag = nil
+            return
+        }
+        selection.choose(chosen)
+    }
+
+    /// 손가락이 멈춰 있어도 끝에 있는 동안은 넘어가며 이어 고른다.
+    private func scrollWhileDragging() async {
+        var offset = scroll.place.offset
+        var last = ContinuousClock.now
+        while let drag {
+            try? await Task.sleep(for: .milliseconds(8))
+            guard !Task.isCancelled else { return }
+            let now = ContinuousClock.now
+            let passed = last.duration(to: now) / .seconds(1)
+            last = now
+            let speed = drag.speed(in: viewport, below: scroll.place.top)
+            guard speed != 0 else {
+                offset = scroll.place.offset
+                continue
+            }
+            offset = min(max(offset + speed * passed, 0), max(layout.height - viewport, 0))
+            position.scrollTo(y: offset)
+            chooseDragged(at: offset)
+        }
     }
 
     // MARK: 보던 자리
@@ -195,6 +266,7 @@ private struct LaidGrid: View {
             .onChanged { value in
                 var pinch = pinch ?? Pinch(held: photo(at: value.startLocation), x: value.startAnchor.x)
                 if !pinch.isTouching { pinch.start() }
+                drag = nil
                 pinch.move(to: value.magnification)
                 self.pinch = pinch
             }
@@ -261,9 +333,13 @@ private struct Pinch {
 
         init(_ geometry: ScrollGeometry) {
             offset = geometry.contentOffset.y + geometry.contentInsets.top
-            viewport = geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
+            // 여백은 이미 빠져 있다.
+            viewport = geometry.containerSize.height
             top = geometry.contentInsets.top
         }
+
+        /// 격자의 점이 화면의 위에서 얼마나 내려와 있는지.
+        func onScreen(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x, y: point.y - offset + top) }
     }
 
     var place = Place()

@@ -6,6 +6,8 @@ struct PhotoCell: View, Equatable {
     let side: CGFloat
     let corners: DayCorners
     let library: any PhotoLibrary
+    /// 고르는 중이 아니면 nil 이다.
+    let isChosen: Bool?
     @State private var thumbnail: UIImage?
     @Environment(\.displayScale) private var displayScale
 
@@ -18,16 +20,37 @@ struct PhotoCell: View, Equatable {
                 }
             }
             .overlay(alignment: .bottomLeading) { if photo.isFavorite { star } }
+            .clipShape(.rect(cornerRadius: isChosen == true ? (isSmall ? 10 : 16) : 0))
+            .padding(isChosen == true ? (isSmall ? 4 : 8) : 0)
+            .background { if isChosen == true { Color.accentColor.opacity(0.22) } }
+            .overlay(alignment: .topTrailing) { if let isChosen { mark(isChosen) } }
             .frame(width: side, height: side)
             .clipShape(corners.shape)
+            .animation(.easeOut(duration: 0.15), value: isChosen)
             .accessibilityElement()
             .accessibilityLabel(Text(photo.spokenName))
-            .accessibilityAddTraits(.isImage)
+            .accessibilityAddTraits(isChosen == true ? [.isImage, .isSelected] : .isImage)
             .task(id: request) {
                 for await image in library.thumbnails(of: request.photo, side: request.side) {
                     thumbnail = image
                 }
             }
+    }
+
+    private var isSmall: Bool { side < 52 }
+
+    private func mark(_ isChosen: Bool) -> some View {
+        let size: CGFloat = isSmall ? 18 : 26
+        return Circle()
+            .fill(isChosen ? AnyShapeStyle(.accent) : AnyShapeStyle(.black.opacity(0.3)))
+            .strokeBorder(.white, lineWidth: isChosen ? 0 : 1.5)
+            .overlay {
+                if isChosen {
+                    Image(systemName: "checkmark").font(.system(size: size / 2, weight: .bold)).foregroundStyle(.onPrimary)
+                }
+            }
+            .frame(width: size, height: size)
+            .padding(isSmall ? 4 : 7)
     }
 
     /// 사진의 밝기를 알 수 없으므로 별의 둘레만 어둡게 하고 밖으로 갈수록 옅어진다.
@@ -53,7 +76,7 @@ struct PhotoCell: View, Equatable {
     }
 
     nonisolated static func == (one: Self, other: Self) -> Bool {
-        one.photo == other.photo && one.side == other.side && one.corners == other.corners
+        one.photo == other.photo && one.side == other.side && one.corners == other.corners && one.isChosen == other.isChosen
     }
 }
 

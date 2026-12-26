@@ -79,6 +79,16 @@
         }
 
         func original(of photo: Photo.ID) -> AsyncStream<FileStep> {
+            switch originals {
+            case .receiving: return AsyncStream { $0.yield(.receiving(0.4)) }
+            case .notReceived where !hasFailed:
+                hasFailed = true
+                return AsyncStream {
+                    $0.yield(.failed)
+                    $0.finish()
+                }
+            default: break
+            }
             let folder = OpenedPhotos.shareFolder.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             let file = folder.appending(path: "photo-\(photo).png")
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -94,17 +104,19 @@
             return PhotoDetails(taken: photo.taken, name: "IMG_\(photo.id).HEIC", size: photo.size, bytes: 2_400_000, albums: ["여름", "가족"])
         }
 
-        func abilities(for _: Photo.ID) async -> PhotoAbilities { PhotoAbilities(canFavorite: true, canDelete: true) }
+        func abilities(for photos: [Photo.ID]) async -> [Photo.ID: PhotoAbilities] {
+            Dictionary(uniqueKeysWithValues: photos.map { ($0, PhotoAbilities(canFavorite: true, canDelete: true)) })
+        }
 
-        func setFavorite(_ isFavorite: Bool, of photo: Photo.ID) async -> Bool {
-            favorites[photo] = isFavorite
+        func setFavorite(_ isFavorite: Bool, of photos: [Photo.ID]) async -> Bool {
+            for photo in photos { favorites[photo] = isFavorite }
             change.yield()
             return true
         }
 
-        func delete(_ photo: Photo.ID) async -> DeleteResult {
+        func delete(_ photos: [Photo.ID]) async -> DeleteResult {
             guard !cancelsDeleting else { return .cancelled }
-            deleted.insert(photo)
+            deleted.formUnion(photos)
             change.yield()
             return .deleted
         }
@@ -145,7 +157,7 @@
             }
         }
 
-        /// 크게 연 사진을 받을 때 일어나는 일. `-fakeOriginals notReceived`
+        /// 크게 열거나 공유하려고 원본을 받을 때 일어나는 일. `-fakeOriginals notReceived`
         private enum Originals: String {
             case local
             /// 받다가 멈춘다.
