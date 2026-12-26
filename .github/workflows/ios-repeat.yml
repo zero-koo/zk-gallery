@@ -1,0 +1,51 @@
+name: iOS repeat
+on:
+  push:
+    branches: [test/ios-ui-last]
+permissions:
+  contents: read
+jobs:
+  repeat:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b]
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          id=$(ios/simulator.sh)
+          failed=0
+          for i in 1 2 3; do
+            xcrun simctl shutdown all
+            xcrun simctl erase "$id"
+            xcrun simctl bootstatus "$id" -b > /dev/null
+            for shard in 0 1; do
+              name="$i-$shard"
+              echo "== round $name $(date -u +%T)"
+              if ios/test.sh "$id" "$shard" > round.log 2>&1; then echo "== round $name ok"; else failed=1; echo "== round $name FAILED"; fi
+              grep -E "error: |Test Case.*(passed|failed)|TEST (EXECUTE )?(SUCC|FAIL)|다시 돌|멈췄다" round.log || true
+              tail -3 round.log
+              mkdir -p "results/$name"
+              for f in build/ios.xcresult build/ios-again.xcresult build/lost-touches.txt round.log; do
+                if [ -e "$f" ]; then mv "$f" "results/$name/"; fi
+              done
+            done
+            bash ios/touches.sh "$id"
+          done
+          # 8번째에 실패하던 되살리기를 따로 더 되풀이한다
+          echo "== return x30"
+          if xcodebuild test-without-building -project ios/Gallery.xcodeproj -scheme Gallery -destination "id=$id" -derivedDataPath build/ios \
+            -parallel-testing-enabled NO -test-iterations 30 -resultBundlePath results/return.xcresult \
+            -only-testing:GalleryUITests/ReturnTests/testOpensTheNextPhotoWhenTheSeenOneIsGone > results/return.log 2>&1
+          then echo "== return ok"; else failed=1; echo "== return FAILED"; fi
+          grep -E "error: |Test Case.*(passed|failed)" results/return.log | sed 's/(.*//' | sort | uniq -c
+          exit $failed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: repeat-${{ matrix.part }}
+          path: results
