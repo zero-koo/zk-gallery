@@ -131,7 +131,8 @@ struct RootView: View {
             PlaceScreen(
                 place: place, clusters: map.clusters, library: library, selection: selection, opened: seen(in: placeSpace),
                 cellSpace: placeSpace,
-                onOpen: { open($0, in: $1, from: placeSpace) }
+                // 그날의 격자와 같은 까닭이다.
+                onOpen: { if menu.pages.contains(page) { open($0, in: $1, from: placeSpace) } }
             )
         }
     }

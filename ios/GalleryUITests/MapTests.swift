@@ -80,6 +80,21 @@ import XCTest
         XCTAssertTrue(eventually { !pin(30).isSelected && abs(pin(30).frame.maxY - chosen.maxY) < 2 })
     }
 
+    func testAPhotoTappedWhileGoingBackDoesNotOpen() throws {
+        openMap()
+        XCTAssertTrue(pin(30).appears())
+        pin(30).tap()
+        XCTAssertTrue(app.buttons["사진 모두 보기"].appears())
+        app.buttons["사진 모두 보기"].tap()
+        let back = app.navigationBars.buttons["BackButton"]
+        XCTAssertTrue(eventually { back.isHittable })
+
+        try app.tapTogether(back, app.photos.element(boundBy: 1))
+        XCTAssertTrue(back.disappears())
+        XCTAssertTrue(eventually { app.buttons["사진 모두 보기"].isHittable })
+        XCTAssertFalse(app.buttons["정보"].exists)
+    }
+
     func testThePanelStandsBesideTheMapWhenWide() {
         openMap()
         XCUIDevice.shared.orientation = .landscapeLeft
