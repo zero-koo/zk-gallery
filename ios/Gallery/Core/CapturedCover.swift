@@ -10,6 +10,7 @@ struct CapturedCover: View {
         ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
             Guide(message: .hiddenWhileCaptured, background: .clear)
+                .announced(.hiddenWhileCaptured)
             RoundGlassButton(name: name, symbol: symbol, size: 52, action: onBack)
                 .containerCornerOffset(.leading)
                 .padding(.horizontal, 16)
