@@ -87,8 +87,8 @@ nonisolated struct GridLayout: Equatable {
 }
 
 /// 다시 놓아도 같은 높이에 있어야 하는 사진. 그 위에서 높이의 [part] 만큼 내려온 곳이 화면의 [y] 에 있었다.
-nonisolated struct HeldPhoto: Equatable {
-    let photo: Photo.ID
+nonisolated struct HeldPhoto: Codable, Equatable {
+    let photo: PhotoMark
     let y: CGFloat
     let part: CGFloat
 }
@@ -99,21 +99,12 @@ extension GridLayout {
         let photo = photo(at: CGPoint(x: point.x, y: offset + point.y))
         let top = origin(of: photo).y
         let y = min(max(offset + point.y, top), top + cell)
-        return HeldPhoto(photo: photos.photos[photo].id, y: y - offset, part: (y - top) / cell)
+        return HeldPhoto(photo: PhotoMark(photos.photos[photo]), y: y - offset, part: (y - top) / cell)
     }
 
-    /// 잡은 사진이 제 높이에 오게 넘길 만큼. 그 사이에 지워졌으면 [old] 에서 그다음에 있던 사진을 대신 둔다.
-    nonisolated func offset(for held: HeldPhoto, in old: PhotosByDay) -> CGFloat? {
-        guard let photo = photos.place(of: held.photo) ?? successor(of: held.photo, in: old) else { return nil }
+    /// 잡은 사진이 제 높이에 오게 넘길 만큼. 그 사이에 지워졌으면 그다음에 있던 사진을 대신 둔다.
+    nonisolated func offset(for held: HeldPhoto) -> CGFloat? {
+        guard let photo = photos.photos.place(nearest: held.photo) else { return nil }
         return origin(of: photo).y + held.part * cell - held.y
-    }
-
-    /// 지워진 사진의 다음에 있던 것 가운데 남은 첫 사진. 없으면 그 앞의 것이다.
-    nonisolated private func successor(of id: Photo.ID, in old: PhotosByDay) -> Int? {
-        guard let from = old.place(of: id) else { return nil }
-        let new = photos.photos
-        let places = Dictionary(uniqueKeysWithValues: zip(new.lazy.map(\.id), new.indices))
-        return old.photos[from...].lazy.compactMap { places[$0.id] }.first
-            ?? old.photos[..<from].reversed().lazy.compactMap { places[$0.id] }.first
     }
 }

@@ -31,6 +31,16 @@ nonisolated struct MapSpot: Equatable, Sendable {
     }
 }
 
+extension MapSpot {
+    /// [spot] 까지 가로로 간 거리. 날짜 변경선을 넘는 쪽이 가까우면 그쪽으로 잰다.
+    nonisolated func across(to spot: MapSpot) -> Double {
+        let gap = spot.x - x
+        return gap - (gap + 0.5).rounded(.down)
+    }
+
+    nonisolated func distance(to spot: MapSpot) -> Double { hypot(across(to: spot), spot.y - y) }
+}
+
 /// 지도의 네모난 영역. 날짜 변경선을 걸치면 [left] 와 [width] 를 더한 것이 1 을 넘는다.
 nonisolated struct MapArea: Equatable, Sendable {
     var left: Double
@@ -97,6 +107,13 @@ nonisolated final class PlaceClusters: Sendable {
     /// 그 사진이 든 묶음. 없는 사진이면 nil 이다.
     func cluster(with photo: Photo.ID, level: Int) -> PlaceCluster? {
         placeOf[photo].map { cluster(levels[level].clusterOf[$0], in: levels[level]) }
+    }
+
+    /// 그 자리에서 가장 가까운 사진. 가장 큰 단계의 묶음에서 찾는다.
+    func nearest(to spot: MapSpot) -> (photo: Photo.ID, spot: MapSpot)? {
+        let level = levels[Self.lastLevel]
+        let near = level.spots.indices.min { level.spots[$0].distance(to: spot) < level.spots[$1].distance(to: spot) }
+        return near.map { (photos[level.covers[$0]].id, level.spots[$0]) }
     }
 
     /// 그 사진과 한 묶음인 사진. 최근에 찍은 것부터다.
@@ -206,14 +223,14 @@ private nonisolated struct Cells {
 }
 
 /// 지도에서 고른 묶음. 그 [level] 에서 [photo] 가 든 묶음이다.
-nonisolated struct PlaceKey: Hashable, Sendable {
+nonisolated struct PlaceKey: Codable, Hashable, Sendable {
     let photo: Photo.ID
     let level: Int
 }
 
 /// 고른 묶음을 지도의 단계나 사진이 바뀐 뒤에도 찾는다. 고를 때의 사진이 없어지면 같은 묶음에 있던 다른 사진으로 찾는다.
 nonisolated struct ClusterFinder {
-    private var photo: Photo.ID
+    private(set) var photo: Photo.ID
     private var together: [Photo] = []
 
     init(photo: Photo.ID) { self.photo = photo }

@@ -10,6 +10,7 @@ struct PhotoPager: UIViewRepresentable {
         let view = PhotoPagerView<Photo>(pictures: model.library)
         view.onMove = { [weak model] in model?.move(to: $0) }
         view.onLoading = { [weak model] in model?.loading = $0 }
+        view.restoredZoom = model.restoredZoom
         model.pager = view
         return view
     }

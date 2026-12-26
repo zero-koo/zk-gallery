@@ -5,6 +5,7 @@ struct CalendarScreen: View {
     /// 아직 읽지 못했으면 nil 이다.
     let calendar: PhotoCalendar?
     let library: any PhotoLibrary
+    let keptPlace: KeptPlace<HeldWeek>
     let onOpen: (Day) -> Void
     @State private var seenMonth: Date?
     private let header = MonthHeaderHeight()
@@ -29,7 +30,7 @@ struct CalendarScreen: View {
                 if window.size.height > 0 {
                     MonthList(
                         layout: CalendarLayout(calendar: calendar, width: window.size.width, header: header.value),
-                        library: library, seenMonth: $seenMonth, onOpen: onOpen
+                        library: library, seenMonth: $seenMonth, keptPlace: keptPlace, onOpen: onOpen
                     )
                 }
             }
@@ -70,6 +71,7 @@ private struct MonthList: View {
     let layout: CalendarLayout
     let library: any PhotoLibrary
     @Binding var seenMonth: Date?
+    let keptPlace: KeptPlace<HeldWeek>
     let onOpen: (Day) -> Void
 
     @State private var scroll = GridScroll()
@@ -97,7 +99,9 @@ private struct MonthList: View {
             scroll.place = place
             viewport = place.viewport
             let isResized = old.top != place.top || old.viewport != place.viewport
-            if isResized, !scroll.isMoving, let kept {
+            if place.viewport > 0, let restored = keptPlace.takeRestored() {
+                keep(restored, in: layout)
+            } else if isResized, !scroll.isMoving, let kept {
                 keep(kept.held, in: layout)
             } else {
                 hold(at: place.offset)
@@ -142,15 +146,18 @@ private struct MonthList: View {
     private func hold(at offset: CGFloat) {
         guard offset > 0 else {
             kept = nil
+            keptPlace.keep(nil)
             return
         }
         if let kept, abs(kept.offset - offset) < 1 { return }
         kept = (layout.hold(at: offset), offset)
+        keptPlace.keep(kept?.held)
     }
 
     private func keep(_ held: HeldWeek, in layout: CalendarLayout) {
         let offset = min(max(layout.offset(for: held), 0), max(layout.height - viewport, 0))
         kept = offset > 0 ? (held, offset) : nil
+        keptPlace.keep(kept?.held)
         if offset != scroll.place.offset { position.scrollTo(y: offset) }
         follow(offset, in: layout)
     }

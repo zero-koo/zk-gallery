@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// 되살릴 때 다시 여는 전체 화면.
+struct HeldViewer: Codable, Equatable {
+    let photo: PhotoMark
+    var zoom: PhotoZoom?
+    var showsInfo = false
+    var isAddingToAlbum = false
+}
+
 /// 전체 화면 하나가 열려 있는 동안의 상태.
 @Observable final class ViewerModel: Identifiable {
     let library: any PhotoLibrary
@@ -11,12 +19,16 @@ import SwiftUI
     var loading = PhotoLoading.ready
     let sharing: Sharing
     private(set) var notice: Notice?
+    var showsInfo: Bool
+    /// 앨범에 넣는 판에 넘긴 사진.
+    var adding: PhotosToAdd?
     private(set) var abilities = PhotoAbilities()
     private let onDelete: (Set<Photo.ID>) -> Void
     /// 하나뿐이던 사진을 지웠다.
     var isEmpty: Bool { pages.pages.isEmpty }
 
     @ObservationIgnored weak var pager: PhotoPagerView<Photo>?
+    @ObservationIgnored let restoredZoom: PhotoZoom?
     @ObservationIgnored private var photos: [Photo]
     /// 이 안에서만 넘어간다. nil 이면 모든 사진이다.
     private let only: Set<Photo.ID>?
@@ -27,10 +39,13 @@ import SwiftUI
 
     init(
         photos: [Photo], opened: Photo.ID, library: any PhotoLibrary, stayingInside: Bool = false, album: Album.ID? = nil,
-        onDelete: @escaping (Set<Photo.ID>) -> Void = { _ in }
+        restored: HeldViewer? = nil, onDelete: @escaping (Set<Photo.ID>) -> Void = { _ in }
     ) {
         self.onDelete = onDelete
         self.album = album
+        restoredZoom = restored?.zoom
+        showsInfo = restored?.showsInfo == true
+        adding = restored?.isAddingToAlbum == true ? PhotosToAdd(photos: [opened]) : nil
         self.photos = photos
         only = stayingInside ? Set(photos.map(\.id)) : nil
         self.library = library
@@ -43,6 +58,13 @@ import SwiftUI
     var seen: Photo? { pages.seen?.photo }
     var seenID: Photo.ID? { pages.seen?.id }
     var isFavorite: Bool { seen.map { favorites[$0.id] ?? $0.isFavorite } ?? false }
+
+    /// 다른 곳에서 지워 빈 장을 보고 있으면 되살릴 것이 없다.
+    var held: HeldViewer? {
+        seen.map {
+            HeldViewer(photo: PhotoMark($0), zoom: pager?.looking ?? restoredZoom, showsInfo: showsInfo, isAddingToAlbum: adding != nil)
+        }
+    }
 
     // MARK: 넘기기
 

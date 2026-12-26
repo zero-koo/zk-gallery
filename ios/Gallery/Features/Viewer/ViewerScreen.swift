@@ -8,8 +8,6 @@ struct ViewerScreen: View {
     /// 앱의 테마. 단추와 판이 따른다.
     let theme: ColorScheme
     @State private var showsBars = true
-    @State private var showsInfo = false
-    @State private var adding: PhotosToAdd?
     @State private var isRemoving = false
     @Environment(AlbumStore.self) private var albums
     @Environment(\.dismiss) private var dismiss
@@ -26,11 +24,11 @@ struct ViewerScreen: View {
         .ignoresSafeArea()
         .overlay { ViewerStatus(model: model).environment(\.colorScheme, theme) }
         .overlay {
-            // 없어진 사진에는 누를 그림이 없어 단추를 다시 부를 수 없다.
-            if showsBars || model.seen == nil {
+            // 없어진 사진에는 누를 그림이 없어 단추를 다시 부를 수 없다. 공유 판은 공유 단추에 붙어 뜬다.
+            if showsBars || model.seen == nil || model.sharing.ready != nil {
                 ViewerBars(
-                    model: model, onBack: { dismiss() }, onInfo: { showsInfo = true },
-                    onAddToAlbum: { adding = model.seenID.map { PhotosToAdd(photos: [$0]) } },
+                    model: model, onBack: { dismiss() }, onInfo: { model.showsInfo = true },
+                    onAddToAlbum: { model.adding = model.seenID.map { PhotosToAdd(photos: [$0]) } },
                     onRemoveFromAlbum: editableAlbum == nil ? nil : { isRemoving = true }
                 )
                 .environment(\.colorScheme, theme)
@@ -40,23 +38,19 @@ struct ViewerScreen: View {
         .overlay { if isCaptured { CapturedCover(symbol: "chevron.backward", onBack: { dismiss() }) } }
         // 뒤로 간 다음 iOS 가 앱을 전환하는 화면에 둘 그림을 찍는다.
         .overlay { if scenePhase == .background { Color.black.ignoresSafeArea() } }
+        .readsWindowWidth()
         .statusBarHidden(!showsBars && !isCaptured)
         .persistentSystemOverlays(showsBars ? .automatic : .hidden)
         // 바탕이 늘 검어서 그 위의 안내와 시스템 막대의 글이 희어야 한다.
         .preferredColorScheme(.dark)
         .navigationTransition(.zoom(sourceID: model.seenID ?? "", in: cellSpace))
-        .sheet(isPresented: $showsInfo) {
+        .sheet(isPresented: Bindable(model).showsInfo) {
             if let id = model.seenID { PhotoInfoSheet(photo: id, library: model.library).preferredColorScheme(theme) }
         }
-        .addToAlbumSheet($adding, library: model.library, theme: theme, onDone: model.tell)
+        .addToAlbumSheet(Bindable(model).adding, library: model.library, theme: theme, onDone: model.tell)
         .removeFromAlbumAlert(isPresented: $isRemoving, count: 1) {
             guard let album = editableAlbum else { return }
             Task { await model.removeFromAlbum { await albums.remove($0, from: album) } }
-        }
-        .sheet(item: Bindable(model.sharing).ready) { files in
-            ShareSheet(files: files)
-                .preferredColorScheme(theme)
-                .overlay { if scenePhase == .background { Color.black.ignoresSafeArea() } }
         }
         // 사진의 작은 그림이 든 공유 판은 가리는 화면보다 위에 뜬다.
         .onChange(of: isCaptured) { if isCaptured { model.sharing.stop() } }

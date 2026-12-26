@@ -72,13 +72,14 @@ struct ViewerBars: View {
                 }
             }
         }
+        .containerCornerOffset(.leading, sizeToFit: true)
         .padding(.horizontal, 16)
     }
 
     private var bottom: some View {
         PhotoActionBar(
             isFavorite: model.isFavorite,
-            canShare: model.sharing.isIdle,
+            sharing: model.sharing,
             abilities: model.abilities,
             onShare: model.share,
             onSetFavorite: { isFavorite in Task { await model.setFavorite(isFavorite) } },

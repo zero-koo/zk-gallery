@@ -40,9 +40,9 @@ struct GridLayoutTests {
     {
         let held = layout.hold(at: CGPoint(x: 60, y: 30), offset: 100)
         let next = GridLayout(photos: layout.photos, columns: columns, width: 390)
-        let offset = try #require(next.offset(for: held, in: layout.photos))
+        let offset = try #require(next.offset(for: held))
 
-        #expect(held.photo == "20-1")
+        #expect(held.photo.id == "20-1")
         #expect(abs(offset - expected) < 0.01)
     }
 
@@ -50,15 +50,15 @@ struct GridLayoutTests {
         let held = layout.hold(at: CGPoint(x: 52, y: 0), offset: 180)
         let next = GridLayout(photos: .days([25: 9, 20: 6, 10: 1, 5: 4]), columns: 4, width: 390)
 
-        #expect(next.offset(for: held, in: layout.photos) == 436.0)
+        #expect(next.offset(for: held) == 436.0)
     }
 
     @Test func putsTheNextPhotoThereWhenTheHeldOneIsGone() {
         let held = layout.hold(at: CGPoint(x: 52, y: 0), offset: 180)
         let next = GridLayout(photos: .days([20: 6, 5: 4]), columns: 4, width: 390)
 
-        #expect(next.offset(for: held, in: layout.photos) == 180.0)
-        #expect(GridLayout(photos: .days([20: 6]), columns: 4, width: 390).offset(for: held, in: layout.photos) == 88.0)
+        #expect(next.offset(for: held) == 180.0)
+        #expect(GridLayout(photos: .days([20: 6]), columns: 4, width: 390).offset(for: held) == 88.0)
     }
 
     @Test func roundsOnlyTheOuterCornersOfADay() {

@@ -3,26 +3,27 @@ import SwiftUI
 /// 전체 화면의 사진이나 고른 사진에 할 일.
 struct PhotoActionBar: View {
     let isFavorite: Bool
-    let canShare: Bool
+    let sharing: Sharing
     let abilities: PhotoAbilities
     let onShare: () -> Void
     let onSetFavorite: (Bool) -> Void
     let onAddToAlbum: () -> Void
     let onDelete: () -> Void
-    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.isWideWindow) private var isWide
 
     static let height: CGFloat = 64
 
     var body: some View {
         HStack(spacing: 12) {
             RoundGlassButton(name: .share, symbol: "square.and.arrow.up", size: Self.height, action: onShare)
-                .disabled(!canShare)
-            if width == .compact { Spacer(minLength: 0) }
+                .disabled(!sharing.isIdle)
+                .sharePanel(sharing)
+            if !isWide { Spacer(minLength: 0) }
             ViewThatFits(in: .horizontal) {
                 pills(isStacked: false)
                 pills(isStacked: true)
             }
-            if width == .compact { Spacer(minLength: 0) }
+            if !isWide { Spacer(minLength: 0) }
             RoundGlassButton(name: .deletePhoto, symbol: "trash", size: Self.height, action: onDelete)
                 .disabled(!abilities.canDelete)
         }

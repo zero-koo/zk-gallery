@@ -12,6 +12,25 @@ nonisolated struct Photo: ViewedPhoto {
     let size: CGSize
 }
 
+/// 사진 한 장과 그것이 놓이는 차례. 사진이 없어져도 있던 자리를 찾는다.
+nonisolated struct PhotoMark: Codable, Equatable, Sendable {
+    let id: Photo.ID
+    let taken: Date
+
+    init(_ photo: Photo) {
+        id = photo.id
+        taken = photo.taken
+    }
+}
+
+extension [Photo] {
+    /// 최근 것부터 놓인 목록에서 그 사진의 자리. 없어졌으면 그다음에 있던 사진이고, 맨 끝이었으면 그 앞의 것이다.
+    nonisolated func place(nearest mark: PhotoMark) -> Int? {
+        if let same = firstIndex(where: { $0.id == mark.id }) { return same }
+        return isEmpty ? nil : Swift.min(firstPlace { ($0.taken, $0.id) < (mark.taken, mark.id) }, count - 1)
+    }
+}
+
 /// 같은 날의 사진. [photos] 는 `PhotosByDay.photos` 의 자리다.
 nonisolated struct PhotoDay: Equatable, Sendable {
     /// 그날이 시작하는 때.

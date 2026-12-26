@@ -1,8 +1,21 @@
 import MapKit
 import SwiftUI
 
+/// 지도에서 보던 자리. 찍은 곳을 담지 않으려고 가장 가까운 사진에서 떨어진 만큼으로 적는다.
+nonisolated struct HeldSpot: Codable, Equatable {
+    let photo: Photo.ID
+    /// 그 사진에서 창의 가운데까지. pt 다.
+    let x: Double
+    let y: Double
+    /// 온 세계의 너비. pt 다.
+    let world: Double
+    /// 고른 핀을 보이는 자리의 가운데에 두고 있었다.
+    let isPicked: Bool
+}
+
 /// 애플 지도와 그 위의 핀. 이것을 두는 순간부터 애플과 연결된다.
 struct MapCanvas: UIViewRepresentable {
+    let model: MapModel
     let clusters: PlaceClusters
     /// 처음에 보일 영역. 넓어지면, 사용자가 지도를 움직이기 전까지는 다시 맞춘다.
     let start: MapArea
@@ -22,7 +35,10 @@ struct MapCanvas: UIViewRepresentable {
 
     func makeCoordinator() -> MapOnScreen { MapOnScreen(self) }
 
-    func makeUIView(context: Context) -> MKMapView { context.coordinator.map }
+    func makeUIView(context: Context) -> MKMapView {
+        model.onScreen = context.coordinator
+        return context.coordinator.map
+    }
 
     func updateUIView(_: MKMapView, context: Context) { context.coordinator.update(to: self) }
 
@@ -34,6 +50,7 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
     private let pins: PinBoard
     private var now: MapCanvas
     private var aim = Aim.everywhere
+    private var restored: HeldSpot?
     private var slow: Task<Void, Never>?
 
     /// 메뉴와 판이 바뀌어도 보이는 곳의 가운데에 둘 것.
@@ -59,6 +76,7 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
 
     init(_ canvas: MapCanvas) {
         now = canvas
+        restored = canvas.model.restoredSpot
         pins = PinBoard(map: map, library: canvas.library)
         super.init()
         let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
@@ -97,12 +115,43 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
 
     private func settle(animated: Bool) {
         guard map.bounds.width > 0 else { return }
+        if let restored {
+            self.restored = nil
+            show(restored)
+        }
         switch aim {
         case .everywhere: showAll()
         case .picked(let spot): center(spot, animated: animated)
         case .free: break
         }
         showPins()
+    }
+
+    /// 지금 보고 있는 자리. 사용자가 움직이지 않았으면 nil 이고, 되살려도 모든 핀을 보인다.
+    var held: HeldSpot? {
+        if let restored { return restored }
+        guard aim != .everywhere, map.bounds.width > 0 else { return nil }
+        let rect = map.wholeRect
+        let size = MKMapSize.world.width
+        let middle = MapSpot(x: rect.midX / size, y: rect.midY / size)
+        guard let near = now.clusters.nearest(to: middle) else { return nil }
+        let world = map.bounds.width * size / rect.width
+        let isPicked = if case .picked = aim { true } else { false }
+        return HeldSpot(
+            photo: near.photo, x: near.spot.across(to: middle) * world, y: (middle.y - near.spot.y) * world, world: world,
+            isPicked: isPicked)
+    }
+
+    /// 그 사진이 없어졌으면 모든 핀을 보인다.
+    private func show(_ held: HeldSpot) {
+        guard let spot = now.clusters.cluster(with: held.photo, level: PlaceClusters.lastLevel)?.spot else { return }
+        let scale = MKMapSize.world.width / held.world
+        let middle = spot.point
+        let (width, height) = (map.bounds.width * scale, map.bounds.height * scale)
+        map.show(
+            MKMapRect(x: middle.x + held.x * scale - width / 2, y: middle.y + held.y * scale - height / 2, width: width, height: height),
+            animated: false)
+        aim = if held.isPicked, let selected = now.selected { .picked(selected.cluster.spot) } else { .free }
     }
 
     private func showAll() {
