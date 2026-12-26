@@ -20,6 +20,7 @@ import XCTest
     func testMoreScreenGoesBackToTheTabItWasOpenedFrom() {
         launch(language: "ko")
         menuButton("앨범").tap()
+        XCTAssertTrue(app.navigationBars["앨범"].appears())
 
         openMore("설정")
         XCTAssertTrue(app.navigationBars["설정"].appears())
@@ -37,6 +38,7 @@ import XCTest
     func testPickingATabClosesTheMoreScreen() {
         launch(language: "ko")
         app.buttons["지도"].tap()
+        XCTAssertTrue(eventually { app.buttons["지도"].isSelected })
         openMore("휴지통")
         XCTAssertTrue(app.navigationBars["휴지통"].buttons["BackButton"].appears())
 
