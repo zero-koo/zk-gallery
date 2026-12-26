@@ -1,18 +1,9 @@
 import SwiftUI
 
-/// 보고 있는 사진의 그림이 어떤지.
-enum PhotoLoading: Equatable {
-    case ready
-    /// iCloud 에서 받은 만큼.
-    case receiving(Double)
-    case notReceived
-    case broken
-}
-
 /// 전체 화면 하나가 열려 있는 동안의 상태.
 @Observable final class ViewerModel: Identifiable {
     let library: any PhotoLibrary
-    private(set) var pages: ViewerPages
+    private(set) var pages: ViewerPages<Photo>
     /// 넘기는 도중이면 두 장의 사이다.
     private(set) var place: CGFloat
     var loading = PhotoLoading.ready
@@ -22,7 +13,7 @@ enum PhotoLoading: Equatable {
     /// 하나뿐이던 사진을 지웠다.
     var isEmpty: Bool { pages.pages.isEmpty }
 
-    @ObservationIgnored weak var pager: PhotoPagerView?
+    @ObservationIgnored weak var pager: PhotoPagerView<Photo>?
     @ObservationIgnored private var photos: [Photo]
     /// 이 안에서만 넘어간다. nil 이면 모든 사진이다.
     private let only: Set<Photo.ID>?

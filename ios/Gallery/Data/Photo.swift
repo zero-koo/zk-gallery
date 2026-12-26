@@ -1,7 +1,7 @@
 import Foundation
 
 /// 목록에 담는 사진 한 장. 파일은 읽지 않는다.
-nonisolated struct Photo: Identifiable, Equatable, Sendable {
+nonisolated struct Photo: ViewedPhoto {
     let id: String
     /// 날을 정하는 때. 찍은 때가 없으면 라이브러리에 더한 때다.
     let taken: Date

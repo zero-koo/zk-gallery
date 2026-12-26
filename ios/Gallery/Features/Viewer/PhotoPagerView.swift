@@ -1,33 +1,15 @@
-import SwiftUI
+import UIKit
 
 /// 옆으로 넘겨 보는 자리. 지금 장과 양옆 한 장씩만 둔다.
-struct PhotoPager: UIViewRepresentable {
-    let model: ViewerModel
-    let onTap: () -> Void
-
-    func makeUIView(context _: Context) -> PhotoPagerView {
-        let view = PhotoPagerView(library: model.library)
-        view.onMove = { [weak model] in model?.move(to: $0) }
-        view.onLoading = { [weak model] in model?.loading = $0 }
-        model.pager = view
-        return view
-    }
-
-    func updateUIView(_ view: PhotoPagerView, context _: Context) {
-        view.onTap = onTap
-        view.show(model.pages)
-    }
-}
-
-final class PhotoPagerView: UIView, UIScrollViewDelegate {
+final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate {
     var onMove: (CGFloat) -> Void = { _ in }
     var onLoading: (PhotoLoading) -> Void = { _ in }
     var onTap: () -> Void = {}
 
-    private let library: any PhotoLibrary
+    private let pictures: any PhotoPictures
     private let scroll = UIScrollView()
-    private var pages: [ViewerPage] = []
-    private var views: [Photo.ID: PhotoPageView] = [:]
+    private var pages: [ViewerPage<Viewed>] = []
+    private var views: [Viewed.ID: PhotoPageView] = [:]
     /// 넘기는 도중이면 두 장의 사이다.
     private var place: CGFloat = 0
     /// 스크롤에 놓은 장. 수만 장을 한 줄로 놓으면 멀리 있는 장의 자리가 소수점에서 어긋난다.
@@ -36,12 +18,12 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
     private var glide: Glide?
     private var loading = PhotoLoading.ready
 
-    private static let gap: CGFloat = 16
-    private static let reach = 500
-    private var step: CGFloat { bounds.width + Self.gap }
+    private let gap: CGFloat = 16
+    private let reach = 500
+    private var step: CGFloat { bounds.width + gap }
 
-    init(library: any PhotoLibrary) {
-        self.library = library
+    init(pictures: any PhotoPictures) {
+        self.pictures = pictures
         super.init(frame: .zero)
         scroll.isPagingEnabled = true
         scroll.showsHorizontalScrollIndicator = false
@@ -59,7 +41,7 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
 
     @available(*, unavailable) required init?(coder _: NSCoder) { fatalError("init(coder:)") }
 
-    func show(_ new: ViewerPages) {
+    func show(_ new: ViewerPages<Viewed>) {
         guard new.pages != pages else { return }
         // 넘기는 도중에 목록이 바뀌어도 보던 장이 그대로 있다.
         let near = Int(place.rounded())
@@ -132,8 +114,8 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
         // 끄는 동안 앞뒤가 모자라지 않게 넉넉히 놓고, 끝에 가까워지면 다시 놓는다.
         let isNearEnd =
             (near - span.lowerBound < 2 && span.lowerBound > 0) || (span.upperBound - near < 3 && span.upperBound < pages.count)
-        if !span.contains(near) || isNearEnd || span.upperBound > pages.count || span.count < min(pages.count, Self.reach) {
-            span = max(near - Self.reach, 0)..<max(min(near + Self.reach + 1, pages.count), 0)
+        if !span.contains(near) || isNearEnd || span.upperBound > pages.count || span.count < min(pages.count, reach) {
+            span = max(near - reach, 0)..<max(min(near + reach + 1, pages.count), 0)
         }
         isPlacing = true
         scroll.contentSize = CGSize(width: step * CGFloat(span.count), height: bounds.height)
@@ -144,7 +126,7 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
 
     private func placePages() {
         let near = Int(place.rounded())
-        var kept: Set<Photo.ID> = []
+        var kept: Set<Viewed.ID> = []
         for index in max(near - 1, 0)..<max(min(near + 2, pages.count), max(near - 1, 0)) {
             let page = pages[index]
             guard let photo = page.photo else { continue }
@@ -171,7 +153,7 @@ final class PhotoPagerView: UIView, UIScrollViewDelegate {
     }
 
     private func newPage() -> PhotoPageView {
-        let view = PhotoPageView(library: library)
+        let view = PhotoPageView(pictures: pictures)
         view.onTap = { [weak self] in self?.onTap() }
         view.onLoading = { [weak self] in self?.report() }
         scroll.addSubview(view)

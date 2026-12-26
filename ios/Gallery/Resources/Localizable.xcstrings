@@ -86,6 +86,23 @@
         }
       }
     },
+    "borrowedPhoto" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo opened from another app"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 앱에서 연 사진"
+          }
+        }
+      }
+    },
     "calendar" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -150,6 +167,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고른 사진 바꾸기"
+          }
+        }
+      }
+    },
+    "close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫기"
           }
         }
       }
@@ -857,6 +891,23 @@
         }
       }
     },
+    "noBorrowedPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no photos to open"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열 수 있는 사진이 없어요"
+          }
+        }
+      }
+    },
     "noCrashLog" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -976,6 +1027,41 @@
         }
       }
     },
+    "notPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item that isn’t a photo was left out"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items that aren’t photos were left out"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "사진이 아닌 %lld개는 열지 않았어요"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "openInAppleMaps" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -989,6 +1075,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "애플 지도에서 열기"
+          }
+        }
+      }
+    },
+    "openingPhoto" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening photo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 여는 중"
           }
         }
       }
@@ -1092,6 +1195,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "pageCount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "pageCountSpoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld장 가운데 %1$lld번째"
           }
         }
       }
@@ -1451,6 +1588,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "개인정보 안내"
+          }
+        }
+      }
+    },
+    "privacyBorrowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you open another app’s photo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 앱의 사진을 열 때"
+          }
+        }
+      }
+    },
+    "privacyBorrowedDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you pick this app in another app’s share menu, it only shows the photos it was given. They are not stored anywhere, and nothing is left after you close them. It doesn’t need permission to see your photos."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 앱의 공유 메뉴에서 이 앱을 고르면 받은 사진을 보여 주기만 해요. 어디에도 저장하지 않고, 닫으면 남지 않아요. 사진을 보는 권한도 묻지 않아요."
           }
         }
       }

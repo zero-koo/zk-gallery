@@ -10,7 +10,7 @@ enum PhotoAccess: Equatable {
 }
 
 /// 화면이 보는 사진 라이브러리. 화면은 PhotoKit 을 바로 부르지 않는다.
-protocol PhotoLibrary {
+protocol PhotoLibrary: PhotoPictures {
     var access: PhotoAccess { get }
     /// 사진이나 고른 사진이 바뀔 때마다 알린다. 사진을 볼 수 있을 때만 듣는다.
     var changes: AsyncStream<Void> { get }
@@ -27,8 +27,6 @@ protocol PhotoLibrary {
     /// 한 변이 [side] 픽셀인 칸을 채우는 그림. 흐린 것부터 온다. iCloud 에서 받지 않으므로 흐린 것만 오거나 아무것도 오지 않을 수 있다.
     func thumbnails(of photo: Photo.ID, side: Int) -> AsyncStream<UIImage>
 
-    /// 전체 화면의 그림. 흐린 것부터 온다.
-    func image(of photo: Photo.ID, _ wanted: LargeImage) -> AsyncStream<ImageStep>
     /// 공유할 원본을 임시 폴더에 꺼낸다. 다 쓰면 [FileStep.file] 의 폴더를 지운다.
     func original(of photo: Photo.ID) -> AsyncStream<FileStep>
     /// 없는 사진이면 nil 이다.
@@ -40,26 +38,6 @@ protocol PhotoLibrary {
     /// 몇 장이든 iOS 가 먼저 확인을 한 번 묻는다. 답이 오지 않을 수 있으므로 사진이 목록에서 없어지는 것도 함께 본다.
     /// 지울 수 없는 사진이 섞여 있으면 묻지 않고 실패한다.
     func delete(_ photos: [Photo.ID]) async -> DeleteResult
-}
-
-/// 전체 화면이 청하는 그림.
-nonisolated struct LargeImage: Equatable, Sendable {
-    /// 이 안에 다 들어가는 픽셀 크기.
-    let size: CGSize
-    /// 사진에서 볼 곳. 너비와 높이가 1 이다. nil 이면 전체다.
-    var part: CGRect?
-    /// 원본이 iCloud 에만 있으면 받는다. 보고 있는 사진 한 장만 참이다.
-    let mayDownload: Bool
-}
-
-nonisolated enum ImageStep: Sendable {
-    case image(UIImage)
-    /// iCloud 에서 받은 만큼. 0 부터 1 까지다.
-    case receiving(Double)
-    /// 원본을 iCloud 에서 받지 못했다.
-    case notReceived
-    /// 기기에 있는데 읽지 못했다.
-    case broken
 }
 
 nonisolated enum FileStep: Equatable, Sendable {

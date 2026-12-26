@@ -6,13 +6,13 @@ import UIKit
 /// 넘기고 키우는 동안 무엇을 iCloud 에서 받으려 하고 무엇을 알리는지.
 @Suite(.timeLimit(.minutes(1))) struct PhotoPagerTests {
     private let library = AskedLibrary()
-    private let pager: PhotoPagerView
+    private let pager: PhotoPagerView<Photo>
     private let shown = Shown()
 
     private final class Shown { var loading = PhotoLoading.ready }
 
     init() {
-        pager = PhotoPagerView(library: library)
+        pager = PhotoPagerView(pictures: library)
         pager.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         pager.onLoading = { [shown] in shown.loading = $0 }
     }

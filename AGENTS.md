@@ -106,7 +106,9 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' -derivedDataPath build/ios
 ```
 
-- 폴더가 Xcode 와 맞춰져 있다(동기화 그룹). `ios/Gallery`, `ios/GalleryTests`, `ios/GalleryUITests` 에 파일을 넣으면 타깃에 들어가고 프로젝트 파일은 바뀌지 않는다.
+- 폴더가 Xcode 와 맞춰져 있다(동기화 그룹). `ios/Gallery`, `ios/GalleryTests`, `ios/GalleryUITests` 에 파일을 넣으면 타깃에 들어가고 프로젝트 파일은 바뀌지 않는다. 공유 확장(`ios/GalleryShare`)과 그 테스트(`ios/GalleryShareTests`)도 같다.
+- 확장이 `ios/Gallery` 의 파일을 쓰려면 프로젝트의 예외 목록(`membershipExceptions`)에 GalleryShare 와 GalleryShareTests 둘 다 적는다. 전체 화면의 그림, 색, 글이 그렇다. 적지 않으면 `cannot find ... in scope` 로 실패한다.
+- 다른 앱에서 공유해 확장을 볼 때는 `simctl install` 로 새로 깐다. UI 테스트는 이 앱을 켤 때만 새로 깔아서, 사진 앱만 켜는 테스트에서는 옛 확장이 뜬다. 확장은 앱에 준 언어가 아니라 기기의 언어를 따른다.
 - 글은 `Localizable.xcstrings` 에 안드로이드의 문자열 이름과 같은 뜻의 열쇠로 한국어와 영어를 함께 넣고 `Text(.photos)` 처럼 쓴다. 한쪽이 빠지면 `LocalizationTests` 가 실패한다.
 - Swift 의 경고는 오류다.
 - 색은 `Colors.xcassets` 의 역할(`.surface`)로, 글자는 `textRole(.titleMedium)` 으로 쓴다. `primary` 는 SwiftUI 의 이름과 겹쳐 `AccentColor` 에 있다.
