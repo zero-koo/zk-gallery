@@ -41,6 +41,18 @@ import XCTest
         XCTAssertFalse(app.buttons["정보"].exists)
     }
 
+    func testAPhotoTappedWhileLeavingByTheMenuDoesNotOpen() throws {
+        launch(["-fakePhotoDays", "0", "-fakeStall", "0.1"])
+        day(0).tap()
+        let back = app.navigationBars.buttons["BackButton"]
+        XCTAssertTrue(eventually { back.isHittable })
+
+        try app.tapTogether(app.buttons["달력"], app.photos.element(boundBy: 1))
+        XCTAssertTrue(back.disappears())
+        XCTAssertTrue(eventually { day(0).isHittable })
+        XCTAssertFalse(app.buttons["정보"].exists)
+    }
+
     func testSelectsAndDeletesPhotosOfTheDay() {
         launch(["-fakePhotoDays", "0,1,2"])
         day(0).tap()

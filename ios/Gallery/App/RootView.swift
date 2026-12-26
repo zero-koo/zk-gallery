@@ -156,7 +156,7 @@ struct RootView: View {
                 day: day, calendar: store.calendar, library: library, selection: selection, opened: seen(in: daySpace),
                 cellSpace: daySpace, keptPlace: kept.grid(on: page)
             ) {
-                // 뒤로 가기와 함께 누르면 닫히고 있는 격자도 누름을 받는다.
+                // 메뉴로 떠나는 격자도 누름을 받는다. 뒤로 가기는 PhotoGrid 가 막는다.
                 if menu.pages.contains(page) { open($0, from: shelf(on: page)) }
             }
         case .album(let id):
