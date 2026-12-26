@@ -39,10 +39,12 @@ struct Filmstrip: View {
             GeometryReader { strip in
                 Color.clear
                     .contentShape(.rect)
-                    .onTapGesture { tap in
-                        let x = tap.x - strip.size.width / 2
-                        model.pager?.glide(to: FilmstripPlace.page(at: x, place: model.place, count: pages.count))
-                    }
+                    .gesture(
+                        Tap { point in
+                            let x = point.x - strip.size.width / 2
+                            model.pager?.glide(to: FilmstripPlace.page(at: x, place: model.place, count: pages.count))
+                        }
+                    )
                     .gesture(drag)
             }
         }

@@ -141,7 +141,7 @@ struct MapPanel: View {
             PhotoCell(photo: photo, side: side, corners: .inside, library: library, isChosen: nil)
                 .equatable()
                 .matchedTransitionSource(id: photo.id, in: cellSpace)
-                .onTapGesture { links.onOpen(photo.id, selected) }
+                .gesture(Tap { _ in links.onOpen(photo.id, selected) })
                 .accessibilityAction { links.onOpen(photo.id, selected) }
                 .accessibilityAddTraits(.isButton)
         }

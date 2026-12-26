@@ -47,13 +47,13 @@ struct LongPressDrag: UIGestureRecognizerRepresentable {
     let onMove: (CGPoint) -> Void
     let onEnd: () -> Void
 
-    func makeUIGestureRecognizer(context _: Context) -> UILongPressGestureRecognizer { OneFinger() }
-
-    func updateUIGestureRecognizer(_ recognizer: UILongPressGestureRecognizer, context _: Context) {
-        if recognizer.isEnabled != isEnabled { recognizer.isEnabled = isEnabled }
+    func makeUIGestureRecognizer(context _: Context) -> LongPress {
+        let press = LongPress()
+        press.isEnabled = isEnabled
+        return press
     }
 
-    func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
+    func handleUIGestureRecognizerAction(_ recognizer: LongPress, context: Context) {
         switch recognizer.state {
         case .began: onStart(context.converter.localLocation)
         case .changed: onMove(context.converter.localLocation)
@@ -61,20 +61,66 @@ struct LongPressDrag: UIGestureRecognizerRepresentable {
         default: break
         }
     }
-
-    /// 벌리려고 둘째 손가락을 대면 끌기를 그만둔다.
-    private final class OneFinger: UILongPressGestureRecognizer {
-        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-            if state == .began || state == .changed { state = .cancelled } else { super.touchesBegan(touches, with: event) }
-        }
-    }
 }
 
-/// 누르기. SwiftUI 의 `onTapGesture` 는 누른 직후 앱이 1초 넘게 멈추면 누름을 버린다.
-struct Tap: UIGestureRecognizerRepresentable {
-    let onTap: (CGPoint) -> Void
+/// 한 손가락으로 길게 누르기. 앱이 멈췄다 풀리면 UIKit 의 것은 그 사이에 뗀 짧은 누름도 길게 누른 것으로 받을 때가 있다.
+final class LongPress: UIGestureRecognizer {
+    private static let time: TimeInterval = 0.5
+    private static let slop: CGFloat = 10
+    private var start = CGPoint.zero
+    private var due: TimeInterval = 0
+    private var clock: CADisplayLink?
 
-    func makeUIGestureRecognizer(context _: Context) -> UITapGestureRecognizer { UITapGestureRecognizer() }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        // 벌리려고 둘째 손가락을 대면 끌기를 그만둔다.
+        guard numberOfTouches == 1 else { return stop(.cancelled) }
+        start = location(in: nil)
+        due = CACurrentMediaTime() + Self.time
+        // 화면을 갱신할 때마다 밀린 손짓이 먼저 오고 이것이 불린다. 멈춘 사이에 손을 뗐으면 불리기 전에 끝난다.
+        clock = CADisplayLink(target: self, selector: #selector(tick))
+        clock?.add(to: .main, forMode: .common)
+    }
 
-    func handleUIGestureRecognizerAction(_: UITapGestureRecognizer, context: Context) { onTap(context.converter.localLocation) }
+    @objc private func tick() {
+        guard CACurrentMediaTime() >= due else { return }
+        stopClock()
+        if state == .possible { state = .began }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesMoved(touches, with: event)
+        if isPressed {
+            state = .changed
+        } else if hypot(location(in: nil).x - start.x, location(in: nil).y - start.y) > Self.slop {
+            stop(.failed)
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event)
+        stop(.ended)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesCancelled(touches, with: event)
+        stop(.cancelled)
+    }
+
+    override func reset() {
+        super.reset()
+        stopClock()
+    }
+
+    private var isPressed: Bool { state == .began || state == .changed }
+
+    private func stop(_ end: State) {
+        stopClock()
+        if isPressed { state = end } else if state == .possible { state = .failed }
+    }
+
+    private func stopClock() {
+        clock?.invalidate()
+        clock = nil
+    }
 }

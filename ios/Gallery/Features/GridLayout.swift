@@ -84,6 +84,12 @@ nonisolated struct GridLayout: Equatable {
         let column = min(max(Int((point.x - leading) / row), 0), columns - 1)
         return min(first + column, photos.days[photos.day(of: first)].photos.upperBound - 1)
     }
+
+    /// 그 점을 담은 칸의 사진. 날짜나 빈 끝이면 nil 이다.
+    func photo(under point: CGPoint) -> Int? {
+        let photo = photo(at: point)
+        return CGRect(origin: origin(of: photo), size: CGSize(width: cell, height: cell)).contains(point) ? photo : nil
+    }
 }
 
 /// 다시 놓아도 같은 높이에 있어야 하는 사진. 그 위에서 높이의 [part] 만큼 내려온 곳이 화면의 [y] 에 있었다.

@@ -35,6 +35,15 @@ struct GridLayoutTests {
         #expect(layout.photo(at: CGPoint(x: 0, y: 200)) == 6)
     }
 
+    @Test func findsOnlyThePhotoUnderAPoint() {
+        #expect(layout.photo(under: CGPoint(x: 53, y: 1)) == 0)
+        #expect(layout.photo(under: CGPoint(x: 140, y: 120)) == 5)
+        // 날짜, 칸 사이, 덜 찬 줄의 빈 끝, 날 사이.
+        for point in [CGPoint(x: 20, y: 40), CGPoint(x: 133, y: 40), CGPoint(x: 370, y: 120), CGPoint(x: 60, y: 168)] {
+            #expect(layout.photo(under: point) == nil)
+        }
+    }
+
     @Test(arguments: [(2, 395.2), (3, 143.73), (6, 1.6)]) func keepsThePhotoAtItsHeightWithOtherColumns(columns: Int, expected: CGFloat)
         throws
     {
