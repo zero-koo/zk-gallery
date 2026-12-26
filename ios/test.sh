@@ -10,7 +10,7 @@ set -euo pipefail
 simulator=$1
 shard=$2
 first=(AlbumTests CalendarTests GridTests MapTests SettingsTests)
-# 작업의 한도(45분)에 잘리면 기록과 결과가 남지 않는다. 그 전에 xcodebuild 를 멈춰 결과를 닫게 한다.
+# 작업의 한도(45분)에 잘리면 기록과 결과가 남지 않는다. 이 스크립트를 켠 지 35분이면 xcodebuild 를 멈춰 결과를 닫게 한다.
 limit=${LIMIT:-2100}
 lost=build/lost-touches.txt
 cut=build/cut.txt
@@ -57,7 +57,7 @@ fi
 code=0
 run test-without-building "${options[@]}" -resultBundlePath build/ios.xcresult &
 tests=$!
-(sleep "$limit" && touch "$cut" && pkill -INT -P "$tests" xcodebuild) &
+(sleep "$((limit > SECONDS ? limit - SECONDS : 0))" && touch "$cut" && pkill -INT -P "$tests" xcodebuild) &
 clock=$!
 wait "$tests" || code=$?
 if [ -f "$cut" ]; then

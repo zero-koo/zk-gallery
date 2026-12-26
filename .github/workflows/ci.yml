@@ -170,7 +170,9 @@ jobs:
         run: |
           id=$(ios/simulator.sh)
           echo "id=$id" >> "$GITHUB_OUTPUT"
+      # 다시 돌리기까지 멈춰도 결과를 올릴 틈을 남긴다. 단계의 한도는 실패이고, 작업의 한도는 취소라 아래가 돌지 않는다.
       - if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 39
         run: ios/test.sh '${{ steps.simulator.outputs.id }}' ${{ matrix.shard }}
       # 다시 돌려 통과한 때도 올린다. 사라진 누름이 얼마나 잦은지 뒤에 셀 수 있다.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
