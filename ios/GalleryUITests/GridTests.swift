@@ -89,7 +89,10 @@ import XCTest
         launch(photos: 1000)
         app.swipeUp()
         app.swipeUp()
-        let before = try app.photoFrames()
+        // 화면 밖에 미리 놓인 칸은 1pt 가 안 되게 어긋나도 달라질 수 있다.
+        let screen = app.frame
+        let before = try app.photoFrames().mapValues { $0.filter(screen.contains) }
+        XCTAssertTrue(before.values.contains { !$0.isEmpty })
         for _ in 0..<2 {
             XCUIDevice.shared.orientation = .landscapeLeft
             XCTAssertTrue(eventually { app.frame.width > app.frame.height })
@@ -98,10 +101,11 @@ import XCTest
         }
         XCTAssertTrue(
             eventually {
-                guard let after = try? app.photoFrames(), after.keys == before.keys else { return false }
+                guard let after = try? app.photoFrames() else { return false }
                 return before.allSatisfy { date, frames in
-                    let now = after[date]!
-                    return now.count == frames.count && zip(now, frames).allSatisfy { abs($0.minY - $1.minY) < 1 && $0.minX == $1.minX }
+                    frames.allSatisfy { frame in
+                        after[date, default: []].contains { abs($0.minY - frame.minY) < 1 && $0.minX == frame.minX }
+                    }
                 }
             }
         )
