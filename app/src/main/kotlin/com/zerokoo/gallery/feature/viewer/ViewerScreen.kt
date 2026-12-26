@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.feature.viewer
 
 import android.app.Activity
+import android.view.Window
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -152,6 +153,38 @@ class ViewerActions(
 )
 
 /**
+ * 창 하나를 쓰는 전체 화면들. 닫히는 동안 다른 사진을 열면 둘이 함께 있고, 먼저 연 것이 나중에 치워진다.
+ * 그때 창을 되돌리면 새로 연 사진이 캡처되므로, 마지막 것이 나갈 때 되돌린다.
+ */
+private class ViewersInWindow(
+    private val window: Window,
+    private val bars: WindowInsetsControllerCompat,
+) {
+    private var count = 0
+    private val darkStatusIcons = bars.isAppearanceLightStatusBars
+    private val darkNavigationIcons = bars.isAppearanceLightNavigationBars
+    private val contrast = window.isNavigationBarContrastEnforced
+
+    fun enter() {
+        if (count++ > 0) return
+        window.decorView.setTag(R.id.viewers_in_window, this)
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        bars.isAppearanceLightStatusBars = false
+        bars.isAppearanceLightNavigationBars = false
+        window.isNavigationBarContrastEnforced = false
+    }
+
+    fun leave() {
+        if (--count > 0) return
+        window.decorView.setTag(R.id.viewers_in_window, null)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        bars.isAppearanceLightStatusBars = darkStatusIcons
+        bars.isAppearanceLightNavigationBars = darkNavigationIcons
+        window.isNavigationBarContrastEnforced = contrast
+    }
+}
+
+/**
  * 이 화면에 있는 동안만 화면 캡처를 막고, 시스템 막대의 글을 희게 한다. 사진이 막대 뒤까지 온다.
  * enableEdgeToEdge 를 다시 부르면 안 된다. 창의 맨 앞에 뷰를 끼워 넣어, 접고 펴서 이 화면이 바로 다시 만들어질 때 앱의 뷰가 창에 두 번 붙고 액티비티가 샌다.
  */
@@ -160,18 +193,9 @@ internal fun ViewerWindow(barsShown: Boolean) {
     val window = checkNotNull(LocalActivity.current).window
     val bars = remember(window) { WindowInsetsControllerCompat(window, window.decorView) }
     DisposableEffect(window) {
-        val (darkStatusIcons, darkNavigationIcons) = bars.isAppearanceLightStatusBars to bars.isAppearanceLightNavigationBars
-        val contrast = window.isNavigationBarContrastEnforced
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        bars.isAppearanceLightStatusBars = false
-        bars.isAppearanceLightNavigationBars = false
-        window.isNavigationBarContrastEnforced = false
-        onDispose {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            bars.isAppearanceLightStatusBars = darkStatusIcons
-            bars.isAppearanceLightNavigationBars = darkNavigationIcons
-            window.isNavigationBarContrastEnforced = contrast
-        }
+        val viewers = window.decorView.getTag(R.id.viewers_in_window) as? ViewersInWindow ?: ViewersInWindow(window, bars)
+        viewers.enter()
+        onDispose(viewers::leave)
     }
     DisposableEffect(bars, barsShown) {
         bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

@@ -28,7 +28,6 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
@@ -99,7 +98,7 @@ fun GalleryApp(
             popEnterTransition = { EnterTransition.None },
             popExitTransition = { fadeOut() },
         ) {
-            composable<MenuRoute> {
+            screen<MenuRoute>(navController) {
                 CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, this)) {
                     MenuScreens(
                         photos = { photos(viewedId) { open(ViewerRoute(it)) } },
@@ -119,7 +118,7 @@ fun GalleryApp(
                     )
                 }
             }
-            composable<ViewerRoute> {
+            screen<ViewerRoute>(navController) {
                 CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, this)) {
                     viewer({ viewedId = it }, { navController.popBackStack<ViewerRoute>(inclusive = true) })
                 }
@@ -231,25 +230,25 @@ private fun GalleryNavHost(
         enterTransition = { fadeIn(tween(durationMillis = 210, delayMillis = 90)) },
         exitTransition = { fadeOut(tween(durationMillis = 90)) },
     ) {
-        composable<PhotosRoute> { photos() }
+        screen<PhotosRoute>(navController) { photos() }
         navigation<CalendarRoutes>(startDestination = Tab.Calendar.start) {
-            composable<CalendarRoute> {
+            screen<CalendarRoute>(navController) {
                 calendar { date -> navController.navigate(DayRoute(date?.toString())) { launchSingleTop = true } }
             }
-            composable<DayRoute> { day(it.toRoute()) { navController.popBackStack<DayRoute>(inclusive = true) } }
+            screen<DayRoute>(navController) { day(it.toRoute()) { navController.popBackStack<DayRoute>(inclusive = true) } }
         }
         navigation<MapRoutes>(startDestination = Tab.Map.start) {
-            composable<MapRoute> { map { key -> navController.navigate(PlaceRoute(key)) { launchSingleTop = true } } }
-            composable<PlaceRoute> { place(it.toRoute()) { navController.popBackStack<PlaceRoute>(inclusive = true) } }
+            screen<MapRoute>(navController) { map { key -> navController.navigate(PlaceRoute(key)) { launchSingleTop = true } } }
+            screen<PlaceRoute>(navController) { place(it.toRoute()) { navController.popBackStack<PlaceRoute>(inclusive = true) } }
         }
         navigation<AlbumRoutes>(startDestination = Tab.Albums.start) {
-            composable<AlbumsRoute> { entry ->
+            screen<AlbumsRoute>(navController) { entry ->
                 albums { (kind, id), name ->
                     // 새 앨범을 저장하는 사이에 다른 곳을 열었으면 그 위에 열지 않는다.
                     if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(AlbumRoute(kind, id, name))
                 }
             }
-            composable<AlbumRoute> { entry ->
+            screen<AlbumRoute>(navController) { entry ->
                 val route = entry.toRoute<AlbumRoute>()
                 album(
                     route,
@@ -260,23 +259,23 @@ private fun GalleryNavHost(
                     ),
                 )
             }
-            composable<CoverRoute> { cover { navController.popBackStack<CoverRoute>(inclusive = true) } }
+            screen<CoverRoute>(navController) { cover { navController.popBackStack<CoverRoute>(inclusive = true) } }
         }
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {
-            composable<FavoritesRoute> { favorites(navController::leaveMore) }
-            composable<TrashRoute> { trash(navController::leaveMore) }
-            composable<SettingsRoute> { settings(SettingsPage.Settings, navController::open, navController::leaveMore) }
-            composable<CrashLogRoute> {
+            screen<FavoritesRoute>(navController) { favorites(navController::leaveMore) }
+            screen<TrashRoute>(navController) { trash(navController::leaveMore) }
+            screen<SettingsRoute>(navController) { settings(SettingsPage.Settings, navController::open, navController::leaveMore) }
+            screen<CrashLogRoute>(navController) {
                 settings(SettingsPage.CrashLog, navController::open) { navController.popBackStack<CrashLogRoute>(inclusive = true) }
             }
-            composable<AboutRoute> { settings(SettingsPage.About, navController::open, navController::leaveMore) }
-            composable<PrivacyRoute> {
+            screen<AboutRoute>(navController) { settings(SettingsPage.About, navController::open, navController::leaveMore) }
+            screen<PrivacyRoute>(navController) {
                 settings(SettingsPage.Privacy, navController::open) { navController.popBackStack<PrivacyRoute>(inclusive = true) }
             }
-            composable<LibrariesRoute> {
+            screen<LibrariesRoute>(navController) {
                 settings(SettingsPage.Libraries, navController::open) { navController.popBackStack<LibrariesRoute>(inclusive = true) }
             }
-            composable<LicenseRoute> {
+            screen<LicenseRoute>(navController) {
                 settings(SettingsPage.License, navController::open) { navController.popBackStack<LicenseRoute>(inclusive = true) }
             }
         }
