@@ -93,7 +93,7 @@ import XCTest
     }
 
     func testAPhotoTappedWhileGoingBackDoesNotOpen() throws {
-        openMap()
+        openMap(arguments: ["-fakeStall", "0.1"])
         XCTAssertTrue(pin(30).appears())
         pin(30).tap()
         XCTAssertTrue(app.buttons["사진 모두 보기"].appears())

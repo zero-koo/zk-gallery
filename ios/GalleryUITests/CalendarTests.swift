@@ -30,7 +30,7 @@ import XCTest
     }
 
     func testAPhotoTappedWhileGoingBackDoesNotOpen() throws {
-        launch(["-fakePhotoDays", "0"])
+        launch(["-fakePhotoDays", "0", "-fakeStall", "0.1"])
         day(0).tap()
         let back = app.navigationBars.buttons["BackButton"]
         XCTAssertTrue(eventually { back.isHittable })

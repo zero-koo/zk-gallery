@@ -50,6 +50,7 @@ private struct LaidGrid: View {
     let keptPlace: KeptPlace<HeldPhoto>
     let onOpen: (Photo.ID) -> Void
 
+    @State private var page = ClosingPage()
     @State private var scroll = GridScroll()
     @State private var position = ScrollPosition()
     @State private var pinch: Pinch?
@@ -76,6 +77,7 @@ private struct LaidGrid: View {
                 .simultaneousGesture(pinchGesture)
                 .gesture(LongPressDrag(onStart: startDrag, onMove: moveDrag, onEnd: { drag = nil }))
         }
+        .background { ClosingPageMark(page: page) }
         .scrollPosition($position)
         .scrollDisabled(pinch?.isTouching == true || drag != nil)
         .scrollIndicators(.hidden)
@@ -176,6 +178,7 @@ private struct LaidGrid: View {
     // MARK: 고르기
 
     private func press(_ photo: Photo.ID) {
+        guard !page.isClosing else { return }
         if let selection, selection.isOn { selection.toggle(photo) } else { onOpen(photo) }
     }
 

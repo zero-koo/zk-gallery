@@ -4,6 +4,7 @@
     /// UI 테스트가 켤 때 정하는 권한과 사진. `-fakePhotoAccess partial -fakePhotos 12`
     /// `-fakePhotoDays 0,3,-40` 은 오늘과 사흘 전, 40일 뒤에 두 장씩 넣는다.
     /// `-fakePhotoAccessAfterReturn` 은 앱을 떠났다 돌아왔을 때의 권한이다. 앞의 테스트가 바꾼 설정은 지우고, `-keepsSettings YES` 면 둔다.
+    /// `-fakeStall 0.1` 은 메인 스레드를 0.1초씩 거듭 멈춘다. 느린 기기에서만 어긋나는 순서를 본다.
     final class FakePhotoLibrary: PhotoLibrary {
         private(set) var access: PhotoAccess
         private let count: Int
@@ -37,6 +38,16 @@
             spread = FakePlaces(in: arguments)
             cancelsDeleting = arguments.bool(forKey: "fakeCancelsDeleting")
             fakeAlbums = FakeAlbums(arguments: arguments)
+
+            let stall = arguments.double(forKey: "fakeStall")
+            if stall > 0 {
+                Task {
+                    while true {
+                        usleep(UInt32(stall * 1_000_000))
+                        try? await Task.sleep(for: .milliseconds(5))
+                    }
+                }
+            }
 
             guard let later = Self.access("fakePhotoAccessAfterReturn", in: arguments) else { return }
             Task {
