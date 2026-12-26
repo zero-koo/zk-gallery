@@ -131,7 +131,7 @@ struct RootView: View {
             PlaceScreen(
                 place: place, clusters: map.clusters, library: library, selection: selection, opened: seen(in: placeSpace),
                 cellSpace: placeSpace,
-                onOpen: { open($0, in: $1, from: placeSpace) }
+                onOpen: { if menu.pages.contains(page) { open($0, in: $1, from: placeSpace) } }
             )
         }
     }
