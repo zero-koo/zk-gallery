@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.core.ui
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
@@ -69,9 +70,12 @@ fun Modifier.sharedPhoto(
 
 /**
  * `sharedBounds` 의 `fadeIn`, `fadeOut` 과 같은 때에 같은 빠르기로 옅어진다. 다른 것은 층뿐이다.
- * 이어질 사진을 읽는 동안에는 짝이 없어 그대로 보이고, 짝이 나온 때부터 옅어진다. `animateFloat` 로는 이때를 맞추면 뒤로 가기를
- * 미리 볼 때 손가락과 어긋나서, `sharedBounds` 가 안에서 쓰는 것을 쓴다.
+ * 이어질 사진을 읽는 동안에는 짝이 없어 그대로 보이고, 짝이 나온 때부터 옅어진다.
+ *
+ * 라이브러리가 안에서만 쓰라고 막아 둔 `createDeferredAnimation` 을 쓴다. 공개된 `animateFloat` 로는 여닫는 도중의 그림이 달라지고
+ * 뒤로 가기를 미리 볼 때 손가락과 어긋난다. Compose 를 올려 이것이 바뀌면 컴파일이나 `ScreenChangeScreenshotTest` 가 실패한다.
  */
+@SuppressLint("RestrictedApi")
 @OptIn(InternalAnimationApi::class)
 @Composable
 private fun Modifier.fade(
