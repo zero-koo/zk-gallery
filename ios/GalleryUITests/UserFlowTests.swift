@@ -13,7 +13,7 @@ import XCTest
         try await allowThisTest()
         added = try Self.add(takenAt: (0..<3).map(date))
         app.resetAuthorizationStatus(for: .photos)
-        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-fakeStaysShown", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["허용"].appears())
         app.buttons["허용"].tap()
@@ -60,6 +60,8 @@ import XCTest
         select(0)
         app.buttons["앨범에 넣기"].tap()
         app.buttons["\(album), 0장"].tap()
+        // 판이 닫힌 뒤에 뜬다. 닫히는 도중에 누르면 삼켜진다.
+        XCTAssertTrue(app.staticTexts["‘\(album)’에 1장 넣었어요"].appears())
         app.buttons["고르기 끝내기"].tap()
         app.buttons["앨범"].firstMatch.tap()
 
