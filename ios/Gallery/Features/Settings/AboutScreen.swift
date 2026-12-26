@@ -52,10 +52,16 @@ struct PrivacyScreen: View {
 
 /// 남의 것은 글꼴 하나뿐이다. 라이브러리를 더하면 함께 적는다.
 struct LicenseScreen: View {
+    /// 파일은 80자에서 줄을 바꿔 두었다. 좁은 화면에서 들쭉날쭉하지 않게 문장을 잇고 꾸미는 줄은 뺀다.
     private let paragraphs =
         Bundle.main.path(forResource: "barlow-ofl", ofType: "txt")
         .flatMap(FileManager.default.contents(atPath:))
-        .map { String(decoding: $0, as: UTF8.self).components(separatedBy: "\n\n") } ?? []
+        .map {
+            String(decoding: $0, as: UTF8.self)
+                .replacingOccurrences(of: "-{20,}\n", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "(.{45}) ?\n(?=.)", with: "$1 ", options: .regularExpression)
+                .components(separatedBy: "\n\n")
+        } ?? []
 
     var body: some View {
         LongText(paragraphs: paragraphs, spacing: 16) {

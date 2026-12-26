@@ -14,13 +14,15 @@ struct SettingsScreen: View {
                 GroupTitle(.theme)
             }
             Section {
-                ChoiceChips(
-                    choices: Columns.choices(isWide: isWide),
-                    chosen: isWide ? $settings.values.wideColumns : $settings.values.narrowColumns
-                ) { Text(.columns($0)) }
-                Text(isWide ? .gridColumnsWide : .gridColumnsNarrow)
-                    .textRole(.bodyMedium)
-                    .foregroundStyle(.onSurfaceVariant)
+                VStack(alignment: .leading, spacing: 4) {
+                    ChoiceChips(
+                        choices: Columns.choices(isWide: isWide),
+                        chosen: isWide ? $settings.values.wideColumns : $settings.values.narrowColumns
+                    ) { Text(.columns($0)) }
+                    Text(isWide ? .gridColumnsWide : .gridColumnsNarrow)
+                        .textRole(.bodyMedium)
+                        .foregroundStyle(.onSurfaceVariant)
+                }
             } header: {
                 GroupTitle(.gridColumns)
             }
