@@ -86,22 +86,25 @@ def show(folder):
     for file in folder.rglob("memory.csv"):
         header, *lines = (line.split(",") for line in file.read_text().splitlines())
         rows = [dict(zip(header, map(int, line))) for line in lines]
+        # v1.md 의 G8. 화면 다섯 장과 화면의 크기와 상관없는 40MB. 사진 띠에는 한도가 없다.
         width, height = map(int, size.split("x"))
-        # v1.md 의 G8. 화면 다섯 장과 화면의 크기와 상관없는 40MB
-        drawn_limit = 5 * width * height * 4 / 1024 / 1024 + 40
-        measures = [("G8", "그때의 Graphics 를 뺀 나머지 MB", lambda r: r["pssKb"] - r["graphicsKb"], 80)]
-        if all(r.get("windowKb") for r in rows):
-            measures.append(("G8", "그때의 Graphics 에서 창의 버퍼를 뺀 것 MB", lambda r: r["graphicsKb"] - r["windowKb"], drawn_limit))
+        goal, rest_limit, drawn_limit = ("G8", 80, 5 * width * height * 4 / 1024 / 1024 + 40) if name == "memory" else ("", None, None)
+        measures = [(goal, "그때의 Graphics 를 뺀 나머지 MB", lambda r: r["pssKb"] - r["graphicsKb"], rest_limit)]
+        if any(r["graphicsKb"] for r in rows):
+            if not all(r["windowKb"] for r in rows):
+                sys.exit(f"{folder.name}: 창의 버퍼를 읽지 못한 되풀이가 있다. gfxinfo 의 모양이 바뀌었는지 본다.")
+            measures.append((goal, "그때의 Graphics 에서 창의 버퍼를 뺀 것 MB", lambda r: r["graphicsKb"] - r["windowKb"], drawn_limit))
         measures += [("", "PSS 최고치 MB", lambda r: r["pssKb"], None), ("", "그때의 Graphics MB", lambda r: r["graphicsKb"], None)]
         measures += [("", "그때의 Native Heap MB", lambda r: r["nativeKb"], None), ("", "그때의 Java Heap MB", lambda r: r["javaKb"], None)]
-        if all("hwuiKb" in r for r in rows):
-            measures.append(("", "연 뒤 HWUI 가 센 GPU 메모리 MB", lambda r: r["hwuiKb"], None))
-        for goal, metric, of, limit in measures:
+        measures.append(("", "연 뒤 HWUI 가 센 GPU 메모리 MB", lambda r: r["hwuiKb"], None))
+        for which, metric, of, limit in measures:
             each = [of(r) / 1024 for r in rows]
-            row(goal, metric, "maximum", max(each), each, limit)
+            row(which, metric, "maximum", max(each), each, limit)
             row("", metric, "median", statistics.median(each), each, None)
         at = [r["atMs"] for r in rows]
         row("", "그때(전체 화면을 누른 뒤 ms)", "maximum", max(at), at, None)
+        if goal and not any(r["graphicsKb"] for r in rows):
+            print("\nGraphics 를 알리지 않는 기기라 G8 의 Graphics 한도는 견주지 못했다.")
 
 
 results = pathlib.Path(sys.argv[1])

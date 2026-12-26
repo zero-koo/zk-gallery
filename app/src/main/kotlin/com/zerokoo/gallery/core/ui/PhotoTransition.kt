@@ -6,19 +6,28 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.InternalAnimationApi
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.createDeferredAnimation
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 
 /** 격자와 전체 화면이 바뀌는 동안. */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -35,7 +44,7 @@ val LocalPhotoTransition = compositionLocalOf<PhotoTransition?> { null }
  * [isOneImage] 는 그림 하나만 그리는 것이다. 겹쳐 그리는 것이 있으면 false 여야 옅어지는 동안 아래의 것이 비치지 않는다.
  *
  * `sharedBounds` 의 `fadeIn` 을 쓰지 않는다. 그러면 안드로이드가 사진의 크기에 꼭 맞는 층에 그리는데, 프레임마다 크기가 달라
- * 다시 쓰이지 못한 층이 GPU 에 100MB 넘게 쌓이고 10초쯤 남는다.
+ * 다시 쓰이지 못한 층이 GPU 에 90MB 넘게 쌓이고 10초쯤 남는다.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -45,15 +54,6 @@ fun Modifier.sharedPhoto(
 ): Modifier {
     val transition = LocalPhotoTransition.current ?: return this
     val content = transition.shared.rememberSharedContentState(photoId)
-    // 이어질 사진을 읽는 동안에는 짝이 없다. 그동안 칸은 그대로 보이고, 짝이 나온 때부터 옅어진다.
-    val fading by transition.screen.transition.animateFloat({ spring(stiffness = Spring.StiffnessMediumLow) }) { state ->
-        when (state) {
-            EnterExitState.PreEnter -> 0f
-            EnterExitState.Visible -> 1f
-            EnterExitState.PostExit -> if (content.isMatchFound) 0f else 1f
-        }
-    }
-    val opacity = { if (content.isMatchFound) fading else 1f }
     val shared =
         with(transition.shared) {
             sharedBounds(
@@ -64,25 +64,53 @@ fun Modifier.sharedPhoto(
                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
             )
         }
+    return shared.fade(transition.screen.transition, hasMatch = { content.isMatchFound }, isOneImage)
+}
+
+/**
+ * `sharedBounds` 의 `fadeIn`, `fadeOut` 과 같은 때에 같은 빠르기로 옅어진다. 다른 것은 층뿐이다.
+ * 이어질 사진을 읽는 동안에는 짝이 없어 그대로 보이고, 짝이 나온 때부터 옅어진다. `animateFloat` 로는 이때를 맞추면 뒤로 가기를
+ * 미리 볼 때 손가락과 어긋나서, `sharedBounds` 가 안에서 쓰는 것을 쓴다.
+ */
+@OptIn(InternalAnimationApi::class)
+@Composable
+private fun Modifier.fade(
+    transition: Transition<EnterExitState>,
+    hasMatch: () -> Boolean,
+    isOneImage: Boolean,
+): Modifier {
+    val fading = transition.createDeferredAnimation(Float.VectorConverter, "sharedPhoto")
+    var opacity by remember(fading) { mutableStateOf<State<Float>?>(null) }
+    val faded =
+        layout { measurable, constraints ->
+            if (!isLookingAhead) {
+                opacity =
+                    if (hasMatch()) {
+                        fading.animate({ spring(stiffness = Spring.StiffnessMediumLow) }) { if (it == EnterExitState.Visible) 1f else 0f }
+                    } else {
+                        null
+                    }
+            }
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
     return if (isOneImage) {
-        shared.graphicsLayer {
-            alpha = opacity()
+        faded.graphicsLayer {
+            alpha = opacity?.value ?: 1f
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }
     } else {
-        shared.fadedTogether(opacity)
+        faded.drawWithContent { drawFaded(opacity?.value ?: 1f) }
     }
 }
 
 /** 그리는 도중에 만드는 층은 크기를 넉넉한 단위로 올려 잡아, 크기가 조금씩 달라도 다시 쓰인다. */
-private fun Modifier.fadedTogether(opacity: () -> Float): Modifier =
-    drawWithContent {
-        val alpha = opacity()
-        if (alpha >= 1f) return@drawWithContent drawContent()
-        if (alpha <= 0f) return@drawWithContent
-        drawIntoCanvas { canvas ->
-            canvas.saveLayer(size.toRect(), Paint().also { it.alpha = alpha })
-            drawContent()
-            canvas.restore()
-        }
+private fun ContentDrawScope.drawFaded(alpha: Float) {
+    if (alpha >= 1f) return drawContent()
+    if (alpha <= 0f) return
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(size.toRect(), Paint().also { it.alpha = alpha })
+        drawContent()
+        canvas.restore()
     }
+}

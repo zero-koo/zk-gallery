@@ -50,15 +50,17 @@ class ViewerMemory {
             grantPhotos()
             device.executeShellCommand("am start -W -n $GALLERY/com.zerokoo.gallery.app.MainActivity")
             find(By.desc(photo()))
-            val (samples, drawing) =
+            val (samples, drawn) =
                 whileReadingMemory {
                     openViewer()
-                    readDrawing().also { turn() }
+                    val hwuiKb = readHwuiKb()
+                    turn()
+                    hwuiKb to readWindowKb()
                 }
             val peak = samples.maxBy(Memory::pssKb)
             file.appendText(
                 "${peak.pssKb},${peak.graphicsKb},${peak.nativeKb},${peak.javaKb},${peak.atMs},${samples.size}," +
-                    "${drawing.hwuiKb},${drawing.windowKb}\n",
+                    "${drawn.first},${drawn.second}\n",
             )
         }
     }
@@ -90,16 +92,15 @@ class ViewerMemory {
         return Memory(kb("TOTAL PSS"), kb("Graphics"), kb("Native Heap"), kb("Java Heap"), atMs)
     }
 
-    /** [windowKb] 는 창의 버퍼다. 화면의 크기와 시스템이 정한다. 에뮬레이터는 크기를 알리지 않아 0 이다. */
-    private data class Drawing(
-        val hwuiKb: Int,
-        val windowKb: Int,
-    )
+    private fun gfxinfo() = device.executeShellCommand("dumpsys gfxinfo $GALLERY")
 
-    private fun readDrawing(): Drawing {
-        val dump = device.executeShellCommand("dumpsys gfxinfo $GALLERY")
-        val hwui = checkNotNull(Regex("""Total GPU memory usage:\s+(\d+) bytes""").find(dump)) { "GPU 메모리가 없다" }
-        val windows = Regex("""\|\s*([\d.]+) KiB \|.*\| VRI\[""").findAll(dump).sumOf { it.groupValues[1].toDouble() }
-        return Drawing((hwui.groupValues[1].toLong() / 1024).toInt(), windows.toInt())
+    /** 다 쓴 그림은 10초쯤 뒤에 버려지므로 연 바로 뒤에 읽는다. */
+    private fun readHwuiKb(): Long {
+        val bytes = checkNotNull(Regex("""Total GPU memory usage:\s+(\d+) bytes""").find(gfxinfo())) { "GPU 메모리가 없다" }
+        return bytes.groupValues[1].toLong() / 1024
     }
+
+    /** 창의 버퍼. 화면의 크기와 시스템이 정한다. 에뮬레이터는 크기를 알리지 않아 0 이다. */
+    private fun readWindowKb(): Int =
+        Regex("""\|\s*([\d.]+) KiB \|.*\| VRI\[""").findAll(gfxinfo()).sumOf { it.groupValues[1].toDouble() }.toInt()
 }

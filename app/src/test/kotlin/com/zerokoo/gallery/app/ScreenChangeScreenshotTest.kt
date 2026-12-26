@@ -92,11 +92,17 @@ class ScreenChangeScreenshotTest(
         compose.waitForIdle()
     }
 
+    /** 격자의 칸은 바탕과 사진을 겹쳐 그린다. 옅어지는 동안 바탕이 비치면 안 된다. */
     @Composable
     private fun Photo(
         modifier: Modifier = Modifier,
         isOneImage: Boolean = false,
-    ) = Box(modifier.sharedPhoto(PHOTO, isOneImage).background(Brush.verticalGradient(listOf(Color.Yellow, Color.Magenta))))
+    ) = Box(
+        modifier
+            .sharedPhoto(PHOTO, isOneImage)
+            .then(if (isOneImage) Modifier else Modifier.background(Color.Cyan))
+            .background(Brush.verticalGradient(listOf(Color.Yellow, Color.Magenta))),
+    )
 
     private fun tab(label: String) = compose.onNode(hasText(label) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
 
