@@ -63,6 +63,7 @@ import com.zerokoo.gallery.core.ui.GallerySnackbarHost
 import com.zerokoo.gallery.core.ui.GiveMenuRoom
 import com.zerokoo.gallery.core.ui.GlassButton
 import com.zerokoo.gallery.core.ui.Guide
+import com.zerokoo.gallery.core.ui.LocalIsCovered
 import com.zerokoo.gallery.core.ui.LocalMenuSpace
 import com.zerokoo.gallery.core.ui.MenuRoom
 import com.zerokoo.gallery.core.ui.glass.Backdrop
@@ -166,7 +167,8 @@ fun MapContent(
         BackHandler(enabled = selected != null, onBack = onUnselect)
 
         var bottomPanel by remember { mutableIntStateOf(0) }
-        var drawn by remember { mutableStateOf(true) }
+        // 돌아오면 지도를 새로 만드니 다시 기다려 본다.
+        var drawn by remember(LocalIsCovered.current) { mutableStateOf(true) }
         val safe = WindowInsets.safeDrawing.asPaddingValues()
         val top = safe.calculateTopPadding() + 8.dp
         val covered =

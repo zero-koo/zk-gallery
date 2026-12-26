@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.AlbumPicker
+import com.zerokoo.gallery.core.ui.CollectWhileUncovered
 import com.zerokoo.gallery.core.ui.FittingText
 import com.zerokoo.gallery.core.ui.GlassButton
 import com.zerokoo.gallery.core.ui.GlassButtonSize
@@ -160,28 +161,26 @@ private fun SelectionEvents(
     val resources = LocalResources.current
     val askSystem =
         rememberLauncherForActivityResult(StartIntentSenderForResult()) { viewModel.onAnswer(it.resultCode == Activity.RESULT_OK) }
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is SelectionEvent.Ask -> {
-                    if (viewModel.onAsk()) askSystem.launch(IntentSenderRequest.Builder(event.request).build())
-                }
+    CollectWhileUncovered(viewModel.events) { event ->
+        when (event) {
+            is SelectionEvent.Ask -> {
+                if (viewModel.onAsk()) askSystem.launch(IntentSenderRequest.Builder(event.request).build())
+            }
 
-                is SelectionEvent.NotInTrash -> {
-                    snackbar.show(resources.getQuantityString(R.plurals.not_in_trash, event.count, event.count))
-                }
+            is SelectionEvent.NotInTrash -> {
+                snackbar.show(resources.getQuantityString(R.plurals.not_in_trash, event.count, event.count))
+            }
 
-                is SelectionEvent.Refused -> {
-                    val (none, partly) =
-                        when (event.change) {
-                            SystemChange.Trash -> R.string.not_trashed to R.string.partly_trashed
-                            SystemChange.Restore -> R.string.not_restored to R.string.partly_restored
-                            SystemChange.DeletePermanently, SystemChange.EmptyTrash -> R.string.not_deleted to R.string.partly_deleted
-                        }
-                    snackbar.show(
-                        if (event.done == 0) resources.getString(none) else resources.getString(partly, event.done, event.left),
-                    )
-                }
+            is SelectionEvent.Refused -> {
+                val (none, partly) =
+                    when (event.change) {
+                        SystemChange.Trash -> R.string.not_trashed to R.string.partly_trashed
+                        SystemChange.Restore -> R.string.not_restored to R.string.partly_restored
+                        SystemChange.DeletePermanently, SystemChange.EmptyTrash -> R.string.not_deleted to R.string.partly_deleted
+                    }
+                snackbar.show(
+                    if (event.done == 0) resources.getString(none) else resources.getString(partly, event.done, event.left),
+                )
             }
         }
     }

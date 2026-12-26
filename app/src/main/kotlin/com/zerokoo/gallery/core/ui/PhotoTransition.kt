@@ -53,7 +53,8 @@ fun Modifier.sharedPhoto(
     photoId: Long,
     isOneImage: Boolean = false,
 ): Modifier {
-    val transition = LocalPhotoTransition.current ?: return this
+    // 덮인 화면의 칸은 짝을 푼다. 돌아올 때 새로 맺어야 큰 사진의 자리에서부터 작아진다.
+    val transition = LocalPhotoTransition.current?.takeUnless { LocalIsCovered.current } ?: return this
     val content = transition.shared.rememberSharedContentState(photoId)
     val shared =
         with(transition.shared) {

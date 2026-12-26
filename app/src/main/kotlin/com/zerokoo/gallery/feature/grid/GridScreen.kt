@@ -12,7 +12,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.AlbumPicker
+import com.zerokoo.gallery.core.ui.CollectWhileUncovered
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.IndexingNotice
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
@@ -51,9 +51,7 @@ fun GridScreen(
     val resources = LocalResources.current
     val context = LocalContext.current
 
-    LaunchedEffect(viewModel) {
-        viewModel.thumbnailWriteFailure.collect { snackbar.show(resources.getString(R.string.thumbnails_not_saved)) }
-    }
+    CollectWhileUncovered(viewModel.thumbnailWriteFailure) { snackbar.show(resources.getString(R.string.thumbnails_not_saved)) }
 
     GridContent(
         state = state,

@@ -71,6 +71,7 @@ import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
 import com.zerokoo.gallery.core.ui.glass.LocalGlassStyle
+import com.zerokoo.gallery.core.ui.heldWhileCovered
 import com.zerokoo.gallery.core.ui.localNumber
 import com.zerokoo.gallery.core.ui.namedIconHeight
 import com.zerokoo.gallery.core.ui.sharedNameStyle
@@ -112,7 +113,9 @@ internal fun GlassMenu(
     counts: @Composable () -> Map<MoreItem, Int>,
 ) = AnimatedVisibility(visible = room != MenuRoom.None, enter = fadeIn(), exit = ExitTransition.None) {
     BoxWithConstraints(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.heldWhileCovered().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)),
     ) {
         MenuGlasses(backdrop, room, selectedTab, onTab, selectedMore, isMoreSelected, moreOpen, onMoreOpen, onMore, counts)
     }

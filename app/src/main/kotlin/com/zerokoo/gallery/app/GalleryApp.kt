@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.LifecycleOwner
 import androidx.navigation.NavBackStackEntry
@@ -86,9 +88,12 @@ fun GalleryApp(
         navController.navigate(route) { launchSingleTop = true }
     }
 
+    val menuSlot = remember { KeptSlot() }
+    val topScreen = remember { FocusRequester() }
     SharedTransitionLayout(Modifier.showTagsToOtherApps()) {
         NavHost(
             navController = navController,
+            modifier = Modifier.focusRequester(topScreen),
             startDestination = MenuRoute,
             // 전체 화면이 격자 위에서 나타나고 사라진다. 격자는 그동안 뒤에 그대로 있다.
             enterTransition = { fadeIn() },
@@ -98,30 +103,33 @@ fun GalleryApp(
             popEnterTransition = { EnterTransition.None },
             popExitTransition = { fadeOut() },
         ) {
-            screen<MenuRoute>(navController) {
-                CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, this)) {
-                    MenuScreens(
-                        photos = { photos(viewedId) { open(ViewerRoute(it)) } },
-                        calendar = calendar,
-                        day = { route, onBack -> day(viewedId, { open(ViewerRoute(it, OpenedFrom.Day, route.day)) }, onBack) },
-                        map = { onOpenPlace ->
-                            map(viewedId, MapLinks({ photoId, key -> open(ViewerRoute.ofPlace(photoId, key)) }, onOpenPlace))
-                        },
-                        place = { route, onBack -> place(viewedId, { open(ViewerRoute.ofPlace(it, route.key)) }, onBack) },
-                        favorites = { onBack -> favorites(viewedId, { open(ViewerRoute(it, OpenedFrom.Favorites)) }, onBack) },
-                        trash = trash,
-                        albums = albums,
-                        album = { route, links -> album(viewedId, { open(ViewerRoute.ofAlbum(it, route.kind, route.id)) }, links) },
-                        cover = cover,
-                        settings = settings,
-                        moreCounts = moreCounts,
-                    )
-                }
-            }
+            screen<MenuRoute>(navController) { entry -> menuSlot.Hold(this, entry) }
             screen<ViewerRoute>(navController) {
                 CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, this)) {
                     viewer({ viewedId = it }, { navController.popBackStack<ViewerRoute>(inclusive = true) })
                 }
+            }
+        }
+        KeptUnder(menuSlot, navController, topScreen) { scope ->
+            // 전체 화면을 넘길 때마다 뒤의 격자를 다시 만들지 않게, 돌아올 때 알린다.
+            val lastId = heldWhileCovered(viewedId)
+            CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, scope)) {
+                MenuScreens(
+                    photos = { photos(lastId) { open(ViewerRoute(it)) } },
+                    calendar = calendar,
+                    day = { route, onBack -> day(lastId, { open(ViewerRoute(it, OpenedFrom.Day, route.day)) }, onBack) },
+                    map = { onOpenPlace ->
+                        map(lastId, MapLinks({ photoId, key -> open(ViewerRoute.ofPlace(photoId, key)) }, onOpenPlace))
+                    },
+                    place = { route, onBack -> place(lastId, { open(ViewerRoute.ofPlace(it, route.key)) }, onBack) },
+                    favorites = { onBack -> favorites(lastId, { open(ViewerRoute(it, OpenedFrom.Favorites)) }, onBack) },
+                    trash = trash,
+                    albums = albums,
+                    album = { route, links -> album(lastId, { open(ViewerRoute.ofAlbum(it, route.kind, route.id)) }, links) },
+                    cover = cover,
+                    settings = settings,
+                    moreCounts = moreCounts,
+                )
             }
         }
     }
