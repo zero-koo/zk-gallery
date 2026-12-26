@@ -27,6 +27,7 @@ class ViewerMemory {
         measurePeak {
             repeat(FLINGS) {
                 val strip = find(By.desc(text("filmstrip"))).visibleBounds
+                checkGalleryInFront()
                 device.swipe(strip.right - strip.width() / 5, strip.centerY(), strip.left + strip.width() / 5, strip.centerY(), FLING_STEPS)
                 Thread.sleep(800)
             }

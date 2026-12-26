@@ -68,6 +68,18 @@ class ScrollBenchmark {
             openViewer()
         }) { repeat(FLINGS) { fling(Direction.RIGHT) } }
 
+    /** 격자의 사진을 눌러 크게 열고 뒤로 닫는다. */
+    @Test
+    fun viewerOpenAndClose() =
+        scroll(first = { startOver() }) {
+            repeat(FLINGS / 2) {
+                openViewer()
+                checkGalleryInFront()
+                device.pressBack()
+                Thread.sleep(1_500)
+            }
+        }
+
     /** 격자 위에 유리 다섯을 띄운다. [gridWithoutGlass] 와 번갈아 잰다. */
     @Test
     fun gridWithGlass() = scroll(first = { startOver { openGlassTuning(glass = true) } }) { repeat(FLINGS) { fling(Direction.DOWN) } }

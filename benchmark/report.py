@@ -30,6 +30,23 @@ def row(goal, metric, how, value, runs, limit):
     print(f"| {goal} | {metric} {how} | {value:.1f} | {min(runs):.1f}~{max(runs):.1f} ({len(runs)}번) | {bound} | {verdict} |")
 
 
+def shown_intervals(folder):
+    """지도에서 손가락이 움직이는 동안 새 그림이 화면에 나온 간격(ms). 회마다 나눈다. 손을 뗄 때 걸친 간격도 넣고, 누른 뒤 첫 그림까지는 뺀다."""
+    unset = 2**62  # 아직 나오지 않은 프레임은 int64 의 가장 큰 값이다
+    frames = [line.split() for line in (folder / "latency.txt").read_text().splitlines()]
+    shown = sorted({int(f[1]) for f in frames if len(f) == 3 and 0 < int(f[1]) < unset})
+    rounds = {}
+    for line in (folder / "gestures.csv").read_text().splitlines()[1:]:
+        turn, start, moved = map(int, line.split(",")[:3])
+        during = [at for at in shown if start <= at <= moved]
+        after = [at for at in shown if at > moved][:1]
+        if not during or not after:
+            sys.exit(f"{folder.name}: 화면에 나온 기록이 없는 손짓이 있다. 다시 잰다.")
+        during += after
+        rounds.setdefault(turn, []).extend((b - a) / 1e6 for a, b in zip(during, during[1:]))
+    return list(rounds.values())
+
+
 def show(folder):
     name, photos, _ = folder.name.split("-", 2)[2].rsplit("-", 2)
     state = (folder / "state.txt").read_text().splitlines()
@@ -59,17 +76,31 @@ def show(folder):
             if any(lost):
                 print(f"\n기록을 잃은 추적이 {len(lost)}번 가운데 {sum(lost):.0f}번이다. 그 되풀이의 frame 수치에는 실제보다 긴 프레임이 섞인다.")
 
+    if (folder / "latency.txt").exists():
+        rounds = shown_intervals(folder)
+        every = [v for each in rounds for v in each]
+        for wanted in (50, 95, 99, 100):
+            row("", "움직이는 동안 화면에 나온 간격 ms", f"P{wanted}", percentile(every, wanted), [percentile(each, wanted) for each in rounds], None)
+        print(f"\n간격 {len(every)}번 가운데 한 장 넘게 걸린 것이 {sum(v > 17.5 for v in every)}번이다(초당 60장으로 셈).")
+
     for file in folder.rglob("memory.csv"):
         rows = [[int(v) for v in line.split(",")] for line in file.read_text().splitlines()[1:]]
         for column, metric in enumerate(("PSS 최고치 MB", "그때의 Graphics MB", "그때의 Native Heap MB", "그때의 Java Heap MB", "그때(전체 화면을 누른 뒤 ms)")):
             each = [r[column] / (1 if column == 4 else 1024) for r in rows]
             row("G8" if column == 0 else "", metric, "maximum", max(each), each, 80 if column == 0 else None)
-        row("", "PSS 최고치 MB", "median", statistics.median(r[0] / 1024 for r in rows), [r[0] / 1024 for r in rows], None)
+        for metric, each in (
+            ("PSS 최고치 MB", [r[0] / 1024 for r in rows]),
+            ("그때의 Graphics MB", [r[1] / 1024 for r in rows]),
+            ("그때의 Graphics 를 뺀 나머지 MB", [(r[0] - r[1]) / 1024 for r in rows]),
+            ("그때의 Native Heap MB", [r[2] / 1024 for r in rows]),
+            ("그때의 Java Heap MB", [r[3] / 1024 for r in rows]),
+        ):
+            row("", metric, "median", statistics.median(each), each, None)
 
 
 results = pathlib.Path(sys.argv[1])
 for folder in sorted(results.glob("*-*-*")):
-    if any(folder.rglob("*benchmarkData.json")) or any(folder.rglob("memory.csv")):
+    if any(folder.rglob("*benchmarkData.json")) or any(folder.rglob("memory.csv")) or (folder / "gestures.csv").exists():
         show(folder)
 size, build = results / "size.txt", results / "build-time.txt"
 if size.exists() or build.exists():

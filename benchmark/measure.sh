@@ -7,7 +7,8 @@
 #   photos <장수>    1200만 화소 사진을 그 장수가 될 때까지 더한다.
 #   rows <장수>      줄의 수만 채우는 작은 사진을 더한다.
 #   day <장수>       오늘 하루에 몰린 작은 사진을 더한다.
-#   run <이름>...    start index grid grid-again grid-places calendar viewer memory memory-strip sync sync-places places glass no-glass 가운데 고른 것을 잰다.
+#   run <이름>...    start index grid grid-again grid-places calendar viewer viewer-open memory memory-strip sync sync-places places glass no-glass 가운데 고른 것을 잰다.
+#   map              지도를 키우고 줄이고 민다. 앱에서 지도의 「시작」을 먼저 눌러 둔다. 인터넷과 키가 있어야 한다.
 #   unfolded, folded 에뮬레이터의 화면을 펼친 폴드의 크기로 바꾸거나 되돌린다. 폴드에서는 손으로 펴고 접는다.
 #   size             G9
 #   build-time [번]  G10
@@ -71,6 +72,18 @@ forget_thumbnails() {
     sh_ "content query --uri content://media/external/images/media --projection _id --where \"relative_path like 'Pictures/zk-gallery-benchmark/%'\" | sed -n 's|.*_id=\([0-9]*\).*|/sdcard/Pictures/.thumbnails/\1.jpg|p' | xargs rm -f"
 }
 
+photo_count() { sh_ "content query --uri content://media/external/images/media --projection _id | grep -c _id" || true; }
+
+# 결과를 담을 폴더를 만들고 재기 전의 상태를 적는다.
+new_result() {
+    local photos at
+    photos=$(photo_count)
+    at="$RESULTS/$(date +%m%d-%H%M%S)-$1-$photos-$(sh_ wm size | awk 'END { print $NF }')"
+    mkdir -p "$at"
+    { date; uptime; echo "photos=$photos"; sh_ getprop ro.product.model; sh_ getprop ro.build.fingerprint; git rev-parse HEAD; busiest; } > "$at/state.txt"
+    echo "$at"
+}
+
 measure() {
     local name=$1 test
     case $name in
@@ -84,6 +97,7 @@ measure() {
         grid-again) test=ScrollBenchmark#gridSeenBefore ;;
         calendar) test=ScrollBenchmark#calendarNeverSeen ;;
         viewer) test=ScrollBenchmark#viewer ;;
+        viewer-open) test=ScrollBenchmark#viewerOpenAndClose ;;
         glass) test=ScrollBenchmark#gridWithGlass ;;
         no-glass) test=ScrollBenchmark#gridWithoutGlass ;;
         memory) test=ViewerMemory#peak ;;
@@ -91,18 +105,37 @@ measure() {
         *) die "모르는 이름: $name" ;;
     esac
     need_quiet
-    case $name in grid | grid-places | calendar | viewer | glass | no-glass) forget_thumbnails ;; esac
-    local photos size at
-    size=$(sh_ wm size | awk 'END { print $NF }')
-    photos=$(sh_ "content query --uri content://media/external/images/media --projection _id | grep -c _id" || true)
-    at="$RESULTS/$(date +%m%d-%H%M%S)-$name-$photos-$size"
-    mkdir -p "$at"
-    { date; uptime; echo "photos=$photos"; sh_ getprop ro.product.model; sh_ getprop ro.build.fingerprint; git rev-parse HEAD; busiest; } > "$at/state.txt"
+    case $name in grid | grid-places | calendar | viewer | viewer-open | glass | no-glass) forget_thumbnails ;; esac
+    local at; at=$(new_result "$name")
     sh_ rm -rf $OUT
     instrument -e class "$RUNNER.$test" -e androidx.benchmark.suppressErrors EMULATOR
     { uptime; busiest; busy; } >> "$at/state.txt"
     device pull $OUT/. "$at" >/dev/null
     echo "$at"
+}
+
+# 지도가 든 앱의 창이 화면에 나온 때를 SurfaceFlinger 에서 모아 손짓의 때와 견준다. 거기에는 마지막 128장만 남아 재는 내내 읽는다.
+map() {
+    local kind at layer pid
+    need_quiet
+    sh_ am force-stop $APP
+    sh_ am start -W -n $APP/com.zerokoo.gallery.app.MainActivity >/dev/null
+    sleep 3
+    instrument -e class "$RUNNER.MapGestures#open"
+    layer=$(sh_ dumpsys SurfaceFlinger --list | sed -n "s/^RequestedLayerState{\(VRI-$APP[^ ]*\) .*/\1/p" | tail -1)
+    [ -n "$layer" ] || die "지도가 든 창의 층을 찾지 못했다."
+    trap 'sh_ am force-stop $RUNNER' EXIT  # 도중에 멈추면 기기에 남은 손짓도 멈춘다
+    for kind in zoom pan; do
+        at=$(new_result "map-$kind")
+        sh_ rm -rf $OUT
+        sh_ am instrument -w -r -e class "$RUNNER.MapGestures#$kind" $RUNNER/androidx.test.runner.AndroidJUnitRunner > "$at/run.txt" &
+        pid=$!
+        while kill -0 $pid 2>/dev/null; do sh_ "dumpsys SurfaceFlinger --latency '$layer'" >> "$at/latency.txt"; sleep 0.25; done
+        grep -q '^OK (' "$at/run.txt" || die "$(cat "$at/run.txt")"
+        { uptime; busiest; busy; } >> "$at/state.txt"
+        device pull $OUT/. "$at" >/dev/null
+        echo "$at"
+    done
 }
 
 # 화면 그림을 찍는 크기(w880dp-h960dp-420dpi)와 같다.
@@ -138,6 +171,7 @@ case ${1:-} in
     rows) make row "$2" 8 ;;
     day) make day "$2" 8 ;;
     run) shift; for name; do measure "$name"; done ;;
+    map) map ;;
     unfolded) unfolded ;;
     folded) folded ;;
     size) size ;;
@@ -159,5 +193,5 @@ case ${1:-} in
         clean
         size; build_time; report
         ;;
-    *) sed -n '2,20p' "$0"; exit 1 ;;
+    *) sed -n '2,21p' "$0"; exit 1 ;;
 esac

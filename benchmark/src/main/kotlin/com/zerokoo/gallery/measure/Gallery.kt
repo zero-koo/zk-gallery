@@ -29,10 +29,27 @@ fun text(name: String): String {
     return gallery.getText(id).toString()
 }
 
+/** 전화가 오거나 다른 앱이 앞에 오면 손짓이 거기에 닿기 전에 멈춘다. 실제 기기에는 쓰던 앱이 있다. */
+fun checkGalleryInFront() {
+    // 시험을 막 시작했을 때는 앞의 창을 아직 모른다.
+    val front =
+        generateSequence { instrumentation.uiAutomation.rootInActiveWindow?.packageName ?: "".also { Thread.sleep(100) } }
+            .take(30)
+            .firstOrNull(CharSequence::isNotEmpty)
+    check(front == GALLERY) { "잴 앱이 앞에 없다" }
+}
+
+/** 잴 앱의 것만 찾는다. */
 fun find(
     what: BySelector,
     timeoutMillis: Long = 10_000,
-): UiObject2 = checkNotNull(device.wait(Until.findObject(what), timeoutMillis)) { "화면에 없다: $what" }
+): UiObject2 = checkNotNull(device.wait(Until.findObject(By.copy(what).pkg(GALLERY)), timeoutMillis)) { "화면에 없다: $what" }
+
+fun press(what: BySelector) {
+    val target = find(what)
+    checkGalleryInFront()
+    target.click()
+}
 
 fun grantPhotos() {
     val permission = if (Build.VERSION.SDK_INT >= 33) "READ_MEDIA_IMAGES" else "READ_EXTERNAL_STORAGE"
@@ -69,8 +86,8 @@ fun readPlacesAgain() {
     device.executeShellCommand("am start -W -n $GALLERY/com.zerokoo.gallery.tuning.PlaceCheckActivity")
     val (start, turnOff) = By.text(text("place_start")) to By.text(text("turn_off"))
     find(By.text(Pattern.compile("${Pattern.quote(text("place_start"))}|${Pattern.quote(text("turn_off"))}")))
-    device.findObject(turnOff)?.click()
-    find(start).click()
+    if (device.hasObject(By.copy(turnOff).pkg(GALLERY))) press(turnOff)
+    press(start)
     find(turnOff)
 }
 
@@ -87,10 +104,10 @@ fun photo(): Pattern =
         text("photo_taken_on").split("%s").joinToString(".*") { Pattern.quote(it) },
     )
 
-fun openTab(name: String) = find(By.text(text(name))).click()
+fun openTab(name: String) = press(By.text(text(name)))
 
 fun openViewer() {
-    find(By.desc(photo())).click()
+    press(By.desc(photo()))
     find(By.desc(text("share")))
     Thread.sleep(1_500)
 }
@@ -108,6 +125,7 @@ fun fling(direction: Direction) {
             Direction.RIGHT -> -device.displayWidth * 3 / 10 to 0
             Direction.LEFT -> device.displayWidth * 3 / 10 to 0
         }
+    checkGalleryInFront()
     device.swipe(x - dx, y - dy, x + dx, y + dy, FLING_STEPS)
     Thread.sleep(800)
 }
