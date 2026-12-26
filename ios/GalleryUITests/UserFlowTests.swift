@@ -6,6 +6,7 @@ import XCTest
 @MainActor final class UserFlowTests: XCTestCase {
     private let app = XCUIApplication()
     private var added: [String] = []
+    private let album = "Flow \(Int.random(in: 1000...9999))"
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -23,7 +24,7 @@ import XCTest
     override func tearDown() async throws {
         SystemWindows.dismissLeftover()
         app.terminate()
-        try await deletePhotos()
+        try await deleteEverything()
     }
 
     func testOpensAPhotoAndTurnsToTheNext() {
@@ -34,20 +35,37 @@ import XCTest
     }
 
     func testDeletesAPhotoAndTellsHowToRecoverIt() {
-        app.buttons["고르기"].tap()
-        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
-        photo(0).tap()
-        XCTAssertTrue(app.navigationBars["1장 고름"].appears())
+        select(0)
         app.buttons["지우기"].tap()
         SystemWindows.agreeToDelete()
 
         XCTAssertTrue(photo(0).disappears())
         XCTAssertTrue(photo(1).exists)
-        XCTAssertEqual(PHAsset.fetchAssets(withLocalIdentifiers: added, options: nil).count, 2)
+        XCTAssertEqual(Self.photos(added).count, 2)
 
         app.buttons["더보기"].tap()
         app.buttons["휴지통"].tap()
         XCTAssertTrue(app.staticTexts["되돌리는 방법"].appears())
+    }
+
+    func testAddsAPhotoToANewAlbum() {
+        app.buttons["앨범"].tap()
+        app.buttons["새 앨범"].tap()
+        XCTAssertTrue(app.alerts["새 앨범"].appears())
+        app.alerts.textFields.firstMatch.typeText(album)
+        app.alerts.buttons["만들기"].tap()
+        XCTAssertTrue(app.staticTexts["앨범이 비어 있어요"].appears())
+
+        app.buttons["사진"].firstMatch.tap()
+        select(0)
+        app.buttons["앨범에 넣기"].tap()
+        app.buttons["\(album), 0장"].tap()
+        app.buttons["고르기 끝내기"].tap()
+        app.buttons["앨범"].firstMatch.tap()
+
+        XCTAssertTrue(app.navigationBars[album].appears())
+        XCTAssertTrue(photo(0).appears())
+        XCTAssertEqual(app.photos.count, 1)
     }
 
     func testOpensTheDayFromTheCalendar() {
@@ -73,6 +91,13 @@ import XCTest
     private func name(of ago: Int) -> String { "\(date(ago).formatted(Date.FormatStyle(date: .long, locale: korean))) 사진" }
 
     private func photo(_ ago: Int) -> XCUIElement { app.photos.matching(NSPredicate(format: "label == %@", name(of: ago))).firstMatch }
+
+    private func select(_ ago: Int) {
+        app.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
+        photo(ago).tap()
+        XCTAssertTrue(app.navigationBars["1장 고름"].appears())
+    }
 
     /// 전체 화면의 사진 띠가 읽는, 보고 있는 사진.
     private var strip: String? { app.otherElements["앞뒤 사진"].firstMatch.value as? String }
@@ -106,16 +131,32 @@ import XCTest
         return added
     }
 
-    private nonisolated static func delete(_ photos: [String]) async throws {
-        try await PHPhotoLibrary.shared().performChanges {
-            PHAssetChangeRequest.deleteAssets(PHAsset.fetchAssets(withLocalIdentifiers: photos, options: nil))
+    private nonisolated static func photos(_ ids: [String]) -> PHFetchResult<PHAsset> {
+        PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
+    }
+
+    private nonisolated static func albums(named name: String) -> PHFetchResult<PHAssetCollection> {
+        let options = PHFetchOptions()
+        options.predicate = NSPredicate(format: "localizedTitle == %@", name)
+        return PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: options)
+    }
+
+    /// 사진과 앨범을 한꺼번에 지워도 창은 따로 뜬다.
+    private func deleteEverything() async throws {
+        let (added, album) = (added, album)
+        if Self.photos(added).count > 0 {
+            try await delete { PHAssetChangeRequest.deleteAssets(Self.photos(added)) }
+        }
+        if Self.albums(named: album).count > 0 {
+            try await delete { PHAssetCollectionChangeRequest.deleteAssetCollections(Self.albums(named: album)) }
         }
     }
 
-    private func deletePhotos() async throws {
-        guard PHAsset.fetchAssets(withLocalIdentifiers: added, options: nil).count > 0 else { return }
-        let deleting = Task { [added] in try await Self.delete(added) }
-        await Task.yield()
+    private func delete(_ change: @escaping @Sendable () -> Void) async throws {
+        // 창을 기다리는 동안 메인 액터가 비지 않으므로 거기서 시작하면 창이 뜨지 않는다.
+        let deleting = Task.detached { try await PHPhotoLibrary.shared().performChanges(change) }
+        // 창이 뜨지 않으면 지우기도 끝나지 않는다. 기다리면 검사의 제한 시간까지 멈춘다.
+        guard SystemWindows.alert.appears() else { return XCTFail("지우는 창이 뜨지 않았다") }
         SystemWindows.agreeToDelete()
         try await deleting.value
     }
