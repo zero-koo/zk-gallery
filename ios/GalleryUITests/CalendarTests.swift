@@ -60,7 +60,7 @@ import XCTest
 
     func testFastScrollerReachesTheOldestMonth() {
         launch(["-fakePhotoDays", "0,4000", "-fakeStaysShown", "YES"])
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
         let window = app.windows.firstMatch.frame
         let handle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width - 24, dy: 200))
         handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: window.height)))

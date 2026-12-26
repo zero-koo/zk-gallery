@@ -19,7 +19,7 @@ struct ViewerScreen: View {
     var body: some View {
         ZStack {
             Color.black
-            PhotoPager(model: model) { withAnimation(.easeInOut(duration: 0.2)) { showsBars.toggle() } }
+            PhotoPager(model: model, onTap: { withAnimation(.easeInOut(duration: 0.2)) { showsBars.toggle() } }, onClose: { dismiss() })
                 .accessibilityHint(Text(showsBars ? .hideButtons : .showButtons))
             if model.seen == nil { gone }
         }

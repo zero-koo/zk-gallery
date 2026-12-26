@@ -19,7 +19,7 @@ import XCTest
         app.launchArguments = ["-fakeStaysShown", "YES"]
         launch(photos: 2000)
         let newest = app.navigationBars.firstMatch.identifier
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
         let window = app.windows.firstMatch.frame
         let handle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width - 24, dy: 160))
         handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: window.height)))

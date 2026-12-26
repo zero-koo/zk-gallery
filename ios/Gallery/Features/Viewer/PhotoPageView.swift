@@ -18,6 +18,8 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         didSet { if isCurrent != oldValue { currentChanged() } }
     }
 
+    var isZoomed: Bool { zoom.zoomScale > 1 }
+
     private let pictures: any PhotoPictures
     private let zoom = UIScrollView()
     private let content = UIView()

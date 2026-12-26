@@ -4,6 +4,7 @@ import SwiftUI
 struct PhotoPager: UIViewRepresentable {
     let model: ViewerModel
     let onTap: () -> Void
+    let onClose: () -> Void
 
     func makeUIView(context _: Context) -> PhotoPagerView<Photo> {
         let view = PhotoPagerView<Photo>(pictures: model.library)
@@ -15,6 +16,7 @@ struct PhotoPager: UIViewRepresentable {
 
     func updateUIView(_ view: PhotoPagerView<Photo>, context _: Context) {
         view.onTap = onTap
+        view.onClose = onClose
         view.show(model.pages)
     }
 }
