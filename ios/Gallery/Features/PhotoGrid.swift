@@ -178,14 +178,8 @@ private struct LaidGrid: View {
     // MARK: 고르기
 
     private func press(at point: CGPoint) {
-        guard pinch == nil, let photo = photo(at: point) else { return }
-        press(photo)
-    }
-
-    private func photo(at point: CGPoint) -> Photo.ID? {
-        let place = layout.photo(at: point)
-        let cell = CGRect(origin: layout.origin(of: place), size: CGSize(width: layout.cell, height: layout.cell))
-        return cell.contains(point) ? layout.photos.photos[place].id : nil
+        guard pinch == nil, let place = layout.photo(under: point) else { return }
+        press(layout.photos.photos[place].id)
     }
 
     private func press(_ photo: Photo.ID) {
@@ -194,7 +188,8 @@ private struct LaidGrid: View {
     }
 
     private func startDrag(at point: CGPoint) {
-        guard let selection, pinch == nil, let photo = photo(at: point) else { return }
+        guard let selection, pinch == nil, let place = layout.photo(under: point) else { return }
+        let photo = layout.photos.photos[place].id
         drag = DragSelect(from: photo, base: selection.chosen ?? [], finger: scroll.place.onScreen(point))
         chooseDragged(at: scroll.place.offset)
     }
