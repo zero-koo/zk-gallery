@@ -58,6 +58,7 @@ import XCTest
         day(0).tap()
         XCTAssertTrue(app.navigationBars[name(of: 0)].appears())
         app.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
         app.photos.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["1장 고름"].appears())
         // 고르는 동안에는 쓸어도 달력으로 돌아가지 않는다.
@@ -133,7 +134,7 @@ import XCTest
     func testIsUsableWithTheLargestText() throws {
         launch(
             ["-fakePhotos", "300", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], language: "en")
-        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait])
+        try app.audit()
     }
 
     private let korean = Locale(identifier: "ko_KR")

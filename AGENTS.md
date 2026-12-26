@@ -121,11 +121,14 @@ ios/measure.sh                                       # 속도. 쓰는 법을 보
 - UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다. 크게 열거나 공유하는 사진의 iCloud 원본은 `-fakeOriginals receiving`, 찍은 곳은 `-fakePlaces none|cities|everywhere`, 지도를 받지 못한 때는 `-fakeMapOffline YES`, 화면 녹화는 `-fakeCapture YES`, 앞에 갑자기 꺼진 일은 `-fakeCrash YES`, 앨범이 없는 것은 `-fakeAlbums none`, 메인 스레드가 거듭 멈추는 느린 기기는 `-fakeStall 0.1` 로 흉내 낸다.
 - `UserFlowTests` 만 가짜 없이 기기의 사진을 쓴다. 사진 석 장과 앨범을 만들어 함께 쓰고, 모두 끝난 뒤에 한 번 지운다. 지우는 창이 뜨지 않으면 그 뒤에 사진을 바꾸는 일이 모두 멈추므로 테스트 사이에 지우지 않는다. 시스템의 창은 `SystemWindows` 로 누른다. 창이 떠야 끝나는 일은 메인 액터 밖에서(`Task.detached`) 시작한다. 창을 기다리는 동안 메인 액터가 비지 않아 `Task` 로는 시작되지 않는다.
 - UI 테스트에서 기다릴 때는 `eventually`, `appears()`, `disappears()` 를 쓴다. CI 의 시뮬레이터는 몇십 초씩 멈춰서 시간으로 재는 `waitForExistence(timeout:)` 와 `wait(for:timeout:)` 는 앱이 맞아도 실패한다. 알림처럼 스스로 사라지는 것은 `-fakeStaysShown YES` 로 남겨 두고 본다. 바로 읽으므로 움직이는 도중일 수 있다. 자리를 재거나 돌아온 앱을 누르기 전에는 멈춘 것을 본다.
+- 누른 것이 듣지 않아도 다음 누름이 되는 곳에서는 누른 뒤 바로 확인한다. 「고르기」 뒤에는 `0장 고름` 을 본다. 그래야 시뮬레이터가 누름을 잃은 것을 CI 가 가려낸다(ADR 0030).
+- 접근성 검사는 `app.audit()` 으로 한다. 앱이 바쁘면 XCTest 가 가리키는 요소 없이 읽을 말이 없다고 하는데, 이것을 넘긴다.
 - 앱이 0.1초만 멈춰도 `swipeUp()` 의 움직임이 하나로 뭉쳐 와서 격자가 넘어가지 않는다. 넘어가야만 다음 줄이 맞는 테스트는 `swipeUp(velocity: .slow)` 를 쓴다. 공유 확장의 첫 손짓은 더 늦게 올 때가 있고 XCUITest 도 확장을 기다리지 않는다. 확장에서는 손을 댄 채 기다렸다가 반 장 넘게 끈다(`turnThePage`).
 - 달력을 넘긴 뒤에는 사진이 있는 날의 `isHittable` 이 눌리는데도 거짓이다. 앱 안에서 `accessibilityHitTest` 로 짚으면 맞게 잡힌다. 테스트에서는 그 자리(`coordinate`)를 눌러 확인한다.
 - 지도의 핀은 접근성 트리에 두 번 나온다. UI 테스트에서는 지도 바로 아래의 것(`otherElements["지도"].children(matching: .button)`)으로 찾는다. `AnnotationContainer` 안의 것은 지도가 멈춘 뒤에도 빠져 있을 때가 있다. 바로 아래에는 화면 밖에 미리 놓인 핀도 있다. `pinch` 는 지도 전체가 아니라 핀에 한다. 지도에 하면 손가락이 유리 메뉴 위에서 시작해 듣지 않는다.
-- 보던 자리는 `SeenPlacesFile` 이 앱 폴더에 적는다. `@SceneStorage` 는 되살릴 때 빈 채로 올 때가 많아 쓰지 않는다. 화면에 되살릴 것을 더하면 `SeenPlaces` 에 넣는다. 위도와 경도는 넣지 않는다. 테스트에서는 홈으로 보낸 뒤 `terminate()` 하고 `-keepsSettings YES` 를 더해 켠다. 빼면 가짜 사진이 앱 폴더를 비워 자리도 지워진다.
+- 보던 자리는 `SeenPlacesFile` 이 앱 폴더에 적는다. `@SceneStorage` 는 되살릴 때 빈 채로 올 때가 많아 쓰지 않는다. 화면에 되살릴 것을 더하면 `SeenPlaces` 에 넣는다. 위도와 경도는 넣지 않는다. 테스트에서는 홈으로 보내고 앱이 자리를 담았다는 알림(`places-saved`)을 본 뒤 `terminate()` 하고 `-keepsSettings YES` 를 더해 켠다. 빼면 가짜 사진이 앱 폴더를 비워 자리도 지워진다.
 - 뒤로 가기를 눌러도 `NavigationStack` 의 path 는 조금 뒤에 바뀐다. 그 사이의 누름을 막을 때는 path 가 아니라 `ClosingPage` 를 본다.
+- 격자의 누르기는 `onTapGesture` 가 아니라 `Tap` 으로 받는다. `onTapGesture` 는 누른 직후 앱이 1초 넘게 멈추면 누름을 버린다. `Button` 은 멈춰도 받지만, 길게 누르거나 오므린 손을 떼도 눌린다.
 - 좁고 넓은 것은 `isWideWindow` 로 나눈다. 기기의 종류나 size class 로 나누지 않는다. 아이패드 시뮬레이터에서 창의 오른쪽 아래 모서리를 끌면 창의 크기가 바뀐다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.
 - CI 의 시뮬레이터는 `ios/simulator.sh` 가 고른다. 막 켜진 러너는 시뮬레이터를 1분 넘게 모를 때가 있어, 이름으로 바로 부르면 xcodebuild 가 1분 만에 기기가 없다고 끝난다. iOS 26.5 가 없으면 있는 26 가운데 가장 새것으로 돌리고 경고를 남긴다.

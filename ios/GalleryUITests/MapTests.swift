@@ -145,9 +145,7 @@ import XCTest
 
     /// 애플의 「법적 정보」는 우리가 키울 수 없다.
     private func audit() throws {
-        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait]) { issue in
-            issue.element?.elementType == .link
-        }
+        try app.audit { $0.elementType == .link }
     }
 
     private var map: XCUIElement { app.maps.firstMatch }

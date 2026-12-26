@@ -42,11 +42,16 @@ struct DragSelect {
 
 /// 길게 누른 때부터 뗄 때까지 손가락을 따라간다. SwiftUI 의 길게 누르고 끌기는 격자를 넘기지 못하게 막는다.
 struct LongPressDrag: UIGestureRecognizerRepresentable {
+    let isEnabled: Bool
     let onStart: (CGPoint) -> Void
     let onMove: (CGPoint) -> Void
     let onEnd: () -> Void
 
     func makeUIGestureRecognizer(context _: Context) -> UILongPressGestureRecognizer { OneFinger() }
+
+    func updateUIGestureRecognizer(_ recognizer: UILongPressGestureRecognizer, context _: Context) {
+        if recognizer.isEnabled != isEnabled { recognizer.isEnabled = isEnabled }
+    }
 
     func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
         switch recognizer.state {
@@ -63,4 +68,13 @@ struct LongPressDrag: UIGestureRecognizerRepresentable {
             if state == .began || state == .changed { state = .cancelled } else { super.touchesBegan(touches, with: event) }
         }
     }
+}
+
+/// 누르기. SwiftUI 의 `onTapGesture` 는 누른 직후 앱이 1초 넘게 멈추면 누름을 버린다.
+struct Tap: UIGestureRecognizerRepresentable {
+    let onTap: (CGPoint) -> Void
+
+    func makeUIGestureRecognizer(context _: Context) -> UITapGestureRecognizer { UITapGestureRecognizer() }
+
+    func handleUIGestureRecognizerAction(_: UITapGestureRecognizer, context: Context) { onTap(context.converter.localLocation) }
 }

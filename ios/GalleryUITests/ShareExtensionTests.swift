@@ -43,7 +43,7 @@ import XCTest
 
     func testPassesTheAccessibilityAudit() throws {
         try share(2)
-        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait])
+        try app.audit()
     }
 
     func testTappingHidesTheButtons() throws {
@@ -88,7 +88,10 @@ import XCTest
         systemPictures = Set(pictures(in: try device().appending(path: "tmp")))
         app.buttons["고르기"].tap()
         XCTAssertTrue(app.navigationBars["0장 고름"].appears())
-        for photo in 0..<count { app.photos.element(boundBy: photo).tap() }
+        for photo in 0..<count {
+            app.photos.element(boundBy: photo).tap()
+            XCTAssertTrue(app.navigationBars["\(photo + 1)장 고름"].appears())
+        }
         app.buttons["공유"].tap()
         let gallery = app.cells["zk-gallery"].firstMatch
         XCTAssertTrue(gallery.appears())

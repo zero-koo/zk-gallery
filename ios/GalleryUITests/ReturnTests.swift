@@ -1,4 +1,5 @@
 import XCTest
+import notify
 
 /// iOS 가 앱을 끝냈다가 되살린 때와 창의 모양이 바뀐 때에 보던 자리가 남는지 본다.
 @MainActor final class ReturnTests: XCTestCase {
@@ -53,8 +54,10 @@ import XCTest
         app.swipeUp()
         app.swipeUp()
         app.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
         let middle = app.photos.allElementsBoundByIndex.filter(\.isHittable)
         middle[middle.count / 2].tap()
+        XCTAssertTrue(app.navigationBars["1장 고름"].appears())
         middle[middle.count / 2 + 1].tap()
         XCTAssertTrue(app.navigationBars["2장 고름"].appears())
         let seen = Set(try seenPhotos().prefix(3))
@@ -91,9 +94,17 @@ import XCTest
     }
 
     /// 앱을 뒤로 보낸 다음 끝낸다. 설정에서 권한을 바꾸면 iOS 가 이렇게 한다.
+    /// `app.state` 는 앱이 물러난 것을 알기 전에 바뀐다. 그때 끝내면 앱이 자리를 담지 못하므로 담았다는 알림도 본다.
     private func dieAndComeBack(_ changes: [String] = []) {
+        var saved: Int32 = 0
+        var isSaved: Int32 = 0
+        XCTAssertEqual(notify_register_check("com.zerokoo.gallery.places-saved", &saved), UInt32(NOTIFY_STATUS_OK))
+        defer { notify_cancel(saved) }
+        // 등록한 뒤 처음 보면 알림이 없어도 참이다.
+        notify_check(saved, &isSaved)
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(eventually { app.state != .runningForeground })
+        XCTAssertTrue(eventually { notify_check(saved, &isSaved) == UInt32(NOTIFY_STATUS_OK) && isSaved != 0 })
         app.terminate()
         app.launchArguments += ["-keepsSettings", "YES"] + changes
         app.launch()

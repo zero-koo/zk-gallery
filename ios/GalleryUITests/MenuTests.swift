@@ -68,7 +68,7 @@ import XCTest
     func testIsUsableWithTheLargestText() throws {
         launch(language: "en", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         assertMenu(["Photos", "Calendar", "Map", "Albums", "More"])
-        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait])
+        try app.audit()
     }
 
     private func launch(language: String, arguments: [String] = []) {

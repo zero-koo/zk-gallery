@@ -33,8 +33,12 @@ import XCTest
         launch(["-fakeStaysShown", "YES"])
         app.buttons["사진"].tap()
         app.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
         // 셋째 사진은 이미 「가족」에 있다.
-        for photo in [0, 1, 4] { app.photos.element(boundBy: photo).tap() }
+        for (chosen, photo) in [0, 1, 4].enumerated() {
+            app.photos.element(boundBy: photo).tap()
+            XCTAssertTrue(app.navigationBars["\(chosen + 1)장 고름"].appears())
+        }
         app.buttons["앨범에 넣기"].tap()
         app.buttons["가족, 2장"].tap()
         XCTAssertTrue(app.staticTexts["‘가족’에 2장 넣었어요"].appears())
@@ -63,6 +67,7 @@ import XCTest
         launch(["-fakeAlbums", "deletedElsewhere"])
         app.buttons["여름 바다"].tap()
         app.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
         app.photos.firstMatch.tap()
         app.switches["즐겨찾기"].tap()
         XCTAssertTrue(app.navigationBars["앨범"].appears())
@@ -92,6 +97,7 @@ import XCTest
         launch()
         app.buttons["가족"].tap()
         app.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
         app.photos.firstMatch.tap()
         app.buttons["더보기"].tap()
         app.buttons["앨범에서 빼기"].tap()
@@ -104,6 +110,7 @@ import XCTest
         launch()
         app.buttons["가족"].tap()
         app.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
         app.photos.firstMatch.tap()
         app.buttons["지우기"].tap()
         XCTAssertTrue(eventually { app.photos.count == 1 })

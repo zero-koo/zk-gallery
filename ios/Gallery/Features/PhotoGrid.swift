@@ -75,7 +75,8 @@ private struct LaidGrid: View {
                 .scaleEffect(pinch?.scale ?? 1, anchor: pinchAnchor)
                 .contentShape(.rect)
                 .simultaneousGesture(pinchGesture)
-                .gesture(LongPressDrag(onStart: startDrag, onMove: moveDrag, onEnd: { drag = nil }))
+                .gesture(Tap(onTap: press))
+                .gesture(LongPressDrag(isEnabled: selection != nil, onStart: startDrag, onMove: moveDrag, onEnd: { drag = nil }))
         }
         .background { ClosingPageMark(page: page) }
         .scrollPosition($position)
@@ -150,7 +151,6 @@ private struct LaidGrid: View {
                 )
                 .equatable()
                 .matchedTransitionSource(id: photo.id, in: cellSpace)
-                .onTapGesture { press(photo.id) }
                 .accessibilityAction { press(photo.id) }
                 .accessibilityActions {
                     if let selection, chosen == nil {
@@ -177,17 +177,24 @@ private struct LaidGrid: View {
 
     // MARK: 고르기
 
+    private func press(at point: CGPoint) {
+        guard pinch == nil, let photo = photo(at: point) else { return }
+        press(photo)
+    }
+
+    private func photo(at point: CGPoint) -> Photo.ID? {
+        let place = layout.photo(at: point)
+        let cell = CGRect(origin: layout.origin(of: place), size: CGSize(width: layout.cell, height: layout.cell))
+        return cell.contains(point) ? layout.photos.photos[place].id : nil
+    }
+
     private func press(_ photo: Photo.ID) {
         guard !page.isClosing else { return }
         if let selection, selection.isOn { selection.toggle(photo) } else { onOpen(photo) }
     }
 
     private func startDrag(at point: CGPoint) {
-        let place = layout.photo(at: point)
-        guard let selection, pinch == nil,
-            CGRect(origin: layout.origin(of: place), size: CGSize(width: layout.cell, height: layout.cell)).contains(point)
-        else { return }
-        let photo = layout.photos.photos[place].id
+        guard let selection, pinch == nil, let photo = photo(at: point) else { return }
         drag = DragSelect(from: photo, base: selection.chosen ?? [], finger: scroll.place.onScreen(point))
         chooseDragged(at: scroll.place.offset)
     }
