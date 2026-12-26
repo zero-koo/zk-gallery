@@ -1,4 +1,5 @@
 import Foundation
+import notify
 
 /// iOS 가 앱을 끝냈다가 되살려도 돌아올 자리. 앱에서 눈을 돌릴 때 담는다.
 /// 찍은 곳은 담지 않는다. 지도의 자리도 사진에서 얼마나 떨어져 있는지로 적는다.
@@ -29,6 +30,10 @@ final class SeenPlacesFile {
     func save(_ places: SeenPlaces) {
         last = places
         AppFolder.write(places, to: Self.file, in: folder)
+        #if DEBUG
+            // UI 테스트가 앱을 끝내도 되는 때를 안다.
+            notify_post("com.zerokoo.gallery.places-saved")
+        #endif
     }
 
     /// 다음에 켜면 처음 자리에서 시작한다.
