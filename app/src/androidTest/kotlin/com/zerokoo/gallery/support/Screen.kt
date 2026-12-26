@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.support
 
+import android.app.Activity
 import android.app.UiAutomation
 import android.content.Intent
 import android.graphics.Rect
@@ -7,9 +8,12 @@ import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.zerokoo.gallery.support.OtherAppPhoto.Companion.shell
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -49,7 +53,7 @@ suspend fun UiAutomation.resizeAndWaitFor(
 
 /**
  * 홈 키는 누른 뒤 늦게 들려, 그 사이에 연 화면을 덮는다. 여는 명령은 차례대로 처리되므로 홈도 액티비티로 연다.
- * 런처가 트리를 줄 만큼 한가해져야 다 간 것이다.
+ * 런처가 트리를 줄 만큼 한가해지고 이 앱의 화면도 멈춰야 다 간 것이다. 안드로이드 11 은 멈추기 전에 다시 연 화면의 트리를 끝내 주지 않을 때가 있다.
  */
 suspend fun UiAutomation.goHome() {
     shell("am start -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_HOME}")
@@ -57,7 +61,18 @@ suspend fun UiAutomation.goHome() {
     eventually(20.seconds) {
         val front = rootInActiveWindow?.packageName?.toString() ?: focusedWindowOnApi30().takeIf { opened.elapsedNow() > 3.seconds }
         front.shouldNotBeNull() shouldNotContain "com.zerokoo.gallery"
+        notStopped().shouldBeEmpty()
     }
+}
+
+private fun notStopped(): List<Activity> {
+    val found = mutableListOf<Activity>()
+    InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        for (stage in listOf(Stage.STARTED, Stage.RESUMED, Stage.PAUSED)) {
+            found += ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(stage)
+        }
+    }
+    return found
 }
 
 /** API 30 은 런처가 앞에 있어도 끝내 트리를 주지 않을 때가 있다. 잠깐 비었을 때 갈음하면 앱이 멈추기 전에 다음 화면을 연다. 그 뒤의 버전은 초점이 가도 런처가 바쁘면 아직 다 간 것이 아니다. */
