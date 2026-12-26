@@ -160,9 +160,14 @@ jobs:
       - if: ${{ !cancelled() }}
         run: xcrun swift-format lint --strict --recursive ios
       - if: ${{ !cancelled() }}
+        id: simulator
+        run: |
+          id=$(ios/simulator.sh)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         run: >-
           xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery
-          -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5'
+          -destination 'id=${{ steps.simulator.outputs.id }}'
           -derivedDataPath build/ios -resultBundlePath build/ios.xcresult
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
