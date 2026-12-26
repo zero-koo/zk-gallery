@@ -1,7 +1,7 @@
 import Foundation
 
 /// 시간대나 역법과 상관없는 날짜 하나. 보는 중에 설정이 바뀌어도 같은 날을 가리킨다.
-nonisolated struct Day: Hashable, Sendable {
+nonisolated struct Day: Codable, Hashable, Sendable {
     private let parts: DateComponents
 
     init(_ date: Date, in calendar: Calendar) {

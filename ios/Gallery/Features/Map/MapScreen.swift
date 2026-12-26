@@ -65,7 +65,7 @@ private struct PlacesOnMap: View {
             let side = isWide && model.selected != nil ? MapPanel.sideWidth : 0
             ZStack(alignment: .topLeading) {
                 MapCanvas(
-                    clusters: clusters, start: area, selected: model.selected,
+                    model: model, clusters: clusters, start: area, selected: model.selected,
                     covered: UIEdgeInsets(
                         top: safe.top + 8 + Self.labelHeight, left: safe.leading,
                         bottom: model.selected == nil || isWide ? menuRoom : panelHeight + MapPanel.bottomMargin,
@@ -86,6 +86,9 @@ private struct PlacesOnMap: View {
                     }
                     if !isDrawn { notDrawn }
                 }
+                // 줄어들 너비가 있어야 창의 단추를 비켜도 이름표의 글이 잘리지 않는다.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerCornerOffset(.leading, sizeToFit: true)
                 .padding(.top, 8)
                 .padding(.leading, 16)
                 .padding(.trailing, 16 + side)
@@ -100,7 +103,8 @@ private struct PlacesOnMap: View {
     @ViewBuilder private func panel(isWide: Bool, height: CGFloat) -> some View {
         if let selected = model.selected {
             MapPanel(
-                selected: selected, today: .now, library: library, opened: opened, cellSpace: cellSpace, links: links, isBeside: isWide,
+                selected: selected, today: .now, library: library, opened: opened, cellSpace: cellSpace, links: links,
+                keptPlace: model.keptPanel, isBeside: isWide,
                 largestHeight: height * 0.7
             )
             .onGeometryChange(for: CGFloat.self) {

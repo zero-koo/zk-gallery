@@ -10,6 +10,7 @@ struct MapPanel: View {
     let opened: Photo.ID?
     let cellSpace: Namespace.ID
     let links: MapScreen.Links
+    let keptPlace: KeptPlace<Photo.ID>
     let isBeside: Bool
     let largestHeight: CGFloat
     @State private var contentHeight: CGFloat = 0
@@ -28,6 +29,10 @@ struct MapPanel: View {
         Group {
             if isBeside { side } else { bottom }
         }
+        .onAppear {
+            if let seen = keptPlace.takeRestored() { position.scrollTo(id: seen, anchor: isBeside ? .top : .leading) }
+        }
+        .onChange(of: position.viewID(type: Photo.ID.self)) { keptPlace.keep($1) }
         .onChange(of: opened) { if let opened { position.scrollTo(id: opened, anchor: .center) } }
         .onChange(of: selected.key.photo) { position.scrollTo(edge: isBeside ? .top : .leading) }
         .accessibilityElement(children: .contain)
@@ -53,7 +58,7 @@ struct MapPanel: View {
                     LazyHStack(spacing: Self.gap) { photos(side: 116) }
                         .scrollTargetLayout()
                 }
-                .scrollPosition($position)
+                .scrollPosition($position, anchor: .leading)
                 .scrollIndicators(.hidden)
                 // 메뉴의 자리를 비우는 여백이 앱의 뿌리에서 여기까지 온다.
                 .contentMargins(.bottom, 0, for: .scrollContent)
@@ -89,7 +94,7 @@ struct MapPanel: View {
                 }
                 .scrollTargetLayout()
             }
-            .scrollPosition($position)
+            .scrollPosition($position, anchor: .top)
             .contentMargins(.bottom, 0, for: .scrollContent)
             .clipShape(.rect(topLeadingRadius: 24, topTrailingRadius: 24))
             buttons

@@ -9,6 +9,14 @@ enum PhotoLoading: Equatable {
     case broken
 }
 
+/// 키워 보던 곳. 사진의 크기로 나눈 자리라 창의 크기가 달라져도 같은 곳이다.
+nonisolated struct PhotoZoom: Codable, Equatable {
+    var scale: CGFloat = 1
+    /// 화면의 가운데에 있던 곳.
+    var x: CGFloat = 0.5
+    var y: CGFloat = 0.5
+}
+
 /// 사진 한 장. 벌리고, 두 번 누르고, 커진 사진을 끄는 움직임은 시스템의 스크롤이 맡는다.
 final class PhotoPageView: UIView, UIScrollViewDelegate {
     var onTap: () -> Void = {}
@@ -84,7 +92,7 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         let isEdited = photo.modified != self.photo?.modified || photo.id != self.photo?.id
         self.photo = photo
         accessibilityLabel = String(localized: photo.spokenName)
-        if isResized { place(keepingZoom: false) }
+        if isResized { place(at: PhotoZoom()) }
         if isEdited {
             isStale = true
             load()
@@ -208,19 +216,22 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         super.layoutSubviews()
         guard zoom.frame != bounds, bounds.width > 0 else { return }
         let isFirst = zoom.frame.isEmpty
-        place(keepingZoom: true)
+        place(at: looking)
         // 화면을 돌리면 보일 크기가 달라진다.
         if isFirst || isCurrent { load() }
     }
 
-    /// 화면의 가운데에 있던 곳이 다시 가운데에 오게 놓는다.
-    private func place(keepingZoom: Bool) {
-        guard let photo, bounds.width > 0, photo.size.width > 0, photo.size.height > 0 else { return }
-        let scale = keepingZoom ? zoom.zoomScale : 1
-        let old = content.bounds.size
+    /// 지금 키워 보는 곳.
+    var looking: PhotoZoom {
+        let size = content.bounds.size
+        guard size.width > 0, size.height > 0 else { return PhotoZoom() }
         let middle = content.convert(CGPoint(x: zoom.bounds.midX, y: zoom.bounds.midY), from: zoom)
-        let center = old.width > 0 ? CGPoint(x: middle.x / old.width, y: middle.y / old.height) : CGPoint(x: 0.5, y: 0.5)
+        return PhotoZoom(scale: zoom.zoomScale, x: middle.x / size.width, y: middle.y / size.height)
+    }
 
+    /// 화면의 가운데에 있던 곳이 다시 가운데에 오게 놓는다.
+    func place(at looking: PhotoZoom) {
+        guard let photo, bounds.width > 0, photo.size.width > 0, photo.size.height > 0 else { return }
         let fit = min(bounds.width / photo.size.width, bounds.height / photo.size.height)
         let size = CGSize(width: photo.size.width * fit, height: photo.size.height * fit)
         zoom.minimumZoomScale = 1
@@ -232,13 +243,13 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         // 원본의 한 점이 화면의 한 점이 될 때까지 키운다.
         zoom.maximumZoomScale = max(Self.atLeast, 1 / (fit * pixels))
         clearSharp()
-        zoom.zoomScale = min(scale, zoom.maximumZoomScale)
+        zoom.zoomScale = min(looking.scale, zoom.maximumZoomScale)
         centerContent()
         if zoom.zoomScale > 1 {
             let shown = CGSize(width: size.width * zoom.zoomScale, height: size.height * zoom.zoomScale)
             zoom.contentOffset = CGPoint(
-                x: offset(center.x * shown.width, in: shown.width, room: bounds.width),
-                y: offset(center.y * shown.height, in: shown.height, room: bounds.height)
+                x: offset(looking.x * shown.width, in: shown.width, room: bounds.width),
+                y: offset(looking.y * shown.height, in: shown.height, room: bounds.height)
             )
             sharpen()
         }

@@ -2163,13 +2163,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your settings and the album covers you chose are kept, and the crash log if you turned it on. Places are not stored. Other apps can’t see any of this, and the app tells iOS to leave it out of iCloud backup. It is all deleted with the app."
+            "value" : "Your settings and the album covers you chose are kept, and the crash log if you turned it on. Where you were when you left the app is kept until you open it again. Places are not stored. Other apps can’t see any of this, and the app tells iOS to leave it out of iCloud backup. It is all deleted with the app."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "고른 설정과 앨범의 표지, 켰을 때만 오류 기록을 둬요. 찍은 곳은 저장하지 않아요. 다른 앱은 볼 수 없고, iCloud 백업에 넣지 말라고 iOS에 알려 둬요. 앱을 지우면 함께 지워져요."
+            "value" : "고른 설정과 앨범의 표지, 켰을 때만 오류 기록을 둬요. 앱을 나갈 때 보던 자리는 다시 켤 때까지만 둬요. 찍은 곳은 저장하지 않아요. 다른 앱은 볼 수 없고, iCloud 백업에 넣지 말라고 iOS에 알려 둬요. 앱을 지우면 함께 지워져요."
           }
         }
       }

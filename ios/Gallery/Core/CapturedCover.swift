@@ -11,6 +11,7 @@ struct CapturedCover: View {
             Color.black.ignoresSafeArea()
             Guide(message: .hiddenWhileCaptured, background: .clear)
             RoundGlassButton(name: name, symbol: symbol, size: 52, action: onBack)
+                .containerCornerOffset(.leading)
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
         }

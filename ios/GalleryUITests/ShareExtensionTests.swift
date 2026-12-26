@@ -35,8 +35,9 @@ import XCTest
         top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(photo.disappears())
         // 공유 판은 남는다. 앱이 꺼낸 파일은 그것까지 닫혀야 지운다.
-        XCTAssertTrue(eventually { close.isHittable })
-        close.tap()
+        XCTAssertTrue(eventually { app.cells["zk-gallery"].firstMatch.isHittable })
+        // 시스템의 공유 판에는 닫기 단추가 없어 바깥을 누른다.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.14)).tap()
         try leavesNothing()
     }
 

@@ -61,6 +61,20 @@ import UIKit
         await until { !library.downloads.isEmpty }
     }
 
+    @Test func comesBackToTheZoomedPart() async throws {
+        pager.restoredZoom = PhotoZoom(scale: 4, x: 0.5, y: 0.4)
+        open()
+        let looking = try #require(pager.looking)
+        #expect(looking.scale == 4)
+        #expect(abs(looking.x - 0.5) < 0.01)
+        #expect(abs(looking.y - 0.4) < 0.01)
+        await until { library.asked.contains { $0.part != nil } }
+
+        pager.move(to: 2)
+        pager.glide(to: 2)
+        #expect(pager.looking?.scale == 1)
+    }
+
     @Test func readsOnlyTheSeenPartWhenZoomedAndStopsWhenZoomedOut() async throws {
         open()
         await until { !library.downloads.isEmpty }

@@ -3,7 +3,7 @@ import SwiftUI
 struct SettingsScreen: View {
     @Environment(Settings.self) private var settings
     @Environment(CrashLog.self) private var crashLog
-    @State private var isWide = false
+    @Environment(\.isWideWindow) private var isWide
 
     var body: some View {
         @Bindable var settings = settings
@@ -44,11 +44,6 @@ struct SettingsScreen: View {
             } header: {
                 GroupTitle(.crashLog)
             }
-        }
-        .onGeometryChange(for: Bool.self) {
-            $0.size.width >= Columns.wideWindow
-        } action: {
-            isWide = $0
         }
     }
 }

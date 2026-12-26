@@ -9,12 +9,14 @@ struct GalleryApp: App {
         return PhotoKitLibrary()
     }()
 
-    /// 가짜 사진이 앞의 테스트의 설정을 지운 뒤에 읽는다.
+    /// 가짜 사진이 앞의 테스트의 설정과 보던 자리를 지운 뒤에 읽는다.
     @State private var settings: Settings
     @State private var crashLog: CrashLog
+    private let places: SeenPlacesFile
 
     init() {
         let settings = Settings()
+        places = SeenPlacesFile()
         _settings = State(initialValue: settings)
         let crashLog = CrashLog(settings: settings)
         #if DEBUG
@@ -27,7 +29,7 @@ struct GalleryApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PhotoAccessGate(library: library)
+            PhotoAccessGate(library: library, places: places)
                 .environment(settings)
                 .environment(crashLog)
                 .preferredColorScheme(settings.values.theme.colorScheme)

@@ -4,15 +4,19 @@ struct RootView: View {
     let library: any PhotoLibrary
     /// 사용자가 고른 사진만 보인다.
     let isPartial: Bool
+    let places: SeenPlacesFile
     @State private var store: PhotoStore
     @State private var albums: AlbumStore
-    @State private var menu = MenuState()
+    @State private var menu: MenuState
     @State private var menuHeight: CGFloat = 0
-    @State private var map = MapModel()
+    @State private var map: MapModel
     @State private var viewer: ViewerModel?
     /// 전체 화면이 커져 나온 칸이 든 곳.
     @State private var viewerSpace: Namespace.ID?
     @State private var selection: Selection
+    @State private var kept: KeptPlaces
+    /// 되살린 뒤 그 격자의 사진을 읽으면 다시 열 전체 화면.
+    @State private var reopening: HeldViewer?
     @Namespace private var cellSpace
     @Namespace private var daySpace
     @Namespace private var panelSpace
@@ -22,16 +26,24 @@ struct RootView: View {
     @Namespace private var favoritesSpace
     @Environment(Settings.self) private var settings
     @Environment(\.colorScheme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appearsActive) private var appearsActive
 
-    init(library: any PhotoLibrary, isPartial: Bool) {
+    init(library: any PhotoLibrary, isPartial: Bool, places: SeenPlacesFile) {
         self.library = library
         self.isPartial = isPartial
+        self.places = places
+        let seen = places.last
+        _menu = State(initialValue: seen.menu)
+        _map = State(initialValue: MapModel(restored: seen.map))
+        _kept = State(initialValue: KeptPlaces(restored: seen))
+        _reopening = State(initialValue: seen.viewer)
         let store = PhotoStore()
         _store = State(initialValue: store)
         let albums = AlbumStore(library: library)
         _albums = State(initialValue: albums)
         _selection = State(
-            initialValue: Selection(library: library) { Self.drop($0, from: store, albums) })
+            initialValue: Selection(library: library, restored: seen.chosen) { Self.drop($0, from: store, albums) })
     }
 
     var body: some View {
@@ -61,6 +73,13 @@ struct RootView: View {
             // 메뉴는 시스템의 탭 막대처럼 홈 표시줄의 자리까지 내려간다.
             .ignoresSafeArea(.container, edges: .bottom)
         }
+        .readsWindowWidth()
+        // 되살리다가 꺼지면 다음에는 처음 자리에서 시작하게 지운다. 읽을 때 지우면 iOS 가 화면 없이 미리 띄웠다 끝낼 때 잃는다.
+        .onAppear(perform: places.forget)
+        // 뒤로 간 뒤에는 iOS 가 알리지 않고 끝낸다. 옆에 띄운 설정에서 권한을 바꾸면 뒤로 가지 않고도 끝난다.
+        .onChange(of: scenePhase == .background || !appearsActive) { $1 ? places.save(seen) : places.forget() }
+        .onChange(of: menu) { reopening = nil }
+        .onChange(of: reopening != nil && shelf(on: menu.pages.last) != nil, initial: true) { if $1 { reopen() } }
         .task { await store.follow(library) }
         .task(id: PlacesWanted(isOn: settings.values.readsPlaces, isSeen: menu.tab == .map || map.clusters != nil, photos: store.photos)) {
             if !settings.values.readsPlaces {
@@ -70,7 +89,7 @@ struct RootView: View {
             }
         }
         .task { await albums.follow() }
-        .onChange(of: menu.openedAlbum) { if let id = menu.openedAlbum { Task { await albums.open(id) } } }
+        .onChange(of: menu.openedAlbum, initial: true) { if let id = menu.openedAlbum { Task { await albums.open(id) } } }
         // 목록마다 따로 읽는다. 아직 읽지 않은 목록으로 고치면 방금 바꾼 별이 잠깐 되돌아간다.
         .onChange(of: store.photos) {
             if let photos = store.photos, let viewer, viewer.album == nil { viewer.update(to: photos.photos) }
@@ -114,18 +133,19 @@ struct RootView: View {
         case .photos:
             PhotosScreen(
                 photos: store.photos, library: library, isPartial: isPartial, selection: selection, opened: seen(in: cellSpace),
-                cellSpace: cellSpace
-            ) { open($0, among: store.photos, stayingInside: false, from: cellSpace) }
+                cellSpace: cellSpace, keptPlace: kept.photos
+            ) { open($0, from: shelf(on: nil)) }
         case .calendar:
             // 넘어가는 도중에 다른 날을 눌러도 하루만 열린다.
-            CalendarScreen(calendar: store.calendar, library: library) { menu.pages = [.day($0)] }
+            CalendarScreen(calendar: store.calendar, library: library, keptPlace: kept.calendar) { menu.pages = [.day($0)] }
         case .map:
             MapScreen(
                 model: map, library: library, menuRoom: menuHeight + GlassMenu.gapAbove, opened: seen(in: panelSpace),
                 cellSpace: panelSpace,
-                links: .init(onOpen: { open($0, in: $1, from: panelSpace) }, onShowAll: { menu.pages = [.place($0)] })
+                links: .init(
+                    onOpen: { open($0, from: Shelf(photos: $1.photos, space: panelSpace)) }, onShowAll: { menu.pages = [.place($0)] })
             )
-        case .albums: AlbumsScreen(library: library, isPartial: isPartial) { menu[.albums] = [.album($0)] }
+        case .albums: AlbumsScreen(library: library, isPartial: isPartial, keptPlace: kept.albums) { menu[.albums] = [.album($0)] }
         }
     }
 
@@ -134,28 +154,27 @@ struct RootView: View {
         case .day(let day):
             DayScreen(
                 day: day, calendar: store.calendar, library: library, selection: selection, opened: seen(in: daySpace),
-                cellSpace: daySpace
+                cellSpace: daySpace, keptPlace: kept.grid(on: page)
             ) {
                 // 뒤로 가기와 함께 누르면 닫히고 있는 격자도 누름을 받는다.
-                if menu.pages.contains(page) { open($0, among: store.calendar?.photos(on: day), from: daySpace) }
+                if menu.pages.contains(page) { open($0, from: shelf(on: page)) }
             }
         case .album(let id):
             AlbumScreen(
                 id: id, library: library, selection: selection, opened: seen(in: albumSpace), cellSpace: albumSpace,
-                onOpen: {
-                    if menu.pages.contains(page) { open($0, among: photos(inAlbum: id), album: id, from: albumSpace) }
-                },
+                keptPlace: kept.grid(on: page),
+                onOpen: { if menu.pages.contains(page) { open($0, from: shelf(on: page)) } },
                 onPickCover: { menu.pages = [page, .cover(id)] },
                 onShowPhotos: { menu.go(to: .photos) }
             )
-        case .cover(let id): CoverScreen(id: id, library: library, cellSpace: coverSpace)
+        case .cover(let id): CoverScreen(id: id, library: library, cellSpace: coverSpace, keptPlace: kept.grid(on: page))
         case .more(.favorites):
             FavoritesScreen(
                 photos: store.favorites, library: library, selection: selection, opened: seen(in: favoritesSpace),
-                cellSpace: favoritesSpace
+                cellSpace: favoritesSpace, keptPlace: kept.grid(on: page)
             ) {
                 // 별을 풀어도 닫을 때까지 남아, 잘못 풀었을 때 다시 줄 수 있다.
-                if menu.pages.contains(page) { open($0, among: store.favorites, from: favoritesSpace) }
+                if menu.pages.contains(page) { open($0, from: shelf(on: page)) }
             }
         case .more(.trash): TrashScreen()
         case .more(.settings): SettingsScreen()
@@ -166,9 +185,9 @@ struct RootView: View {
         case .place(let place):
             PlaceScreen(
                 place: place, clusters: map.clusters, library: library, selection: selection, opened: seen(in: placeSpace),
-                cellSpace: placeSpace,
+                cellSpace: placeSpace, keptPlace: kept.grid(on: page),
                 // 그날의 격자와 같은 까닭이다.
-                onOpen: { if menu.pages.contains(page) { open($0, in: $1, from: placeSpace) } }
+                onOpen: { if menu.pages.contains(page) { open($0, from: Shelf(photos: $1.photos, space: placeSpace)) } }
             )
         }
     }
@@ -176,24 +195,57 @@ struct RootView: View {
     /// 그 화면에서 연 전체 화면으로 보고 있는 사진.
     private func seen(in space: Namespace.ID) -> Photo.ID? { viewerSpace == space ? viewer?.seenID : nil }
 
-    private func open(_ photo: Photo.ID, in place: FoundCluster, from space: Namespace.ID) {
-        open(photo, among: place.photos, from: space)
+    /// 격자에서 연 전체 화면이 넘겨 볼 사진.
+    private struct Shelf {
+        let photos: [Photo]
+        let space: Namespace.ID
+        /// 일부만 여는 격자에서 열면 그 안에서만 넘어간다.
+        var stayingInside = true
+        var album: Album.ID?
     }
 
-    private func open(
-        _ photo: Photo.ID, among photos: PhotosByDay?, stayingInside: Bool = true, album: Album.ID? = nil, from space: Namespace.ID
-    ) {
-        if let photos { open(photo, among: photos.photos, stayingInside: stayingInside, album: album, from: space) }
+    /// 그 화면의 격자. nil 이면 자리의 첫 화면이다. 아직 읽지 못했거나 격자가 없으면 nil 이다.
+    private func shelf(on page: Page?) -> Shelf? {
+        switch page {
+        case nil where menu.tab == .photos: store.photos.map { Shelf(photos: $0.photos, space: cellSpace, stayingInside: false) }
+        case nil where menu.tab == .map: map.selected.map { Shelf(photos: $0.photos, space: panelSpace) }
+        case .day(let day): store.calendar.map { Shelf(photos: $0.photos(on: day).photos, space: daySpace) }
+        case .album(let id): photos(inAlbum: id).map { Shelf(photos: $0.photos, space: albumSpace, album: id) }
+        case .more(.favorites): store.favorites.map { Shelf(photos: $0.photos, space: favoritesSpace) }
+        case .place(let place):
+            map.clusters.map { Shelf(photos: $0.photos(with: place.photo, level: place.level), space: placeSpace) }
+        default: nil
+        }
     }
 
-    /// 일부만 여는 격자에서 열면 그 안에서만 넘어간다.
-    private func open(
-        _ photo: Photo.ID, among photos: [Photo], stayingInside: Bool = true, album: Album.ID? = nil, from space: Namespace.ID
-    ) {
-        viewerSpace = space
-        viewer = ViewerModel(photos: photos, opened: photo, library: library, stayingInside: stayingInside, album: album) {
+    private func open(_ photo: Photo.ID, from shelf: Shelf?, restored: HeldViewer? = nil) {
+        guard let shelf else { return }
+        viewerSpace = shelf.space
+        viewer = ViewerModel(
+            photos: shelf.photos, opened: photo, library: library, stayingInside: shelf.stayingInside, album: shelf.album,
+            restored: restored
+        ) {
             Self.drop($0, from: store, albums)
         }
+    }
+
+    // MARK: 되살리기
+
+    private var seen: SeenPlaces {
+        SeenPlaces(
+            menu: menu, photos: kept.photos.held, calendar: kept.calendar.held, albums: kept.albums.held,
+            pages: kept.places(on: menu.allPages), map: map.held, viewer: viewer?.held ?? reopening, chosen: selection.held)
+    }
+
+    /// 보던 사진이 없어졌으면 가까운 사진을 처음 크기로 연다.
+    private func reopen() {
+        guard let held = reopening, let shelf = shelf(on: menu.pages.last) else { return }
+        reopening = nil
+        guard let place = shelf.photos.place(nearest: held.photo) else { return }
+        let photo = shelf.photos[place].id
+        var now = Transaction()
+        now.disablesAnimations = true
+        withTransaction(now) { open(photo, from: shelf, restored: photo == held.photo.id ? held : nil) }
     }
 
     private func pages(on tab: MenuTab) -> Binding<[Page]> {

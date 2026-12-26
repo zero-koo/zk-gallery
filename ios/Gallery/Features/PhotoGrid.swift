@@ -12,6 +12,7 @@ struct PhotoGrid: View {
     let opened: Photo.ID?
     /// 전체 화면이 커져 나올 칸을 찾는 곳.
     let cellSpace: Namespace.ID
+    let keptPlace: KeptPlace<HeldPhoto>
     let onOpen: (Photo.ID) -> Void
     @Environment(Settings.self) private var settings
 
@@ -29,6 +30,7 @@ struct PhotoGrid: View {
                 seenMonth: seenMonth,
                 opened: opened,
                 cellSpace: cellSpace,
+                keptPlace: keptPlace,
                 onOpen: onOpen
             )
         }
@@ -45,6 +47,7 @@ private struct LaidGrid: View {
     let seenMonth: Binding<Date?>?
     let opened: Photo.ID?
     let cellSpace: Namespace.ID
+    let keptPlace: KeptPlace<HeldPhoto>
     let onOpen: (Photo.ID) -> Void
 
     @State private var scroll = GridScroll()
@@ -82,9 +85,11 @@ private struct LaidGrid: View {
             scroll.place = place
             viewport = place.viewport
             let isResized = old.top != place.top || old.viewport != place.viewport
-            if isResized, !scroll.isMoving, let kept {
+            if place.viewport > 0, let restored = keptPlace.takeRestored() {
+                keep(restored, in: layout)
+            } else if isResized, !scroll.isMoving, let kept {
                 // 화면을 돌리면 제목의 높이가 뒤늦게 바뀐다.
-                keep(kept.held, in: layout, from: layout.photos)
+                keep(kept.held, in: layout)
             } else {
                 hold(at: place.offset)
                 follow(place.offset)
@@ -227,16 +232,18 @@ private struct LaidGrid: View {
     private func hold(at offset: CGFloat) {
         guard offset > 0 else {
             kept = nil
+            keptPlace.keep(nil)
             return
         }
         if let kept, abs(kept.offset - offset) < 1 { return }
         kept = (layout.hold(at: CGPoint(x: layout.leading, y: 0), offset: offset), offset)
+        keptPlace.keep(kept?.held)
     }
 
     /// 사진이나 칸의 크기가 바뀌어도 맨 위에 보이던 사진을 같은 높이에 둔다. 맨 위를 보고 있었으면 새 사진이 보이게 맨 위에 둔다.
     private func keepPlace(from old: GridLayout, to new: GridLayout) {
         guard let held = pinch?.held ?? kept?.held else { return follow(scroll.place.offset) }
-        keep(held, in: new, from: old.photos)
+        keep(held, in: new)
         if pinch != nil, old.cell != new.cell {
             // 보이던 크기에서 이어서 제 크기로 돌아간다.
             pinch?.scale *= old.cell / new.cell
@@ -244,11 +251,12 @@ private struct LaidGrid: View {
         }
     }
 
-    private func keep(_ held: HeldPhoto, in layout: GridLayout, from old: PhotosByDay) {
-        guard let wanted = layout.offset(for: held, in: old) else { return follow(scroll.place.offset) }
+    private func keep(_ held: HeldPhoto, in layout: GridLayout) {
+        guard let wanted = layout.offset(for: held) else { return follow(scroll.place.offset) }
         let offset = min(max(wanted, 0), max(layout.height - viewport, 0))
-        let isGone = layout.photos.place(of: held.photo) == nil
+        let isGone = layout.photos.place(of: held.photo.id) == nil
         kept = offset > 0 ? (isGone ? layout.hold(at: CGPoint(x: layout.leading, y: 0), offset: offset) : held, offset) : nil
+        keptPlace.keep(kept?.held)
         if offset != scroll.place.offset { position.scrollTo(y: offset) }
         follow(offset)
     }
@@ -265,7 +273,7 @@ private struct LaidGrid: View {
 
     /// 잡은 사진은 크기를 바꿔도 움직이지 않는다.
     private var pinchAnchor: UnitPoint {
-        guard let pinch, let photo = layout.photos.place(of: pinch.held.photo) else { return .center }
+        guard let pinch, let photo = layout.photos.place(of: pinch.held.photo.id) else { return .center }
         let y = layout.origin(of: photo).y + pinch.held.part * layout.cell
         return UnitPoint(x: pinch.x, y: y / layout.height)
     }

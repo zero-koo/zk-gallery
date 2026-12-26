@@ -9,6 +9,7 @@ struct AlbumScreen: View {
     let opened: Photo.ID?
     /// 전체 화면이 커져 나올 칸을 찾는 곳.
     let cellSpace: Namespace.ID
+    let keptPlace: KeptPlace<HeldPhoto>
     let onOpen: (Photo.ID) -> Void
     let onPickCover: () -> Void
     let onShowPhotos: () -> Void
@@ -44,7 +45,7 @@ struct AlbumScreen: View {
             if !photos.photos.isEmpty {
                 PhotoGrid(
                     photos: photos, library: library, selection: selection, seenMonth: $seenMonth, opened: opened,
-                    cellSpace: cellSpace, onOpen: onOpen
+                    cellSpace: cellSpace, keptPlace: keptPlace, onOpen: onOpen
                 )
             } else if album?.kind == .mine {
                 Guide(message: .albumEmpty, action: .init(name: .showPhotos, run: onShowPhotos))
@@ -98,6 +99,7 @@ struct CoverScreen: View {
     let id: Album.ID
     let library: any PhotoLibrary
     let cellSpace: Namespace.ID
+    let keptPlace: KeptPlace<HeldPhoto>
     @Environment(AlbumStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var seenMonth: Date?
@@ -120,7 +122,7 @@ struct CoverScreen: View {
             } else {
                 PhotoGrid(
                     photos: photos, library: library, selection: nil, seenMonth: $seenMonth, opened: nil,
-                    cellSpace: cellSpace, onOpen: choose
+                    cellSpace: cellSpace, keptPlace: keptPlace, onOpen: choose
                 )
                 .safeAreaBar(edge: .top) { howTo }
             }

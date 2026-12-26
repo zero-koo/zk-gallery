@@ -44,6 +44,14 @@ import Testing
         #expect(selection.chosen == [])
     }
 
+    @Test func choosesAgainWhatIsLeftAfterComingBack() {
+        let selection = Selection(library: library, restored: HeldChoice(photos: ["5-1", "4-1"], isAddingToAlbum: true))
+        #expect(selection.held == HeldChoice(photos: ["5-1", "4-1"], isAddingToAlbum: true))
+        selection.update(to: [photos[1], photos[2]])
+        #expect(selection.chosen == ["4-1"])
+        #expect(selection.adding?.photos == ["4-1"])
+    }
+
     // MARK: 지우기
 
     @Test func asksOnceForAllAndKeepsThemWhenCancelled() async {

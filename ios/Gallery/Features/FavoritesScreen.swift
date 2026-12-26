@@ -10,6 +10,7 @@ struct FavoritesScreen: View {
     let opened: Photo.ID?
     /// 전체 화면이 커져 나올 칸을 찾는 곳.
     let cellSpace: Namespace.ID
+    let keptPlace: KeptPlace<HeldPhoto>
     let onOpen: (Photo.ID) -> Void
     @State private var seenMonth: Date?
 
@@ -30,7 +31,7 @@ struct FavoritesScreen: View {
             } else {
                 PhotoGrid(
                     photos: photos, library: library, selection: selection, seenMonth: $seenMonth, opened: opened,
-                    cellSpace: cellSpace, onOpen: onOpen
+                    cellSpace: cellSpace, keptPlace: keptPlace, onOpen: onOpen
                 )
             }
         } else {
