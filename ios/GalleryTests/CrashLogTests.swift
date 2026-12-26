@@ -8,7 +8,7 @@ struct CrashLogTests {
     private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
     private var file: URL { folder.appending(path: "crash.log") }
 
-    @Test func writesOnlyWhereTheAppStopped() async throws {
+    @Test(.timeLimit(.minutes(1))) func writesOnlyWhereTheAppStopped() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let log = open()
         log.turnOn()
@@ -75,7 +75,18 @@ struct CrashLogTests {
         #expect(log.text == newer.joined(separator: "\n---\n"))
     }
 
-    private func open() -> CrashLog { CrashLog(settings: Settings(folder: folder), folder: folder) }
+    @Test func cutsOneReportThatIsTooLong() {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let log = open()
+        log.turnOn()
+
+        log.add(["old"])
+        log.add([String(repeating: "a", count: 10) + String(repeating: "b", count: 100_000)])
+
+        #expect(log.text == String(repeating: "b", count: 100_000))
+    }
+
+    private func open() -> CrashLog { CrashLog(settings: Settings(folder: folder)) }
 }
 
 /// MetricKit 이 주는 것. 시뮬레이터에는 오지 않는다.

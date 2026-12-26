@@ -14,9 +14,9 @@ import MetricKit
 
     var isOn: Bool { settings.values.keepsCrashLog }
 
-    init(settings: Settings, folder: URL = Settings.appFolder) {
+    init(settings: Settings) {
         self.settings = settings
-        file = folder.appending(path: "crash.log")
+        file = settings.folder.appending(path: "crash.log")
         super.init()
         if isOn {
             text = FileManager.default.contents(atPath: file.path).map { String(decoding: $0, as: UTF8.self) }
@@ -45,13 +45,13 @@ import MetricKit
         Task { @MainActor in add(reports) }
     }
 
-    /// 넘치면 최근 것부터 남긴다.
+    /// 넘치면 최근 것부터 남긴다. 하나만으로 넘치면 그 끝을 남긴다.
     func add(_ reports: [String]) {
         // 끈 뒤에 늦게 온 것은 버린다.
         guard isOn, !reports.isEmpty else { return }
         var log = ([text].compactMap(\.self) + reports).joined(separator: Self.separator)
         let latest = log.suffix(Self.mostCharacters)
-        if latest.count < log.count, let cut = latest.range(of: Self.separator) { log = String(latest[cut.upperBound...]) }
+        if latest.count < log.count { log = String(latest[(latest.range(of: Self.separator)?.upperBound ?? latest.startIndex)...]) }
         text = log
         try? Data(log.utf8).write(to: file, options: .atomic)
     }

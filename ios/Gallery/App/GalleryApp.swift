@@ -27,8 +27,9 @@ struct GalleryApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PhotoAccessGate(library: library, crashLog: crashLog)
+            PhotoAccessGate(library: library)
                 .environment(settings)
+                .environment(crashLog)
                 .preferredColorScheme(settings.values.theme.colorScheme)
                 #if DEBUG
                     .environment(\.hidesByItself, !UserDefaults.standard.bool(forKey: "fakeStaysShown"))

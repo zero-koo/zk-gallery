@@ -3,13 +3,11 @@ import SwiftUI
 /// 볼 수 있는 사진이 있을 때만 앱의 화면을 둔다. 권한이 꺼지면 화면이 쥔 것도 함께 버린다.
 struct PhotoAccessGate: View {
     private let library: any PhotoLibrary
-    private let crashLog: CrashLog
     @State private var access: PhotoAccess
     @Environment(\.scenePhase) private var scenePhase
 
-    init(library: any PhotoLibrary, crashLog: CrashLog) {
+    init(library: any PhotoLibrary) {
         self.library = library
-        self.crashLog = crashLog
         _access = State(initialValue: library.access)
     }
 
@@ -24,7 +22,7 @@ struct PhotoAccessGate: View {
     @ViewBuilder private var content: some View {
         switch access {
         // 한 갈래로 두어야 전체와 일부 사이를 오가도 보던 화면이 남는다.
-        case .full, .partial: RootView(library: library, isPartial: access == .partial, crashLog: crashLog)
+        case .full, .partial: RootView(library: library, isPartial: access == .partial)
         case .notAsked: AskPermissionScreen(onAllow: ask)
         case .denied: OpenSettingsScreen()
         case .restricted: RestrictedScreen()

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 보이는 글이 곧 공유하는 글이다. 공유를 눌러야만 밖으로 나간다.
 struct CrashLogScreen: View {
-    let crashLog: CrashLog
+    @Environment(CrashLog.self) private var crashLog
 
     var body: some View {
         content
@@ -46,9 +46,7 @@ struct LongText<Header: View>: View {
                         .foregroundStyle(.onSurface)
                 }
             }
-            .frame(maxWidth: 640, alignment: .leading)
-            .padding(16)
-            .frame(maxWidth: .infinity)
+            .proseWidth()
         }
     }
 }

@@ -40,9 +40,7 @@ struct PrivacyScreen: View {
                     }
                 }
             }
-            .frame(maxWidth: 640, alignment: .leading)
-            .padding(16)
-            .frame(maxWidth: .infinity)
+            .proseWidth()
         }
         .background(.surface)
         .navigationTitle(Text(.privacy))

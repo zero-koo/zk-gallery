@@ -24,7 +24,7 @@ nonisolated enum Theme: String, Codable, CaseIterable {
     }
 
     static let appFolder = URL.applicationSupportDirectory.appending(path: "gallery", directoryHint: .isDirectory)
-    private let folder: URL
+    let folder: URL
     private var file: URL { folder.appending(path: "settings.json") }
 
     /// 읽지 못하면 처음 값이다.

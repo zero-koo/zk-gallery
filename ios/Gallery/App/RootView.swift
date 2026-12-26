@@ -4,7 +4,6 @@ struct RootView: View {
     let library: any PhotoLibrary
     /// 사용자가 고른 사진만 보인다.
     let isPartial: Bool
-    let crashLog: CrashLog
     @State private var store = PhotoStore()
     @State private var menu = MenuState()
     @State private var menuHeight: CGFloat = 0
@@ -71,9 +70,9 @@ struct RootView: View {
         switch page {
         case .more(.favorites): FavoritesScreen()
         case .more(.trash): TrashScreen()
-        case .more(.settings): SettingsScreen(crashLog: crashLog)
+        case .more(.settings): SettingsScreen()
         case .more(.about): AboutScreen()
-        case .crashLog: CrashLogScreen(crashLog: crashLog)
+        case .crashLog: CrashLogScreen()
         case .privacy: PrivacyScreen()
         case .licenses: LicenseScreen()
         }

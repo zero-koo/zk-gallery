@@ -9,21 +9,23 @@ import XCTest
 
     func testTheThemeAndColumnsStayAfterReopening() throws {
         launch()
-        XCTAssertGreaterThan(try brightness(), 0.8)
+        // 기기가 어느 쪽이든 그 반대를 골라야 앱이 고른 것인지 안다.
+        let deviceIsDark = try brightness() < 0.5
+        let other = deviceIsDark ? "라이트" : "다크"
         openMore("설정")
-        app.buttons["다크"].tap()
-        XCTAssertTrue(eventually { ((try? brightness()) ?? 1) < 0.2 })
+        app.buttons[other].tap()
+        XCTAssertTrue(isShown(dark: !deviceIsDark))
         app.buttons["2열"].tap()
 
         reopen()
-        XCTAssertLessThan(try brightness(), 0.2)
+        XCTAssertTrue(isShown(dark: !deviceIsDark))
         XCTAssertEqual(app.photos.firstMatch.frame.width, (app.frame.width - 64) / 2, accuracy: 2)
         openMore("설정")
-        XCTAssertTrue(app.buttons["다크"].isSelected)
-        XCTAssertTrue(app.buttons["2열"].isSelected)
+        XCTAssertTrue(eventually { app.buttons[other].isSelected })
+        XCTAssertTrue(eventually { app.buttons["2열"].isSelected })
 
         app.buttons["기기 설정"].tap()
-        XCTAssertTrue(eventually { ((try? brightness()) ?? 0) > 0.8 })
+        XCTAssertTrue(isShown(dark: deviceIsDark))
     }
 
     func testTheMapFollowsTheSwitch() {
@@ -62,14 +64,14 @@ import XCTest
         openMore("설정")
         reveal(row("오류 기록 보기")).tap()
         XCTAssertTrue(app.staticTexts["exception=6 signal=5"].appears())
-        XCTAssertTrue(app.buttons["공유"].isHittable)
+        XCTAssertTrue(eventually { app.buttons["공유"].isHittable })
         app.navigationBars.buttons["BackButton"].tap()
 
         reveal(toggle("오류 기록 남기기")).tap()
         XCTAssertTrue(app.alerts.buttons["끄기"].appears())
         app.alerts.buttons["끄기"].tap()
         XCTAssertTrue(isSwitched("오류 기록 남기기", on: false))
-        XCTAssertFalse(row("오류 기록 보기").exists)
+        XCTAssertTrue(row("오류 기록 보기").disappears())
     }
 
     func testPickingFromTheMenuLeavesThePageInside() {
@@ -83,6 +85,7 @@ import XCTest
 
         row("오픈소스 라이선스").tap()
         XCTAssertTrue(app.navigationBars["오픈소스 라이선스"].appears())
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'SIL OPEN FONT LICENSE'")).firstMatch.appears())
         openMore("설정")
         XCTAssertTrue(app.navigationBars["설정"].appears())
         app.buttons["사진"].firstMatch.tap()
@@ -93,9 +96,18 @@ import XCTest
         for screen in ["Trash", "Settings", "About"] {
             launch(language: "en", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             openMore(screen, from: "More")
-            XCTAssertTrue(app.navigationBars[screen].appears())
-            try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait])
+            try audit(screen)
         }
+        for page in ["Privacy", "Open source licenses"] {
+            row(page).tap()
+            try audit(page)
+            app.navigationBars.buttons["BackButton"].tap()
+        }
+    }
+
+    private func audit(_ screen: String) throws {
+        XCTAssertTrue(app.navigationBars[screen].appears())
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait])
     }
 
     private func launch(language: String = "ko", arguments: [String] = []) {
@@ -141,6 +153,10 @@ import XCTest
                 return false
             })
         return element
+    }
+
+    private func isShown(dark: Bool) -> Bool {
+        eventually { (try? brightness()).map { dark ? $0 < 0.2 : $0 > 0.8 } ?? false }
     }
 
     /// 화면 왼쪽 가장자리의 밝기. 바탕만 있는 자리다.

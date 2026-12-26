@@ -1249,13 +1249,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The maker of this app collects nothing. There are no accounts and no ads. The internet is used only when you view the map, and when you open a photo that is only in iCloud."
+            "value" : "The maker of this app collects nothing. There are no accounts and no ads. The internet is used only when you view the map, and when you open a photo that is only in iCloud, or share it from there."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앱을 만든 사람은 아무 자료도 모으지 않아요. 계정과 광고도 없어요. 인터넷은 지도를 볼 때와, iCloud에만 있는 사진을 크게 열 때만 써요."
+            "value" : "앱을 만든 사람은 아무 자료도 모으지 않아요. 계정과 광고도 없어요. 인터넷은 지도를 볼 때와, iCloud에만 있는 사진을 크게 열어 보거나 거기서 공유할 때만 써요."
           }
         }
       }

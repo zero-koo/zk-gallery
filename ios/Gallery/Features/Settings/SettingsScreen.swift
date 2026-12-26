@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct SettingsScreen: View {
-    let crashLog: CrashLog
     @Environment(Settings.self) private var settings
+    @Environment(CrashLog.self) private var crashLog
     @State private var isWide = false
 
     var body: some View {

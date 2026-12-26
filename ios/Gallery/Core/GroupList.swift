@@ -13,7 +13,7 @@ struct GroupList<Rows: View>: View {
                 .listRowSeparator(.hidden)
         }
         .scrollContentBackground(.hidden)
-        .contentMargins(.horizontal, max(16, (width - Self.widestText) / 2), for: .scrollContent)
+        .contentMargins(.horizontal, max(16, (width - widestText) / 2), for: .scrollContent)
         .background(.surface)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
@@ -23,9 +23,18 @@ struct GroupList<Rows: View>: View {
         .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
     }
+}
 
-    /// 넓은 화면에서 글이 한 줄로 길어지지 않게 멈춘다.
-    private static var widestText: CGFloat { 640 }
+/// 넓은 화면에서 글이 한 줄로 길어지지 않게 멈춘다.
+private let widestText: CGFloat = 640
+
+extension View {
+    /// 줄글을 `GroupList` 와 같은 너비로 가운데에 둔다.
+    func proseWidth() -> some View {
+        frame(maxWidth: widestText, alignment: .leading)
+            .padding(16)
+            .frame(maxWidth: .infinity)
+    }
 }
 
 /// 묶음 위에 적는 제목.
