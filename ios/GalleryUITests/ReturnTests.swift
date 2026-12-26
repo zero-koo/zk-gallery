@@ -74,7 +74,7 @@ import XCTest
         app.buttons["지도"].tap()
         XCTAssertTrue(app.buttons["시작"].appears())
         app.buttons["시작"].tap()
-        let pins = app.otherElements["AnnotationContainer"].buttons
+        let pins = app.otherElements["지도"].children(matching: .button)
         XCTAssertTrue(pins.firstMatch.appears())
         pins.firstMatch.tap()
         XCTAssertTrue(app.buttons["사진 모두 보기"].appears())
