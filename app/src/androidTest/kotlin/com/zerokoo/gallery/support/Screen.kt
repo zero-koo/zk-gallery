@@ -56,6 +56,7 @@ suspend fun UiAutomation.resizeAndWaitFor(
  * 런처가 트리를 줄 만큼 한가해지고 이 앱의 화면도 멈춰야 다 간 것이다. 안드로이드 11 은 멈추기 전에 다시 연 화면의 트리를 끝내 주지 않을 때가 있다.
  */
 suspend fun UiAutomation.goHome() {
+    eventually(20.seconds) { notShownYetOnApi30().shouldBeEmpty() }
     shell("am start -a ${Intent.ACTION_MAIN} -c ${Intent.CATEGORY_HOME}")
     val opened = TimeSource.Monotonic.markNow()
     eventually(20.seconds) {
@@ -74,6 +75,14 @@ private fun notStopped(): List<Activity> {
     }
     return found
 }
+
+/** API 30 은 화면의 트리를 그 화면이 뜨기 전에도 준다. 뜨기 전에 홈으로 가면 시스템이 그 화면을 멈추는 것을 잊어 PAUSED 로 남는다. */
+private fun notShownYetOnApi30(): List<String> =
+    if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) {
+        shell("dumpsys activity activities").lines().filter { "mVisibleRequested=true mVisible=false" in it }
+    } else {
+        emptyList()
+    }
 
 /** API 30 은 런처가 앞에 있어도 끝내 트리를 주지 않을 때가 있다. 잠깐 비었을 때 갈음하면 앱이 멈추기 전에 다음 화면을 연다. 그 뒤의 버전은 초점이 가도 런처가 바쁘면 아직 다 간 것이 아니다. */
 private fun focusedWindowOnApi30(): String? =
