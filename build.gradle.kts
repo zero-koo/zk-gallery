@@ -47,6 +47,17 @@ allprojects {
     }
 }
 
+// 기기를 고르지 않으면 AGP 는 연결된 모든 기기에서 돌리고, 끝나면 그 기기의 앱과 앱 데이터를 지운다.
+val deviceSerial = providers.environmentVariable("ANDROID_SERIAL")
+subprojects {
+    tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {
+        val serial = deviceSerial
+        doFirst {
+            check(serial.isPresent) { "기기 테스트를 돌릴 기기를 ANDROID_SERIAL 로 고른다. 예: ANDROID_SERIAL=emulator-5554" }
+        }
+    }
+}
+
 // 이 셋은 lint.xml 에 적으면 Gradle 의 기본값에 덮인다. 끄는 규칙은 lint.xml 에 있다.
 fun Lint.beStrict() {
     checkAllWarnings = true

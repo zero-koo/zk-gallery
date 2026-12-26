@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
@@ -228,7 +229,7 @@ fun ViewerContent(
             ) {
                 if (pages != null && pager != null && pages.pages.size > 1) {
                     val describe = photoNames(pages.zone)
-                    Filmstrip(pages.pages, pager.state, backdrop, describe, Modifier.padding(horizontal = 12.dp))
+                    Filmstrip(pages.pages, pager.state, backdrop, describe, Modifier.testTag("filmstrip").padding(horizontal = 12.dp))
                 }
                 // 없어진 사진에서도 자리를 남긴다. 띠를 끌어 옆 사진으로 가는 도중에 띠가 움직이지 않는다.
                 Box(Modifier.heightIn(min = ActionBarHeight)) {

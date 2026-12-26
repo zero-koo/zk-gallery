@@ -7,7 +7,7 @@ ios=false
 while IFS= read -r file; do
     case "$file" in
         ios/*) ios=true ;;
-        app/* | benchmark/* | konsist/* | gradle/* | gradlew | gradlew.bat | *.gradle.kts | gradle.properties | detekt.yml | lint.xml | .editorconfig)
+        app/* | benchmark/* | e2e/* | konsist/* | gradle/* | gradlew | gradlew.bat | *.gradle.kts | gradle.properties | detekt.yml | lint.xml | .editorconfig)
             android=true
             ;;
         docs/* | AGENTS.md | CONTEXT.md | DESIGN.md) ;;

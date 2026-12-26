@@ -41,6 +41,7 @@ import com.zerokoo.gallery.core.ui.PhotoTransition
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.core.ui.glass.rememberMapBackdrop
+import com.zerokoo.gallery.core.ui.showTagsToOtherApps
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.feature.grid.AlbumLinks
@@ -86,7 +87,7 @@ fun GalleryApp(
         navController.navigate(route) { launchSingleTop = true }
     }
 
-    SharedTransitionLayout {
+    SharedTransitionLayout(Modifier.showTagsToOtherApps()) {
         NavHost(
             navController = navController,
             startDestination = MenuRoute,

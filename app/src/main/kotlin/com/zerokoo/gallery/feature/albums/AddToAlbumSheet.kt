@@ -12,6 +12,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -75,6 +77,15 @@ fun AddToAlbumSheet(
         )
     }
     if (isAlreadySaved) return
+
+    // 판이 다 열리는 순간에 앨범이 와 높이가 바뀌면 Material 이 새 자리를 잃는다. 앨범이 화면 밖에 남고 끌어 올릴 수도 없다.
+    // 애니메이션을 끈 기기에서 자주 그렇다. 앨범까지 놓인 다음 프레임에 다시 연다. 닫는 중이면 둔다.
+    val isRead = albums != null
+    LaunchedEffect(isRead) {
+        if (!isRead) return@LaunchedEffect
+        withFrameNanos {}
+        if (sheet.targetValue == SheetValue.Expanded) sheet.show()
+    }
 
     ModalBottomSheet(onDismissRequest = { if (adding == Adding.Choosing) onClose(null) }, sheetState = sheet) {
         AlbumChoices(

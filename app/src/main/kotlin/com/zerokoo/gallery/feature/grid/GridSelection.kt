@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -194,7 +195,13 @@ internal fun SelectionBar(
 ) {
     val isTight = LocalWindowInfo.current.containerDpSize.width < RoomyFrom
     TitleRow(side = if (isTight) 8.dp else 16.dp) {
-        GlassButton(backdrop, R.drawable.ic_close, stringResource(R.string.end_selection), onClick = selection.onEnd)
+        GlassButton(
+            backdrop,
+            R.drawable.ic_close,
+            stringResource(R.string.end_selection),
+            onClick = selection.onEnd,
+            modifier = Modifier.testTag("end-selection"),
+        )
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Glass(backdrop, GlassButtonSize / 2) {
                 val count = selection.ids.size

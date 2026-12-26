@@ -3,21 +3,29 @@ package com.zerokoo.gallery.feature.albums
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.SavedStateHandle
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.Album
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
+import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -41,6 +49,14 @@ class AddToAlbumSheetTest {
         val source = FakeMediaStorePhotoSource().apply { setPhotos(listOf(photo(1L), photo(2L))) }
         AlbumRepositoryImpl(source, room.db.albumDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
     }
+
+    /** null 이면 아직 읽지 못했다. */
+    private val read = MutableStateFlow<List<Album>?>(null)
+    private val lateAlbums by lazy {
+        object : AlbumRepository by albums {
+            override fun albumsFlow() = read.filterNotNull()
+        }
+    }
     private var saved = SavedStateHandle()
     private lateinit var viewModel: AddToAlbumViewModel
     private var isOpen by mutableStateOf(true)
@@ -48,8 +64,8 @@ class AddToAlbumSheetTest {
 
     private val restoration by lazy { StateRestorationTester(compose) }
 
-    private fun show() {
-        viewModel = AddToAlbumViewModel(saved, albums)
+    private fun show(repository: AlbumRepository = albums) {
+        viewModel = AddToAlbumViewModel(saved, repository)
         restoration.setContent {
             GalleryTheme {
                 if (isOpen) {
@@ -111,5 +127,44 @@ class AddToAlbumSheetTest {
             compose.waitForIdle()
             told == listOf("‘여행’에 2장 넣었어요")
         }
+    }
+
+    // 판이 자리를 잃는 때는 테스트의 시계에서 오지 않는다. 그것은 `:e2e` 의 addToNewAlbum 이 애니메이션을 끄고 본다.
+    @Test
+    fun `the sheet opens before the albums are read and lets a late one be chosen`() {
+        val trip = runBlocking { albums.createAlbum("여행") }
+        show(lateAlbums)
+        compose.onNodeWithText("새 앨범").assertIsDisplayed()
+
+        read.value = listOf(Album(AlbumKey(AlbumKind.Manual, trip), "여행", cover = null, count = 0, strip = emptyList()))
+        waitForText("여행")
+        compose.onNodeWithText("여행").assertIsDisplayed().performClick()
+        compose.waitUntil(5_000L) {
+            compose.waitForIdle()
+            told == listOf("‘여행’에 2장 넣었어요")
+        }
+    }
+
+    @Test
+    fun `the sheet opens without any album`() {
+        show()
+        compose.waitUntil(5_000L) { viewModel.albums.value == emptyList<Album>() }
+
+        compose.onNodeWithText("새 앨범").assertIsDisplayed()
+    }
+
+    @Test
+    fun `albums that arrive while the sheet closes do not open it again`() {
+        show(lateAlbums)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("시트 닫기").performSemanticsAction(SemanticsActions.OnClick)
+        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        told shouldBe emptyList()
+        read.value = emptyList()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        told shouldBe listOf(null)
     }
 }

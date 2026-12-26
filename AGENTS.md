@@ -43,6 +43,7 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 ./gradlew recordRoborazziDebug                       # 화면 그림을 새로 찍는다
 ./gradlew verifyRoborazziDebug                       # 찍어 둔 그림과 견준다
 ANDROID_SERIAL=emulator-5554 ./gradlew connectedDebugAndroidTest
+ANDROID_SERIAL=emulator-5554 ./gradlew :e2e:connectedDebugAndroidTest  # 사용자 흐름만
 ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린다
 ```
 
@@ -58,7 +59,7 @@ ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린
 
 - 위반은 고친다. baseline 파일로 덮지 않는다. 규칙이 정말 맞지 않으면 그 자리나 설정에서 까닭과 함께 끈다.
 - detekt 의 규칙을 바꾸거나 끄면 `detekt.yml` 의 그 줄 위에, 한 곳에서만 끄면 `@Suppress` 옆에 까닭을 적는다. 위반이 많다는 것은 까닭이 아니다.
-- Android Lint 는 benchmark 모듈과 `app/src/benchmark` 의 매니페스트를 보지 못한다. AGP 가 그 모듈에 린트 작업을 만들지 않고, `lint` 는 디버그만 본다.
+- Android Lint 는 benchmark, e2e 모듈과 `app/src/benchmark` 의 매니페스트를 보지 못한다. AGP 가 그 모듈에 린트 작업을 만들지 않고, `lint` 는 디버그만 본다.
 - 기기 테스트는 `ANDROID_SERIAL` 이 없으면 실패한다. 끝나면 그 기기의 앱과 앱 데이터를 지우니 실제 기기를 고르지 않는다.
 - 화면 그림은 `app/src/test/snapshots/` 에 두고 커밋한다. 맥에서 찍은 그림이 CI 의 리눅스에서도 맞는다. 크기는 `support/Screens.kt` 의 `PHONE`, `FOLDED`, `UNFOLDED` 를 쓴다.
 - 다른 일과 함께 돌릴 때는 `--max-workers=4 -Dorg.gradle.jvmargs=-Xmx3g` 로 낮춘다.
@@ -88,6 +89,7 @@ base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때�
 - 찍은 곳의 권한(`ACCESS_MEDIA_LOCATION`)은 `placePermissions` 로 사진 권한과 함께 요청한다. 일부 허용에서 혼자 요청하면 안드로이드가 창 없이 거절한다. 위도와 경도는 로그, 예외의 글, 테스트 이름에 적지 않는다.
 - 지도의 키는 `~/.config/zk-gallery/maps-api-key` 에 두면 빌드할 때 들어간다. 없으면 지도 화면이 안내를 보인다. 키가 든 매니페스트나 APK 를 올리거나 보여 주지 않는다. 키는 앱 이름과 서명으로 묶여 있어 이름이 다른 `benchmark` 앱에서는 지도가 나오지 않는다.
 - 구글 지도의 그림은 기기의 Play 서비스가 그려서, 오래된 Play 서비스에서는 다르게 움직인다. 안드로이드 15 의 구글 API 이미지가 옛 렌더러를 쓴다. 매니페스트의 `org.apache.http.legacy` 를 빼면 앱이 죽고, 여백(`setPadding`)은 다음에 카메라가 움직일 때 적용된다.
+- `:e2e` 는 앱의 프로세스 밖에서 `testTag` 로 요소를 찾는다. 따로 뜨는 창(대화 상자, 판) 안의 태그는 그 창에 `showTagsToOtherApps` 를 붙여야 보인다. 앱을 `pm clear` 로 지우고 시작하니 실제 기기에서 돌리지 않는다.
 - 화면 테스트는 구글 지도 대신 `FakeMap` 을 쓴다. 구글 지도(`GoogleMapCanvas`)는 구글 API 이미지의 에뮬레이터에서 눈으로 본다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.
 - AndroidX 의 새 버전은 더 높은 compileSdk 나 AGP 를 요구할 수 있다. 라이브러리를 더하거나 올리면 `assembleDebug` 로 먼저 확인한다.

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,6 +52,7 @@ class PillAction(
     val label: String,
     val description: String? = null,
     val isOn: Boolean? = null,
+    val modifier: Modifier = Modifier,
     val onClick: () -> Unit,
 )
 
@@ -89,12 +91,20 @@ fun PhotoActionBar(
                     R.drawable.ic_add_to_album,
                     stringResource(R.string.album),
                     description = stringResource(R.string.add_to_album),
+                    modifier = Modifier.testTag("add-to-album"),
                     onClick = onAddToAlbum,
                 ),
             ),
             room,
         )
-        GlassButton(backdrop, R.drawable.ic_trash, stringResource(R.string.move_to_trash), size = button, onClick = onTrash)
+        GlassButton(
+            backdrop = backdrop,
+            icon = R.drawable.ic_trash,
+            name = stringResource(R.string.move_to_trash),
+            onClick = onTrash,
+            modifier = Modifier.testTag("move-to-trash"),
+            size = button,
+        )
     }
 }
 
@@ -144,6 +154,7 @@ private fun Pill(
                         .heightIn(min = height - PillPadding * 2)
                         .then(if (beside) Modifier else Modifier.width(each))
                         .clip(CircleShape)
+                        .then(action.modifier)
                         .then(
                             if (action.isOn == null) {
                                 Modifier.clickable(role = Role.Button, onClick = action.onClick)
