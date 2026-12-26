@@ -5,6 +5,7 @@ struct FastScroller: View {
     let layout: GridLayout
     let scroll: GridScroll
     let onScroll: (CGFloat) -> Void
+    @Environment(\.hidesByItself) private var hidesByItself
     @State private var isShown = false
     /// 끄는 손잡이의 위. 끌지 않으면 nil 이다.
     @State private var dragged: CGFloat?
@@ -22,7 +23,10 @@ struct FastScroller: View {
         }
         .animation(.default, value: isShown)
         .task(id: isMoving) {
-            if !isMoving { try? await Task.sleep(for: .seconds(1.5)) }
+            if !isMoving {
+                guard hidesByItself else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+            }
             if !Task.isCancelled { isShown = isMoving }
         }
         // 화면 낭독기는 격자를 스스로 넘긴다. 나타났다 사라지는 손잡이에는 멈추지 않는다.

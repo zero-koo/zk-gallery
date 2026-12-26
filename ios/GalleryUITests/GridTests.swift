@@ -16,6 +16,7 @@ import XCTest
     }
 
     func testFastScrollerReachesTheOldestPhoto() throws {
+        app.launchArguments = ["-fakeStaysShown", "YES"]
         launch(photos: 2000)
         let newest = app.navigationBars.firstMatch.identifier
         app.swipeUp()
@@ -35,17 +36,17 @@ import XCTest
         func side() -> CGFloat { app.photos.firstMatch.frame.width }
         app.pinch(withScale: 3, velocity: 3)
         let half = (app.frame.width - 64) / 2
-        XCTAssertTrue(wait { abs(side() - half) < 2 })
+        XCTAssertTrue(eventually { abs(side() - half) < 2 })
 
         app.terminate()
         app.launchArguments += ["-keepsSettings", "YES"]
         app.launch()
-        XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.photos.firstMatch.appears())
         XCTAssertEqual(side(), half, accuracy: 2)
 
         // 앱 전체에서 오므리면 손가락이 상태 막대와 메뉴 위에서 시작한다.
         app.photos.element(boundBy: 2).pinch(withScale: 0.5, velocity: -1)
-        XCTAssertTrue(wait { side() < half * 0.7 })
+        XCTAssertTrue(eventually { side() < half * 0.7 })
     }
 
     func testNewPhotosDoNotMoveTheOnesBeingSeen() throws {
@@ -56,7 +57,7 @@ import XCTest
         let (name, frame) = (seen.label, seen.frame)
         app.buttons["고른 사진 바꾸기"].tap()
 
-        XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].appears())
         let now = try XCTUnwrap(app.photoFrames()[name])
         XCTAssertTrue(now.contains { abs($0.minY - frame.minY) < 1 })
     }
@@ -66,14 +67,21 @@ import XCTest
         // 맨 위에서 열 수를 바꾼 뒤에도 맨 위를 보는 것이다.
         let before = app.photos.firstMatch.frame.width
         app.photos.element(boundBy: 0).pinch(withScale: 0.5, velocity: -1)
-        XCTAssertTrue(wait { self.app.photos.firstMatch.frame.width < before * 0.8 })
-        let top = app.photos.firstMatch.frame.minY
+        // 바뀌는 도중의 자리를 재지 않게 두 번 이어서 같을 때까지 본다.
+        var first = CGRect.zero
+        XCTAssertTrue(
+            eventually {
+                let last = first
+                first = app.photos.firstMatch.frame
+                return first == last && first.width < before * 0.8
+            })
+        let top = first.minY
         app.buttons["고른 사진 바꾸기"].tap()
 
-        XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].appears())
         let today = Date.now.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: "ko_KR")))
         let newest = app.photos.matching(NSPredicate(format: "label BEGINSWITH %@", today)).firstMatch
-        XCTAssertTrue(newest.waitForExistence(timeout: 5))
+        XCTAssertTrue(newest.appears())
         XCTAssertEqual(newest.frame.minY, top, accuracy: 1)
     }
 
@@ -84,13 +92,13 @@ import XCTest
         let before = try app.photoFrames()
         for _ in 0..<2 {
             XCUIDevice.shared.orientation = .landscapeLeft
-            XCTAssertTrue(wait { self.app.frame.width > self.app.frame.height })
+            XCTAssertTrue(eventually { app.frame.width > app.frame.height })
             XCUIDevice.shared.orientation = .portrait
-            XCTAssertTrue(wait { self.app.frame.width < self.app.frame.height })
+            XCTAssertTrue(eventually { app.frame.width < app.frame.height })
         }
         XCTAssertTrue(
-            wait {
-                guard let after = try? self.app.photoFrames(), after.keys == before.keys else { return false }
+            eventually {
+                guard let after = try? app.photoFrames(), after.keys == before.keys else { return false }
                 return before.allSatisfy { date, frames in
                     let now = after[date]!
                     return now.count == frames.count && zip(now, frames).allSatisfy { abs($0.minY - $1.minY) < 1 && $0.minX == $1.minX }
@@ -100,17 +108,12 @@ import XCTest
     }
 
     private func launch(photos: Int, language: String = "ko", access: String = "full") {
-        app.launchArguments = [
+        app.launchArguments += [
             "-AppleLanguages", "(\(language))", "-AppleLocale", language == "ko" ? "ko_KR" : "en_US",
             "-fakePhotoAccess", access, "-fakePhotos", "\(photos)",
         ]
         app.launch()
-        XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 30))
-    }
-
-    private func wait(_ condition: @escaping () -> Bool) -> Bool {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
-        return XCTWaiter.wait(for: [expectation], timeout: 15) == .completed
+        XCTAssertTrue(app.photos.firstMatch.appears())
     }
 }
 

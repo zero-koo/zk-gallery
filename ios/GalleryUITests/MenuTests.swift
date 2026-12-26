@@ -22,15 +22,15 @@ import XCTest
         menuButton("달력").tap()
 
         openMore("설정")
-        XCTAssertTrue(app.navigationBars["설정"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["설정"].appears())
         XCTAssertTrue(app.buttons["더보기"].isSelected)
         XCTAssertFalse(menuButton("달력").isSelected)
 
         openMore("앱 정보")
-        XCTAssertTrue(app.navigationBars["앱 정보"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["앱 정보"].appears())
 
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["달력"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["달력"].appears())
         XCTAssertTrue(menuButton("달력").isSelected)
     }
 
@@ -38,18 +38,18 @@ import XCTest
         launch(language: "ko")
         app.buttons["지도"].tap()
         openMore("휴지통")
-        XCTAssertTrue(app.navigationBars["휴지통"].buttons["BackButton"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["휴지통"].buttons["BackButton"].appears())
 
         app.buttons["앨범"].tap()
-        XCTAssertTrue(app.navigationBars["앨범"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["앨범"].appears())
 
         app.buttons["사진"].tap()
-        XCTAssertTrue(app.navigationBars["사진"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["사진"].appears())
     }
 
     func testTheLastRowStopsAboveTheMenuAndStaysThereAfterAnotherTab() throws {
         launch(language: "ko", arguments: ["-fakePhotos", "100"])
-        XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.photos.firstMatch.appears())
         for _ in 0..<6 { app.swipeUp(velocity: .fast) }
 
         let end = try app.lowestPhoto()
@@ -57,9 +57,9 @@ import XCTest
         XCTAssertGreaterThan(end, menuButton("사진").frame.minY - 40)
 
         app.buttons["달력"].tap()
-        XCTAssertTrue(app.navigationBars["달력"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["달력"].appears())
         app.buttons["사진"].tap()
-        XCTAssertTrue(app.photos.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.photos.firstMatch.appears())
         XCTAssertEqual(try app.lowestPhoto(), end, accuracy: 1)
     }
 
@@ -85,7 +85,7 @@ import XCTest
     }
 
     private func assertMenu(_ names: [String]) {
-        XCTAssertTrue(app.navigationBars[names[0]].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars[names[0]].appears())
         for name in names {
             XCTAssertTrue(app.buttons[name].isHittable, name)
         }

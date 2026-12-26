@@ -74,6 +74,7 @@ struct ViewerScreen: View {
 
 /// 사진 위에 뜨는 진행과 알림. 단추를 숨겨도 남는다.
 private struct ViewerStatus: View {
+    @Environment(\.hidesByItself) private var hidesByItself
     let model: ViewerModel
 
     var body: some View {
@@ -126,6 +127,7 @@ private struct ViewerStatus: View {
                     .modifier(Bubble())
                     .task(id: notice) {
                         AccessibilityNotification.Announcement(String(localized: notice.text)).post()
+                        guard hidesByItself else { return }
                         try? await Task.sleep(for: .seconds(3))
                         if !Task.isCancelled { model.hide(notice) }
                     }

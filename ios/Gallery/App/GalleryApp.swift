@@ -21,6 +21,15 @@ struct GalleryApp: App {
         WindowGroup {
             PhotoAccessGate(library: library)
                 .environment(settings)
+                #if DEBUG
+                    .environment(\.hidesByItself, !UserDefaults.standard.bool(forKey: "fakeStaysShown"))
+                #endif
         }
     }
+}
+
+extension EnvironmentValues {
+    /// 알림과 빠른 넘김 손잡이처럼 잠깐 보이는 것이 스스로 사라지는지.
+    /// UI 테스트는 `-fakeStaysShown YES` 로 남겨 둔다. 시뮬레이터가 멈춘 사이에 사라지면 테스트가 보지 못한다.
+    @Entry var hidesByItself = true
 }
