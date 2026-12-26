@@ -30,7 +30,7 @@ struct ViewerScreen: View {
                     .transition(.opacity)
             }
         }
-        .overlay { if isCaptured { captured } }
+        .overlay { if isCaptured { CapturedCover(symbol: "chevron.backward", onBack: { dismiss() }) } }
         // 뒤로 간 다음 iOS 가 앱을 전환하는 화면에 둘 그림을 찍는다.
         .overlay { if scenePhase == .background { Color.black.ignoresSafeArea() } }
         .statusBarHidden(!showsBars && !isCaptured)
@@ -56,18 +56,6 @@ struct ViewerScreen: View {
     private var gone: some View {
         // 안내 위에서도 옆으로 넘긴다.
         Guide(message: .photoGone, background: .clear).allowsHitTesting(false)
-    }
-
-    /// 녹화하거나 공유하는 화면에 사진이 나가지 않게 모두 덮는다.
-    private var captured: some View {
-        ZStack(alignment: .topLeading) {
-            Color.black.ignoresSafeArea()
-            Guide(message: .hiddenWhileCaptured, background: .clear)
-            RoundGlassButton(name: .back, symbol: "chevron.backward", size: ViewerBars.topHeight) { dismiss() }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-        }
-        .accessibilityAddTraits(.isModal)
     }
 }
 

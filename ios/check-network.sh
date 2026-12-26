@@ -19,7 +19,7 @@ banned=(
 pattern=$(IFS='|'; echo "${banned[*]}")
 
 # 테스트는 가짜로 이 값을 확인해야 하므로(docs/specs/ios-v1.md) 보지 않는다.
-found=$(grep -rnwE "$pattern" . --include='*.swift' --include='*.[chm]' --include='*.mm' --exclude-dir=GalleryTests --exclude-dir=GalleryUITests)
+found=$(grep -rnwE "$pattern" . --include='*.swift' --include='*.[chm]' --include='*.mm' --exclude-dir=GalleryTests --exclude-dir=GalleryShareTests --exclude-dir=GalleryUITests)
 (($? > 1)) && exit 2
 found=$(grep -vE '^\./Gallery/Data/OpenedPhotos\.swift:[0-9]+: *options\.isNetworkAccessAllowed = ' <<< "$found")
 if [[ -n $found ]]; then

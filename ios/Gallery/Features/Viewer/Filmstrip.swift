@@ -101,7 +101,7 @@ nonisolated enum FilmstripPlace {
 
 /// [seen] 은 보고 있는 사진이면 1, 한 장 넘게 떨어졌으면 0 이다.
 private struct StripPhoto: View {
-    let page: ViewerPage
+    let page: ViewerPage<Photo>
     let seen: CGFloat
     let library: any PhotoLibrary
     @State private var thumbnail: UIImage?

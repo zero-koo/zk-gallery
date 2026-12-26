@@ -29,7 +29,7 @@ struct PhotosByDayTests {
 }
 
 extension Calendar {
-    static let test: Calendar = {
+    nonisolated static let test: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar
@@ -37,7 +37,7 @@ extension Calendar {
 }
 
 extension Date {
-    static func at(day: Int, hour: Int = 0) -> Date {
+    nonisolated static func at(day: Int, hour: Int = 0) -> Date {
         Calendar.test.date(from: DateComponents(year: 2026, month: 5, day: day, hour: hour))!
     }
 }

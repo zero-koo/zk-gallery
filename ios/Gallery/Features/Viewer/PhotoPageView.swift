@@ -1,5 +1,14 @@
 import UIKit
 
+/// 보고 있는 사진의 그림이 어떤지.
+enum PhotoLoading: Equatable {
+    case ready
+    /// iCloud 에서 받은 만큼.
+    case receiving(Double)
+    case notReceived
+    case broken
+}
+
 /// 사진 한 장. 벌리고, 두 번 누르고, 커진 사진을 끄는 움직임은 시스템의 스크롤이 맡는다.
 final class PhotoPageView: UIView, UIScrollViewDelegate {
     var onTap: () -> Void = {}
@@ -9,13 +18,13 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         didSet { if isCurrent != oldValue { currentChanged() } }
     }
 
-    private let library: any PhotoLibrary
+    private let pictures: any PhotoPictures
     private let zoom = UIScrollView()
     private let content = UIView()
     private let whole = UIImageView()
     /// 크게 볼 때 보이는 곳만 원본으로 읽은 그림.
     private let sharp = UIImageView()
-    private var photo: Photo?
+    private var photo: (any ViewedPhoto)?
     private var loads: Task<Void, Never>?
     private var sharpens: Task<Void, Never>?
     /// 사진이 바뀌어 지금 그림이 옛것이다.
@@ -40,8 +49,8 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
     private static let doubleTap: CGFloat = 3
     private static let atLeast: CGFloat = 4
 
-    init(library: any PhotoLibrary) {
-        self.library = library
+    init(pictures: any PhotoPictures) {
+        self.pictures = pictures
         super.init(frame: .zero)
         zoom.delegate = self
         zoom.showsHorizontalScrollIndicator = false
@@ -67,8 +76,8 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
 
     @available(*, unavailable) required init?(coder _: NSCoder) { fatalError("init(coder:)") }
 
-    func show(_ photo: Photo) {
-        guard photo != self.photo else { return }
+    func show<Viewed: ViewedPhoto>(_ photo: Viewed) {
+        guard photo != self.photo as? Viewed else { return }
         let isResized = photo.size != self.photo?.size
         let isEdited = photo.modified != self.photo?.modified || photo.id != self.photo?.id
         self.photo = photo
@@ -116,7 +125,7 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         let isCurrent = isCurrent
         loads = Task {
             var smaller: UIImage?
-            for await step in library.image(of: photo.id, LargeImage(size: size, mayDownload: isCurrent && !hasFailed)) {
+            for await step in pictures.image(of: photo.id, LargeImage(size: size, mayDownload: isCurrent && !hasFailed)) {
                 if Task.isCancelled { return }
                 switch step {
                 case .image(let image):
@@ -164,7 +173,8 @@ final class PhotoPageView: UIView, UIScrollViewDelegate {
         sharpens = Task {
             try? await Task.sleep(for: .milliseconds(150))
             if Task.isCancelled { return }
-            for await step in library.image(of: photo.id, LargeImage(size: size, part: part, mayDownload: !hasFailed)) {
+            if pictures.isShortOfMemory { sharp.image = nil }
+            for await step in pictures.image(of: photo.id, LargeImage(size: size, part: part, mayDownload: !hasFailed)) {
                 if Task.isCancelled { return }
                 switch step {
                 case .image(let image):

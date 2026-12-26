@@ -23,6 +23,7 @@ struct PrivacyScreen: View {
         (.privacyMap, .privacyMapDetail),
         (.privacyPermission, .privacyPermissionDetail),
         (.privacySharing, .privacySharingDetail),
+        (.privacyBorrowed, .privacyBorrowedDetail),
         (.crashLog, .privacyCrashLogDetail),
         (.privacyCapture, .privacyCaptureDetail),
         (.privacyOutside, .privacyOutsideDetail),

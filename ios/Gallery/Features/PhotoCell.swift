@@ -62,8 +62,7 @@ struct PhotoCell: View, Equatable {
 }
 
 extension Photo {
-    /// 화면 낭독기가 읽는 글.
-    var spokenName: LocalizedStringResource {
+    nonisolated var spokenName: LocalizedStringResource {
         let date = taken.formatted(date: .long, time: .omitted)
         return isFavorite ? .favoritePhotoTakenOn(date) : .photoTakenOn(date)
     }
