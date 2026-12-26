@@ -23,6 +23,15 @@ import XCTest
         XCTAssertTrue(app.photos.matching(NSPredicate(format: "label == %@", seen)).firstMatch.isHittable)
     }
 
+    /// 시스템의 전환은 이렇게 빠른 쓸기를 받지 않는다.
+    func testClosesWithAFastSwipe() {
+        open()
+        let seen = strip
+        app.swipeDown(velocity: 4000)
+        XCTAssertTrue(app.buttons["정보"].disappears())
+        XCTAssertTrue(app.photos.matching(NSPredicate(format: "label == %@", seen)).firstMatch.isHittable)
+    }
+
     func testAZoomedPhotoMovesInsteadOfTurningOrClosing() {
         open()
         let first = strip
@@ -30,6 +39,7 @@ import XCTest
         sleep(1)
         app.swipeLeft(velocity: .slow)
         app.swipeDown(velocity: .slow)
+        app.swipeDown(velocity: 4000)
         XCTAssertEqual(strip, first)
 
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()

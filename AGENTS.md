@@ -116,6 +116,7 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
 - 시뮬레이터를 오래 켜 두면 `simctl ui appearance dark` 를 앱이 따르지 않을 때가 있다. 기기를 다시 켠다.
 - UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다. 크게 열거나 공유하는 사진의 iCloud 원본은 `-fakeOriginals receiving`, 찍은 곳은 `-fakePlaces none|cities|everywhere`, 지도를 받지 못한 때는 `-fakeMapOffline YES`, 화면 녹화는 `-fakeCapture YES`, 앞에 갑자기 꺼진 일은 `-fakeCrash YES`, 앨범이 없는 것은 `-fakeAlbums none` 으로 흉내 낸다.
 - UI 테스트에서 기다릴 때는 `eventually`, `appears()`, `disappears()` 를 쓴다. CI 의 시뮬레이터는 몇십 초씩 멈춰서 시간으로 재는 `waitForExistence(timeout:)` 와 `wait(for:timeout:)` 는 앱이 맞아도 실패한다. 알림처럼 스스로 사라지는 것은 `-fakeStaysShown YES` 로 남겨 두고 본다. 바로 읽으므로 움직이는 도중일 수 있다. 자리를 재거나 돌아온 앱을 누르기 전에는 멈춘 것을 본다.
+- 앱이 0.1초만 멈춰도 `swipeUp()` 의 움직임이 하나로 뭉쳐 와서 격자가 넘어가지 않는다. 넘어가야만 다음 줄이 맞는 테스트는 `swipeUp(velocity: .slow)` 를 쓴다.
 - 달력을 넘긴 뒤에는 사진이 있는 날의 `isHittable` 이 눌리는데도 거짓이다. 앱 안에서 `accessibilityHitTest` 로 짚으면 맞게 잡힌다. 테스트에서는 그 자리(`coordinate`)를 눌러 확인한다.
 - 지도의 핀은 접근성 트리에 두 번 나온다. UI 테스트에서는 `otherElements["AnnotationContainer"].buttons` 로 찾는다. `pinch` 는 지도 전체가 아니라 핀에 한다. 지도에 하면 손가락이 유리 메뉴 위에서 시작해 듣지 않는다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.

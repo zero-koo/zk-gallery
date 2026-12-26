@@ -1,10 +1,12 @@
 import UIKit
 
 /// 옆으로 넘겨 보는 자리. 지금 장과 양옆 한 장씩만 둔다.
-final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate {
+final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
     var onMove: (CGFloat) -> Void = { _ in }
     var onLoading: (PhotoLoading) -> Void = { _ in }
     var onTap: () -> Void = {}
+    /// 시스템의 전환이 놓친, 아래로 빠르게 쓴 것.
+    var onClose: () -> Void = {}
 
     private let pictures: any PhotoPictures
     private let scroll = UIScrollView()
@@ -37,6 +39,11 @@ final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate {
         let touch = TouchDown()
         touch.onTouch = { [weak self] in self?.catchGlide() }
         addGestureRecognizer(touch)
+
+        let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swipedDown))
+        swipe.direction = .down
+        swipe.delegate = self
+        addGestureRecognizer(swipe)
     }
 
     @available(*, unavailable) required init?(coder _: NSCoder) { fatalError("init(coder:)") }
@@ -160,12 +167,28 @@ final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate {
         return view
     }
 
-    /// 미끄러지는 동안 큰 사진에 손이 닿으면 스크롤처럼 그 자리에서 멈춘다. 멈추는 때와 쓸어 닫는 손짓이 겹치면 닫히지 않는다.
+    /// 미끄러지는 동안 큰 사진에 손이 닿으면 스크롤처럼 그 자리에서 멈춘다.
     private func catchGlide() {
         guard glide != nil else { return }
         glide?.stop()
         glide = nil
         snap()
+    }
+
+    // MARK: 쓸어 닫기
+
+    /// 아래로 쓸어 닫는 것은 시스템의 전환이 맡지만, 첫 움직임이 한 번에 크게 오면 시스템의 인식기가 물러난다.
+    /// 빠르게 쓸거나 앱이 한 프레임을 놓쳤을 때다(iOS 26.5 시뮬레이터). 물러난 뒤에만 앱이 받아 닫는다. 손을 떼기 전에 닫힌다.
+    @objc private func swipedDown() { onClose() }
+
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        !(gesture is UISwipeGestureRecognizer) || current?.isZoomed != true
+    }
+
+    /// 시스템의 인식기는 이 화면을 품은 뷰에 있다.
+    func gestureRecognizer(_: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
+        guard let holder = other.view, other is UIPanGestureRecognizer else { return false }
+        return holder !== self && isDescendant(of: holder)
     }
 
     // MARK: 멈춘 장

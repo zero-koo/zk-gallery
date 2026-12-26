@@ -19,7 +19,7 @@ import XCTest
         app.launchArguments = ["-fakeStaysShown", "YES"]
         launch(photos: 2000)
         let newest = app.navigationBars.firstMatch.identifier
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
         let window = app.windows.firstMatch.frame
         let handle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width - 24, dy: 160))
         handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: window.height)))
@@ -51,8 +51,8 @@ import XCTest
 
     func testNewPhotosDoNotMoveTheOnesBeingSeen() throws {
         launch(photos: 300, access: "partial")
-        app.swipeUp()
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
         let seen = app.photos.element(boundBy: 12)
         let (name, frame) = (seen.label, seen.frame)
         app.buttons["고른 사진 바꾸기"].tap()
@@ -87,8 +87,8 @@ import XCTest
 
     func testTurningTheScreenBackShowsTheSamePlace() throws {
         launch(photos: 1000)
-        app.swipeUp()
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
         // 화면 밖에 미리 놓인 칸은 1pt 가 안 되게 어긋나도 달라질 수 있다.
         let screen = app.frame
         let before = try app.photoFrames().mapValues { $0.filter(screen.contains) }

@@ -60,7 +60,7 @@ import XCTest
 
     func testFastScrollerReachesTheOldestMonth() {
         launch(["-fakePhotoDays", "0,4000", "-fakeStaysShown", "YES"])
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
         let window = app.windows.firstMatch.frame
         let handle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width - 24, dy: 200))
         handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: window.height)))
@@ -104,8 +104,8 @@ import XCTest
 
     func testTurningTheScreenBackShowsTheSameWeek() {
         launch(["-fakePhotos", "2000"])
-        app.swipeUp()
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
         let days = app.buttons.matching(NSPredicate(format: "label CONTAINS '일, 사진'"))
         let seen = days.element(boundBy: days.count / 2)
         let (label, before) = (seen.label, seen.frame)

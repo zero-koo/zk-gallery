@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 격자에서 연 사진을 검은 바탕에 크게 본다. 아래로 쓸어 닫는 것과 칸에서 커지는 것은 시스템의 전환이다.
+/// 격자에서 연 사진을 검은 바탕에 크게 본다. 칸에서 커지는 것과 아래로 쓸어 닫는 것은 시스템의 전환이고, 전환이 놓친 쓸기만 앱이 받는다.
 struct ViewerScreen: View {
     let model: ViewerModel
     /// 격자의 칸이 든 곳.
@@ -19,7 +19,7 @@ struct ViewerScreen: View {
     var body: some View {
         ZStack {
             Color.black
-            PhotoPager(model: model) { withAnimation(.easeInOut(duration: 0.2)) { showsBars.toggle() } }
+            PhotoPager(model: model, onTap: { withAnimation(.easeInOut(duration: 0.2)) { showsBars.toggle() } }, onClose: { dismiss() })
                 .accessibilityHint(Text(showsBars ? .hideButtons : .showButtons))
             if model.seen == nil { gone }
         }

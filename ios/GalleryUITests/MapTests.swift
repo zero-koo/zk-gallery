@@ -21,12 +21,22 @@ import XCTest
         pin(30).pinch(withScale: 0.2, velocity: -2)
         XCTAssertTrue(eventually { pinCounts() == [60] })
 
+        // 핀이 화면 끝에 있으면 손가락의 자리가 잘려, 벌릴수록 핀이 화면 밖으로 밀려난다. 가운데쯤으로 옮기고 벌린다.
+        var last = CGRect.null
         XCTAssertTrue(
             eventually {
-                if pinCounts().count > 1 { return true }
-                // 지도 전체에서 벌리면 핀이 화면 밖으로 밀려난다.
-                pin(60).pinch(withScale: 3, velocity: 3)
-                return false
+                defer { last = pin(60).frame }
+                return pin(60).frame == last
+            }, "지도가 멈추지 않는다")
+        let beside = pin(60).coordinate(withNormalizedOffset: CGVector(dx: 2, dy: 2))
+        let toCenter = CGVector(dx: app.frame.midX - pin(60).frame.midX, dy: 0)
+        beside.press(forDuration: 0.1, thenDragTo: beside.withOffset(toCenter), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(eventually { pin(60).exists && abs(pin(60).frame.midX - app.frame.midX) < 100 })
+        XCTAssertTrue(
+            eventually {
+                let counts = pinCounts()
+                if counts == [60] { pin(60).pinch(withScale: 3, velocity: 3) }
+                return !counts.isEmpty && counts != [60]
             })
     }
 
