@@ -63,9 +63,13 @@ def marks_in_the_last_touch(log):
 
 
 def trace(archive, activities):
-    """누름을 잃은 흔적. 없으면 None."""
+    """누름을 잃은 흔적. 없으면 None. 실패한 뒤의 뒷정리는 보지 않는다. 거기서 한 손짓은 실패의 까닭이 아니다."""
+    end = next((time for time, title in activities if title == "Tear Down"), None)
+    if end is None:
+        return None
+    activities = [each for each in activities if each[0] < end]
     times = [time for time, _ in activities]
-    marks = marks_in_the_last_touch(touch_log(archive, min(times), max(times)))
+    marks = marks_in_the_last_touch(touch_log(archive, min(times), end))
     if marks is None:
         return None
     # 앱을 다시 켰다면 테스트가 이어 간 것이라, 실패한 까닭이 다른 데 있을 수 있다.

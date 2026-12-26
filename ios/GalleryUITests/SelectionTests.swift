@@ -102,8 +102,10 @@ import XCTest
     private func select(_ count: Int) {
         app.buttons["고르기"].tap()
         XCTAssertTrue(app.navigationBars["0장 고름"].appears())
-        for photo in 0..<count { app.photos.element(boundBy: photo).tap() }
-        XCTAssertTrue(app.navigationBars["\(count)장 고름"].appears())
+        for photo in 0..<count {
+            app.photos.element(boundBy: photo).tap()
+            XCTAssertTrue(app.navigationBars["\(photo + 1)장 고름"].appears())
+        }
     }
 
     private func launch(_ arguments: [String] = [], photos: Int = 300) {

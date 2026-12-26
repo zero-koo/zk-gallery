@@ -107,7 +107,7 @@ import XCTest
 
     private func audit(_ screen: String) throws {
         XCTAssertTrue(app.navigationBars[screen].appears())
-        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait])
+        try app.audit()
     }
 
     private func launch(language: String = "ko", arguments: [String] = []) {

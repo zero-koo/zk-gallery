@@ -75,7 +75,7 @@ import XCTest
         for (state, text) in states {
             launch(language: "en", arguments: largest + ["-fakePhotoAccess"] + state)
             XCTAssertTrue(app.staticTexts[text].appears(), text)
-            try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped, .trait])
+            try app.audit()
         }
     }
 

@@ -6,14 +6,17 @@ import XCTest
 /// 석 장을 테스트들이 함께 쓴다. 그제의 것은 지우는 테스트만 쓴다.
 @MainActor final class UserFlowTests: XCTestCase {
     private let app = XCUIApplication()
-    /// 며칠 전에 찍은 사진인지와 그 사진.
-    private static var added: [Int: String] = [:]
+    /// 찍은 날과 넣은 사진. 테스트가 실패하면 xcodebuild 가 프로세스를 새로 띄우므로, 같은 날의 사진을 또 넣지 않게 적어 둔다.
+    private static var added: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "added") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "added") }
+    }
     private static let album = "Flow \(Int.random(in: 1000...9999))"
 
     override func setUp() async throws {
         continueAfterFailure = false
         try await allowThisTest()
-        for ago in 0..<3 where !Self.isInLibrary(ago) { Self.added[ago] = try Self.add(takenAt: Self.date(ago)) }
+        for ago in 0..<3 where !Self.isInLibrary(ago) { Self.added[Self.day(ago)] = try Self.add(takenAt: Self.date(ago)) }
         app.resetAuthorizationStatus(for: .photos)
         app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-fakeStaysShown", "YES"]
         app.launch()
@@ -103,6 +106,8 @@ import XCTest
 
     private static func date(_ ago: Int) -> Date { Calendar.current.date(byAdding: .day, value: -ago, to: now)! }
 
+    private static func day(_ ago: Int) -> String { date(ago).formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()) }
+
     /// [ago] 일 전에 찍은 사진을 앱이 읽는 말.
     private func name(of ago: Int) -> String { "\(Self.date(ago).formatted(Date.FormatStyle(date: .long, locale: Self.korean))) 사진" }
 
@@ -144,7 +149,7 @@ import XCTest
         return added
     }
 
-    private static func isInLibrary(_ ago: Int) -> Bool { added[ago].map { photos([$0]).count > 0 } ?? false }
+    private static func isInLibrary(_ ago: Int) -> Bool { added[day(ago)].map { photos([$0]).count > 0 } ?? false }
 
     private nonisolated static func photos(_ ids: [String]) -> PHFetchResult<PHAsset> {
         PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
