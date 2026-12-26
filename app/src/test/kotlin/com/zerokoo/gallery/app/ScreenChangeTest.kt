@@ -1,6 +1,6 @@
 package com.zerokoo.gallery.app
 
-import androidx.activity.BackEventCompat
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,13 +29,17 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowInsetsControllerCompat
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
+import com.zerokoo.gallery.feature.viewer.ViewerWindow
+import com.zerokoo.gallery.support.backGesture
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -54,10 +58,21 @@ class ScreenChangeTest {
 
     private val pressed = mutableListOf<Shown>()
 
-    /** 빈 곳까지 누름을 받는 화면. 스크롤하는 격자나 `Scaffold` 가 그렇다. 다른 화면은 빈 곳을 누르면 뒤로 샌다. */
+    /** 스크롤하는 격자처럼 빈 곳까지 누름을 받는 화면. 위에 있으면 아래의 화면을 가리고, 받지 않는 화면은 빈 곳의 누름이 아래로 샌다. */
     private var covering by mutableStateOf<Shown?>(null)
 
-    private enum class Shown { Photos, Calendar, Albums, Album, Favorites, Trash, Viewer }
+    private enum class Shown {
+        Photos,
+        Calendar,
+        Albums,
+        Album,
+        Favorites,
+        Trash,
+        Viewer,
+        ;
+
+        val label get() = "press $name"
+    }
 
     @Before
     fun showApp() {
@@ -77,7 +92,10 @@ class ScreenChangeTest {
                     album = { _, _, links -> Screen(Shown.Album, "leave" to links.onBack, "show photos" to links.onShowPhotos) },
                     cover = {},
                     settings = { _, _, _ -> },
-                    viewer = { _, onBack -> Screen(Shown.Viewer, "leave" to onBack) },
+                    viewer = { _, onBack ->
+                        ViewerWindow(barsShown = true)
+                        Screen(Shown.Viewer, "leave" to onBack)
+                    },
                 )
             }
         }
@@ -91,8 +109,6 @@ class ScreenChangeTest {
         Column { links.forEach { (name, onClick) -> TextButton(onClick) { Text(name) } } }
         TextButton({ pressed += shown }, Modifier.offset(y = 160.dp + 64.dp * shown.ordinal)) { Text(shown.label) }
     }
-
-    private val Shown.label get() = "press $name"
 
     private fun button(of: Shown) = compose.onNodeWithText(of.label)
 
@@ -199,6 +215,46 @@ class ScreenChangeTest {
     }
 
     @Test
+    fun `a photo opened while the viewer closes keeps the window of the viewer`() {
+        val window = compose.activity.window
+        val bars = WindowInsetsControllerCompat(window, window.decorView)
+
+        fun look() = (window.attributes.flags and FLAG_SECURE != 0) to bars.isAppearanceLightStatusBars
+        val atGrid = look()
+        press("open the photo")
+        compose.waitForIdle()
+        val atViewer = look()
+        compose.mainClock.autoAdvance = false
+        press("leave")
+        while (!Shown.Photos.isThere()) compose.mainClock.advanceTimeByFrame()
+        press("open the photo")
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        look() shouldBe atViewer
+
+        press("leave")
+        compose.waitForIdle()
+        look() shouldBe atGrid
+        atViewer shouldNotBe atGrid
+    }
+
+    @Test
+    fun `the more panel is not pressed while it closes`() {
+        menu("More").performClick()
+        val settings = compose.onNode(hasText("Settings") and button).center()
+        compose.mainClock.autoAdvance = false
+        compose.onNode(hasText("Trash") and button).performClick()
+        while (!Shown.Trash.isThere()) compose.mainClock.advanceTimeByFrame()
+        while (compose.onAllNodes(hasText("Settings") and button).fetchSemanticsNodes().isNotEmpty()) {
+            tapAt(settings)
+            compose.mainClock.advanceTimeByFrame()
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        Shown.Trash.isThere() shouldBe true
+    }
+
+    @Test
     fun `a button held while its screen leaves is not pressed when let go`() {
         more("Trash")
         button(Shown.Trash).performTouchInput { down(center) }
@@ -221,9 +277,8 @@ class ScreenChangeTest {
         val viewer = button(Shown.Viewer).center()
         compose.mainClock.autoAdvance = false
 
-        fun touch(progress: Float) = BackEventCompat(0f, 900f, progress, BackEventCompat.EDGE_LEFT)
-        compose.runOnUiThread { back.dispatchOnBackStarted(touch(0f)) }
-        compose.runOnUiThread { back.dispatchOnBackProgressed(touch(0.5f)) }
+        compose.runOnUiThread { back.dispatchOnBackStarted(backGesture(0f)) }
+        compose.runOnUiThread { back.dispatchOnBackProgressed(backGesture(0.5f)) }
         while (!Shown.Photos.isThere()) compose.mainClock.advanceTimeByFrame()
         val photos = button(Shown.Photos).center()
         tapAt(viewer)

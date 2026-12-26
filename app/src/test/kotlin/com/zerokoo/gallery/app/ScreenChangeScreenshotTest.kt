@@ -1,6 +1,5 @@
 package com.zerokoo.gallery.app
 
-import androidx.activity.BackEventCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -25,6 +24,7 @@ import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.sharedPhoto
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
+import com.zerokoo.gallery.support.backGesture
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -146,9 +146,8 @@ class ScreenChangeScreenshotTest(
         compose.waitForIdle()
         val back = compose.activity.onBackPressedDispatcher
 
-        fun touch(progress: Float) = BackEventCompat(0f, 900f, progress, BackEventCompat.EDGE_LEFT)
-        onUi { back.dispatchOnBackStarted(touch(0f)) }
-        compose.runOnUiThread { back.dispatchOnBackProgressed(touch(0.4f)) }
+        onUi { back.dispatchOnBackStarted(backGesture(0f)) }
+        compose.runOnUiThread { back.dispatchOnBackProgressed(backGesture(0.4f)) }
         captureAfter(4, "back-preview")
     }
 

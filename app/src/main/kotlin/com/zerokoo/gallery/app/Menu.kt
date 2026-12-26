@@ -197,7 +197,7 @@ private fun BoxWithConstraintsScope.MenuGlasses(
                         onMoreOpen(false)
                         onMore(item)
                     },
-                    Modifier.heightIn(max = tallest),
+                    Modifier.onlySeen(!moreOpen).heightIn(max = tallest),
                 )
             } else {
                 MoreButton(isMoreSelected) { onMoreOpen(true) }
