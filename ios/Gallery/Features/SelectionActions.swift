@@ -44,3 +44,19 @@ struct SelectionActions: View {
         }
     }
 }
+
+extension View {
+    /// 격자의 위쪽 막대에 고르기를 시작하고 끝내는 단추를 둔다. 고르는 동안에는 뒤로 가지 않는다.
+    func selectionBar(_ selection: Selection, canStart: Bool) -> some View {
+        navigationBarBackButtonHidden(selection.isOn)
+            .toolbar {
+                if selection.isOn {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: selection.end) { Label(String(localized: .endSelection), systemImage: "xmark") }
+                    }
+                } else if canStart {
+                    ToolbarItem(placement: .topBarTrailing) { Button(action: selection.start) { Text(.select) } }
+                }
+            }
+    }
+}

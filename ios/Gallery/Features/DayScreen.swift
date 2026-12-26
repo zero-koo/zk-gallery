@@ -17,7 +17,9 @@ struct DayScreen: View {
     var body: some View {
         content
             .background(.surface)
-            .selectingBar(selection, title: Text(verbatim: name), canStart: photos?.photos.isEmpty == false)
+            .navigationTitle(selection.chosen.map { Text(.selectedCount($0.count)) } ?? Text(verbatim: name))
+            .scrollEdgeEffectStyle(.hard, for: .top)
+            .selectionBar(selection, canStart: photos?.photos.isEmpty == false)
     }
 
     private var photos: PhotosByDay? { calendar?.photos(on: day) }
@@ -32,7 +34,7 @@ struct DayScreen: View {
                 Guide(message: .noPhotosLeft, action: .init(name: .back) { dismiss() })
             } else {
                 PhotoGrid(
-                    source: .day(day), photos: photos, library: library, selection: selection, seenMonth: nil, opened: opened,
+                    photos: photos, library: library, selection: selection, seenMonth: nil, opened: opened,
                     cellSpace: cellSpace, onOpen: onOpen
                 )
             }

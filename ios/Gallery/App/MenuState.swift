@@ -52,6 +52,8 @@ enum Page: Hashable {
     case day(Day)
     case more(MoreItem)
     case crashLog, privacy, licenses
+    /// 지도에서 고른 묶음의 격자.
+    case place(PlaceKey)
 }
 
 /// 지금 보고 있는 곳. 자리마다 보던 화면을 남긴다. 더보기의 화면은 그것을 연 자리 위에 놓이고, 자리를 고르면 닫힌다.

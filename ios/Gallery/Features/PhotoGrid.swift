@@ -2,7 +2,6 @@ import SwiftUI
 
 /// 날마다 한 덩어리로 이은 사진과, 그 왼쪽의 날짜.
 struct PhotoGrid: View {
-    let source: GridSource
     let photos: PhotosByDay
     let library: any PhotoLibrary
     let selection: Selection
@@ -20,7 +19,6 @@ struct PhotoGrid: View {
             let isWide = window.size.width >= Columns.wideWindow
             let columns = isWide ? \Settings.Values.wideColumns : \.narrowColumns
             LaidGrid(
-                source: source,
                 layout: GridLayout(
                     photos: photos, columns: settings.values[keyPath: columns], width: window.size.width, showsDates: seenMonth != nil),
                 library: library,
@@ -38,7 +36,6 @@ struct PhotoGrid: View {
 
 /// 보이는 칸만 셈한 자리에 놓는다. LazyVGrid 는 놓지 않은 줄의 높이를 어림해서, 멀리 넘기거나 다시 놓을 때 보던 자리를 잃는다.
 private struct LaidGrid: View {
-    let source: GridSource
     let layout: GridLayout
     let library: any PhotoLibrary
     let selection: Selection
@@ -144,7 +141,7 @@ private struct LaidGrid: View {
                     isChosen: chosen?.contains(photo.id)
                 )
                 .equatable()
-                .matchedTransitionSource(id: OpenedCell(grid: source, photo: photo.id), in: cellSpace)
+                .matchedTransitionSource(id: photo.id, in: cellSpace)
                 .onTapGesture { press(photo.id) }
                 .accessibilityAction { press(photo.id) }
                 .accessibilityActions {

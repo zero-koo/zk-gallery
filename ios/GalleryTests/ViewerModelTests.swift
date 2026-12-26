@@ -8,7 +8,7 @@ import Testing
 
     @Test func movesOnWhenThePhotoIsGoneBeforeTheAnswer() async {
         let library = SlowLibrary()
-        let model = ViewerModel(photos: photos, opened: "4-1", in: .all, library: library)
+        let model = ViewerModel(photos: photos, opened: "4-1", library: library)
         let deleting = Task { await model.delete() }
         await until { library.answer != nil }
 
@@ -24,7 +24,7 @@ import Testing
 
     @Test func staysWhenDeletingIsCancelled() async {
         let library = SlowLibrary()
-        let model = ViewerModel(photos: photos, opened: "4-1", in: .all, library: library)
+        let model = ViewerModel(photos: photos, opened: "4-1", library: library)
         let deleting = Task { await model.delete() }
         await until { library.answer != nil }
         library.answer?.resume(returning: .cancelled)
@@ -36,7 +36,7 @@ import Testing
 
     @Test func showsARestoredPhotoAgain() async {
         let library = SlowLibrary()
-        let model = ViewerModel(photos: photos, opened: "4-1", in: .all, library: library)
+        let model = ViewerModel(photos: photos, opened: "4-1", library: library)
         let deleting = Task { await model.delete() }
         await until { library.answer != nil }
         library.answer?.resume(returning: .deleted)
@@ -50,7 +50,7 @@ import Testing
 
     @Test func stopsSharingWhenTurningThePage() async {
         let library = SlowLibrary()
-        let model = ViewerModel(photos: photos, opened: "4-1", in: .all, library: library)
+        let model = ViewerModel(photos: photos, opened: "4-1", library: library)
         model.share()
         await until { model.sharing.progress?.part == 0.5 }
         model.move(to: 2)
@@ -60,7 +60,7 @@ import Testing
     }
 
     @Test func putsTheStarBackWhenItCannotBeChanged() async {
-        let model = ViewerModel(photos: photos, opened: "4-1", in: .all, library: SlowLibrary())
+        let model = ViewerModel(photos: photos, opened: "4-1", library: SlowLibrary())
         await model.setFavorite(true)
         #expect(!model.isFavorite)
         #expect(model.notice?.text.key == "favoriteNotChanged")
@@ -68,7 +68,7 @@ import Testing
 
     @Test func forgetsWhatCanBeDoneWhenThePhotoChanges() async {
         let library = SlowLibrary()
-        let model = ViewerModel(photos: photos, opened: "4-1", in: .all, library: library)
+        let model = ViewerModel(photos: photos, opened: "4-1", library: library)
         await model.readAbilities()
         #expect(model.abilities.canDelete)
         let deleting = Task { await model.delete() }
@@ -76,5 +76,12 @@ import Testing
         library.answer?.resume(returning: .deleted)
         await deleting.value
         #expect(!model.abilities.canDelete)
+    }
+
+    @Test func staysInsideTheClusterItWasOpenedFrom() {
+        let model = ViewerModel(photos: [photos[0], photos[2]], opened: "3-1", library: SlowLibrary(), stayingInside: true)
+        model.update(to: photos)
+        #expect(model.pages.pages.map(\.id) == ["5-1", "3-1"])
+        #expect(model.seenID == "3-1")
     }
 }

@@ -35,6 +35,23 @@
         }
       }
     },
+    "appleMaps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Maps"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "애플 지도"
+          }
+        }
+      }
+    },
     "back" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -133,6 +150,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고른 사진 바꾸기"
+          }
+        }
+      }
+    },
+    "cluster" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo taken here"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos taken here"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "이곳에서 찍은 사진 %lld장"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "clusterFacts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld photo · %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld photos · %2$@"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld장 · %2$@"
+                }
+              }
+            }
           }
         }
       }
@@ -429,6 +516,23 @@
         }
       }
     },
+    "fromTo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        }
+      }
+    },
     "gridColumns" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -684,6 +788,58 @@
         }
       }
     },
+    "mapNotLoaded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The map couldn’t be loaded. Check your internet connection. You can still see your photos."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지도를 받지 못했어요. 인터넷 연결을 확인해 주세요. 사진은 그대로 볼 수 있어요."
+          }
+        }
+      }
+    },
+    "mapPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "사진 %lld장"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "more" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -769,6 +925,40 @@
         }
       }
     },
+    "noPlaces" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of your photos say where they were taken"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찍은 곳이 적힌 사진이 없어요"
+          }
+        }
+      }
+    },
+    "noPlacesDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos you take with location turned on in the Camera app will show up here."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카메라 앱에서 위치 정보를 켜고 찍은 사진이 여기에 나와요."
+          }
+        }
+      }
+    },
     "notDeleted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -782,6 +972,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진을 지우지 않았어요"
+          }
+        }
+      }
+    },
+    "openInAppleMaps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Apple Maps"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "애플 지도에서 열기"
           }
         }
       }
@@ -1073,6 +1280,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진"
+          }
+        }
+      }
+    },
+    "photosTakenHere" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos taken here"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이곳에서 찍은 사진"
           }
         }
       }
@@ -1390,13 +1614,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app connects to Apple to download the map only after you turn on reading where photos were taken and open the map. Your photos, the list of places, and the positions of the pins are not sent. But the map opens on the area where your photos were taken, so Apple can tell which area you are looking at.\n\nApple says that using its Maps app sends the time of the request, the device model and software version, and the area shown. It doesn’t say separately what else it receives from maps inside other apps. How Apple uses this is covered by Apple’s privacy policy."
+            "value" : "The app connects to Apple to download the map only after you turn on reading where photos were taken and open the map. Your photos, the list of places, and the positions of the pins are not sent. But the map opens on the area where your photos were taken, so Apple can tell which area you are looking at. iOS keeps the downloaded map outside the app.\n\nIf you tap Apple Maps on a group of photos, only the latitude and longitude of that one place are passed to the Maps app.\n\nApple says that using its Maps app sends the time of the request, the device model and software version, and the area shown. It doesn’t say separately what else it receives from maps inside other apps. How Apple uses this is covered by Apple’s privacy policy."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "찍은 곳 읽기를 켜고 지도를 열 때만 애플에 연결해 지도의 그림을 받아요. 사진, 찍은 곳의 목록, 핀의 자리는 보내지 않아요. 다만 지도는 사진을 찍은 곳들이 보이게 열리므로, 애플은 어느 지역의 지도를 보는지 알 수 있어요.\n\n애플은 지도 앱을 쓰면 요청한 때, 기기 모델과 소프트웨어 버전, 보고 있는 지역을 받는다고 알려요. 다른 앱 안의 지도에서 무엇을 더 받는지는 따로 적어 두지 않았어요. 애플이 이것을 어떻게 쓰는지는 애플의 개인정보 처리방침을 따라요."
+            "value" : "찍은 곳 읽기를 켜고 지도를 열 때만 애플에 연결해 지도의 그림을 받아요. 사진, 찍은 곳의 목록, 핀의 자리는 보내지 않아요. 다만 지도는 사진을 찍은 곳들이 보이게 열리므로, 애플은 어느 지역의 지도를 보는지 알 수 있어요. 받은 지도의 그림은 iOS가 앱 밖에 따로 보관해요.\n\n묶음에서 ‘애플 지도’를 누르면, 그때 고른 한 곳의 위도와 경도만 지도 앱에 넘겨요.\n\n애플은 지도 앱을 쓰면 요청한 때, 기기 모델과 소프트웨어 버전, 보고 있는 지역을 받는다고 알려요. 다른 앱 안의 지도에서 무엇을 더 받는지는 따로 적어 두지 않았어요. 애플이 이것을 어떻게 쓰는지는 애플의 개인정보 처리방침을 따라요."
           }
         }
       }
@@ -1824,6 +2048,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "showAllPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all photos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 모두 보기"
           }
         }
       }
