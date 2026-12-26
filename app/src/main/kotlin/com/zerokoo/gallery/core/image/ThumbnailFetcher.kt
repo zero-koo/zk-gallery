@@ -7,6 +7,7 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.util.Size
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -65,6 +66,7 @@ class ThumbnailFetcher(
     /**
      * 기기의 썸네일은 크기가 하나다. `loadThumbnail` 은 부탁한 크기에 긴 변을 맞춰 몇 분의 1 로 줄이므로 짧은 변이 칸에 모자란다.
      * 그래서 저장된 것을 바로 받아 칸에 맞춘다. 저장된 것이 칸보다 작으면 null.
+     * 기기는 JPEG 로만 저장해 투명한 곳이 검어진다. 투명할 수 있는 형식도 null 이다.
      */
     private suspend fun systemThumbnail(): Bitmap? =
         coroutineScope {
@@ -77,7 +79,9 @@ class ThumbnailFetcher(
             val result =
                 async {
                     try {
-                        square(source, smallest = px)
+                        square(source) { minOf(it.width, it.height) >= px && resolver.getType(thumbnail.uri) in OPAQUE_TYPES }.also {
+                            if (!isActive) it.recycle()
+                        }
                     } catch (_: IOException) {
                         null
                     }
@@ -90,20 +94,21 @@ class ThumbnailFetcher(
             }
         }
 
-    /** 가운데를 칸의 크기로 읽는다. 키우지는 않는다. 짧은 변이 [smallest] 보다 작으면 풀지 않고 IOException 을 던진다. */
+    /** 가운데를 칸의 크기로 읽는다. 키우지는 않는다. [isUsable] 이 아니면 풀지 않고 IOException 을 던진다. */
     private fun square(
         source: ImageDecoder.Source,
-        smallest: Int = 1,
+        isUsable: (Size) -> Boolean = { true },
     ): Bitmap =
         ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             val (width, height) = info.size.run { width to height }
-            if (minOf(width, height) < smallest) throw IOException("칸보다 작은 썸네일")
+            if (!isUsable(info.size)) throw IOException("쓸 수 없는 썸네일")
             val scale = minOf(1f, px.toFloat() / minOf(width, height), MAX_LONG_SIDE.toFloat() / maxOf(width, height))
-            val scaledWidth = (width * scale).roundToInt().coerceAtLeast(1)
-            val scaledHeight = (height * scale).roundToInt().coerceAtLeast(1)
-            val side = minOf(scaledWidth, scaledHeight)
-            decoder.setTargetSize(scaledWidth, scaledHeight)
-            decoder.crop = Rect((scaledWidth - side) / 2, (scaledHeight - side) / 2, (scaledWidth + side) / 2, (scaledHeight + side) / 2)
+            val side = (minOf(width, height) * scale).roundToInt().coerceAtLeast(1)
+            // 양쪽에서 같은 만큼 잘라야 그림이 반 화소 밀리지 않는다.
+            val cut = ((maxOf(width, height) * scale - side) / 2).roundToInt().coerceAtLeast(0)
+            val (cutX, cutY) = if (width > height) cut to 0 else 0 to cut
+            decoder.setTargetSize(side + cutX * 2, side + cutY * 2)
+            decoder.crop = Rect(cutX, cutY, cutX + side, cutY + side)
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
 
@@ -123,5 +128,6 @@ class ThumbnailFetcher(
     private companion object {
         /** 파노라마처럼 긴 사진을 짧은 변에만 맞추면 통째로 메모리에 올라온다. */
         const val MAX_LONG_SIDE = 4096
+        val OPAQUE_TYPES = setOf("image/jpeg", "image/heic", "image/heif")
     }
 }

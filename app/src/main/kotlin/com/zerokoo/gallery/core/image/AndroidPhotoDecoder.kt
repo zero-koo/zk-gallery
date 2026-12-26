@@ -107,7 +107,7 @@ class AndroidPhotoDecoder(
                         visible
                             .mapLatest { part ->
                                 delay(SETTLE_MILLIS)
-                                decoder.read(part, turn)
+                                decoder.read(part, turn).also { if (!currentCoroutineContext().isActive) it?.bitmap?.recycle() }
                             }.filterNotNull(),
                     )
                 } finally {
