@@ -42,6 +42,7 @@ import com.zerokoo.gallery.core.ui.floatingBottomMargin
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
+import com.zerokoo.gallery.core.ui.heldWhileCovered
 import com.zerokoo.gallery.core.ui.rememberMonthNames
 import com.zerokoo.gallery.core.ui.rememberMonthOnlyNames
 import com.zerokoo.gallery.data.model.Density
@@ -87,6 +88,7 @@ fun GridScaffold(
     val width = currentScreenWidth()
     val selecting = selection.isActive && withPhotos != null
     BackHandler(enabled = selecting, onBack = selection.onEnd)
+    val insets = ScaffoldDefaults.contentWindowInsets.heldWhileCovered()
     GiveMenuRoom(if (selecting) MenuRoom.None else MenuRoom.Full)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -115,13 +117,13 @@ fun GridScaffold(
                         Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.surface)
-                            .windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal)),
+                            .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)),
                     ) { notice(withPhotos) }
                 }
             }
         },
         snackbarHost = { snackbar?.let { GallerySnackbarHost(it) } },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets(bottom = LocalMenuSpace.current)),
+        contentWindowInsets = insets.union(WindowInsets(bottom = LocalMenuSpace.current)),
     ) { padding ->
         if (withPhotos == null) {
             Box(Modifier.fillMaxSize().backdropSource(backdrop).background(MaterialTheme.colorScheme.surface)) {
@@ -149,7 +151,7 @@ fun GridScaffold(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .windowInsetsPadding(ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal))
+                            .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))
                             .padding(bottom = floatingBottomMargin),
                 ) { selection.bottomBar(backdrop) }
             }

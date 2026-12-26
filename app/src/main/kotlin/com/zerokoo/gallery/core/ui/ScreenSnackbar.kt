@@ -58,9 +58,10 @@ private class SnackbarViewModel : ViewModel() {
 fun rememberScreenSnackbar(): ScreenSnackbar {
     val snackbar = viewModel { SnackbarViewModel() }.snackbar
     val activity = LocalActivity.current
-    DisposableEffect(snackbar, activity) {
-        snackbar.onScreenShown()
-        onDispose { snackbar.onScreenGone(isRecreating = activity?.isChangingConfigurations == true) }
+    val isCovered = LocalIsCovered.current
+    DisposableEffect(snackbar, activity, isCovered) {
+        if (!isCovered) snackbar.onScreenShown()
+        onDispose { if (!isCovered) snackbar.onScreenGone(isRecreating = activity?.isChangingConfigurations == true) }
     }
     return snackbar
 }

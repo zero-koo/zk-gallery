@@ -1,8 +1,10 @@
 package com.zerokoo.gallery.feature.map
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.LocalIsCovered
 import com.zerokoo.gallery.data.model.PlaceCluster
 import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.support.DrawnPhotos
@@ -134,6 +137,23 @@ class MapScreenTest {
         compose.onNode(hasText("지도") and isSelectable()).performClick()
         waitFor(pin(214))
         compose.onNodeWithText("지도를 받지 못했어요", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun `전체 화면에 갔다 오면 지도를 받지 못했다는 말 없이 다시 기다린다`() {
+        var isCovered by mutableStateOf(false)
+        compose.setContent {
+            GalleryTheme {
+                PlaceholderApp(map = {
+                    CompositionLocalProvider(LocalIsCovered provides isCovered) { TestMap(FakePlaces(CITY), it, loads = false) }
+                })
+            }
+        }
+        compose.onNode(hasText("지도") and isSelectable()).performClick()
+        waitFor(hasText("지도를 받지 못했어요", substring = true))
+
+        isCovered = true
+        compose.waitForIdle()
+        compose.onAllNodesWithText("지도를 받지 못했어요", substring = true).fetchSemanticsNodes().shouldBeEmpty()
     }
 
     @Test fun `찍은 곳이 적힌 사진이 없으면 구글 지도를 만들지 않는다`() {

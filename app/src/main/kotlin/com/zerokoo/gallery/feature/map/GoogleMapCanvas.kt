@@ -38,6 +38,7 @@ import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapColorScheme
 import com.google.android.gms.maps.model.MapStyleOptions
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.LocalIsCovered
 import com.zerokoo.gallery.data.model.MapArea
 import com.zerokoo.gallery.data.model.PlaceCluster
 import com.zerokoo.gallery.data.model.PlaceClusters
@@ -114,6 +115,8 @@ fun GoogleMapCanvas(
     val now by rememberUpdatedState(drawing)
     // 사용자가 움직인 뒤의 자리. 전체 화면을 보고 돌아오거나 화면이 다시 만들어지면 여기서 이어 본다.
     var moved by rememberSaveable { mutableStateOf<CameraPosition?>(null) }
+    // 전체 화면 뒤에 지도를 쥐고 있지 않는다.
+    if (LocalIsCovered.current) return
     val view = remember(context) { MapView(context, mapOptions(context, moved, dark)) }
     KeepInStep(view)
     AndroidView({ view }, modifier)

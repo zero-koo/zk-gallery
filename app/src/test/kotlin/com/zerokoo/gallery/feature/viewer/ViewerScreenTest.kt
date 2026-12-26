@@ -67,6 +67,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
@@ -223,7 +224,9 @@ class ViewerScreenTest {
                 GalleryApp(
                     photos = { viewedId, onOpen ->
                         val favoriteIds by favorites.favoriteIdsFlow().collectAsState(emptySet())
-                        val photos by remember { repository.photosByDayFlow() }.collectAsState(grid)
+                        // 앱의 격자처럼 앞으로 올 때마다 다시 읽는다.
+                        val photos by remember { repository.photosByDayFlow() }
+                            .collectAsStateWithLifecycle(grid, minActiveState = Lifecycle.State.RESUMED)
                         SideEffect { gridCount = photos.days.sumOf { it.photos.size } }
                         GridContent(
                             state = GridUiState(GridItems(photos), favoriteIds = favoriteIds),

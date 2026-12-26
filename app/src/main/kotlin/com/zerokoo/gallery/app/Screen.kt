@@ -31,9 +31,14 @@ internal inline fun <reified T : Any> NavGraphBuilder.screen(
     navController: NavHostController,
     noinline content: @Composable AnimatedVisibilityScope.(NavBackStackEntry) -> Unit,
 ) = composable<T> { entry ->
-    val current by navController.currentBackStackEntryAsState()
-    val hasLeft = current != null && current?.id != entry.id
-    Box(Modifier.onlySeen(hasLeft), propagateMinConstraints = true) { content(entry) }
+    Box(Modifier.onlySeen(navController.hasLeft(entry)), propagateMinConstraints = true) { content(entry) }
+}
+
+/** [entry] 가 이제 지금 화면이 아니다. 아직 움직이며 보일 수 있다. */
+@Composable
+internal fun NavHostController.hasLeft(entry: NavBackStackEntry): Boolean {
+    val current by currentBackStackEntryAsState()
+    return current != null && current?.id != entry.id
 }
 
 /**

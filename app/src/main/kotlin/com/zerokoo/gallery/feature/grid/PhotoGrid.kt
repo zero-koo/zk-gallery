@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
+import com.zerokoo.gallery.core.ui.LocalIsCovered
 import com.zerokoo.gallery.core.ui.SmallTextOnPhoto
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.glass.Backdrop
@@ -361,8 +362,9 @@ private fun showViewedOnReturn(
     onOpen: (Long) -> Unit,
 ): (Long) -> Unit {
     var left by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(state) {
-        if (!left) return@LaunchedEffect
+    val isCovered = LocalIsCovered.current
+    LaunchedEffect(state, isCovered) {
+        if (!left || isCovered) return@LaunchedEffect
         left = false
         val item = viewedId?.let(items::itemOf) ?: return@LaunchedEffect
         val layout = snapshotFlow { state.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
