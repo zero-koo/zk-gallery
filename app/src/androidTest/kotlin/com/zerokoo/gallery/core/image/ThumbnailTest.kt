@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.core.image
 
 import android.net.Uri
+import android.os.Debug
 import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,6 +20,7 @@ import coil3.size.Precision
 import coil3.size.Scale
 import com.zerokoo.gallery.core.image.di.ImageModule
 import com.zerokoo.gallery.support.MediaStoreTestHelper
+import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +103,20 @@ class ThumbnailTest {
     @Test fun a_small_photo_is_not_enlarged() =
         runBlocking<Unit> {
             load(insert(100, 300), ThumbnailSize.Medium, cache()).sides() shouldBe (100 to 100)
+        }
+
+    /** 자바 힙에서는 비트맵이 아주 작아, 놓지 않으면 GC 가 늦게 와서 넘기는 동안 수십 MB 가 쌓인다. */
+    @Test fun making_thumbnails_leaves_no_bitmaps_waiting_for_gc() =
+        runBlocking<Unit> {
+            val cache = cache()
+            val photos = List(12) { insert(1600, 1200) }
+            load(photos.first(), ThumbnailSize.Large, cache).shouldBeInstanceOf<SuccessResult>()
+            val before = Debug.getNativeHeapAllocatedSize()
+
+            photos.drop(1).forEach { load(it, ThumbnailSize.Large, cache).sides() shouldBe (768 to 768) }
+
+            val oneThumbnail = 768L * 768 * 4
+            Debug.getNativeHeapAllocatedSize() - before shouldBeLessThan 3 * oneThumbnail
         }
 
     @Test fun a_thumbnail_on_disk_is_used_without_reading_the_photo_again() =

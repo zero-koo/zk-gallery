@@ -27,6 +27,7 @@ import kotlin.math.ceil
 /**
  * 디스크에 둔 것, 기기가 만들어 둔 썸네일, 원본의 순서로 찾는다.
  * 기기의 썸네일은 화면 너비의 절반쯤이라 큰 칸에는 모자란다. 그때만 원본을 읽는다.
+ * 만드는 동안 쓴 비트맵은 바로 놓는다. GC 에 맡기면 빠르게 넘기는 동안 썸네일 하나에 세 장씩 쌓인다.
  */
 class ThumbnailFetcher(
     private val thumbnail: Thumbnail,
@@ -46,11 +47,11 @@ class ThumbnailFetcher(
         }
         val ready =
             readApart(dispatcher) {
-                val bitmap = squared(systemThumbnail()?.takeIf { minOf(it.width, it.height) >= px } ?: original())
+                val bitmap = squared(largeEnough(systemThumbnail()) ?: original())
                 currentCoroutineContext().ensureActive()
                 cache.write(thumbnail.key, bitmap)
                 // 하드웨어 비트맵으로 넘겨야 넘기는 동안 그리는 스레드가 그림을 올리느라 멈추지 않는다.
-                bitmap.copy(Bitmap.Config.HARDWARE, false) ?: bitmap
+                bitmap.copy(Bitmap.Config.HARDWARE, false)?.also { bitmap.recycle() } ?: bitmap
             }
         // 줄인 그림이라고 알리면 Coil 은 칸보다 조금 작은 썸네일을 메모리에 두고도 쓰지 않는다.
         return ImageFetchResult(ready.asImage(), isSampled = false, dataSource = DataSource.DISK)
@@ -75,6 +76,12 @@ class ThumbnailFetcher(
             }
         }
 
+    private fun largeEnough(bitmap: Bitmap?): Bitmap? {
+        if (bitmap == null || minOf(bitmap.width, bitmap.height) >= px) return bitmap
+        bitmap.recycle()
+        return null
+    }
+
     private fun original(): Bitmap =
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, thumbnail.uri)) { decoder, info, _ ->
             val (width, height) = info.size.run { width to height }
@@ -85,7 +92,7 @@ class ThumbnailFetcher(
 
     private fun squared(bitmap: Bitmap): Bitmap {
         val side = minOf(px, bitmap.width, bitmap.height)
-        return ThumbnailUtils.extractThumbnail(bitmap, side, side)
+        return ThumbnailUtils.extractThumbnail(bitmap, side, side, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
     }
 
     /** [Options.context] 는 액티비티다. 읽는 동안 붙잡지 않게 [resolver] 를 따로 받는다. */
