@@ -254,7 +254,7 @@
 | [0006](../adr/0006-partial-access-is-changed-by-requesting-again.md) 고른 사진 바꾸기 | 아님 | iOS 에는 고르는 화면을 여는 API 가 있다 |
 | [0007](../adr/0007-viewer-blocks-screen-capture.md) 캡처를 막는다 | 일부 | 녹화와 화면 공유만 가린다. 스크린샷은 막지 못한다 |
 | [0008](../adr/0008-database-encryption-waits-for-location.md) 암호화 | 아님 | 데이터베이스가 없다 |
-| [0009](../adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md) CI 의 기기 테스트 | 아님 | iOS 26.5(러너에 없으면 있는 26 가운데 가장 새것)의 시뮬레이터 하나에서 단위 테스트와 UI 테스트를 함께 돌린다([0029](../adr/0029-ios-check-runs-on-one-mac.md)) |
+| [0009](../adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md) CI 의 기기 테스트 | 아님 | iOS 26.5(러너에 없으면 있는 26 가운데 가장 새것)의 시뮬레이터에서 단위 테스트와 UI 테스트를 함께, 맥 둘에 나눠 돌린다([0029](../adr/0029-ios-check-runs-on-two-macs.md)) |
 | [0010](../adr/0010-junit4-and-roborazzi.md) JUnit 4 와 Roborazzi | 아님 | 도구가 안드로이드의 것이다 |
 | [0011](../adr/0011-only-photos-proven-deleted-leave-user-records.md) 없는 사진 | 아님 | 앨범과 즐겨찾기의 기록이 앱에 없다 |
 | [0012](../adr/0012-days-are-split-in-the-device-time-zone-outside-sql.md) 기기의 시간대 | 일부 | 시간대는 같다. 찍은 때가 없으면 고친 때 대신 더한 때를 쓴다 |
