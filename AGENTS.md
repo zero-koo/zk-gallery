@@ -119,7 +119,7 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
 - UI 테스트에서 기다릴 때는 `eventually`, `appears()`, `disappears()` 를 쓴다. CI 의 시뮬레이터는 몇십 초씩 멈춰서 시간으로 재는 `waitForExistence(timeout:)` 와 `wait(for:timeout:)` 는 앱이 맞아도 실패한다. 알림처럼 스스로 사라지는 것은 `-fakeStaysShown YES` 로 남겨 두고 본다. 바로 읽으므로 움직이는 도중일 수 있다. 자리를 재거나 돌아온 앱을 누르기 전에는 멈춘 것을 본다.
 - 앱이 0.1초만 멈춰도 `swipeUp()` 의 움직임이 하나로 뭉쳐 와서 격자가 넘어가지 않는다. 넘어가야만 다음 줄이 맞는 테스트는 `swipeUp(velocity: .slow)` 를 쓴다.
 - 달력을 넘긴 뒤에는 사진이 있는 날의 `isHittable` 이 눌리는데도 거짓이다. 앱 안에서 `accessibilityHitTest` 로 짚으면 맞게 잡힌다. 테스트에서는 그 자리(`coordinate`)를 눌러 확인한다.
-- 지도의 핀은 접근성 트리에 두 번 나온다. UI 테스트에서는 지도 바로 아래의 것(`otherElements["지도"].children(matching: .button)`)으로 찾는다. `AnnotationContainer` 안의 것은 지도가 멈춘 뒤에도 빠져 있을 때가 있다. `pinch` 는 지도 전체가 아니라 핀에 한다. 지도에 하면 손가락이 유리 메뉴 위에서 시작해 듣지 않는다.
+- 지도의 핀은 접근성 트리에 두 번 나온다. UI 테스트에서는 지도 바로 아래의 것(`otherElements["지도"].children(matching: .button)`)으로 찾는다. `AnnotationContainer` 안의 것은 지도가 멈춘 뒤에도 빠져 있을 때가 있다. 바로 아래에는 화면 밖에 미리 놓인 핀도 있다. `pinch` 는 지도 전체가 아니라 핀에 한다. 지도에 하면 손가락이 유리 메뉴 위에서 시작해 듣지 않는다.
 - 보던 자리는 `SeenPlacesFile` 이 앱 폴더에 적는다. `@SceneStorage` 는 되살릴 때 빈 채로 올 때가 많아 쓰지 않는다. 화면에 되살릴 것을 더하면 `SeenPlaces` 에 넣는다. 위도와 경도는 넣지 않는다. 테스트에서는 홈으로 보낸 뒤 `terminate()` 하고 `-keepsSettings YES` 를 더해 켠다. 빼면 가짜 사진이 앱 폴더를 비워 자리도 지워진다.
 - 좁고 넓은 것은 `isWideWindow` 로 나눈다. 기기의 종류나 size class 로 나누지 않는다. 아이패드 시뮬레이터에서 창의 오른쪽 아래 모서리를 끌면 창의 크기가 바뀐다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.

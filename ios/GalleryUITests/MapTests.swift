@@ -46,7 +46,9 @@ import XCTest
         XCTAssertTrue(
             eventually {
                 guard let most = pinCounts().last, most >= 15 else { return false }
-                return abs(pin(most).frame.midX - app.frame.midX) < 2
+                // 화면 밖에도 장수가 같은 핀이 있다.
+                return pins.matching(identifier: "이곳에서 찍은 사진 \(most)장").allElementsBoundByIndex
+                    .contains { abs($0.frame.midX - app.frame.midX) < 2 }
             })
     }
 
@@ -151,6 +153,7 @@ import XCTest
     private var map: XCUIElement { app.maps.firstMatch }
 
     /// 핀은 지도의 바로 아래와 `AnnotationContainer` 의 안에 두 번 나온다. 안의 것은 지도가 멈춘 뒤에도 빠져 있을 때가 있다.
+    /// 바로 아래에는 화면 밖에 미리 놓인 핀도 있다.
     private var pins: XCUIElementQuery {
         app.otherElements["지도"].children(matching: .button)
             .matching(NSPredicate(format: "label MATCHES '이곳에서 찍은 사진 [0-9]+장'"))
