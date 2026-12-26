@@ -471,6 +471,20 @@ class ViewerScreenTest {
     }
 
     @Test
+    fun `a sharp part is let go when another replaces it`() {
+        val given = CopyOnWriteArrayList<Pair<Long, Bitmap>>().also { decoder.given = it }
+        open(day = 20)
+        photoOf(20).performTouchInput { doubleClick() }
+        compose.waitForIdle()
+        photoOf(20).performTouchInput { swipeLeft(startX = centerX + 100f, endX = centerX - 100f) }
+        compose.waitForIdle()
+        (decoder.parts.size > 1) shouldBe true
+        // 남는 것은 큰 그림과 마지막 조각이다.
+        given.count { it.first == 20L && !it.second.isRecycled } shouldBe 2
+        given.last().second.isRecycled shouldBe false
+    }
+
+    @Test
     fun `the original is not read before zooming`() {
         open(day = 20)
         decoder.parts.shouldBeEmpty()

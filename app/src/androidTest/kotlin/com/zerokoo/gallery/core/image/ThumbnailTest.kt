@@ -1,8 +1,20 @@
 package com.zerokoo.gallery.core.image
 
+import android.content.ContentProvider
+import android.content.ContentResolver
+import android.content.ContentValues
+import android.content.res.AssetFileDescriptor
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
+import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.Debug
+import android.os.ParcelFileDescriptor
+import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import coil3.EventListener
@@ -18,6 +30,7 @@ import coil3.request.Options
 import coil3.request.SuccessResult
 import coil3.size.Precision
 import coil3.size.Scale
+import coil3.toBitmap
 import com.zerokoo.gallery.core.image.di.ImageModule
 import com.zerokoo.gallery.support.MediaStoreTestHelper
 import io.kotest.matchers.longs.shouldBeLessThan
@@ -38,6 +51,7 @@ import okio.Sink
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 
@@ -79,12 +93,13 @@ class ThumbnailTest {
         size: ThumbnailSize,
         cache: ThumbnailCache,
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
+        resolver: ContentResolver = context.contentResolver,
     ): ImageResult {
         val loader =
             ImageLoader
                 .Builder(context)
                 .memoryCache(null)
-                .components { add(ThumbnailFetcher.Factory(context.contentResolver, cache, dispatcher)) }
+                .components { add(ThumbnailFetcher.Factory(resolver, cache, dispatcher)) }
                 .build()
         return loader.execute(ImageRequest.Builder(context).data(Thumbnail(uri, modifiedUtc = 1L, size)).build())
     }
@@ -102,6 +117,73 @@ class ThumbnailTest {
                     load(uri, size, cache).sides() shouldBe (size.px to size.px)
                 }
             }
+        }
+
+    /** 원본은 빨갛고 기기의 썸네일은 파랗다. */
+    private inner class RedPhotoWithBlueThumbnail(
+        private val thumbnail: IntSize,
+    ) : ContentProvider() {
+        override fun openTypedAssetFile(
+            uri: Uri,
+            mimeTypeFilter: String,
+            opts: Bundle?,
+            signal: CancellationSignal?,
+        ): AssetFileDescriptor {
+            val isThumbnail = opts?.containsKey(ContentResolver.EXTRA_SIZE) == true
+            val size = if (isThumbnail) thumbnail else thumbnail * 4
+            val file = File.createTempFile("photo", ".jpg", this@ThumbnailTest.context.cacheDir)
+            val drawn = createBitmap(size.width, size.height).apply { eraseColor(if (isThumbnail) Color.BLUE else Color.RED) }
+            file.outputStream().use { drawn.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            val opened = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            file.delete()
+            return AssetFileDescriptor(opened, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
+        }
+
+        override fun onCreate() = true
+
+        override fun getType(uri: Uri) = "image/jpeg"
+
+        override fun query(
+            uri: Uri,
+            projection: Array<String>?,
+            selection: String?,
+            selectionArgs: Array<String>?,
+            sortOrder: String?,
+        ) = null
+
+        override fun insert(
+            uri: Uri,
+            values: ContentValues?,
+        ) = null
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<String>?,
+        ) = 0
+
+        override fun delete(
+            uri: Uri,
+            selection: String?,
+            selectionArgs: Array<String>?,
+        ) = 0
+    }
+
+    @Test fun the_photo_is_read_only_when_the_devices_thumbnail_is_smaller_than_the_cell() =
+        runBlocking<Unit> {
+            // 폴드8 의 4:3 썸네일, 그것을 세운 것, 16:9, 짧은 변이 딱 맞는 것과 하나 모자란 것.
+            val thumbnails = listOf(444 to 333, 333 to 444, 444 to 250, 444 to 192, 444 to 191)
+            val read =
+                thumbnails.map { (width, height) ->
+                    val provider = RedPhotoWithBlueThumbnail(IntSize(width, height))
+                    val uri = "content://photos/$width-$height".toUri()
+                    val result = load(uri, ThumbnailSize.Small, cache(), resolver = ContentResolver.wrap(provider))
+                    result.sides() shouldBe (192 to 192)
+                    val center = (result as SuccessResult).image.toBitmap().copy(Bitmap.Config.ARGB_8888, false)[96, 96]
+                    if (Color.blue(center) > Color.red(center)) "thumbnail" else "photo"
+                }
+            read shouldBe listOf("thumbnail", "thumbnail", "thumbnail", "thumbnail", "photo")
         }
 
     @Test fun a_small_photo_is_not_enlarged() =

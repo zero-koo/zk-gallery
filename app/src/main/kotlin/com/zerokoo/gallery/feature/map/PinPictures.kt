@@ -65,7 +65,9 @@ class PinPictures(
         withContext(Dispatchers.Default) {
             // 메모리에 둔 썸네일은 GPU 에 있어 그대로는 그림에 그릴 수 없다.
             val readable = if (photo?.config == Bitmap.Config.HARDWARE) photo.copy(Bitmap.Config.ARGB_8888, false) else photo
-            painter.paint(readable, look.count, if (look.count > 1) label(look.count) else null, look.selected)
+            painter
+                .paint(readable, look.count, if (look.count > 1) label(look.count) else null, look.selected)
+                .also { if (readable !== photo) readable?.recycle() }
         }
 
     private companion object {

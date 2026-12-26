@@ -172,6 +172,7 @@ class AndroidPhotoDecoder(
                 pixels.bottom.toFloat() / height,
             )
         val upright = if (turn.isIdentity) read else Bitmap.createBitmap(read, 0, 0, read.width, read.height, turn, true)
+        if (upright !== read) read.recycle()
         return PhotoPart(upright, area.turned(turn))
     }
 
