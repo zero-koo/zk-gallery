@@ -21,6 +21,30 @@ struct PhotoStoreTests {
         following.cancel()
     }
 
+    /// 지우기 전에 읽기 시작한 목록이 늦게 와도 지운 사진이 되살아나지 않는다.
+    @Test(.timeLimit(.minutes(1))) func dropsDeletedPhotosUntilTheyAreRestored() async {
+        let photos: [Photo] = [.taken(day: 2, hour: 5), .taken(day: 1, hour: 1)]
+        let library = ListLibrary(photos)
+        let store = PhotoStore()
+        let following = Task { await store.follow(library) }
+        await until { store.photos?.photos.count == 2 }
+
+        library.holds = true
+        library.list = photos
+        await until { library.held != nil }
+        store.remove(["2-5"])
+        #expect(store.photos?.photos.map(\.id) == ["1-1"])
+        library.holds = false
+        library.held?.resume()
+        library.list = [photos[1]] + [.taken(day: 1, hour: 0)]
+        await until { store.photos?.photos.map(\.id) != ["1-1"] }
+        #expect(store.photos?.photos.map(\.id) == ["1-1", "1-0"])
+
+        library.list = photos
+        await until { store.photos?.photos.map(\.id) == ["2-5", "1-1"] }
+        following.cancel()
+    }
+
     @Test(
         .timeLimit(.minutes(1)),
         arguments: [
@@ -81,6 +105,9 @@ private final class ListLibrary: PhotoLibrary {
     var list: [Photo] { didSet { change.yield() } }
     /// 라이브러리가 알리지 않은 사진.
     var unannounced: [Photo] = []
+    /// 읽은 목록을 [held] 를 풀 때까지 주지 않는다.
+    var holds = false
+    var held: CheckedContinuation<Void, Never>?
     let access = PhotoAccess.full
     let changes: AsyncStream<Void>
     private let change: AsyncStream<Void>.Continuation
@@ -92,7 +119,11 @@ private final class ListLibrary: PhotoLibrary {
 
     func requestAccess() async {}
     func pickPhotos() {}
-    func photos() async -> [Photo] { list + unannounced }
+    func photos() async -> [Photo] {
+        let list = list + unannounced
+        if holds { await withCheckedContinuation { held = $0 } }
+        return list
+    }
     func places() async -> [Photo.ID: Place] { [:] }
     func thumbnails(of _: Photo.ID, side _: Int) -> AsyncStream<UIImage> { AsyncStream { $0.finish() } }
     func image(of _: Photo.ID, _: LargeImage) -> AsyncStream<ImageStep> { AsyncStream { $0.finish() } }

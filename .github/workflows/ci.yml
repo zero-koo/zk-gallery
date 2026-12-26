@@ -150,7 +150,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.ios != 'false' }}
     runs-on: macos-26
-    timeout-minutes: 30
+    # 빌드에 7분, UI 테스트에 25분쯤 걸린다. 테스트가 멈춘 것을 끊는 한도다.
+    timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:

@@ -50,6 +50,9 @@ enum MoreItem: CaseIterable {
 enum Page: Hashable {
     /// 달력에서 누른 날의 격자.
     case day(Day)
+    case album(Album.ID)
+    /// 앨범의 표지를 고르는 격자.
+    case cover(Album.ID)
     case more(MoreItem)
     case crashLog, privacy, licenses
     /// 지도에서 고른 묶음의 격자.
@@ -81,6 +84,10 @@ struct MenuState {
             let below = pages.prefix { if case .more = $0 { false } else { true } }
             pages = below + (newValue.map { [.more($0)] } ?? [])
         }
+    }
+
+    var openedAlbum: Album.ID? {
+        self[.albums].lazy.compactMap { if case .album(let id) = $0 { id } else { nil } }.first
     }
 
     /// 메뉴에서 고른 것으로 보일 자리. 더보기의 화면에 있는 동안은 없다.

@@ -10,16 +10,25 @@ struct RoundGlassButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.onSurface)
+            RoundGlassLabel(symbol: symbol, size: size)
                 .opacity(isEnabled ? 1 : 0.4)
-                .frame(width: size, height: size)
-                .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(isEnabled), in: .circle)
         .accessibilityLabel(Text(name))
         .accessibilityShowsLargeContentViewer { Label(String(localized: name), systemImage: symbol) }
+    }
+}
+
+struct RoundGlassLabel: View {
+    let symbol: String
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(.onSurface)
+            .frame(width: size, height: size)
+            .contentShape(.circle)
     }
 }

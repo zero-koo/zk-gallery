@@ -41,21 +41,28 @@ extension PhotoKitLibrary {
         // 고칠 수 없는 것을 고치려 하면 앱이 죽는다.
         let assets = PHAsset.find(photos)
         guard !assets.isEmpty, assets.allSatisfy({ $0.canPerform(.properties) }) else { return false }
+        return await change { for asset in assets { PHAssetChangeRequest(for: asset).isFavorite = isFavorite } }
+    }
+
+    @concurrent func delete(_ photos: [Photo.ID]) async -> DeleteResult {
+        let assets = PHAsset.find(photos)
+        guard !assets.isEmpty, assets.allSatisfy({ $0.canPerform(.delete) }) else { return .failed }
+        return await delete { PHAssetChangeRequest.deleteAssets(assets as NSArray) }
+    }
+
+    @concurrent func change(_ change: @escaping @Sendable () -> Void) async -> Bool {
         do {
-            try await PHPhotoLibrary.shared().performChanges {
-                for asset in assets { PHAssetChangeRequest(for: asset).isFavorite = isFavorite }
-            }
+            try await PHPhotoLibrary.shared().performChanges(change)
             return true
         } catch {
             return false
         }
     }
 
-    @concurrent func delete(_ photos: [Photo.ID]) async -> DeleteResult {
-        let assets = PHAsset.find(photos)
-        guard !assets.isEmpty, assets.allSatisfy({ $0.canPerform(.delete) }) else { return .failed }
+    /// iOS 가 먼저 확인을 묻는 변경.
+    @concurrent func delete(_ change: @escaping @Sendable () -> Void) async -> DeleteResult {
         do {
-            try await PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest.deleteAssets(assets as NSArray) }
+            try await PHPhotoLibrary.shared().performChanges(change)
             return .deleted
         } catch let error as PHPhotosError where error.code == .userCancelled {
             return .cancelled
@@ -71,7 +78,10 @@ extension PHAsset {
     }
 
     nonisolated static func find(_ photos: [Photo.ID]) -> [PHAsset] {
-        let found = fetchAssets(withLocalIdentifiers: photos, options: .everySource)
+        let options = PHFetchOptions.everySource
+        // 공유 앨범의 사진은 그 앨범에서만 보이지만 크게 열 수는 있다.
+        options.includeAssetSourceTypes.insert(.typeCloudShared)
+        let found = fetchAssets(withLocalIdentifiers: photos, options: options)
         return found.objects(at: IndexSet(integersIn: 0..<found.count))
     }
 

@@ -15,20 +15,28 @@
         private let originals: Originals
         private let spread: FakePlaces
         private var hasFailed = false
-        private let cancelsDeleting: Bool
-        let changes: AsyncStream<Void>
-        private let change: AsyncStream<Void>.Continuation
+        let cancelsDeleting: Bool
+        var fakeAlbums: FakeAlbums
+        private var listeners: [AsyncStream<Void>.Continuation] = []
+
+        var changes: AsyncStream<Void> {
+            let (changes, listener) = AsyncStream<Void>.makeStream()
+            listeners.append(listener)
+            return changes
+        }
+
+        func announce() { for listener in listeners { listener.yield() } }
 
         init?(arguments: UserDefaults) {
             guard let access = Self.access("fakePhotoAccess", in: arguments) else { return nil }
-            if !arguments.bool(forKey: "keepsSettings") { try? FileManager.default.removeItem(at: Settings.appFolder) }
+            if !arguments.bool(forKey: "keepsSettings") { try? FileManager.default.removeItem(at: AppFolder.url) }
             self.access = access
             count = arguments.integer(forKey: "fakePhotos")
             days = (arguments.string(forKey: "fakePhotoDays") ?? "").split(separator: ",").compactMap { Int($0) }
             originals = Originals(in: arguments)
             spread = FakePlaces(in: arguments)
             cancelsDeleting = arguments.bool(forKey: "fakeCancelsDeleting")
-            (changes, change) = AsyncStream.makeStream()
+            fakeAlbums = FakeAlbums(arguments: arguments)
 
             guard let later = Self.access("fakePhotoAccessAfterReturn", in: arguments) else { return }
             Task {
@@ -42,7 +50,7 @@
 
         func pickPhotos() {
             added = (0..<3).map { Photo(id: "new \($0)", taken: .now, modified: nil, isFavorite: false, size: Self.size) }
-            change.yield()
+            announce()
         }
 
         /// 어제부터 거꾸로 하루에 1장에서 13장까지. 일곱째마다 별이 있다. [pickPhotos] 로 더한 사진이 가장 최근이다.
@@ -95,7 +103,7 @@
                 case .deleted where !hasFailed:
                     hasFailed = true
                     deleted.insert(photo)
-                    change.yield()
+                    announce()
                     continuation.finish()
                 default: continuation.finish()
                 }
@@ -134,14 +142,14 @@
 
         func setFavorite(_ isFavorite: Bool, of photos: [Photo.ID]) async -> Bool {
             for photo in photos { favorites[photo] = isFavorite }
-            change.yield()
+            announce()
             return true
         }
 
         func delete(_ photos: [Photo.ID]) async -> DeleteResult {
             guard !cancelsDeleting else { return .cancelled }
             deleted.formUnion(photos)
-            change.yield()
+            announce()
             return .deleted
         }
 

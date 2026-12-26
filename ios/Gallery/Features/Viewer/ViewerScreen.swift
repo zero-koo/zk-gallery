@@ -9,6 +9,9 @@ struct ViewerScreen: View {
     let theme: ColorScheme
     @State private var showsBars = true
     @State private var showsInfo = false
+    @State private var adding: PhotosToAdd?
+    @State private var isRemoving = false
+    @Environment(AlbumStore.self) private var albums
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isSceneCaptured) private var isCaptured
     @Environment(\.scenePhase) private var scenePhase
@@ -25,9 +28,13 @@ struct ViewerScreen: View {
         .overlay {
             // 없어진 사진에는 누를 그림이 없어 단추를 다시 부를 수 없다.
             if showsBars || model.seen == nil {
-                ViewerBars(model: model, onBack: { dismiss() }, onInfo: { showsInfo = true })
-                    .environment(\.colorScheme, theme)
-                    .transition(.opacity)
+                ViewerBars(
+                    model: model, onBack: { dismiss() }, onInfo: { showsInfo = true },
+                    onAddToAlbum: { adding = model.seenID.map { PhotosToAdd(photos: [$0]) } },
+                    onRemoveFromAlbum: editableAlbum == nil ? nil : { isRemoving = true }
+                )
+                .environment(\.colorScheme, theme)
+                .transition(.opacity)
             }
         }
         .overlay { if isCaptured { CapturedCover(symbol: "chevron.backward", onBack: { dismiss() }) } }
@@ -41,6 +48,11 @@ struct ViewerScreen: View {
         .sheet(isPresented: $showsInfo) {
             if let id = model.seenID { PhotoInfoSheet(photo: id, library: model.library).preferredColorScheme(theme) }
         }
+        .addToAlbumSheet($adding, library: model.library, theme: theme, onDone: model.tell)
+        .removeFromAlbumAlert(isPresented: $isRemoving, count: 1) {
+            guard let album = editableAlbum else { return }
+            Task { await model.removeFromAlbum { await albums.remove($0, from: album) } }
+        }
         .sheet(item: Bindable(model.sharing).ready) { files in
             ShareSheet(files: files)
                 .preferredColorScheme(theme)
@@ -51,6 +63,14 @@ struct ViewerScreen: View {
         .task(id: model.seenID) { await model.readAbilities() }
         .onChange(of: model.isEmpty) { if model.isEmpty { dismiss() } }
         .onDisappear { model.sharing.stop() }
+    }
+
+    /// 이 사진을 연 앨범. 사진을 뺄 수 없으면 nil 이다.
+    private var editableAlbum: Album.ID? {
+        guard let id = model.album, albums.opened?.id == id, albums.opened?.album?.abilities.canRemove == true else {
+            return nil
+        }
+        return id
     }
 
     private var gone: some View {

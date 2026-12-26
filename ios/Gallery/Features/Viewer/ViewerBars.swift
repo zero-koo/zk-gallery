@@ -5,6 +5,9 @@ struct ViewerBars: View {
     let model: ViewerModel
     let onBack: () -> Void
     let onInfo: () -> Void
+    let onAddToAlbum: () -> Void
+    /// 뺄 수 있는 내 앨범에서 연 것이 아니면 nil 이다.
+    let onRemoveFromAlbum: (() -> Void)?
 
     static let topHeight: CGFloat = 52
     private static let gap: CGFloat = 14
@@ -54,7 +57,19 @@ struct ViewerBars: View {
             if let photo = model.seen {
                 TakenAt(date: photo.taken)
                 Spacer(minLength: 0)
-                RoundGlassButton(name: .info, symbol: "info.circle", size: Self.topHeight, action: onInfo)
+                if let onRemoveFromAlbum {
+                    Menu {
+                        Button(action: onInfo) { Text(.info) }
+                        Button(action: onRemoveFromAlbum) { Text(.removeFromAlbum) }
+                    } label: {
+                        RoundGlassLabel(symbol: "ellipsis", size: Self.topHeight)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityLabel(Text(.more))
+                } else {
+                    RoundGlassButton(name: .info, symbol: "info.circle", size: Self.topHeight, action: onInfo)
+                }
             }
         }
         .padding(.horizontal, 16)
@@ -67,6 +82,7 @@ struct ViewerBars: View {
             abilities: model.abilities,
             onShare: model.share,
             onSetFavorite: { isFavorite in Task { await model.setFavorite(isFavorite) } },
+            onAddToAlbum: onAddToAlbum,
             onDelete: { Task { await model.delete() } }
         )
     }

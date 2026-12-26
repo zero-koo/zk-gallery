@@ -62,12 +62,17 @@ import Testing
 
     @Test func keepsOnlyWhatCannotBeDeleted() async {
         library.fixed = ["4-1"]
+        var dropped: Set<Photo.ID> = []
+        let selection = Selection(library: library) { dropped = $0 }
+        selection.update(to: photos)
         selection.choose(["5-1", "4-1"])
         let deleting = Task { await selection.delete() }
         await until { library.answer != nil }
+        #expect(dropped.isEmpty)
         library.answer?.resume(returning: .deleted)
         await deleting.value
 
+        #expect(dropped == ["5-1"])
         #expect(library.deletes == [["5-1"]])
         #expect(selection.chosen == ["4-1"])
         #expect(selection.notice?.text == .deleteImpossible(1))

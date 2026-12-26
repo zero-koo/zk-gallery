@@ -43,6 +43,10 @@ nonisolated struct PhotosByDay: Equatable, Sendable {
         self.today = today
     }
 
+    func without(_ gone: Set<Photo.ID>, calendar: Calendar = .current) -> PhotosByDay {
+        PhotosByDay(photos.filter { !gone.contains($0.id) }, now: today, calendar: calendar)
+    }
+
     func place(of id: Photo.ID) -> Int? {
         photos.firstIndex { $0.id == id }
     }

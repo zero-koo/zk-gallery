@@ -18,6 +18,146 @@
         }
       }
     },
+    "addedToAlbum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added %#@photos@ to “%2$@”"
+          },
+          "substitutions" : {
+            "photos" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg photo"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg photos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%2$@’에 %#@photos@ 넣었어요"
+          },
+          "substitutions" : {
+            "photos" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg장"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "addToAlbum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범에 넣기"
+          }
+        }
+      }
+    },
+    "album" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범"
+          }
+        }
+      }
+    },
+    "albumEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This album is empty"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범이 비어 있어요"
+          }
+        }
+      }
+    },
+    "albumName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album name"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 이름"
+          }
+        }
+      }
+    },
+    "albumNotChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t change the album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범을 바꾸지 못했어요"
+          }
+        }
+      }
+    },
     "albums" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31,6 +171,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앨범"
+          }
+        }
+      }
+    },
+    "albumsAll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체"
+          }
+        }
+      }
+    },
+    "albumsDevice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device albums"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기 앨범"
+          }
+        }
+      }
+    },
+    "albumsMine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My albums"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 앨범"
+          }
+        }
+      }
+    },
+    "albumsNeedFullAccess" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To see all your albums from Photos, allow full access"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 앱의 앨범을 모두 보려면 전체 허용이 필요해요"
+          }
+        }
+      }
+    },
+    "albumWithoutName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unnamed album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름 없는 앨범"
+          }
+        }
+      }
+    },
+    "alreadyInAlbum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in “%@”"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 ‘%@’에 있어요"
           }
         }
       }
@@ -275,6 +517,57 @@
         }
       }
     },
+    "coverAutomatic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a photo to use it as the cover. Until you do, the newest photo is the cover. The cover in Photos doesn’t change."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표지로 쓸 사진을 눌러 주세요. 고르지 않으면 가장 늦게 찍은 사진이 표지예요. 사진 앱의 표지는 바뀌지 않아요."
+          }
+        }
+      }
+    },
+    "coverBackToAutomatic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use automatic cover"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동으로 되돌리기"
+          }
+        }
+      }
+    },
+    "coverChosen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You chose this cover ·"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 고른 표지예요 ·"
+          }
+        }
+      }
+    },
     "crashLog" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -305,6 +598,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "아래의 글이 전부예요. 공유하면 이 글이 그대로 나가요."
+          }
+        }
+      }
+    },
+    "create" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만들기"
+          }
+        }
+      }
+    },
+    "createAndAdd" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create and add"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "만들어 넣기"
           }
         }
       }
@@ -357,6 +684,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "deleteAlbum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 지우기"
           }
         }
       }
@@ -805,6 +1149,23 @@
         }
       }
     },
+    "manageAlbum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범 관리"
+          }
+        }
+      }
+    },
     "map" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -891,6 +1252,40 @@
         }
       }
     },
+    "newAlbum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 앨범"
+          }
+        }
+      }
+    },
+    "noAlbums" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven’t made an album yet"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 만든 앨범이 없어요"
+          }
+        }
+      }
+    },
     "noBorrowedPhotos" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -921,6 +1316,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "남은 오류 기록이 없어요"
+          }
+        }
+      }
+    },
+    "noFavorites" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos you star show up here"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "별을 누른 사진이 여기 모여요"
           }
         }
       }
@@ -1006,6 +1418,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "카메라 앱에서 위치 정보를 켜고 찍은 사진이 여기에 나와요."
+          }
+        }
+      }
+    },
+    "notAddedToAlbum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t add to the album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범에 넣지 못했어요"
           }
         }
       }
@@ -1455,6 +1884,23 @@
         }
       }
     },
+    "pickCover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose cover"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표지 고르기"
+          }
+        }
+      }
+    },
     "pickedPhotos" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1717,13 +2163,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your settings are kept, and the crash log if you turned it on. Places are not stored. Other apps can’t see any of this, and the app tells iOS to leave it out of iCloud backup. It is all deleted with the app."
+            "value" : "Your settings and the album covers you chose are kept, and the crash log if you turned it on. Places are not stored. Other apps can’t see any of this, and the app tells iOS to leave it out of iCloud backup. It is all deleted with the app."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "고른 설정과, 켰을 때만 오류 기록을 둬요. 찍은 곳은 저장하지 않아요. 다른 앱은 볼 수 없고, iCloud 백업에 넣지 말라고 iOS에 알려 둬요. 앱을 지우면 함께 지워져요."
+            "value" : "고른 설정과 앨범의 표지, 켰을 때만 오류 기록을 둬요. 찍은 곳은 저장하지 않아요. 다른 앱은 볼 수 없고, iCloud 백업에 넣지 말라고 iOS에 알려 둬요. 앱을 지우면 함께 지워져요."
           }
         }
       }
@@ -2085,6 +2531,126 @@
         }
       }
     },
+    "remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빼기"
+          }
+        }
+      }
+    },
+    "removeFromAlbum" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from album"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범에서 빼기"
+          }
+        }
+      }
+    },
+    "removeFromAlbumQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove %lld photo from the album?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Remove %lld photos from the album?"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld장을 앨범에서 뺄까요?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "removeKeepsPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the album changes. Your photos are not deleted."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앨범에서만 빠져요. 사진은 지워지지 않고 그대로 남아요."
+          }
+        }
+      }
+    },
+    "rename" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름 바꾸기"
+          }
+        }
+      }
+    },
+    "save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장"
+          }
+        }
+      }
+    },
     "select" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2287,6 +2853,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "무엇이 적혔는지 보고 공유할 수 있어요"
+          }
+        }
+      }
+    },
+    "showPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to photos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 보러 가기"
           }
         }
       }

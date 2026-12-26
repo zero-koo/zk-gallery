@@ -3,6 +3,8 @@ import SwiftUI
 /// 화면 위에 뜨는 유리 메뉴. 왼쪽 아래의 알약과 오른쪽 아래의 더보기 단추다.
 struct GlassMenu: View {
     @Binding var state: MenuState
+    /// 아직 읽지 못했으면 nil 이다.
+    let favorites: Int?
     /// 오른쪽에 선 판이 차지하는 너비. 있으면 더보기 단추가 메뉴 옆으로 온다.
     var sidePanel: CGFloat = 0
     @ScaledMetric(relativeTo: .caption) private var scaledName = 12
@@ -78,7 +80,9 @@ struct GlassMenu: View {
         return Menu {
             ForEach(MoreItem.allCases, id: \.self) { item in
                 Toggle(isOn: Binding(get: { state.more == item }, set: { _ in state.more = item })) {
-                    Label(String(localized: item.name), systemImage: item.symbol)
+                    Text(item.name)
+                    if item == .favorites, let favorites { Text(.photoCount(favorites)) }
+                    Image(systemName: item.symbol)
                 }
             }
         } label: {
