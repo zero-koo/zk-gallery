@@ -52,6 +52,23 @@
         }
       }
     },
+    "barlowUse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The font used for date numbers · SIL Open Font License 1.1"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "날짜의 숫자에 쓴 글꼴 · SIL Open Font License 1.1"
+          }
+        }
+      }
+    },
     "calendar" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -65,6 +82,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "달력"
+          }
+        }
+      }
+    },
+    "cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취소"
           }
         }
       }
@@ -99,6 +133,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고른 사진 바꾸기"
+          }
+        }
+      }
+    },
+    "columns" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld열"
+          }
+        }
+      }
+    },
+    "crashLog" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오류 기록"
+          }
+        }
+      }
+    },
+    "crashLogContents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is everything in the log. Sharing sends exactly this text."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래의 글이 전부예요. 공유하면 이 글이 그대로 나가요."
           }
         }
       }
@@ -201,6 +286,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앞뒤 사진"
+          }
+        }
+      }
+    },
+    "gridColumns" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grid columns"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "격자의 열 수"
+          }
+        }
+      }
+    },
+    "gridColumnsNarrow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For narrow screens like this one. Wide screens, such as a sideways phone, remember their own."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금처럼 좁은 화면에서 쓰는 열 수예요. 눕히거나 넓힌 화면의 열 수는 따로 기억해요."
+          }
+        }
+      }
+    },
+    "gridColumnsWide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For wide screens like this one. Narrow screens, such as an upright phone, remember their own."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금처럼 넓은 화면에서 쓰는 열 수예요. 세우거나 좁힌 화면의 열 수는 따로 기억해요."
+          }
+        }
+      }
+    },
+    "hiddenPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden photos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가린 사진"
+          }
+        }
+      }
+    },
+    "hiddenPhotosDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos you hid in the Photos app don’t appear here."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 앱에서 가린 사진은 여기에 나오지 않아요."
           }
         }
       }
@@ -324,6 +494,40 @@
         }
       }
     },
+    "keepCrashLog" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep a crash log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오류 기록 남기기"
+          }
+        }
+      }
+    },
+    "keepCrashLogDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the app stops unexpectedly, the reason is written on this device only, the next time you open it. Photo names, album names, and places are never written. Turning this off also deletes the log."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱이 갑자기 꺼지면 다음에 켤 때 그 까닭을 이 기기에만 적어요. 사진 이름, 앨범 이름, 찍은 곳은 적지 않아요. 끄면 남은 기록도 지워져요."
+          }
+        }
+      }
+    },
     "map" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -354,6 +558,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "더보기"
+          }
+        }
+      }
+    },
+    "noCrashLog" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no crash log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남은 오류 기록이 없어요"
           }
         }
       }
@@ -422,6 +643,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "설정 열기"
+          }
+        }
+      }
+    },
+    "openSourceLicenses" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open source licenses"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오픈소스 라이선스"
+          }
+        }
+      }
+    },
+    "openSourceLicensesDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The font included in this app"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앱에 든 글꼴"
           }
         }
       }
@@ -665,6 +920,414 @@
         }
       }
     },
+    "placeMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To show photos on a map, the app needs to read where they were taken"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지도를 보려면 사진을 찍은 곳을 읽어야 해요"
+          }
+        }
+      }
+    },
+    "placePromise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It remembers the latitude and longitude saved with your photos only while the app is open, and doesn’t store them.\nIt doesn’t ask where you are now.\n\nThe map itself is downloaded from Apple over the internet. Apple can tell which area you are looking at. Your photos and the list of places are not sent."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진에 적힌 위도와 경도를 앱이 켜져 있는 동안에만 기억하고 저장하지 않아요.\n지금 있는 곳은 묻지 않아요.\n\n지도의 그림은 인터넷으로 애플에서 받아요. 애플은 어느 지역의 지도를 보는지 알 수 있어요. 사진과 찍은 곳의 목록은 보내지 않아요."
+          }
+        }
+      }
+    },
+    "placeStart" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작"
+          }
+        }
+      }
+    },
+    "privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 안내"
+          }
+        }
+      }
+    },
+    "privacyCapture" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen recording and screenshots"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "화면 녹화와 스크린샷"
+          }
+        }
+      }
+    },
+    "privacyCaptureDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While a photo is open in full screen, it is hidden if the screen is being recorded or shared. The app can’t block screenshots."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 전체 화면으로 보는 동안 화면을 녹화하거나 공유하면 사진을 가려요. 스크린샷은 앱이 막을 수 없어요."
+          }
+        }
+      }
+    },
+    "privacyCrashLogDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is off at first. When it is on and the app stops unexpectedly, it writes what iOS reports: the error numbers, where in the code it happened, the app and iOS versions, and the device model. The log leaves the device only when you share it, and turning it off deletes it."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처음에는 꺼져 있어요. 켜면 앱이 갑자기 꺼졌을 때 iOS가 알려 주는 오류의 번호와 코드의 자리, 앱과 iOS의 버전, 기기 모델을 적어요. 직접 공유할 때만 나가고, 끄면 지워져요."
+          }
+        }
+      }
+    },
+    "privacyDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What this app sees and where it keeps it"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앱이 무엇을 보고 어디에 남기는지"
+          }
+        }
+      }
+    },
+    "privacyKept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is kept inside the app"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 안에 남기는 것"
+          }
+        }
+      }
+    },
+    "privacyKeptDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your settings are kept, and the crash log if you turned it on. Places are not stored. Other apps can’t see any of this, and the app tells iOS to leave it out of iCloud backup. It is all deleted with the app."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고른 설정과, 켰을 때만 오류 기록을 둬요. 찍은 곳은 저장하지 않아요. 다른 앱은 볼 수 없고, iCloud 백업에 넣지 말라고 iOS에 알려 둬요. 앱을 지우면 함께 지워져요."
+          }
+        }
+      }
+    },
+    "privacyLibrary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Photos app and iCloud"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 앱과 iCloud"
+          }
+        }
+      }
+    },
+    "privacyLibraryDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app doesn’t copy your photos. It shows the ones in the Photos app. Deleting a photo or changing a favorite here changes it there too. If iCloud Photos is on, iOS carries the change to your other devices.\n\nIf an original is only in iCloud, just the one photo you open in full screen or share is downloaded from your iCloud."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 앱은 사진을 복사해 두지 않고 사진 앱의 것을 그대로 보여 줘요. 여기서 지우거나 즐겨찾기를 바꾸면 사진 앱에서도 바뀌어요. iCloud 사진을 켰으면 iOS가 다른 기기에도 옮겨요.\n\n원본이 iCloud에만 있으면, 크게 열거나 공유하는 그 한 장만 내 iCloud에서 받아요."
+          }
+        }
+      }
+    },
+    "privacyMap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you view the map"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지도를 볼 때"
+          }
+        }
+      }
+    },
+    "privacyMapDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app connects to Apple to download the map only after you turn on reading where photos were taken and open the map. Your photos, the list of places, and the positions of the pins are not sent. But the map opens on the area where your photos were taken, so Apple can tell which area you are looking at.\n\nApple says that using its Maps app sends the time of the request, the device model and software version, and the area shown. It doesn’t say separately what else it receives from maps inside other apps. How Apple uses this is covered by Apple’s privacy policy."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찍은 곳 읽기를 켜고 지도를 열 때만 애플에 연결해 지도의 그림을 받아요. 사진, 찍은 곳의 목록, 핀의 자리는 보내지 않아요. 다만 지도는 사진을 찍은 곳들이 보이게 열리므로, 애플은 어느 지역의 지도를 보는지 알 수 있어요.\n\n애플은 지도 앱을 쓰면 요청한 때, 기기 모델과 소프트웨어 버전, 보고 있는 지역을 받는다고 알려요. 다른 앱 안의 지도에서 무엇을 더 받는지는 따로 적어 두지 않았어요. 애플이 이것을 어떻게 쓰는지는 애플의 개인정보 처리방침을 따라요."
+          }
+        }
+      }
+    },
+    "privacyOutside" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outside the app"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 밖의 일"
+          }
+        }
+      }
+    },
+    "privacyOutsideDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If sharing analytics is on for your device, Apple may collect reports of the app crashing or freezing. This app doesn’t send them and can’t stop them."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기에서 분석 공유를 켜 두었으면 애플이 앱이 꺼지거나 멈춘 일을 따로 모을 수 있어요. 이 앱이 보내거나 막을 수 있는 것이 아니에요."
+          }
+        }
+      }
+    },
+    "privacyPermission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쓰는 권한"
+          }
+        }
+      }
+    },
+    "privacyPermissionDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app asks for one permission, to see and change your photos. You can show it just the photos you pick. It doesn’t ask where your device is now."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 보고 고치는 권한 하나만 물어요. 고른 사진만 보여 줄 수도 있어요. 기기가 지금 있는 위치는 묻지 않아요."
+          }
+        }
+      }
+    },
+    "privacyPromise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your photos are not sent anywhere"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 어디에도 보내지 않아요"
+          }
+        }
+      }
+    },
+    "privacyPromiseDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The maker of this app collects nothing. There are no accounts and no ads. The internet is used only when you view the map, and when you open a photo that is only in iCloud, or share it from there."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱을 만든 사람은 아무 자료도 모으지 않아요. 계정과 광고도 없어요. 인터넷은 지도를 볼 때와, iCloud에만 있는 사진을 크게 열어 보거나 거기서 공유할 때만 써요."
+          }
+        }
+      }
+    },
+    "privacySharing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you share"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유할 때"
+          }
+        }
+      }
+    },
+    "privacySharingDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A photo goes to another app only when you tap Share and pick that app. It can include the date, place, and camera. The file made for sharing is deleted when you finish. How the photo is used is up to that app."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유를 누르고 받을 앱을 골라야만 사진이 그 앱으로 나가요. 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있어요. 공유하려고 꺼낸 파일은 끝나면 지워요. 그 앱이 사진을 어떻게 쓰는지는 그 앱에 달려 있어요."
+          }
+        }
+      }
+    },
+    "readPlaces" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read where photos were taken"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찍은 곳 읽기"
+          }
+        }
+      }
+    },
+    "readPlacesDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets you see your photos on a map. Turning this off forgets the places it read."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지도에서 사진을 볼 수 있어요. 끄면 읽은 곳을 바로 잊어요."
+          }
+        }
+      }
+    },
     "receivingOriginal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -678,6 +1341,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud 에서 원본을 받는 중"
+          }
+        }
+      }
+    },
+    "recoverMany" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For several photos, tap Select and choose them, then tap Recover in the More menu at the top. Tap once more to confirm."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여러 장이면 ‘선택’을 눌러 고른 다음, 위쪽의 더 보기 단추에서 ‘복구’를 눌러요. 여기서도 한 번 더 눌러요."
+          }
+        }
+      }
+    },
+    "recoverOne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a photo, then tap Recover. Tap once more to confirm."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 누르고 ‘복구’를 눌러요. 확인을 묻는 창에서 한 번 더 눌러요."
+          }
+        }
+      }
+    },
+    "recoverOpenCollections" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Photos app, tap Collections, and scroll to the bottom."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 앱을 열고 ‘모음’을 누른 다음, 맨 아래까지 내려요."
+          }
+        }
+      }
+    },
+    "recoverOpenDeleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under Utilities, tap Recently Deleted."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘기타’에서 ‘최근 삭제된 항목’을 눌러요."
+          }
+        }
+      }
+    },
+    "recoverTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to recover"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "되돌리는 방법"
+          }
+        }
+      }
+    },
+    "recoverUnlock" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap View Album, then unlock it with Face ID, Touch ID, or your passcode."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘앨범 보기’를 누르고 Face ID, Touch ID, 암호 가운데 하나로 열어요."
           }
         }
       }
@@ -750,6 +1515,142 @@
         }
       }
     },
+    "showCrashLog" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View crash log"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오류 기록 보기"
+          }
+        }
+      }
+    },
+    "showCrashLogDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See what was written, then share it if you like"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무엇이 적혔는지 보고 공유할 수 있어요"
+          }
+        }
+      }
+    },
+    "stopCrashLogDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The existing log will be deleted too."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남아 있는 기록도 지워져요."
+          }
+        }
+      }
+    },
+    "stopCrashLogQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off the crash log?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오류 기록을 끌까요?"
+          }
+        }
+      }
+    },
+    "theme" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테마"
+          }
+        }
+      }
+    },
+    "themeDark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다크"
+          }
+        }
+      }
+    },
+    "themeDevice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device setting"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기 설정"
+          }
+        }
+      }
+    },
+    "themeLight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라이트"
+          }
+        }
+      }
+    },
     "trash" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -767,6 +1668,125 @@
         }
       }
     },
+    "trashDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay in Recently Deleted. iOS doesn’t let other apps look inside it, so you recover them in the Photos app."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 앱의 ‘최근 삭제된 항목’에 남아 있어요. iOS가 다른 앱에는 그 안을 보여 주지 않아서, 되돌리는 것도 사진 앱에서 해요."
+          }
+        }
+      }
+    },
+    "trashEverywhere" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They are deleted on your other devices too"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에서도 지워져요"
+          }
+        }
+      }
+    },
+    "trashEverywhereDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devices with iCloud Photos turned on all show the same photos."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 사진을 켠 기기는 모두 같은 사진을 봐요."
+          }
+        }
+      }
+    },
+    "trashExpiry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They are gone for good after about 30 days"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30일쯤 뒤에 완전히 지워져요"
+          }
+        }
+      }
+    },
+    "trashExpiryDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If your iCloud storage is full, they may be deleted sooner."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 저장 공간이 모자라면 더 일찍 지워질 수도 있어요."
+          }
+        }
+      }
+    },
+    "trashMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted photos are in the Photos app"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지운 사진은 사진 앱에 있어요"
+          }
+        }
+      }
+    },
+    "trashNotes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good to know"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알아 둘 것"
+          }
+        }
+      }
+    },
     "tryAgain" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -780,6 +1800,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "다시 시도"
+          }
+        }
+      }
+    },
+    "turnOff" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄기"
+          }
+        }
+      }
+    },
+    "version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버전 %@"
           }
         }
       }

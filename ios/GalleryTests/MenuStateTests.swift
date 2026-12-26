@@ -23,4 +23,15 @@ struct MenuStateTests {
         #expect(menu.more == nil)
         #expect(menu.selectedTab == tab)
     }
+
+    @Test func openingTheSameMoreScreenAgainLeavesThePageInside() {
+        var menu = MenuState()
+        menu.more = .about
+        menu.pages.append(.privacy)
+        #expect(menu.more == .about)
+
+        menu.more = .about
+
+        #expect(menu.pages == [.more(.about)])
+    }
 }
