@@ -120,6 +120,11 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
             x: middle.x - room.midX * scale, y: middle.y - room.midY * scale,
             width: map.bounds.width * scale, height: map.bounds.height * scale)
         map.show(rect, animated: false)
+        // 애플 지도는 온 세계가 보일 만큼 줄지 않는다. 다 보일 수 없으면 가장 많이 찍은 곳을 보인다.
+        if map.wholeRect.width < rect.width * 0.9 {
+            let all = now.clusters.clusters(in: now.start, level: level)
+            if let most = all.max(by: { $0.count < $1.count }) { center(most.spot, animated: false) }
+        }
     }
 
     private func center(_ spot: MapSpot, animated: Bool) {
@@ -131,13 +136,16 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
         map.show(rect, animated: animated && !UIAccessibility.isReduceMotionEnabled)
     }
 
+    private var level: Int {
+        PlaceClusters.level(mapWidth: map.bounds.width, part: map.wholeRect.width / MKMapSize.world.width)
+    }
+
     private func showPins() {
         guard map.bounds.width > 0 else { return }
         let rect = map.wholeRect
         let scale = rect.width / map.bounds.width
         let seen = rect.insetBy(dx: -Self.around * scale, dy: -Self.around * scale)
         let world = MKMapSize.world.width
-        let level = PlaceClusters.level(mapWidth: map.bounds.width, part: rect.width / world)
         let area = MapArea(left: seen.minX / world, top: seen.minY / world, width: seen.width / world, height: seen.height / world)
         pins.show(now.clusters, in: area, level: level, chosen: now.selected?.cluster.cover)
         now.events.onLevel(level)

@@ -10,6 +10,9 @@ banned=(
     '(NS)?URL(Session|Request|Connection|Download)[A-Za-z]*|resourceBytes'
     'NW[A-Z][A-Za-z]*|CF(HTTP|Stream|Socket|Host)[A-Za-z]*|WK[A-Z][A-Za-z]*|SFSafariViewController'
     'AsyncImage|getaddrinfo|CLGeocoder|MK(Reverse)?Geocod[A-Za-z]*|MKLocalSearch[A-Za-z]*'
+    # 지도는 보는 것만 쓴다. 둘러보기, 장소, 길 찾기, 지금 있는 곳은 쓰지 않는다.
+    'MK(LookAround|Directions|MapItemRequest|MapSnapshot|TileOverlay|LocalPointsOfInterest|UserLocation|UserTracking)[A-Za-z]*'
+    'showsUserLocation|userTrackingMode|CL(LocationManager|LocationUpdate|Monitor|BackgroundActivity)[A-Za-z]*'
     # 주소를 받으면 인터넷에서도 읽는다. 기기의 파일은 FileManager 나 contentsOfFile 로 읽는다.
     '((NS(Mutable)?)?(Data|String|Array|Dictionary)|XMLParser|init)\(contentsOf|^ *contentsOf'
 )

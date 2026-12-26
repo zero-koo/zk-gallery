@@ -148,18 +148,18 @@ private struct PlacesOnMap: View {
 
 private struct MapLabel: View {
     let count: Int
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { facts }
-            VStack(alignment: .leading, spacing: 2) { facts }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .frame(minHeight: 48)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        let layout =
+            textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout { facts }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .frame(minHeight: 48)
+            .glassEffect(.regular, in: .rect(cornerRadius: 24))
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder private var facts: some View {
