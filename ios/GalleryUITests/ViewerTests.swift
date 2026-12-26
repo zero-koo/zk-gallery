@@ -26,8 +26,10 @@ import XCTest
     /// 시스템의 전환은 이렇게 빠른 쓸기를 받지 않는다.
     func testClosesWithAFastSwipe() {
         open()
+        let seen = strip
         app.swipeDown(velocity: 4000)
         XCTAssertTrue(app.buttons["정보"].disappears())
+        XCTAssertTrue(app.photos.matching(NSPredicate(format: "label == %@", seen)).firstMatch.isHittable)
     }
 
     func testAZoomedPhotoMovesInsteadOfTurningOrClosing() {

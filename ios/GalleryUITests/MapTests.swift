@@ -35,9 +35,8 @@ import XCTest
         XCTAssertTrue(
             eventually {
                 let counts = pinCounts()
-                if !counts.isEmpty, counts != [60] { return true }
-                pins.firstMatch.pinch(withScale: 3, velocity: 3)
-                return false
+                if counts == [60] { pin(60).pinch(withScale: 3, velocity: 3) }
+                return !counts.isEmpty && counts != [60]
             })
     }
 

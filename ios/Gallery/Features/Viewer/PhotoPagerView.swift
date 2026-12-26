@@ -222,7 +222,7 @@ final class PhotoPagerView<Viewed: ViewedPhoto>: UIView, UIScrollViewDelegate {
 }
 
 /// 아래로 쓸어 닫는 것은 시스템의 전환이 맡지만, 첫 움직임이 한 번에 크게 오면 시스템의 인식기가 물러난다.
-/// 빠르게 쓸거나 앱이 한 프레임을 놓쳤을 때다(iOS 26.5 시뮬레이터). 물러난 뒤에만 앱이 받아 닫는다.
+/// 빠르게 쓸거나 앱이 한 프레임을 놓쳤을 때다(iOS 26.5 시뮬레이터). 물러난 뒤에만 앱이 받아 닫는다. 손을 떼기 전에 닫힌다.
 extension PhotoPagerView: UIGestureRecognizerDelegate {
     override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         !(gesture is UISwipeGestureRecognizer) || current?.isZoomed != true
@@ -233,8 +233,6 @@ extension PhotoPagerView: UIGestureRecognizerDelegate {
         guard let holder = other.view, other is UIPanGestureRecognizer else { return false }
         return holder !== self && isDescendant(of: holder)
     }
-
-    func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool { true }
 }
 
 /// 손이 닿은 것만 알리고 물러난다. 인식한 손짓이 있으면 시스템이 쓸어 닫기를 시작하지 않는다.

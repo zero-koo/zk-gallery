@@ -104,8 +104,8 @@ import XCTest
 
     func testTurningTheScreenBackShowsTheSameWeek() {
         launch(["-fakePhotos", "2000"])
-        app.swipeUp()
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
         let days = app.buttons.matching(NSPredicate(format: "label CONTAINS '일, 사진'"))
         let seen = days.element(boundBy: days.count / 2)
         let (label, before) = (seen.label, seen.frame)
