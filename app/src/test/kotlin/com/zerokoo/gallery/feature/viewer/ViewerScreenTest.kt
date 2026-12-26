@@ -99,6 +99,7 @@ import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.NoAlbumPicker
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
+import com.zerokoo.gallery.support.backGesture
 import com.zerokoo.gallery.support.noViewerActions
 import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
@@ -932,6 +933,24 @@ class ViewerScreenTest {
     @Test
     fun `going back shows the last seen photo in the grid`() {
         open(day = 28)
+        for (day in 28 downTo 2) photoOf(day).performTouchInput { swipeLeft() }
+        photoOf(1).assertIsDisplayed()
+        back.performClick()
+        waitForGrid()
+        photoOf(1).assertIsDisplayed()
+    }
+
+    @Test
+    fun `going back shows the last seen photo even after back was previewed and given up`() {
+        open(day = 28)
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnUiThread { dispatcher.dispatchOnBackStarted(backGesture(0f)) }
+        compose.runOnUiThread { dispatcher.dispatchOnBackProgressed(backGesture(0.5f)) }
+        compose.waitUntil(5_000L) { menu.isDisplayed() }
+        compose.waitForIdle()
+        compose.runOnUiThread { dispatcher.dispatchOnBackCancelled() }
+        waitForViewer()
+
         for (day in 28 downTo 2) photoOf(day).performTouchInput { swipeLeft() }
         photoOf(1).assertIsDisplayed()
         back.performClick()

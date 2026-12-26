@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -199,8 +200,8 @@ class AlbumFlowTest {
     /** 돌아온 목록은 떠날 때의 것을 먼저 그리고 새로 읽는다. */
     private fun waitForNoText(text: String) = compose.waitUntil(5_000L) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
 
-    private fun waitForPhoto(day: Int) =
-        compose.waitUntil(5_000L) { compose.onAllNodesWithContentDescription("2026년 6월 ${day}일 사진").fetchSemanticsNodes().isNotEmpty() }
+    /** 전체 화면에는 옆 사진도 화면 밖에 놓여 있어, 보이는 것을 기다린다. */
+    private fun waitForPhoto(day: Int) = compose.waitUntil(5_000L) { photoOf(day).isDisplayed() }
 
     private fun photoOf(day: Int) = compose.onNodeWithContentDescription("2026년 6월 ${day}일 사진")
 
