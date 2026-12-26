@@ -23,7 +23,9 @@ import com.zerokoo.gallery.support.MediaStoreTestHelper
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -37,6 +39,7 @@ import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.IOException
+import java.util.concurrent.Executors
 
 @RunWith(AndroidJUnit4::class)
 class ThumbnailTest {
@@ -75,12 +78,13 @@ class ThumbnailTest {
         uri: Uri,
         size: ThumbnailSize,
         cache: ThumbnailCache,
+        dispatcher: CoroutineDispatcher = Dispatchers.IO,
     ): ImageResult {
         val loader =
             ImageLoader
                 .Builder(context)
                 .memoryCache(null)
-                .components { add(ThumbnailFetcher.Factory(context.contentResolver, cache, Dispatchers.IO)) }
+                .components { add(ThumbnailFetcher.Factory(context.contentResolver, cache, dispatcher)) }
                 .build()
         return loader.execute(ImageRequest.Builder(context).data(Thumbnail(uri, modifiedUtc = 1L, size)).build())
     }
@@ -105,18 +109,23 @@ class ThumbnailTest {
             load(insert(100, 300), ThumbnailSize.Medium, cache()).sides() shouldBe (100 to 100)
         }
 
-    /** 자바 힙에서는 비트맵이 아주 작아, 놓지 않으면 GC 가 늦게 와서 넘기는 동안 수십 MB 가 쌓인다. */
+    /**
+     * 자바 힙에서는 비트맵이 아주 작아, 놓지 않으면 GC 가 늦게 와서 넘기는 동안 수십 MB 가 쌓인다.
+     * 한 스레드에서 만든다. 에뮬레이터는 하드웨어 비트맵을 처음 만드는 스레드마다 4.6MB 를 잡고 놓지 않아, 스레드가 바뀌면 섞인다.
+     */
     @Test fun making_thumbnails_leaves_no_bitmaps_waiting_for_gc() =
-        runBlocking<Unit> {
-            val cache = cache()
-            val photos = List(12) { insert(1600, 1200) }
-            load(photos.first(), ThumbnailSize.Large, cache).shouldBeInstanceOf<SuccessResult>()
-            val before = Debug.getNativeHeapAllocatedSize()
+        Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { oneThread ->
+            runBlocking<Unit> {
+                val cache = cache()
+                val photos = List(12) { insert(1600, 1200) }
+                load(photos.first(), ThumbnailSize.Large, cache, oneThread).shouldBeInstanceOf<SuccessResult>()
+                val before = Debug.getNativeHeapAllocatedSize()
 
-            photos.drop(1).forEach { load(it, ThumbnailSize.Large, cache).sides() shouldBe (768 to 768) }
+                photos.drop(1).forEach { load(it, ThumbnailSize.Large, cache, oneThread).sides() shouldBe (768 to 768) }
 
-            val oneThumbnail = 768L * 768 * 4
-            Debug.getNativeHeapAllocatedSize() - before shouldBeLessThan 3 * oneThumbnail
+                val oneThumbnail = 768L * 768 * 4
+                Debug.getNativeHeapAllocatedSize() - before shouldBeLessThan 3 * oneThumbnail
+            }
         }
 
     @Test fun a_thumbnail_on_disk_is_used_without_reading_the_photo_again() =
