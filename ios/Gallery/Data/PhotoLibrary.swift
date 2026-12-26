@@ -38,6 +38,21 @@ protocol PhotoLibrary: PhotoPictures {
     /// 몇 장이든 iOS 가 먼저 확인을 한 번 묻는다. 답이 오지 않을 수 있으므로 사진이 목록에서 없어지는 것도 함께 본다.
     /// 지울 수 없는 사진이 섞여 있으면 묻지 않고 실패한다.
     func delete(_ photos: [Photo.ID]) async -> DeleteResult
+
+    // MARK: 앨범
+
+    /// 내 앨범은 사진 앱에 놓인 순서대로, 기기 앨범은 사진이 많은 것부터 놓는다. [covers] 는 고른 표지다.
+    func albums(covers: [Album.ID: Photo.ID]) async -> [Album]
+    /// 없는 앨범이면 nil 이다. 사진의 순서는 정해져 있지 않다.
+    func contents(of album: Album.ID, cover: Photo.ID?) async -> AlbumContents?
+    /// 실패하면 nil 이다.
+    func createAlbum(named name: String) async -> Album.ID?
+    func rename(_ album: Album.ID, to name: String) async -> Bool
+    /// 앨범만 지우고 사진은 남긴다. iOS 가 먼저 확인을 묻는다.
+    func deleteAlbum(_ album: Album.ID) async -> DeleteResult
+    /// 새로 들어간 장수. 실패하면 nil 이다.
+    func add(_ photos: [Photo.ID], to album: Album.ID) async -> Int?
+    func remove(_ photos: [Photo.ID], from album: Album.ID) async -> Bool
 }
 
 nonisolated enum FileStep: Equatable, Sendable {

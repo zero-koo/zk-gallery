@@ -23,26 +23,16 @@ nonisolated enum Theme: String, Codable, CaseIterable {
         didSet { if values != oldValue { save() } }
     }
 
-    static let appFolder = URL.applicationSupportDirectory.appending(path: "gallery", directoryHint: .isDirectory)
     let folder: URL
-    private var file: URL { folder.appending(path: "settings.json") }
+    private static let file = "settings.json"
 
     /// 읽지 못하면 처음 값이다.
-    init(folder: URL = appFolder) {
+    init(folder: URL = AppFolder.url) {
         self.folder = folder
-        let saved = FileManager.default.contents(atPath: folder.appending(path: "settings.json").path)
-        values = saved.flatMap { try? JSONDecoder().decode(Values.self, from: $0) } ?? Values()
+        values = AppFolder.read(Values.self, from: Self.file, in: folder) ?? Values()
     }
 
-    /// 담지 못해도 켜 있는 동안은 고른 값으로 쓴다.
-    private func save() {
-        var folder = folder
-        var withoutBackup = URLResourceValues()
-        withoutBackup.isExcludedFromBackup = true
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? folder.setResourceValues(withoutBackup)
-        try? JSONEncoder().encode(values).write(to: file, options: .atomic)
-    }
+    private func save() { AppFolder.write(values, to: Self.file, in: folder) }
 }
 
 extension Settings.Values {

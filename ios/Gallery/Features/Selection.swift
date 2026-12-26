@@ -8,6 +8,7 @@ import SwiftUI
     private(set) var notice: Notice?
 
     @ObservationIgnored private let library: any PhotoLibrary
+    private let onDelete: (Set<Photo.ID>) -> Void
     private var photos: [Photo] = []
     private var ids: Set<Photo.ID> = []
     @ObservationIgnored private var deletion: Deletion?
@@ -23,8 +24,9 @@ import SwiftUI
         let left: Int
     }
 
-    init(library: any PhotoLibrary) {
+    init(library: any PhotoLibrary, onDelete: @escaping (Set<Photo.ID>) -> Void = { _ in }) {
         self.library = library
+        self.onDelete = onDelete
         sharing = Sharing(library: library)
     }
 
@@ -85,6 +87,7 @@ import SwiftUI
         guard !able.isEmpty else { return finish(deletion) }
         self.deletion = deletion
         let result = await library.delete(able)
+        if case .deleted = result { onDelete(Set(able)) }
         guard self.deletion?.id == deletion.id else { return }
         switch result {
         case .deleted: finish(deletion)
@@ -111,9 +114,17 @@ import SwiftUI
         return (able, ids.count - able.count)
     }
 
-    private var chosenInOrder: [Photo.ID] {
+    var chosenInOrder: [Photo.ID] {
         guard let chosen else { return [] }
         return photos.lazy.map(\.id).filter(chosen.contains)
+    }
+
+    /// 빼면 고르기가 끝난다. [remove] 는 뺐는지를 답한다.
+    func removeFromAlbum(_ remove: ([Photo.ID]) async -> Bool) async {
+        let round = round
+        let isDone = await remove(chosenInOrder)
+        guard round == self.round else { return }
+        if isDone { end() } else { tell(.albumNotChanged) }
     }
 
     // MARK: 공유
@@ -125,7 +136,7 @@ import SwiftUI
         sharing.start(ids) { [weak self] in self?.tell(.shareFailed) }
     }
 
-    private func tell(_ text: LocalizedStringResource) {
+    func tell(_ text: LocalizedStringResource) {
         if isOn { notice = Notice(text) }
     }
 

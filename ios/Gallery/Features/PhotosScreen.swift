@@ -26,8 +26,7 @@ struct PhotosScreen: View {
     private var title: Text {
         if let chosen = selection.chosen { return Text(.selectedCount(chosen.count)) }
         guard let photos, !photos.photos.isEmpty, let seenMonth else { return Text(.photos) }
-        let isThisYear = Calendar.current.isDate(seenMonth, equalTo: photos.today, toGranularity: .year)
-        return Text(seenMonth, format: isThisYear ? .dateTime.month(.wide) : .dateTime.year().month(.wide))
+        return photos.name(ofMonth: seenMonth)
     }
 
     @ViewBuilder private var content: some View {
@@ -66,5 +65,13 @@ struct PhotosScreen: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
+    }
+}
+
+extension PhotosByDay {
+    /// 올해가 아니면 해도 적는다.
+    func name(ofMonth month: Date) -> Text {
+        let isThisYear = Calendar.current.isDate(month, equalTo: today, toGranularity: .year)
+        return Text(month, format: isThisYear ? .dateTime.month(.wide) : .dateTime.year().month(.wide))
     }
 }

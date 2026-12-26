@@ -3,6 +3,8 @@ import SwiftUI
 /// 고르는 동안 메뉴의 자리에 뜨는 할 일과 알림.
 struct SelectionActions: View {
     let selection: Selection
+    let library: any PhotoLibrary
+    @State private var adding: PhotosToAdd?
     private var sharing: Sharing { selection.sharing }
 
     var body: some View {
@@ -24,6 +26,7 @@ struct SelectionActions: View {
                     abilities: PhotoAbilities(canFavorite: true, canDelete: true),
                     onShare: selection.share,
                     onSetFavorite: { isFavorite in Task { await selection.setFavorite(isFavorite) } },
+                    onAddToAlbum: { adding = PhotosToAdd(photos: selection.chosenInOrder) },
                     onDelete: { Task { await selection.delete() } }
                 )
                 .transition(.opacity)
@@ -33,6 +36,7 @@ struct SelectionActions: View {
         .animation(.default, value: selection.chosen?.isEmpty)
         .animation(.default, value: selection.notice)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .addToAlbumSheet($adding, library: library, onDone: selection.tell)
         .sheet(item: Bindable(sharing).ready) { ShareSheet(files: $0) }
         .alert(
             Text(.originalsNotReceived(sharing.incomplete?.missing ?? 0)),

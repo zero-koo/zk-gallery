@@ -4,7 +4,8 @@ import SwiftUI
 struct PhotoGrid: View {
     let photos: PhotosByDay
     let library: any PhotoLibrary
-    let selection: Selection
+    /// 여러 장을 고르지 않는 격자면 nil 이다.
+    let selection: Selection?
     /// 제목 아래에 보이는 첫 사진의 달을 적는 곳. 하루뿐인 격자면 nil 이고, 날짜와 달을 보이지 않는다.
     let seenMonth: Binding<Date?>?
     /// 전체 화면으로 보고 있는 사진. 돌아올 칸이 화면에 있게 그 자리로 넘긴다.
@@ -38,7 +39,7 @@ struct PhotoGrid: View {
 private struct LaidGrid: View {
     let layout: GridLayout
     let library: any PhotoLibrary
-    let selection: Selection
+    let selection: Selection?
     let choices: [Int]
     let onChooseColumns: (Int) -> Void
     let seenMonth: Binding<Date?>?
@@ -100,7 +101,7 @@ private struct LaidGrid: View {
             }
         }
         .task(id: drag != nil) { await scrollWhileDragging() }
-        .sensoryFeedback(.selection, trigger: selection.chosen?.count ?? 0) { _, _ in drag != nil }
+        .sensoryFeedback(.selection, trigger: selection?.chosen?.count ?? 0) { _, _ in drag != nil }
         .overlay(alignment: .topTrailing) {
             FastScroller(height: layout.height, scroll: scroll) { offset in
                 seenMonth == nil ? nil : layout.photos.days[layout.day(at: offset)].date
@@ -116,7 +117,7 @@ private struct LaidGrid: View {
         let top = CGFloat(steps) * Self.step
         let seen = layout.photos(from: top - ahead, to: top + Self.step + viewport + ahead)
         let photos = layout.photos
-        let chosen = selection.chosen
+        let chosen = selection?.chosen
         return ZStack(alignment: .topLeading) {
             Color.clear
             if seenMonth != nil {
@@ -145,7 +146,7 @@ private struct LaidGrid: View {
                 .onTapGesture { press(photo.id) }
                 .accessibilityAction { press(photo.id) }
                 .accessibilityActions {
-                    if chosen == nil {
+                    if let selection, chosen == nil {
                         Button {
                             selection.toggle(photo.id)
                         } label: {
@@ -170,12 +171,13 @@ private struct LaidGrid: View {
     // MARK: 고르기
 
     private func press(_ photo: Photo.ID) {
-        if selection.isOn { selection.toggle(photo) } else { onOpen(photo) }
+        if let selection, selection.isOn { selection.toggle(photo) } else { onOpen(photo) }
     }
 
     private func startDrag(at point: CGPoint) {
         let place = layout.photo(at: point)
-        guard pinch == nil, CGRect(origin: layout.origin(of: place), size: CGSize(width: layout.cell, height: layout.cell)).contains(point)
+        guard let selection, pinch == nil,
+            CGRect(origin: layout.origin(of: place), size: CGSize(width: layout.cell, height: layout.cell)).contains(point)
         else { return }
         let photo = layout.photos.photos[place].id
         drag = DragSelect(from: photo, base: selection.chosen ?? [], finger: scroll.place.onScreen(point))
@@ -196,7 +198,7 @@ private struct LaidGrid: View {
             self.drag = nil
             return
         }
-        selection.choose(chosen)
+        selection?.choose(chosen)
     }
 
     /// 손가락이 멈춰 있어도 끝에 있는 동안은 넘어가며 이어 고른다.

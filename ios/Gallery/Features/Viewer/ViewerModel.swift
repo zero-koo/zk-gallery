@@ -3,6 +3,8 @@ import SwiftUI
 /// 전체 화면 하나가 열려 있는 동안의 상태.
 @Observable final class ViewerModel: Identifiable {
     let library: any PhotoLibrary
+    /// 이 사진을 연 앨범. 앨범에서 열면 그 앨범의 목록을 따른다.
+    let album: Album.ID?
     private(set) var pages: ViewerPages<Photo>
     /// 넘기는 도중이면 두 장의 사이다.
     private(set) var place: CGFloat
@@ -10,6 +12,7 @@ import SwiftUI
     let sharing: Sharing
     private(set) var notice: Notice?
     private(set) var abilities = PhotoAbilities()
+    private let onDelete: (Set<Photo.ID>) -> Void
     /// 하나뿐이던 사진을 지웠다.
     var isEmpty: Bool { pages.pages.isEmpty }
 
@@ -22,7 +25,12 @@ import SwiftUI
     /// 라이브러리가 바뀌었다고 알리기 전에 보일 별.
     private var favorites: [Photo.ID: Bool] = [:]
 
-    init(photos: [Photo], opened: Photo.ID, library: any PhotoLibrary, stayingInside: Bool = false) {
+    init(
+        photos: [Photo], opened: Photo.ID, library: any PhotoLibrary, stayingInside: Bool = false, album: Album.ID? = nil,
+        onDelete: @escaping (Set<Photo.ID>) -> Void = { _ in }
+    ) {
+        self.onDelete = onDelete
+        self.album = album
         self.photos = photos
         only = stayingInside ? Set(photos.map(\.id)) : nil
         self.library = library
@@ -85,7 +93,7 @@ import SwiftUI
         favorites[id] = isFavorite
         if await !library.setFavorite(isFavorite, of: [id]) {
             favorites[id] = nil
-            notice = Notice(.favoriteNotChanged)
+            tell(.favoriteNotChanged)
         }
     }
 
@@ -93,19 +101,35 @@ import SwiftUI
     func delete() async {
         guard let id = seenID, deleting.insert(id).inserted else { return }
         let result = await library.delete([id])
+        if case .deleted = result { onDelete([id]) }
         guard deleting.remove(id) != nil else { return }
         switch result {
         case .deleted:
             deleted.insert(id)
             showPhotos()
-        case .cancelled: notice = Notice(.notDeleted)
-        case .failed: notice = Notice(.deleteFailed)
+        case .cancelled: tell(.notDeleted)
+        case .failed: tell(.deleteFailed)
         }
     }
 
+    /// 빼면 다음 사진으로 넘어간다. 마지막 사진이면 닫힌다.
+    func removeFromAlbum(_ remove: ([Photo.ID]) async -> Bool) async {
+        guard let id = seenID, deleting.insert(id).inserted else { return }
+        let isDone = await remove([id])
+        guard deleting.remove(id) != nil else { return }
+        if isDone {
+            deleted.insert(id)
+            showPhotos()
+        } else {
+            tell(.albumNotChanged)
+        }
+    }
+
+    func tell(_ text: LocalizedStringResource) { notice = Notice(text) }
+
     func share() {
         guard let id = seenID else { return }
-        sharing.start([id]) { [weak self] in self?.notice = Notice(.shareFailed) }
+        sharing.start([id]) { [weak self] in self?.tell(.shareFailed) }
     }
 
     func hide(_ notice: Notice) {
