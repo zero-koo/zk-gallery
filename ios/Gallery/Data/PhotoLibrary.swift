@@ -33,11 +33,13 @@ protocol PhotoLibrary {
     func original(of photo: Photo.ID) -> AsyncStream<FileStep>
     /// 없는 사진이면 nil 이다.
     func details(of photo: Photo.ID) async -> PhotoDetails?
-    func abilities(for photo: Photo.ID) async -> PhotoAbilities
-    /// 바꾸지 못하면 거짓이다.
-    func setFavorite(_ isFavorite: Bool, of photo: Photo.ID) async -> Bool
-    /// iOS 가 먼저 확인을 묻는다. 답이 오지 않을 수 있으므로 사진이 목록에서 없어지는 것도 함께 본다.
-    func delete(_ photo: Photo.ID) async -> DeleteResult
+    /// 없는 사진은 답에 없다.
+    func abilities(for photos: [Photo.ID]) async -> [Photo.ID: PhotoAbilities]
+    /// 바꿀 수 없는 사진이 섞여 있으면 아무것도 바꾸지 않고 거짓이다.
+    func setFavorite(_ isFavorite: Bool, of photos: [Photo.ID]) async -> Bool
+    /// 몇 장이든 iOS 가 먼저 확인을 한 번 묻는다. 답이 오지 않을 수 있으므로 사진이 목록에서 없어지는 것도 함께 본다.
+    /// 지울 수 없는 사진이 섞여 있으면 묻지 않고 실패한다.
+    func delete(_ photos: [Photo.ID]) async -> DeleteResult
 }
 
 /// 전체 화면이 청하는 그림.

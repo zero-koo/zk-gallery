@@ -133,7 +133,7 @@ struct MapPanel: View {
 
     private func photos(side: CGFloat) -> some View {
         ForEach(selected.photos) { photo in
-            PhotoCell(photo: photo, side: side, corners: .inside, library: library)
+            PhotoCell(photo: photo, side: side, corners: .inside, library: library, isChosen: nil)
                 .equatable()
                 .matchedTransitionSource(id: photo.id, in: cellSpace)
                 .onTapGesture { links.onOpen(photo.id, selected) }

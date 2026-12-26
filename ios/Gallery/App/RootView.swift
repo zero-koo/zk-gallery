@@ -11,11 +11,18 @@ struct RootView: View {
     @State private var viewer: ViewerModel?
     /// 전체 화면이 커져 나온 칸이 든 곳.
     @State private var viewerSpace: Namespace.ID?
+    @State private var selection: Selection
     @Namespace private var cellSpace
     @Namespace private var panelSpace
     @Namespace private var placeSpace
     @Environment(Settings.self) private var settings
     @Environment(\.colorScheme) private var theme
+
+    init(library: any PhotoLibrary, isPartial: Bool) {
+        self.library = library
+        self.isPartial = isPartial
+        _selection = State(initialValue: Selection(library: library))
+    }
 
     var body: some View {
         GeometryReader { window in
@@ -26,8 +33,10 @@ struct RootView: View {
                 tabs
                     // 안전 영역에 더하면 TabView 안의 목록까지 전해지지 않는다. 목록은 홈 표시줄의 자리를 스스로 비운다.
                     .contentMargins(.bottom, max(0, menuHeight + GlassMenu.gapAbove - window.safeAreaInsets.bottom), for: .scrollContent)
-                // 좁은 창에서는 지도의 판이 메뉴를 대신한다.
-                if !isPanelOpen || isBeside {
+                if selection.isOn {
+                    SelectionActions(selection: selection)
+                } else if !isPanelOpen || isBeside {
+                    // 좁은 창에서는 지도의 판이 메뉴를 대신한다.
                     GlassMenu(state: $menu, sidePanel: isPanelOpen ? MapPanel.sideWidth : 0)
                         .onGeometryChange(for: CGFloat.self) {
                             $0.size.height
@@ -37,6 +46,7 @@ struct RootView: View {
                         .transition(.opacity)
                 }
             }
+            .animation(.default, value: selection.isOn)
             .animation(.smooth(duration: 0.3), value: isPanelOpen)
             // 메뉴는 시스템의 탭 막대처럼 홈 표시줄의 자리까지 내려간다.
             .ignoresSafeArea(.container, edges: .bottom)
@@ -49,7 +59,11 @@ struct RootView: View {
                 await map.read(photos, from: library)
             }
         }
-        .onChange(of: store.photos) { if let photos = store.photos { viewer?.update(to: photos.photos) } }
+        .onChange(of: store.photos) {
+            guard let photos = store.photos else { return }
+            viewer?.update(to: photos.photos)
+            selection.update(to: photos.photos)
+        }
         .fullScreenCover(item: $viewer) { viewer in
             ViewerScreen(model: viewer, cellSpace: viewerSpace ?? cellSpace, theme: theme)
                 #if DEBUG
@@ -77,7 +91,8 @@ struct RootView: View {
         switch tab {
         case .photos:
             PhotosScreen(
-                photos: store.photos, library: library, isPartial: isPartial, opened: seen(in: cellSpace), cellSpace: cellSpace
+                photos: store.photos, library: library, isPartial: isPartial, selection: selection, opened: seen(in: cellSpace),
+                cellSpace: cellSpace
             ) { opened in
                 open(ViewerModel(photos: store.photos?.photos ?? [], opened: opened, library: library), from: cellSpace)
             }
@@ -103,7 +118,8 @@ struct RootView: View {
         case .licenses: LicenseScreen()
         case .place(let place):
             PlaceScreen(
-                place: place, clusters: map.clusters, library: library, opened: seen(in: placeSpace), cellSpace: placeSpace,
+                place: place, clusters: map.clusters, library: library, selection: selection, opened: seen(in: placeSpace),
+                cellSpace: placeSpace,
                 onOpen: { open($0, in: $1, from: placeSpace) }
             )
         }

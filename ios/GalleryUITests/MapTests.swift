@@ -60,6 +60,15 @@ import XCTest
         app.buttons["사진 모두 보기"].tap()
         XCTAssertTrue(app.navigationBars["이곳에서 찍은 사진"].appears())
         XCTAssertTrue(app.buttons["더보기"].appears())
+        // 여기서도 고를 수 있고, 고르는 동안에는 뒤로 가지 않는다.
+        app.navigationBars.buttons["고르기"].tap()
+        XCTAssertTrue(app.navigationBars["0장 고름"].appears())
+        XCTAssertFalse(app.navigationBars.buttons["BackButton"].exists)
+        app.photos.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["1장 고름"].appears())
+        XCTAssertTrue(app.buttons["지우기"].appears())
+        app.navigationBars.buttons["고르기 끝내기"].tap()
+        XCTAssertTrue(app.navigationBars["이곳에서 찍은 사진"].appears())
         app.navigationBars.buttons["BackButton"].tap()
 
         // 판은 돌아와도 열려 있고, 지도의 빈 곳을 누르면 닫힌다.

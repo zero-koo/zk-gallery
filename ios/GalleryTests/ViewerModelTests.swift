@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-import UIKit
 
 @testable import Gallery
 
@@ -52,11 +51,11 @@ import UIKit
     @Test func stopsSharingWhenTurningThePage() async {
         let library = SlowLibrary()
         let model = ViewerModel(photos: photos, opened: "4-1", library: library)
-        model.startShare()
-        await until { model.sharing == 0.5 }
+        model.share()
+        await until { model.sharing.progress?.part == 0.5 }
         model.move(to: 2)
 
-        #expect(model.sharing == nil)
+        #expect(model.sharing.isIdle)
         await until { library.isShareStopped }
     }
 
@@ -85,33 +84,4 @@ import UIKit
         #expect(model.pages.pages.map(\.id) == ["5-1", "3-1"])
         #expect(model.seenID == "3-1")
     }
-
-    private func until(_ condition: () -> Bool) async {
-        while !condition() { await Task.yield() }
-    }
-}
-
-/// 답을 테스트가 정한다.
-private final class SlowLibrary: PhotoLibrary {
-    var answer: CheckedContinuation<DeleteResult, Never>?
-    private(set) var isShareStopped = false
-    let access = PhotoAccess.full
-    let changes = AsyncStream<Void> { $0.finish() }
-
-    func requestAccess() async {}
-    func pickPhotos() {}
-    func photos() async -> [Photo] { [] }
-    func places() async -> [Photo.ID: Place] { [:] }
-    func thumbnails(of _: Photo.ID, side _: Int) -> AsyncStream<UIImage> { AsyncStream { $0.finish() } }
-    func image(of _: Photo.ID, _: LargeImage) -> AsyncStream<ImageStep> { AsyncStream { $0.finish() } }
-    func original(of _: Photo.ID) -> AsyncStream<FileStep> {
-        AsyncStream { continuation in
-            continuation.yield(.receiving(0.5))
-            continuation.onTermination = { _ in Task { @MainActor in self.isShareStopped = true } }
-        }
-    }
-    func details(of _: Photo.ID) async -> PhotoDetails? { nil }
-    func abilities(for _: Photo.ID) async -> PhotoAbilities { PhotoAbilities(canFavorite: true, canDelete: true) }
-    func setFavorite(_: Bool, of _: Photo.ID) async -> Bool { false }
-    func delete(_: Photo.ID) async -> DeleteResult { await withCheckedContinuation { answer = $0 } }
 }

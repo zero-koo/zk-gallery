@@ -2,7 +2,7 @@ import Photos
 import Synchronization
 import UIKit
 
-/// 크게 연 사진 한 장을 읽는다. iCloud 에서 받아도 된다고 적는 곳은 이 파일뿐이다(docs/adr/0027).
+/// 크게 열거나 공유하는 사진을 한 장씩 읽는다. iCloud 에서 받아도 된다고 적는 곳은 이 파일뿐이다(docs/adr/0027).
 nonisolated final class OpenedPhotos: Sendable {
     private let manager: PHImageManager
     private let find: @Sendable (Photo.ID) -> PHAsset?

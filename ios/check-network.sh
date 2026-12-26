@@ -1,6 +1,6 @@
 #!/bin/bash
 # 앱의 코드가 인터넷을 쓰지 않는지 본다. 까닭과 예외는 docs/adr/0027 에 있다.
-# 크게 연 iCloud 사진 한 장을 받는 파일에서만 isNetworkAccessAllowed 를 쓸 수 있다.
+# 크게 열거나 공유하는 iCloud 사진을 받는 파일에서만 isNetworkAccessAllowed 를 쓸 수 있다.
 set -uo pipefail
 cd "$(dirname "$0")" || exit 2
 

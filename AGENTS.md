@@ -2,7 +2,7 @@
 
 기기 안의 사진만 보는 갤러리 앱이다. 사진은 기기를 떠나지 않고 인터넷은 지도를 볼 때만 쓴다는 것이 이 앱의 약속이다.
 
-안드로이드 앱은 레포의 루트에 있다. iOS 앱은 `ios/` 에 따로 만들고 용어, 모양, 스펙만 함께 쓴다([ADR 0025](docs/adr/0025-ios-lives-in-this-repo-without-shared-code.md)). 아래의 규칙 가운데 구글 지도, 권한, 테스트, 검사 도구, 명령, 함정은 안드로이드의 것이다. iOS 를 만들 때는 `docs/specs/ios-v1.md` 와 [iOS 의 명령과 함정](#ios)을 먼저 읽는다. iOS 는 크게 연 사진의 원본이 iCloud 에만 있을 때도 인터넷을 쓴다([ADR 0027](docs/adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md)).
+안드로이드 앱은 레포의 루트에 있다. iOS 앱은 `ios/` 에 따로 만들고 용어, 모양, 스펙만 함께 쓴다([ADR 0025](docs/adr/0025-ios-lives-in-this-repo-without-shared-code.md)). 아래의 규칙 가운데 구글 지도, 권한, 테스트, 검사 도구, 명령, 함정은 안드로이드의 것이다. iOS 를 만들 때는 `docs/specs/ios-v1.md` 와 [iOS 의 명령과 함정](#ios)을 먼저 읽는다. iOS 는 크게 열거나 공유하는 사진의 원본이 iCloud 에만 있을 때도 인터넷을 쓴다([ADR 0027](docs/adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md)).
 
 ## 지킬 것
 
@@ -112,7 +112,7 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
 - 색은 `Colors.xcassets` 의 역할(`.surface`)로, 글자는 `textRole(.titleMedium)` 으로 쓴다. `primary` 는 SwiftUI 의 이름과 겹쳐 `AccentColor` 에 있다.
 - 가짜 사진은 `-fakePhotos 300` 처럼 장수로 넣는다. 가짜로 켜면 열 수 같은 앱의 설정을 비우고 시작한다. 남기려면 `-keepsSettings YES` 를 준다.
 - 시뮬레이터를 오래 켜 두면 `simctl ui appearance dark` 를 앱이 따르지 않을 때가 있다. 기기를 다시 켠다.
-- UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다. 전체 화면의 iCloud 원본은 `-fakeOriginals receiving`, 찍은 곳은 `-fakePlaces none|cities|everywhere`, 지도를 받지 못한 때는 `-fakeMapOffline YES`, 화면 녹화는 `-fakeCapture YES`, 앞에 갑자기 꺼진 일은 `-fakeCrash YES` 로 흉내 낸다.
+- UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다. 크게 열거나 공유하는 사진의 iCloud 원본은 `-fakeOriginals receiving`, 찍은 곳은 `-fakePlaces none|cities|everywhere`, 지도를 받지 못한 때는 `-fakeMapOffline YES`, 화면 녹화는 `-fakeCapture YES`, 앞에 갑자기 꺼진 일은 `-fakeCrash YES` 로 흉내 낸다.
 - UI 테스트에서 기다릴 때는 `eventually`, `appears()`, `disappears()` 를 쓴다. CI 의 시뮬레이터는 몇십 초씩 멈춰서 시간으로 재는 `waitForExistence(timeout:)` 와 `wait(for:timeout:)` 는 앱이 맞아도 실패한다. 알림처럼 스스로 사라지는 것은 `-fakeStaysShown YES` 로 남겨 두고 본다. 바로 읽으므로 움직이는 도중일 수 있다. 자리를 재거나 돌아온 앱을 누르기 전에는 멈춘 것을 본다.
 - 지도의 핀은 접근성 트리에 두 번 나온다. UI 테스트에서는 `otherElements["AnnotationContainer"].buttons` 로 찾는다. `pinch` 는 지도 전체가 아니라 핀에 한다. 지도에 하면 손가락이 유리 메뉴 위에서 시작해 듣지 않는다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.

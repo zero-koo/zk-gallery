@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-import UIKit
 
 @testable import Gallery
 
@@ -9,7 +8,7 @@ import UIKit
 
     @Test func theChosenClusterFollowsTheZoom() async {
         let model = MapModel()
-        await model.read(photos, from: PlacedLibrary())
+        await model.read(photos, from: SlowLibrary.placed())
         model.move(to: 20)
         model.select("1-1")
         #expect(model.selected?.photos.map(\.id) == ["1-1"])
@@ -23,46 +22,32 @@ import UIKit
 
     @Test func turningItOffForgetsEverything() async {
         let model = MapModel()
-        await model.read(photos, from: PlacedLibrary())
+        await model.read(photos, from: SlowLibrary.placed())
         model.select("1-1")
         model.forget()
         #expect(model.clusters == nil)
         #expect(model.selected == nil)
 
         // 다시 켜면 다시 읽는다.
-        await model.read(photos, from: PlacedLibrary())
+        await model.read(photos, from: SlowLibrary.placed())
         #expect(model.clusters?.photos.count == 2)
     }
 
     @Test func placesReadWhileTurningItOffAreThrownAway() async {
-        let library = PlacedLibrary()
+        let library = SlowLibrary.placed()
         let model = MapModel()
         let reading = Task { await model.read(photos, from: library) }
-        library.whileReading = { reading.cancel() }
+        library.whileReadingPlaces = { reading.cancel() }
         await reading.value
         #expect(model.clusters == nil)
     }
 }
 
-/// 이틀의 사진이 100m 떨어져 있다.
-private final class PlacedLibrary: PhotoLibrary {
-    var whileReading: () -> Void = {}
-    let access = PhotoAccess.full
-    let changes = AsyncStream<Void> { $0.finish() }
-
-    func places() async -> [Photo.ID: Place] {
-        whileReading()
-        return ["2-1": Place(latitude: 10, longitude: 20)!, "1-1": Place(latitude: 10.001, longitude: 20)!]
+extension SlowLibrary {
+    /// 이틀의 사진이 100m 떨어져 있다.
+    fileprivate static func placed() -> SlowLibrary {
+        let library = SlowLibrary()
+        library.spots = ["2-1": Place(latitude: 10, longitude: 20)!, "1-1": Place(latitude: 10.001, longitude: 20)!]
+        return library
     }
-
-    func requestAccess() async {}
-    func pickPhotos() {}
-    func photos() async -> [Photo] { [] }
-    func thumbnails(of _: Photo.ID, side _: Int) -> AsyncStream<UIImage> { AsyncStream { $0.finish() } }
-    func image(of _: Photo.ID, _: LargeImage) -> AsyncStream<ImageStep> { AsyncStream { $0.finish() } }
-    func original(of _: Photo.ID) -> AsyncStream<FileStep> { AsyncStream { $0.finish() } }
-    func details(of _: Photo.ID) async -> PhotoDetails? { nil }
-    func abilities(for _: Photo.ID) async -> PhotoAbilities { PhotoAbilities() }
-    func setFavorite(_: Bool, of _: Photo.ID) async -> Bool { true }
-    func delete(_: Photo.ID) async -> DeleteResult { .deleted }
 }

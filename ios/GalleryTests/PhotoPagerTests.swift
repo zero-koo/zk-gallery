@@ -136,7 +136,7 @@ private final class AskedLibrary: PhotoLibrary {
     func thumbnails(of _: Photo.ID, side _: Int) -> AsyncStream<UIImage> { AsyncStream { $0.finish() } }
     func original(of _: Photo.ID) -> AsyncStream<FileStep> { AsyncStream { $0.finish() } }
     func details(of _: Photo.ID) async -> PhotoDetails? { nil }
-    func abilities(for _: Photo.ID) async -> PhotoAbilities { PhotoAbilities() }
-    func setFavorite(_: Bool, of _: Photo.ID) async -> Bool { true }
-    func delete(_: Photo.ID) async -> DeleteResult { .failed }
+    func abilities(for _: [Photo.ID]) async -> [Photo.ID: PhotoAbilities] { [:] }
+    func setFavorite(_: Bool, of _: [Photo.ID]) async -> Bool { true }
+    func delete(_: [Photo.ID]) async -> DeleteResult { .failed }
 }

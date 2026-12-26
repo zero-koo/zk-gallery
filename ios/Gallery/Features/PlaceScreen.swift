@@ -6,6 +6,7 @@ struct PlaceScreen: View {
     /// 찍은 곳을 끄면 nil 이다.
     let clusters: PlaceClusters?
     let library: any PhotoLibrary
+    let selection: Selection
     /// 전체 화면으로 보고 있는 사진.
     let opened: Photo.ID?
     let cellSpace: Namespace.ID
@@ -18,17 +19,18 @@ struct PlaceScreen: View {
     var body: some View {
         content
             .background(.surface)
-            .navigationTitle(Text(.photosTakenHere))
+            .navigationTitle(selection.chosen.map { Text(.selectedCount($0.count)) } ?? Text(.photosTakenHere))
             .navigationSubtitle(month)
             .navigationBarTitleDisplayMode(.inline)
             .scrollEdgeEffectStyle(.hard, for: .top)
+            .selectionBar(selection, canStart: shown != nil)
             .onChange(of: clusters.map(ObjectIdentifier.init), initial: true) { find() }
     }
 
     @ViewBuilder private var content: some View {
         if let shown {
             PhotoGrid(
-                photos: shown.days, library: library, seenMonth: $seenMonth, opened: opened, cellSpace: cellSpace,
+                photos: shown.days, library: library, selection: selection, seenMonth: $seenMonth, opened: opened, cellSpace: cellSpace,
                 onOpen: { onOpen($0, shown.found) })
         } else if isEmpty {
             Guide(message: .noPhotosLeft)
