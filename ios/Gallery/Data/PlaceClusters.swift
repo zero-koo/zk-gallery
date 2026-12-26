@@ -69,7 +69,7 @@ nonisolated final class PlaceClusters: Sendable {
     /// 자리는 단계의 번호다.
     private let levels: [Level]
 
-    /// [photos] 는 최근에 찍은 것부터다. 2만 장이면 수백 ms 가 걸리니 화면 스레드에서 만들지 않는다.
+    /// [photos] 는 최근에 찍은 것부터다. 2만 장에 40ms 쯤이라 프레임을 넘긴다. 화면 스레드에서 만들지 않는다.
     init(_ photos: [Photo], places: [Photo.ID: Place]) {
         let placed = photos.compactMap { photo in places[photo.id].map { (photo, MapSpot($0)) } }
         self.photos = placed.map(\.0)

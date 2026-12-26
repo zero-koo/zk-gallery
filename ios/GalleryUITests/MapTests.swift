@@ -30,6 +30,16 @@ import XCTest
             })
     }
 
+    /// 애플 지도는 온 세계가 보일 만큼 줄지 않는다.
+    func testStartsAtTheMostPhotographedPlaceWhenTheWorldDoesNotFit() {
+        openMap(places: "everywhere")
+        XCTAssertTrue(
+            eventually {
+                guard let most = pinCounts().last, most >= 15 else { return false }
+                return abs(pin(most).frame.midX - app.frame.midX) < 2
+            })
+    }
+
     func testAPinOpensItsPhotosAndNothingElse() {
         openMap()
         XCTAssertTrue(pin(30).appears())
