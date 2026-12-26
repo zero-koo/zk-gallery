@@ -1,12 +1,10 @@
 import SwiftUI
 
-struct MoreScreen: View {
-    let item: MoreItem
-
+struct FavoritesScreen: View {
     var body: some View {
         ScrollView {}
             .background(.surface)
-            .navigationTitle(Text(item.name))
+            .navigationTitle(Text(.favorites))
             .navigationBarTitleDisplayMode(.inline)
     }
 }

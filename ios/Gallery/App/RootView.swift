@@ -4,6 +4,7 @@ struct RootView: View {
     let library: any PhotoLibrary
     /// 사용자가 고른 사진만 보인다.
     let isPartial: Bool
+    let crashLog: CrashLog
     @State private var store = PhotoStore()
     @State private var menu = MenuState()
     @State private var menuHeight: CGFloat = 0
@@ -42,9 +43,9 @@ struct RootView: View {
         TabView(selection: .constant(menu.tab)) {
             ForEach(MenuTab.allCases, id: \.self) { tab in
                 Tab(value: tab) {
-                    NavigationStack {
+                    NavigationStack(path: pages(on: tab)) {
                         screen(for: tab)
-                            .navigationDestination(item: more(on: tab)) { MoreScreen(item: $0) }
+                            .navigationDestination(for: Page.self) { screen(for: $0) }
                     }
                     .toolbarVisibility(.hidden, for: .tabBar)
                 }
@@ -66,10 +67,22 @@ struct RootView: View {
         }
     }
 
-    private func more(on tab: MenuTab) -> Binding<MoreItem?> {
+    @ViewBuilder private func screen(for page: Page) -> some View {
+        switch page {
+        case .more(.favorites): FavoritesScreen()
+        case .more(.trash): TrashScreen()
+        case .more(.settings): SettingsScreen(crashLog: crashLog)
+        case .more(.about): AboutScreen()
+        case .crashLog: CrashLogScreen(crashLog: crashLog)
+        case .privacy: PrivacyScreen()
+        case .licenses: LicenseScreen()
+        }
+    }
+
+    private func pages(on tab: MenuTab) -> Binding<[Page]> {
         Binding(
-            get: { menu.tab == tab ? menu.more : nil },
-            set: { if menu.tab == tab { menu.more = $0 } }
+            get: { menu.tab == tab ? menu.pages : [] },
+            set: { if menu.tab == tab { menu.pages = $0 } }
         )
     }
 }
