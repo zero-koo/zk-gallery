@@ -13,6 +13,7 @@ struct RootView: View {
     @State private var viewerSpace: Namespace.ID?
     @State private var selection: Selection
     @Namespace private var cellSpace
+    @Namespace private var daySpace
     @Namespace private var panelSpace
     @Namespace private var placeSpace
     @Environment(Settings.self) private var settings
@@ -60,10 +61,9 @@ struct RootView: View {
             }
         }
         .onChange(of: store.photos) {
-            guard let photos = store.photos else { return }
-            viewer?.update(to: photos.photos)
-            selection.update(to: photos.photos)
+            if let photos = store.photos { viewer?.update(to: photos.photos) }
         }
+        .onChange(of: selectable) { if let selectable { selection.update(to: selectable.photos) } }
         .fullScreenCover(item: $viewer) { viewer in
             ViewerScreen(model: viewer, cellSpace: viewerSpace ?? cellSpace, theme: theme)
                 #if DEBUG
@@ -96,7 +96,9 @@ struct RootView: View {
             ) { opened in
                 open(ViewerModel(photos: store.photos?.photos ?? [], opened: opened, library: library), from: cellSpace)
             }
-        case .calendar: CalendarScreen()
+        case .calendar:
+            // 넘어가는 도중에 다른 날을 눌러도 하루만 열린다.
+            CalendarScreen(calendar: store.calendar, library: library) { menu.pages = [.day($0)] }
         case .map:
             MapScreen(
                 model: map, library: library, menuRoom: menuHeight + GlassMenu.gapAbove, opened: seen(in: panelSpace),
@@ -109,6 +111,15 @@ struct RootView: View {
 
     @ViewBuilder private func screen(for page: Page) -> some View {
         switch page {
+        case .day(let day):
+            DayScreen(
+                day: day, calendar: store.calendar, library: library, selection: selection, opened: seen(in: daySpace),
+                cellSpace: daySpace
+            ) { opened in
+                // 뒤로 가기와 함께 누르면 닫히고 있는 격자도 누름을 받는다.
+                guard menu.pages.contains(page), let photos = store.calendar?.photos(on: day) else { return }
+                open(ViewerModel(photos: photos.photos, opened: opened, library: library, stayingInside: true), from: daySpace)
+            }
         case .more(.favorites): FavoritesScreen()
         case .more(.trash): TrashScreen()
         case .more(.settings): SettingsScreen()
@@ -139,10 +150,12 @@ struct RootView: View {
     }
 
     private func pages(on tab: MenuTab) -> Binding<[Page]> {
-        Binding(
-            get: { menu.tab == tab ? menu.pages : [] },
-            set: { if menu.tab == tab { menu.pages = $0 } }
-        )
+        Binding(get: { menu[tab] }, set: { menu[tab] = $0 })
+    }
+
+    /// 고를 수 있는 사진. 그날의 격자에서는 그날의 것뿐이다.
+    private var selectable: PhotosByDay? {
+        if case .day(let day) = menu.pages.last { store.calendar?.photos(on: day) } else { store.photos }
     }
 }
 

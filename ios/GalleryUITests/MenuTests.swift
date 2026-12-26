@@ -19,20 +19,20 @@ import XCTest
 
     func testMoreScreenGoesBackToTheTabItWasOpenedFrom() {
         launch(language: "ko")
-        menuButton("달력").tap()
-        XCTAssertTrue(app.navigationBars["달력"].appears())
+        menuButton("앨범").tap()
+        XCTAssertTrue(app.navigationBars["앨범"].appears())
 
         openMore("설정")
         XCTAssertTrue(app.navigationBars["설정"].appears())
         XCTAssertTrue(app.buttons["더보기"].isSelected)
-        XCTAssertFalse(menuButton("달력").isSelected)
+        XCTAssertFalse(menuButton("앨범").isSelected)
 
         openMore("앱 정보")
         XCTAssertTrue(app.navigationBars["앱 정보"].appears())
 
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["달력"].appears())
-        XCTAssertTrue(menuButton("달력").isSelected)
+        XCTAssertTrue(app.navigationBars["앨범"].appears())
+        XCTAssertTrue(menuButton("앨범").isSelected)
     }
 
     func testPickingATabClosesTheMoreScreen() {
@@ -58,8 +58,8 @@ import XCTest
         XCTAssertLessThanOrEqual(end, menuButton("사진").frame.minY)
         XCTAssertGreaterThan(end, menuButton("사진").frame.minY - 40)
 
-        app.buttons["달력"].tap()
-        XCTAssertTrue(app.navigationBars["달력"].appears())
+        app.buttons["앨범"].tap()
+        XCTAssertTrue(app.navigationBars["앨범"].appears())
         app.buttons["사진"].tap()
         XCTAssertTrue(app.photos.firstMatch.appears())
         XCTAssertEqual(try app.lowestPhoto(), end, accuracy: 1)
