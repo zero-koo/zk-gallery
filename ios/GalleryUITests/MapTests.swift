@@ -92,6 +92,7 @@ import XCTest
         try app.tapTogether(back, app.photos.element(boundBy: 1))
         XCTAssertTrue(back.disappears())
         XCTAssertTrue(eventually { app.buttons["사진 모두 보기"].isHittable })
+        XCTAssertFalse(app.buttons["정보"].exists)
     }
 
     func testThePanelStandsBesideTheMapWhenWide() {

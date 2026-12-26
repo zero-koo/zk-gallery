@@ -37,7 +37,8 @@ import XCTest
 
         try app.tapTogether(back, app.photos.element(boundBy: 1))
         XCTAssertTrue(back.disappears())
-        XCTAssertTrue(eventually { app.buttons["앨범"].isHittable })
+        XCTAssertTrue(eventually { day(0).isHittable })
+        XCTAssertFalse(app.buttons["정보"].exists)
     }
 
     func testSelectsAndDeletesPhotosOfTheDay() {

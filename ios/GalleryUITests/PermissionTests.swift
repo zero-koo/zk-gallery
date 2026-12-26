@@ -106,12 +106,15 @@ import XCTest
     /// 큰 제목에서 가장 밝은 점과 어두운 점의 차이. 흐려지면 0 에 가깝다.
     private func titleContrast() -> Double {
         guard let picture = app.navigationBars.firstMatch.staticTexts.firstMatch.screenshot().image.cgImage else { return 0 }
-        var points = [UInt8](repeating: 0, count: picture.width * picture.height)
         let context = CGContext(
-            data: &points, width: picture.width, height: picture.height, bitsPerComponent: 8, bytesPerRow: picture.width,
+            data: nil, width: picture.width, height: picture.height, bitsPerComponent: 8, bytesPerRow: picture.width,
             space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
-        context?.draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
-        return Double((points.max() ?? 0) - (points.min() ?? 0)) / 255
+        guard let context, let data = context.data else { return 0 }
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        return withExtendedLifetime(context) {
+            let points = UnsafeRawBufferPointer(start: data, count: picture.width * picture.height)
+            return Double((points.max() ?? 0) - (points.min() ?? 0)) / 255
+        }
     }
 
     private func leaveAndReturn() {
