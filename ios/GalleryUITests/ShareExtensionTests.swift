@@ -17,7 +17,7 @@ import XCTest
         XCTAssertTrue(reads("1 / 3"))
         try leaveACopy()
 
-        photo.swipeLeft()
+        turnThePage()
         XCTAssertTrue(reads("2 / 3"))
         photo.doubleTap()
         photo.pinch(withScale: 2, velocity: 2)
@@ -29,7 +29,7 @@ import XCTest
     func testDraggingDownClosesAndLeavesNothingBehind() throws {
         try share(2)
         try leaveACopy()
-        photo.swipeLeft()
+        turnThePage()
         XCTAssertTrue(reads("2 / 2"))
         let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
         top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
@@ -61,6 +61,13 @@ import XCTest
 
     private func either(_ korean: String, _ english: String, in elements: XCUIElementQuery) -> XCUIElement {
         elements.matching(NSPredicate(format: "label IN %@", [korean, english])).firstMatch
+    }
+
+    /// 확장이 첫 손짓을 0.2초 늦게 받을 때가 있다. 그동안 끝나는 쓸기는 움직임이 하나로 뭉쳐 넘어가지 않는다.
+    /// XCUITest 는 확장이 한가해지기를 기다리지 않으므로, 손을 댄 채 기다렸다가 반 장 넘게 끈다.
+    private func turnThePage() {
+        let right = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        right.press(forDuration: 0.5, thenDragTo: photo.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)))
     }
 
     private func reads(_ count: String) -> Bool {

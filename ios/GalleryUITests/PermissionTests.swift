@@ -3,7 +3,6 @@ import XCTest
 /// 묻고 답하는 것은 진짜 권한으로 보고, 나머지는 가짜로 본다.
 @MainActor final class PermissionTests: XCTestCase {
     private let app = XCUIApplication()
-    private let systemAlert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -14,10 +13,10 @@ import XCTest
         launch(language: "ko")
         XCTAssertTrue(app.staticTexts["사진을 보려면 사진 권한을 허용해 주세요"].appears())
         XCTAssertFalse(app.buttons["달력"].exists)
-        XCTAssertFalse(systemAlert.exists)
+        XCTAssertFalse(SystemWindows.alert.exists)
 
         app.buttons["허용"].tap()
-        answer(at: 1)
+        SystemWindows.answer(.full)
         XCTAssertTrue(app.buttons["달력"].appears())
         XCTAssertFalse(app.buttons["고른 사진 바꾸기"].exists)
     }
@@ -27,7 +26,7 @@ import XCTest
         launch(language: "en")
         XCTAssertTrue(app.buttons["Allow"].appears())
         app.buttons["Allow"].tap()
-        answer(at: 2)
+        SystemWindows.answer(.denied)
         XCTAssertTrue(app.buttons["Open settings"].appears())
 
         app.terminate()
@@ -126,12 +125,5 @@ import XCTest
     private func launch(language: String, arguments: [String] = []) {
         app.launchArguments = ["-AppleLanguages", "(\(language))"] + arguments
         app.launch()
-    }
-
-    /// 창의 글은 기기의 언어를 따르므로 자리로 고른다. 위에서부터 일부, 전체, 거절이다.
-    private func answer(at index: Int) {
-        XCTAssertTrue(systemAlert.appears())
-        XCTAssertEqual(systemAlert.buttons.count, 3)
-        systemAlert.buttons.element(boundBy: index).tap()
     }
 }

@@ -101,6 +101,9 @@ struct RootView: View {
             guard let opened = albums.opened, let viewer, viewer.album == opened.id else { return }
             if opened.isGone { viewer.update(to: []) } else if let photos = opened.photos { viewer.update(to: photos.photos) }
         }
+        #if DEBUG || MEASURES
+            .task { await measure() }
+        #endif
         // 사진을 누르고 전체 화면이 그려지기 전에 이어 누른 것은 뒤의 화면이 받는다. 그때는 고르기, 메뉴, 다른 사진을 모두 듣지 않는다.
         .onChange(of: selection.isOn) { if viewer != nil { selection.end() } }
         .onChange(of: selectable) { if let selectable { selection.update(to: selectable.photos) } }
@@ -222,6 +225,15 @@ struct RootView: View {
         default: nil
         }
     }
+
+    #if DEBUG || MEASURES
+        private func measure() async {
+            await Measure.run(
+                .init(show: { menu.go(to: $0) }) {
+                    if let shelf = shelf(on: nil), let first = shelf.photos.first { open(first.id, from: shelf) }
+                })
+        }
+    #endif
 
     private func open(_ photo: Photo.ID, from shelf: Shelf?, restored: HeldViewer? = nil) {
         guard let shelf, viewer == nil else { return }

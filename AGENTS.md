@@ -69,7 +69,7 @@ ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린
 
 base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때는 모두 돈다. 가르는 기준은 `.github/changed-platforms.sh` 에 있고, 루트에 파일이나 폴더를 더하면 거기에도 넣는다. 넣지 않으면 두 쪽이 다 돈다. 안드로이드의 작업에 단계를 더하면 다른 단계처럼 `if` 를 단다.
 
-안드로이드는 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돌고, iOS 는 `ios` 하나다. 여섯이 모두 필수 검사다. 고치지 않은 쪽의 검사는, 안드로이드의 다섯은 단계를 건너뛰어 바로 통과하고 `ios` 는 작업째 건너뛰어 통과로 친다. 실패하면 보고서가 실행 화면에 올라온다. 기기 테스트는 버전마다 `device-shard` 둘이 나눠 돌리고 `device-test` 는 그 결과를 모으기만 하므로, 실패한 까닭은 조각에서 본다([ADR 0009](docs/adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md)). 흔들리는 테스트를 재시도로 가리지 않는다. iOS 만 시뮬레이터가 누름을 잃은 흔적이 시스템 기록에 있는 테스트를 한 번 다시 돌리고, 검사의 요약에 남긴다([ADR 0030](docs/adr/0030-ios-reruns-a-test-only-when-the-simulator-lost-a-touch.md)). `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
+안드로이드는 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돌고, iOS 는 `ios` 하나다. 여섯이 모두 필수 검사다. 고치지 않은 쪽의 검사는, 안드로이드의 다섯은 단계를 건너뛰고 `ios` 는 조각을 건너뛰어 바로 통과한다. 실패하면 보고서가 실행 화면에 올라온다. 기기 테스트는 버전마다 `device-shard` 둘이 나눠 돌리고 `device-test` 는 그 결과를 모으기만 하므로, 실패한 까닭은 조각에서 본다([ADR 0009](docs/adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md)). iOS 도 `ios-shard` 둘이 나눠 돌리고 `ios` 는 결과를 모으기만 한다. 새 테스트는 저절로 한쪽에 들어간다([ADR 0029](docs/adr/0029-ios-check-runs-on-two-macs.md)). 흔들리는 테스트를 재시도로 가리지 않는다. iOS 만 시뮬레이터가 누름을 잃은 흔적이 시스템 기록에 있는 테스트를 한 번 다시 돌리고, 검사의 요약에 남긴다([ADR 0030](docs/adr/0030-ios-reruns-a-test-only-when-the-simulator-lost-a-touch.md)). `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
 
 ## 함정
 
@@ -107,6 +107,7 @@ ios/check-network.sh                                 # 인터넷을 쓰는 코�
 xcrun swift-format lint --strict --recursive ios     # 고치기는 format --in-place --recursive ios
 xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' -derivedDataPath build/ios
+ios/measure.sh                                       # 속도. 쓰는 법을 보인다. 자세한 것은 docs/specs/performance.md
 ```
 
 - 폴더가 Xcode 와 맞춰져 있다(동기화 그룹). `ios/Gallery`, `ios/GalleryTests`, `ios/GalleryUITests` 에 파일을 넣으면 타깃에 들어가고 프로젝트 파일은 바뀌지 않는다. 공유 확장(`ios/GalleryShare`)과 그 테스트(`ios/GalleryShareTests`)도 같다.
@@ -118,8 +119,9 @@ xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
 - 가짜 사진은 `-fakePhotos 300` 처럼 장수로 넣는다. 날짜를 골라 넣으려면 `-fakePhotoDays 0,3,-40` 처럼 며칠 전인지 적는다. 하루에 두 장씩 들어가고 음수는 앞날이다. 가짜로 켜면 열 수 같은 앱의 설정을 비우고 시작한다. 남기려면 `-keepsSettings YES` 를 준다.
 - 시뮬레이터를 오래 켜 두면 `simctl ui appearance dark` 를 앱이 따르지 않을 때가 있다. 기기를 다시 켠다.
 - UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다. 크게 열거나 공유하는 사진의 iCloud 원본은 `-fakeOriginals receiving`, 찍은 곳은 `-fakePlaces none|cities|everywhere`, 지도를 받지 못한 때는 `-fakeMapOffline YES`, 화면 녹화는 `-fakeCapture YES`, 앞에 갑자기 꺼진 일은 `-fakeCrash YES`, 앨범이 없는 것은 `-fakeAlbums none`, 메인 스레드가 거듭 멈추는 느린 기기는 `-fakeStall 0.1` 로 흉내 낸다.
+- `UserFlowTests` 만 가짜 없이 기기의 사진을 쓴다. 사진 석 장과 앨범을 만들어 함께 쓰고, 모두 끝난 뒤에 한 번 지운다. 지우는 창이 뜨지 않으면 그 뒤에 사진을 바꾸는 일이 모두 멈추므로 테스트 사이에 지우지 않는다. 시스템의 창은 `SystemWindows` 로 누른다. 창이 떠야 끝나는 일은 메인 액터 밖에서(`Task.detached`) 시작한다. 창을 기다리는 동안 메인 액터가 비지 않아 `Task` 로는 시작되지 않는다.
 - UI 테스트에서 기다릴 때는 `eventually`, `appears()`, `disappears()` 를 쓴다. CI 의 시뮬레이터는 몇십 초씩 멈춰서 시간으로 재는 `waitForExistence(timeout:)` 와 `wait(for:timeout:)` 는 앱이 맞아도 실패한다. 알림처럼 스스로 사라지는 것은 `-fakeStaysShown YES` 로 남겨 두고 본다. 바로 읽으므로 움직이는 도중일 수 있다. 자리를 재거나 돌아온 앱을 누르기 전에는 멈춘 것을 본다.
-- 앱이 0.1초만 멈춰도 `swipeUp()` 의 움직임이 하나로 뭉쳐 와서 격자가 넘어가지 않는다. 넘어가야만 다음 줄이 맞는 테스트는 `swipeUp(velocity: .slow)` 를 쓴다.
+- 앱이 0.1초만 멈춰도 `swipeUp()` 의 움직임이 하나로 뭉쳐 와서 격자가 넘어가지 않는다. 넘어가야만 다음 줄이 맞는 테스트는 `swipeUp(velocity: .slow)` 를 쓴다. 공유 확장의 첫 손짓은 더 늦게 올 때가 있고 XCUITest 도 확장을 기다리지 않는다. 확장에서는 손을 댄 채 기다렸다가 반 장 넘게 끈다(`turnThePage`).
 - 달력을 넘긴 뒤에는 사진이 있는 날의 `isHittable` 이 눌리는데도 거짓이다. 앱 안에서 `accessibilityHitTest` 로 짚으면 맞게 잡힌다. 테스트에서는 그 자리(`coordinate`)를 눌러 확인한다.
 - 지도의 핀은 접근성 트리에 두 번 나온다. UI 테스트에서는 지도 바로 아래의 것(`otherElements["지도"].children(matching: .button)`)으로 찾는다. `AnnotationContainer` 안의 것은 지도가 멈춘 뒤에도 빠져 있을 때가 있다. 바로 아래에는 화면 밖에 미리 놓인 핀도 있다. `pinch` 는 지도 전체가 아니라 핀에 한다. 지도에 하면 손가락이 유리 메뉴 위에서 시작해 듣지 않는다.
 - 보던 자리는 `SeenPlacesFile` 이 앱 폴더에 적는다. `@SceneStorage` 는 되살릴 때 빈 채로 올 때가 많아 쓰지 않는다. 화면에 되살릴 것을 더하면 `SeenPlaces` 에 넣는다. 위도와 경도는 넣지 않는다. 테스트에서는 홈으로 보낸 뒤 `terminate()` 하고 `-keepsSettings YES` 를 더해 켠다. 빼면 가짜 사진이 앱 폴더를 비워 자리도 지워진다.

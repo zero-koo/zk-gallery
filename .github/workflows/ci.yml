@@ -146,12 +146,18 @@ jobs:
           echo "조각의 결과: $RESULT"
           [ "$RESULT" = success ]
 
-  ios:
+  # 테스트를 둘로 나눠 나란히 돌린다. 가르는 법은 ios/test.sh, 까닭은 ADR 0029 에 있다.
+  ios-shard:
+    name: ios-shard (${{ matrix.shard }})
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.ios != 'false' }}
     runs-on: macos-26
-    # 빌드에 7분, UI 테스트에 25분쯤 걸린다. 테스트가 멈춘 것을 끊는 한도다.
+    # 테스트가 멈춘 것을 끊는 한도다.
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
@@ -164,11 +170,27 @@ jobs:
         run: |
           id=$(ios/simulator.sh)
           echo "id=$id" >> "$GITHUB_OUTPUT"
+      # 다시 돌리기까지 멈춰도 결과를 올릴 틈을 남긴다. 단계의 한도는 실패이고, 작업의 한도는 취소라 아래가 돌지 않는다.
       - if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
-        run: ios/test.sh '${{ steps.simulator.outputs.id }}'
+        timeout-minutes: 39
+        run: ios/test.sh '${{ steps.simulator.outputs.id }}' ${{ matrix.shard }}
       # 다시 돌려 통과한 때도 올린다. 사라진 누름이 얼마나 잦은지 뒤에 셀 수 있다.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() || hashFiles('build/lost-touches.txt') != '' }}
         with:
-          name: reports-ios
+          name: reports-ios-${{ matrix.shard }}
           path: build/ios*.xcresult
+
+  # 필수 검사의 이름이다. 건너뛴 필수 검사는 통과로 치므로 always() 로 늘 띄운다.
+  ios:
+    needs: [changes, ios-shard]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGED: ${{ needs.changes.outputs.ios }}
+          RESULT: ${{ needs.ios-shard.result }}
+        run: |
+          echo "iOS 가 바뀌었나: $CHANGED, 조각의 결과: $RESULT"
+          [ "$RESULT" = success ] || [ "$CHANGED $RESULT" = 'false skipped' ]
