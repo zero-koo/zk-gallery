@@ -93,7 +93,7 @@ class ScreenChangeScreenshotTest(
     }
 
     @Composable
-    private fun Photo(modifier: Modifier) =
+    private fun Photo(modifier: Modifier = Modifier) =
         Box(modifier.sharedPhoto(PHOTO).background(Brush.verticalGradient(listOf(Color.Yellow, Color.Magenta))))
 
     private fun tab(label: String) = compose.onNode(hasText(label) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)

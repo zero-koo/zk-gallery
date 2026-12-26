@@ -50,6 +50,8 @@ class ScreenChangeTest {
     @get:Rule
     val compose = screenRule()
 
+    private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+
     private val pressed = mutableListOf<Shown>()
 
     /** 빈 곳까지 누름을 받는 화면. 스크롤하는 격자나 `Scaffold` 가 그렇다. 다른 화면은 빈 곳을 누르면 뒤로 샌다. */
@@ -87,16 +89,14 @@ class ScreenChangeTest {
         vararg links: Pair<String, () -> Unit>,
     ) = Box(Modifier.fillMaxSize().background(Color.White).then(if (shown == covering) Modifier.pointerInput(Unit) {} else Modifier)) {
         Column { links.forEach { (name, onClick) -> TextButton(onClick) { Text(name) } } }
-        TextButton({ pressed += shown }, Modifier.offset(y = 160.dp + 64.dp * shown.ordinal)) { Text(shown.button) }
+        TextButton({ pressed += shown }, Modifier.offset(y = 160.dp + 64.dp * shown.ordinal)) { Text(shown.label) }
     }
 
-    private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+    private val Shown.label get() = "press $name"
 
-    private val Shown.button get() = "press $name"
+    private fun button(of: Shown) = compose.onNodeWithText(of.label)
 
-    private fun button(of: Shown) = compose.onNodeWithText(of.button)
-
-    private fun Shown.isThere() = compose.onAllNodes(hasText(button)).fetchSemanticsNodes().isNotEmpty()
+    private fun Shown.isThere() = compose.onAllNodes(hasText(label)).fetchSemanticsNodes().isNotEmpty()
 
     private fun menu(label: String) = compose.onNode((hasText(label) or hasContentDescription(label)) and isSelectable())
 
