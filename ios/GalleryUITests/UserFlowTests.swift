@@ -3,15 +3,17 @@ import XCTest
 
 /// 사용자가 하는 일을 기기의 실제 사진과 시스템의 창으로 처음부터 끝까지 따라간다. 갈래와 경계는 가짜 사진을 쓰는 다른 테스트가 본다.
 /// 사진은 오늘, 어제, 그제의 한 장씩이고 날짜로 알아본다. 기기에 그 사흘의 다른 사진이 없어야 한다.
+/// 석 장을 테스트들이 함께 쓴다. 그제의 것은 지우는 테스트만 쓴다.
 @MainActor final class UserFlowTests: XCTestCase {
     private let app = XCUIApplication()
-    private var added: [String] = []
-    private let album = "Flow \(Int.random(in: 1000...9999))"
+    /// 며칠 전에 찍은 사진인지와 그 사진.
+    private static var added: [Int: String] = [:]
+    private static let album = "Flow \(Int.random(in: 1000...9999))"
 
     override func setUp() async throws {
         continueAfterFailure = false
         try await allowThisTest()
-        added = try Self.add(takenAt: (0..<3).map(date))
+        for ago in 0..<3 where !Self.isInLibrary(ago) { Self.added[ago] = try Self.add(takenAt: Self.date(ago)) }
         app.resetAuthorizationStatus(for: .photos)
         app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-fakeStaysShown", "YES"]
         app.launch()
@@ -24,7 +26,19 @@ import XCTest
     override func tearDown() async throws {
         SystemWindows.dismissLeftover()
         app.terminate()
-        try await deleteEverything()
+    }
+
+    /// 모두 끝난 뒤에 한 번만 지운다. 창이 뜨지 않은 지우기는 끝나지 않고, 그 뒤에 사진을 넣고 빼는 일을 모두 막는다.
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            let (photos, name) = (Array(added.values), album)
+            delete { PHAssetChangeRequest.deleteAssets(Self.photos(photos)) }
+            // 사진과 한꺼번에 지워도 창은 따로 뜬다.
+            if albums(named: name).count > 0 {
+                delete { PHAssetCollectionChangeRequest.deleteAssetCollections(albums(named: name)) }
+            }
+        }
+        super.tearDown()
     }
 
     func testOpensAPhotoAndTurnsToTheNext() {
@@ -35,13 +49,13 @@ import XCTest
     }
 
     func testDeletesAPhotoAndTellsHowToRecoverIt() {
-        select(0)
+        select(2)
         app.buttons["지우기"].tap()
         SystemWindows.agreeToDelete()
 
-        XCTAssertTrue(photo(0).disappears())
+        XCTAssertTrue(photo(2).disappears())
         XCTAssertTrue(photo(1).exists)
-        XCTAssertEqual(Self.photos(added).count, 2)
+        XCTAssertFalse(Self.isInLibrary(2))
 
         app.buttons["더보기"].tap()
         app.buttons["휴지통"].tap()
@@ -52,45 +66,45 @@ import XCTest
         app.buttons["앨범"].tap()
         app.buttons["새 앨범"].tap()
         XCTAssertTrue(app.alerts["새 앨범"].appears())
-        app.alerts.textFields.firstMatch.typeText(album)
+        app.alerts.textFields.firstMatch.typeText(Self.album)
         app.alerts.buttons["만들기"].tap()
         XCTAssertTrue(app.staticTexts["앨범이 비어 있어요"].appears())
 
         app.buttons["사진"].firstMatch.tap()
         select(0)
         app.buttons["앨범에 넣기"].tap()
-        app.buttons["\(album), 0장"].tap()
+        app.buttons["\(Self.album), 0장"].tap()
         // 판이 닫힌 뒤에 뜬다. 닫히는 도중에 누르면 삼켜진다.
-        XCTAssertTrue(app.staticTexts["‘\(album)’에 1장 넣었어요"].appears())
+        XCTAssertTrue(app.staticTexts["‘\(Self.album)’에 1장 넣었어요"].appears())
         app.buttons["고르기 끝내기"].tap()
         app.buttons["앨범"].firstMatch.tap()
 
-        XCTAssertTrue(app.navigationBars[album].appears())
+        XCTAssertTrue(app.navigationBars[Self.album].appears())
         XCTAssertTrue(photo(0).appears())
         XCTAssertEqual(app.photos.count, 1)
     }
 
     func testOpensTheDayFromTheCalendar() {
         app.buttons["달력"].tap()
-        let day = date(1).formatted(Date.FormatStyle(date: .complete, locale: korean))
+        let day = Self.date(1).formatted(Date.FormatStyle(date: .complete, locale: Self.korean))
         app.buttons["\(day), 사진 1장"].tap()
 
-        XCTAssertTrue(app.navigationBars[date(1).formatted(Date.FormatStyle(date: .long, locale: korean))].appears())
+        XCTAssertTrue(app.navigationBars[Self.date(1).formatted(Date.FormatStyle(date: .long, locale: Self.korean))].appears())
         XCTAssertTrue(photo(1).appears())
         XCTAssertEqual(app.photos.count, 1)
     }
 
     // MARK: 화면
 
-    private let korean = Locale(identifier: "ko_KR")
+    private static let korean = Locale(identifier: "ko_KR")
 
     /// 자정에 돌아도 앞날이 되지 않는다. 앱이 켜져 있는 동안 날이 바뀌어도 이름은 그대로다.
-    private let now = Date.now
+    private static let now = Date.now
 
-    private func date(_ ago: Int) -> Date { Calendar.current.date(byAdding: .day, value: -ago, to: now)! }
+    private static func date(_ ago: Int) -> Date { Calendar.current.date(byAdding: .day, value: -ago, to: now)! }
 
     /// [ago] 일 전에 찍은 사진을 앱이 읽는 말.
-    private func name(of ago: Int) -> String { "\(date(ago).formatted(Date.FormatStyle(date: .long, locale: korean))) 사진" }
+    private func name(of ago: Int) -> String { "\(Self.date(ago).formatted(Date.FormatStyle(date: .long, locale: Self.korean))) 사진" }
 
     private func photo(_ ago: Int) -> XCUIElement { app.photos.matching(NSPredicate(format: "label == %@", name(of: ago))).firstMatch }
 
@@ -116,21 +130,21 @@ import XCTest
     }
 
     /// 바꾸는 일은 사진 라이브러리의 스레드에서 돈다.
-    private nonisolated static func add(takenAt dates: [Date]) throws -> [String] {
-        var added: [String] = []
+    private nonisolated static func add(takenAt date: Date) throws -> String? {
+        var added: String?
         try PHPhotoLibrary.shared().performChangesAndWait {
-            for (index, date) in dates.enumerated() {
-                let picture = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300)).image { context in
-                    UIColor(hue: CGFloat(index) / 3, saturation: 0.6, brightness: 0.8, alpha: 1).setFill()
-                    context.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
-                }
-                let request = PHAssetChangeRequest.creationRequestForAsset(from: picture)
-                request.creationDate = date
-                if let photo = request.placeholderForCreatedAsset { added.append(photo.localIdentifier) }
+            let picture = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 300)).image { context in
+                UIColor.systemTeal.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 400, height: 300))
             }
+            let request = PHAssetChangeRequest.creationRequestForAsset(from: picture)
+            request.creationDate = date
+            added = request.placeholderForCreatedAsset?.localIdentifier
         }
         return added
     }
+
+    private static func isInLibrary(_ ago: Int) -> Bool { added[ago].map { photos([$0]).count > 0 } ?? false }
 
     private nonisolated static func photos(_ ids: [String]) -> PHFetchResult<PHAsset> {
         PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil)
@@ -142,23 +156,9 @@ import XCTest
         return PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: options)
     }
 
-    /// 사진과 앨범을 한꺼번에 지워도 창은 따로 뜬다.
-    private func deleteEverything() async throws {
-        let (added, album) = (added, album)
-        if Self.photos(added).count > 0 {
-            try await delete { PHAssetChangeRequest.deleteAssets(Self.photos(added)) }
-        }
-        if Self.albums(named: album).count > 0 {
-            try await delete { PHAssetCollectionChangeRequest.deleteAssetCollections(Self.albums(named: album)) }
-        }
-    }
-
-    private func delete(_ change: @escaping @Sendable () -> Void) async throws {
-        // 창을 기다리는 동안 메인 액터가 비지 않으므로 거기서 시작하면 창이 뜨지 않는다.
-        let deleting = Task.detached { try await PHPhotoLibrary.shared().performChanges(change) }
-        // 창이 뜨지 않으면 지우기도 끝나지 않는다. 기다리면 검사의 제한 시간까지 멈춘다.
-        guard SystemWindows.alert.appears() else { return XCTFail("지우는 창이 뜨지 않았다") }
-        SystemWindows.agreeToDelete()
-        try await deleting.value
+    /// 정리일 뿐이라 창이 뜨지 않으면 남겨 둔다.
+    private static func delete(_ change: @escaping @Sendable () -> Void) {
+        PHPhotoLibrary.shared().performChanges(change, completionHandler: nil)
+        if SystemWindows.alert.appears() { SystemWindows.agreeToDelete() }
     }
 }
