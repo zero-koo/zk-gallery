@@ -52,6 +52,18 @@ import XCTest
         XCTAssertTrue(app.buttons["고른 사진 바꾸기"].isHittable)
     }
 
+    func testTheTitleStaysClearAfterAnotherTab() {
+        launch(language: "ko", arguments: ["-fakePhotoAccess", "partial", "-fakePhotos", "300"])
+        XCTAssertTrue(app.buttons["고른 사진 바꾸기"].appears())
+        XCTAssertTrue(eventually { titleContrast() > 0.5 })
+
+        app.buttons["앨범"].tap()
+        XCTAssertTrue(app.navigationBars["앨범"].appears())
+        app.buttons["사진"].tap()
+        XCTAssertTrue(app.buttons["고른 사진 바꾸기"].appears())
+        XCTAssertTrue(eventually { titleContrast() > 0.5 }, "\(titleContrast())")
+    }
+
     func testIsUsableWithTheLargestText() throws {
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         let states = [
@@ -89,6 +101,20 @@ import XCTest
         leaveAndReturn()
         XCTAssertTrue(app.buttons["설정 열기"].appears())
         XCTAssertFalse(app.buttons["달력"].exists)
+    }
+
+    /// 큰 제목에서 가장 밝은 점과 어두운 점의 차이. 흐려지면 0 에 가깝다.
+    private func titleContrast() -> Double {
+        guard let picture = app.navigationBars.firstMatch.staticTexts.firstMatch.screenshot().image.cgImage else { return 0 }
+        let context = CGContext(
+            data: nil, width: picture.width, height: picture.height, bitsPerComponent: 8, bytesPerRow: picture.width,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        guard let context, let data = context.data else { return 0 }
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        return withExtendedLifetime(context) {
+            let points = UnsafeRawBufferPointer(start: data, count: picture.width * picture.height)
+            return Double((points.max() ?? 0) - (points.min() ?? 0)) / 255
+        }
     }
 
     private func leaveAndReturn() {

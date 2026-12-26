@@ -36,7 +36,10 @@ struct PhotosScreen: View {
                 photos: photos, library: library, selection: selection, seenMonth: $seenMonth, opened: opened, cellSpace: cellSpace,
                 onOpen: onOpen
             )
-            .safeAreaBar(edge: .top) { if isPartial, !selection.isOn { pickedRow(photos.photos.count) } }
+            // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if isPartial, !selection.isOn { pickedRow(photos.photos.count).background(.surface, ignoresSafeAreaEdges: .horizontal) }
+            }
         } else if photos == nil {
             Color(.surface)
         } else if isPartial {
