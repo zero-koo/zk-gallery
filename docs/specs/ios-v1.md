@@ -252,7 +252,7 @@
 | [0006](../adr/0006-partial-access-is-changed-by-requesting-again.md) 고른 사진 바꾸기 | 아님 | iOS 에는 고르는 화면을 여는 API 가 있다 |
 | [0007](../adr/0007-viewer-blocks-screen-capture.md) 캡처를 막는다 | 일부 | 녹화와 화면 공유만 가린다. 스크린샷은 막지 못한다 |
 | [0008](../adr/0008-database-encryption-waits-for-location.md) 암호화 | 아님 | 데이터베이스가 없다 |
-| [0009](../adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md) CI 의 기기 테스트 | 아님 | iOS 26.5(러너에 없으면 있는 26 가운데 가장 새것)의 시뮬레이터 하나에서 단위 테스트와 UI 테스트를 함께 돌린다 |
+| [0009](../adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md) CI 의 기기 테스트 | 아님 | iOS 26.5(러너에 없으면 있는 26 가운데 가장 새것)의 시뮬레이터 하나에서 단위 테스트와 UI 테스트를 함께 돌린다([0029](../adr/0029-ios-check-runs-on-one-mac.md)) |
 | [0010](../adr/0010-junit4-and-roborazzi.md) JUnit 4 와 Roborazzi | 아님 | 도구가 안드로이드의 것이다 |
 | [0011](../adr/0011-only-photos-proven-deleted-leave-user-records.md) 없는 사진 | 아님 | 앨범과 즐겨찾기의 기록이 앱에 없다 |
 | [0012](../adr/0012-days-are-split-in-the-device-time-zone-outside-sql.md) 기기의 시간대 | 일부 | 시간대는 같다. 찍은 때가 없으면 고친 때 대신 더한 때를 쓴다 |
@@ -272,7 +272,7 @@
 ## 성능 (#66)
 
 - 재는 것은 v1.md 의 G1~G4, G8 과 얇은 목록을 만드는 시간이다. 색인과 APK 에 관한 G5~G7, G9, G10 은 없다. G8 은 앱의 메모리 최고치를 적기만 한다. v1.md 의 두 한도는 안드로이드가 메모리를 나누는 법에 맞춘 것이라 견주지 않는다.
-- 사진 2만 장을 넣은 시뮬레이터에서 잰다. 맥의 성능으로 도는 값이라 v1.md 의 기준에 견주지 않는다. 값과 방법을 적고, 다음에 느려졌는지 보는 데 쓴다. 목록을 만드는 시간과 격자를 넘긴 값은 #57 에서 [쟀다](performance.md#ios-의-격자-57). 지도의 묶기와 넘기기는 #62 에서 [쟀다](performance.md#ios-의-지도-62).
+- 사진 2만 장을 넣은 시뮬레이터에서 잰다. 맥의 성능으로 도는 값이라 v1.md 의 기준에 견주지 않는다. 값과 방법을 적고, 다음에 느려졌는지 보는 데 쓴다. 목록을 만드는 시간과 격자를 넘긴 값은 #57 에서 [쟀다](performance.md#ios-의-격자-57). 지도의 묶기와 넘기기는 #62 에서 [쟀다](performance.md#ios-의-지도-62). 켜기와 달력, 전체 화면, 메모리, 다시 재는 법은 [#66](performance.md#ios-의-켜기와-넘기기-메모리-66) 에 있다.
 
 ## 테스트
 

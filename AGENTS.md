@@ -69,7 +69,7 @@ ANDROID_SERIAL=emulator-5554 benchmark/measure.sh all  # 성능. 40분쯤 걸린
 
 base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때는 모두 돈다. 가르는 기준은 `.github/changed-platforms.sh` 에 있고, 루트에 파일이나 폴더를 더하면 거기에도 넣는다. 넣지 않으면 두 쪽이 다 돈다. 안드로이드의 작업에 단계를 더하면 다른 단계처럼 `if` 를 단다.
 
-안드로이드는 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돌고, iOS 는 `ios` 하나다. 여섯이 모두 필수 검사다. 고치지 않은 쪽의 검사는, 안드로이드의 다섯은 단계를 건너뛰어 바로 통과하고 `ios` 는 작업째 건너뛰어 통과로 친다. 실패하면 보고서가 실행 화면에 올라온다. 기기 테스트는 버전마다 `device-shard` 둘이 나눠 돌리고 `device-test` 는 그 결과를 모으기만 하므로, 실패한 까닭은 조각에서 본다([ADR 0009](docs/adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md)). 흔들리는 테스트를 재시도로 가리지 않는다. iOS 만 시뮬레이터가 누름을 잃은 흔적이 시스템 기록에 있는 테스트를 한 번 다시 돌리고, 검사의 요약에 남긴다([ADR 0030](docs/adr/0030-ios-reruns-a-test-only-when-the-simulator-lost-a-touch.md)). `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
+안드로이드는 `build`, `unit-test`, `lint`, `device-test (API 30)`, `device-test (API 36)` 이 따로 돌고, iOS 는 `ios` 하나다. 여섯이 모두 필수 검사다. 고치지 않은 쪽의 검사는, 안드로이드의 다섯은 단계를 건너뛰어 바로 통과하고 `ios` 는 작업째 건너뛰어 통과로 친다. 실패하면 보고서가 실행 화면에 올라온다. 기기 테스트는 버전마다 `device-shard` 둘이 나눠 돌리고 `device-test` 는 그 결과를 모으기만 하므로, 실패한 까닭은 조각에서 본다([ADR 0009](docs/adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md)). `ios` 는 맥 하나에서 차례로 돌고, 성공한 실행이 40분을 넘으면 나누기를 다시 정한다([ADR 0029](docs/adr/0029-ios-check-runs-on-one-mac.md)). 흔들리는 테스트를 재시도로 가리지 않는다. iOS 만 시뮬레이터가 누름을 잃은 흔적이 시스템 기록에 있는 테스트를 한 번 다시 돌리고, 검사의 요약에 남긴다([ADR 0030](docs/adr/0030-ios-reruns-a-test-only-when-the-simulator-lost-a-touch.md)). `lint` 는 `ktlintCheck` 와 `detekt` 도 돌리고, 틀린 모양은 실행 기록에 바로 적힌다.
 
 ## 함정
 
@@ -106,6 +106,7 @@ ios/check-network.sh                                 # 인터넷을 쓰는 코�
 xcrun swift-format lint --strict --recursive ios     # 고치기는 format --in-place --recursive ios
 xcodebuild test -project ios/Gallery.xcodeproj -scheme Gallery \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' -derivedDataPath build/ios
+ios/measure.sh                                       # 속도. 쓰는 법을 보인다. 자세한 것은 docs/specs/performance.md
 ```
 
 - 폴더가 Xcode 와 맞춰져 있다(동기화 그룹). `ios/Gallery`, `ios/GalleryTests`, `ios/GalleryUITests` 에 파일을 넣으면 타깃에 들어가고 프로젝트 파일은 바뀌지 않는다. 공유 확장(`ios/GalleryShare`)과 그 테스트(`ios/GalleryShareTests`)도 같다.
