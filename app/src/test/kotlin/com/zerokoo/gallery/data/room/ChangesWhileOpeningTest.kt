@@ -67,20 +67,20 @@ class ChangesWhileOpeningTest {
             val seen = List(2) { MutableStateFlow<Int?>(null) }
             val both = combine(seen) { it.toList() }
             val written = CompletableDeferred<Unit>()
-            val opened = CompletableDeferred<Unit>()
+            val maySave = CompletableDeferred<Unit>()
             val saving =
                 launch {
                     db.withTransaction {
                         write()
                         written.complete(Unit)
-                        opened.await()
+                        maySave.await()
                     }
                 }
             written.await()
             val screens = seen.map { launch { rows.collect { now -> it.value = now.size } } }
-            // 하나라도 옛 것을 읽었으면 바로 저장한다. 저장이 끝나기를 기다리는 것이 맞으면 아무도 읽지 않는다.
+            // 하나라도 옛 것을 읽으면 바로 저장한다. 화면이 저장이 끝나기를 기다리면 아무도 읽지 않으니 500ms 뒤에 저장한다.
             withTimeoutOrNull(500L) { both.first { now -> now.any { it != null } } }
-            opened.complete(Unit)
+            maySave.complete(Unit)
             saving.join()
             withTimeoutOrNull(5_000L) { both.first { it == BOTH } }
             screens.forEach { it.cancelAndJoin() }
