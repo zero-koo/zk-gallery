@@ -8,6 +8,10 @@ struct CalendarScreen: View {
     let keptPlace: KeptPlace<HeldWeek>
     let onOpen: (Day) -> Void
     @State private var seenMonth: Date?
+    @State private var weekdaysHeight: CGFloat = 0
+    @Environment(\.statusHeight) private var statusHeight
+    /// 큰 제목이 접힌 막대의 높이. 글자의 크기와 기기가 달라도 같다(iOS 26.5).
+    private static let foldedBar: CGFloat = 54
     private let header = MonthHeaderHeight()
 
     var body: some View {
@@ -28,15 +32,22 @@ struct CalendarScreen: View {
             GeometryReader { window in
                 // 처음에는 높이 없이 재어 온다. 그 크기로 놓으면 작은 칸 수백 개를 만들고 버린다.
                 if window.size.height > 0 {
+                    let foldedTop = statusHeight + Self.foldedBar + weekdaysHeight
                     MonthList(
                         layout: CalendarLayout(calendar: calendar, width: window.size.width, header: header.value),
-                        viewport: window.size.height, library: library, seenMonth: $seenMonth, keptPlace: keptPlace, onOpen: onOpen
+                        viewport: window.size.height, fold: max(window.safeAreaInsets.top - foldedTop, 0), library: library,
+                        seenMonth: $seenMonth, keptPlace: keptPlace, onOpen: onOpen
                     )
                 }
             }
             // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.
             .safeAreaInset(edge: .top, spacing: 0) {
                 WeekdayNames(calendar: calendar.calendar).background(.surface, ignoresSafeAreaEdges: .horizontal)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        weekdaysHeight = $0
+                    }
             }
         } else {
             Color(.surface)
@@ -81,6 +92,8 @@ private struct PassedCover: View {
 /// 보이는 달만 셈한 자리에 놓는다. 까닭은 격자(`LaidGrid`)와 같다.
 private struct MonthList: View {
     let layout: CalendarLayout
+    /// 큰 제목이 접힐 때까지 남은 높이. 스크롤 뷰의 여백으로 셈하면 접힌 뒤에도 잠깐 옛 값이 온다.
+    let fold: CGFloat
     let library: any PhotoLibrary
     @Binding var seenMonth: Date?
     let keptPlace: KeptPlace<HeldWeek>
@@ -91,9 +104,13 @@ private struct MonthList: View {
     /// 넘긴 높이를 [step] 으로 끊은 것. 이것이 바뀔 때만 달을 다시 놓는다.
     @State private var steps: Int
     @State private var viewport: CGFloat
-    /// 맨 위에 보이는 주와, 그것이 제 높이에 있는 동안의 넘긴 높이. 달력의 끝을 보고 있으면 nil 이다.
-    /// 다시 놓은 뒤로 넘기지 않았으면 그대로 둔다. 다시 잡으면 화면을 돌릴 때마다 조금씩 밀린다.
-    @State private var kept: (held: HeldWeek, offset: CGFloat)?
+    /// 마지막으로 놓은 칸과, 큰 제목이 접힌 때의 보이는 높이. 제목을 접고 펴도 그대로여서 창의 크기가 바뀐 것만 가려낸다.
+    @State private var laid: (cell: CGSize, foldedViewport: CGFloat) = (.zero, 0)
+    /// 큰 제목을 접을 만큼 넘길 수 있게 하는 가장 작은 높이.
+    @State private var leastHeight: CGFloat = 0
+    /// 맨 위에 보이는 주와, 그것이 제 높이에 있는 동안의 넘긴 높이와 보이는 높이. 달력의 끝을 보고 있으면 nil 이다.
+    /// 다시 놓은 뒤로 넘기지도 않고 보이는 높이도 그대로면 그대로 둔다. 다시 잡으면 화면을 돌릴 때마다 조금씩 밀린다.
+    @State private var kept: (held: HeldWeek, offset: CGFloat, viewport: CGFloat)?
     /// 다시 놓으며 가라고 한 곳. 닿으면 nil 이다. 달력이 짧아지면 시스템이 먼저 끝으로 보내는데, 그것을 끝을 본 것으로 치지 않는다.
     @State private var target: CGFloat?
 
@@ -103,10 +120,11 @@ private struct MonthList: View {
 
     /// 처음 그릴 때부터 달력의 끝에 있는 달을 놓는다. [viewport] 는 처음 놓일 때의 높이다.
     init(
-        layout: CalendarLayout, viewport: CGFloat, library: any PhotoLibrary, seenMonth: Binding<Date?>, keptPlace: KeptPlace<HeldWeek>,
-        onOpen: @escaping (Day) -> Void
+        layout: CalendarLayout, viewport: CGFloat, fold: CGFloat, library: any PhotoLibrary, seenMonth: Binding<Date?>,
+        keptPlace: KeptPlace<HeldWeek>, onOpen: @escaping (Day) -> Void
     ) {
         self.layout = layout
+        self.fold = fold
         self.library = library
         _seenMonth = seenMonth
         self.keptPlace = keptPlace
@@ -117,7 +135,7 @@ private struct MonthList: View {
 
     var body: some View {
         ScrollView {
-            months.frame(height: layout.height, alignment: .top)
+            months.frame(height: max(layout.height, leastHeight), alignment: .top)
                 .overlay { PassedCover() }
         }
         .scrollPosition($position)
@@ -128,6 +146,12 @@ private struct MonthList: View {
         } action: { old, place in
             scroll.place = place
             viewport = place.viewport
+            let foldedViewport = place.viewport + fold
+            if laid.cell != layout.cell || abs(laid.foldedViewport - foldedViewport) >= 1 {
+                laid = (layout.cell, foldedViewport)
+                // 시스템은 넘어가던 것을 멈추면서도 조금 뒤에 알린다(iOS 26.5). 그 사이에 옮긴 자리를 사용자가 넘긴 것으로 치지 않는다.
+                scroll.isMoving = false
+            }
             let isResized = old.top != place.top || old.viewport != place.viewport
             if place.viewport > 0, let restored = keptPlace.takeRestored() {
                 keep(restored, in: layout)
@@ -143,6 +167,7 @@ private struct MonthList: View {
         }
         .onScrollPhaseChange { _, phase in scroll.isMoving = phase != .idle }
         .onChange(of: layout) { _, new in keep(kept?.held, in: new) }
+        .onChange(of: fold) { if !scroll.isMoving { keep(kept?.held, in: layout) } }
         .overlay(alignment: .topTrailing) {
             FastScroller(height: layout.height, scroll: scroll) { offset in
                 layout.calendar.months[layout.month(at: offset)].start
@@ -180,21 +205,25 @@ private struct MonthList: View {
     // MARK: 보던 자리
 
     private func hold(at offset: CGFloat) {
-        if let kept, abs(kept.offset - offset) < 1 { return }
+        // 제목이 접히면 넘기지 않아도 달력의 끝이 보일 수 있다.
+        if let kept, kept.viewport == viewport, abs(kept.offset - offset) < 1 { return }
         guard offset < layout.end(in: viewport) - 1 else {
             kept = nil
             keptPlace.keep(nil)
             return
         }
-        kept = (layout.hold(at: offset), offset)
+        kept = (layout.hold(at: offset), offset, viewport)
         keptPlace.keep(kept?.held)
     }
 
     /// 달력의 끝을 보고 있었으면(nil) 새로 생긴 달이 보이게 끝에 둔다.
     private func keep(_ held: HeldWeek?, in layout: CalendarLayout) {
         let end = layout.end(in: viewport)
-        let offset = held.map { min(max(layout.offset(for: $0), 0), end) } ?? end
-        kept = held.map { ($0, offset) }
+        // 큰 제목이 접힐 만큼 넘기지 않으면 시스템은 제목을 편 채 달력만 올린다. 접힐 때까지 넘기면 높이가 바뀌어 제자리에 다시 놓인다.
+        leastHeight = end > 0 ? viewport + fold : 0
+        let place = held.map { min(max(layout.offset(for: $0), 0), end) } ?? end
+        let offset = place > 0 ? max(place, fold) : 0
+        kept = held.map { ($0, offset, viewport) }
         keptPlace.keep(kept?.held)
         target = abs(offset - scroll.place.offset) < 1 ? nil : offset
         if let target { position.scrollTo(y: target) }

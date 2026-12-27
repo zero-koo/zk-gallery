@@ -73,7 +73,7 @@ import java.time.LocalDate
  * [map] 은 지도이고 [place] 는 거기서 고른 묶음의 격자다.
  * [albums] 는 연 앨범이나 태그를, [album] 과 [tag] 는 그 격자, [cover] 는 앨범의 표지를 고르는 격자다.
  * [settings] 는 설정과 앱 정보, 거기서 여는 화면이다. [moreCounts] 는 더보기의 이름 옆에 적을 장수이고, 판이 열려 있을 때만 부른다.
- * [adFree] 가 샀다는 것이 아니면 사진, 달력, 앨범의 위에 광고의 자리를 비우고, 사지 않은 것을 안 뒤에만 [ad] 를 둔다.
+ * [adFree] 가 광고를 없앤 것도 광고가 없는 앱도 아니면 사진, 달력, 앨범의 위에 광고의 자리를 비우고, 사지 않은 것을 안 뒤에만 [ad] 를 둔다.
  * 마지막에 본 사진을 기억했다가 격자에 주어, 돌아올 때 그 칸으로 작아지게 한다.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -93,7 +93,7 @@ fun GalleryApp(
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
     viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     moreCounts: @Composable () -> Map<MoreItem, Int> = { emptyMap() },
-    adFree: AdFree = AdFree.Owned,
+    adFree: AdFree = AdFree.NoAds,
     ad: AdCanvas = { _, _, _ -> },
 ) {
     val navController = rememberNavController()
@@ -196,7 +196,7 @@ private fun MenuScreens(
     val onMap = current?.hasRoute<MapRoute>() == true
     val backdrop = if (onMap) rememberMapBackdrop() else rememberBackdrop()
 
-    val adSlot = currentAdSlot().takeIf { adFree != AdFree.Owned }
+    val adSlot = currentAdSlot().takeIf { adFree.leavesAdSpace }
 
     Box(Modifier.fillMaxSize()) {
         // 자리를 바꾸는 동안 비치는 것이 비지 않게 바탕까지 담는다. 판이 열려 있으면 낭독기는 판만 읽는다.

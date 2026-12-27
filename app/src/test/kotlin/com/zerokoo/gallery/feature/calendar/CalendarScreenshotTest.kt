@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.zerokoo.gallery.R
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.DayBucket
@@ -19,6 +20,7 @@ import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.SPANISH
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.inRtl
 import com.zerokoo.gallery.support.screenRule
@@ -77,7 +79,7 @@ class CalendarScreenshotTest(
 
                 "last-week" -> STATE.copy(today = JUNE.atDay(30), unknown = null)
 
-                "large-text-long-month" -> STATE.copy(months = STATE.months.map { it.plusMonths(4) }, unknown = null)
+                "large-text-long-month", "large-text-spanish" -> STATE.copy(months = STATE.months.map { it.plusMonths(4) }, unknown = null)
 
                 else -> STATE
             }
@@ -86,8 +88,7 @@ class CalendarScreenshotTest(
                 PlaceholderApp(calendar = { CalendarContent(state, { month -> MutableStateFlow(daysIn(month)) }, onOpenDay = {}) })
             }
         }
-        // 아랍어의 글은 없어서 영어로 나온다.
-        val calendar = if (!qualifiers.startsWith("ko")) "Calendar" else "달력"
+        val calendar = RuntimeEnvironment.getApplication().getString(R.string.calendar)
         compose.onNode(hasText(calendar) and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         if (scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(scrollTo)
         compose.waitForIdle()
@@ -162,6 +163,7 @@ class CalendarScreenshotTest(
                 arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, 1),
                 arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, 1),
                 arrayOf("large-text-long-month", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
+                arrayOf("large-text-spanish", SPANISH, 2f, 0),
                 arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
             )
     }

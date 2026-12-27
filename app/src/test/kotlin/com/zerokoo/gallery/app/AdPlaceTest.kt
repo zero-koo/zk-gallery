@@ -28,6 +28,7 @@ import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import org.junit.Before
 import org.junit.Rule
@@ -167,6 +168,22 @@ class AdPlaceTest {
         compose.onNodeWithTag("ad").assertDoesNotExist()
         space() shouldBe 0
         compose.onNodeWithText("top 1").assertExists()
+    }
+
+    @Test
+    fun `an app built without ads has neither the ad nor its space`() {
+        val withAd = top("top 0")
+        shown = null
+        adFree = AdFree.NoAds
+        compose.waitForIdle()
+        listOf("Photos", "Calendar", "Albums").forEach { tab ->
+            menu(tab)
+            compose.onNodeWithTag("ad").assertDoesNotExist()
+            space() shouldBe 0
+        }
+        shown shouldBe null
+        menu("Photos")
+        top("top 0") shouldBeLessThan withAd
     }
 
     @Test

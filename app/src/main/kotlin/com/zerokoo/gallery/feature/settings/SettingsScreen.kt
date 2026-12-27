@@ -135,7 +135,9 @@ fun SettingsContent(
             RebuildIndex(state.rebuildPercent, onRebuildIndex)
         }
         Group(stringResource(R.string.map)) { placeSwitch() }
-        Group(stringResource(R.string.ads)) { RemoveAdsRows(state.removeAds, onBuyAdFree, onRestoreAdFree) }
+        if (state.removeAds != null) {
+            Group(stringResource(R.string.ads)) { RemoveAdsRows(state.removeAds, onBuyAdFree, onRestoreAdFree) }
+        }
         Group(stringResource(R.string.crash_log)) {
             CrashLogSwitch(state.crashLog.enabled, hasLog = state.crashLog.text != null, onSwitchCrashLog)
             if (state.crashLog.enabled) {
@@ -161,7 +163,7 @@ private fun RemoveAdsRows(
             when (removeAds.adFree) {
                 AdFree.Unchecked, AdFree.NotOwned -> R.string.remove_ads_detail
                 AdFree.Pending -> R.string.remove_ads_pending
-                AdFree.Owned -> R.string.remove_ads_owned
+                AdFree.Owned, AdFree.NoAds -> R.string.remove_ads_owned
             },
         ),
         if (removeAds.adFree.canBuy) Modifier.clickable(role = Role.Button, onClick = onBuy) else Modifier,

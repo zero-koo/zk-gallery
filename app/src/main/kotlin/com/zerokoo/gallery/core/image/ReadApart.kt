@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.flow
  */
 internal suspend fun <T> readApart(
     dispatcher: CoroutineDispatcher,
-    letGo: (T) -> Unit = {},
+    letGo: (T) -> Unit,
     read: suspend () -> T,
 ): T = readManyApart(dispatcher, letGo) { give -> give(read()) }.first()
 

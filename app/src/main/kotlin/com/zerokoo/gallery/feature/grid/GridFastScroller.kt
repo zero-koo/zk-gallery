@@ -6,9 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.zerokoo.gallery.core.ui.DateShape
 import com.zerokoo.gallery.core.ui.FastScroller
 import com.zerokoo.gallery.core.ui.glass.Backdrop
-import com.zerokoo.gallery.core.ui.rememberMonthNames
+import com.zerokoo.gallery.core.ui.rememberDateNames
 import java.time.YearMonth
 
 /** [showsMonth] 면 끄는 동안 달을 보여 준다. */
@@ -23,7 +24,7 @@ internal fun BoxScope.GridFastScroller(
 ) {
     val heights = remember(items, columns, measure) { GridHeights(items, columns, measure) }
     val month by remember(items) { derivedStateOf { items.monthAt(state) } }
-    val monthNames = rememberMonthNames()
+    val monthNames = rememberDateNames(DateShape.Month)
     FastScroller(
         heights = heights,
         list = state,

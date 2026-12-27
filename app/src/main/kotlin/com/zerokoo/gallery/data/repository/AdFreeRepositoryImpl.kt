@@ -54,7 +54,7 @@ class AdFreeRepositoryImpl(
             when (state.value) {
                 AdFree.Owned -> AdFreeNotice.Owned
                 AdFree.Pending -> AdFreeNotice.Pending
-                AdFree.Unchecked, AdFree.NotOwned -> if (answered) AdFreeNotice.NotFound else AdFreeNotice.NoAnswer
+                AdFree.Unchecked, AdFree.NotOwned, AdFree.NoAds -> if (answered) AdFreeNotice.NotFound else AdFreeNotice.NoAnswer
             },
         )
     }

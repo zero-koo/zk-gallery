@@ -5,6 +5,11 @@ import XCTest
 
     override func setUp() async throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
     }
 
     func testADayOpensItsPhotosAndTheViewerStaysInThem() {
@@ -74,7 +79,7 @@ import XCTest
     func testFastScrollerReachesTheOldestMonth() {
         launch(["-fakePhotoDays", "0,4000", "-fakeStaysShown", "YES"])
         // 가장 최근 달의 말일까지 메뉴 위에 있다.
-        assertEndsWithThisMonthAboveTheMenu()
+        assertEndsAboveTheMenu()
         app.swipeDown(velocity: .slow)
         let window = app.windows.firstMatch.frame
         let handle = app.coordinate(withNormalizedOffset: .zero)
@@ -107,6 +112,19 @@ import XCTest
         // 제목이 펴지면 막대가 길어지고, 접힌 동안 요일 줄이 있던 곳에 제목이 놓인다.
         XCTAssertTrue(eventually { app.navigationBars.firstMatch.frame.height > bar.height + 40 })
         XCTAssertFalse(try isPlain(CGRect(x: 16, y: bar.maxY, width: 60, height: 50)))
+    }
+
+    func testAShortCalendarOpensAtItsEndWithTheTitle() {
+        // 두 달이 열 주를 넘지 않아야 끝까지 넘길 거리가 큰 제목이 접히는 높이보다 짧다.
+        let (days, other) = twoMonths(weeks: 10) ?? lastMonth
+        launch(["-fakePhotoDays", "0,\(days)"])
+
+        let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(eventually { bar.frame.height < 60 })
+        let title = CGRect(x: bar.frame.midX - 20, y: bar.frame.minY, width: 40, height: bar.frame.height)
+        XCTAssertTrue(eventually { (try? isPlain(title)) == false })
+        let last = lastDay(of: max(other, .now))
+        XCTAssertTrue(eventually { last.exists && last.frame.maxY <= app.buttons["사진"].frame.minY })
     }
 
     func testReadsTheMonthTheDayAndToday() {
@@ -149,18 +167,121 @@ import XCTest
 
     func testTurningTheScreenBackShowsTheEndAgain() {
         launch(["-fakePhotos", "2000"])
-        assertEndsWithThisMonthAboveTheMenu()
+        assertEndsAboveTheMenu()
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(eventually { app.frame.width > app.frame.height })
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(eventually { app.frame.width < app.frame.height })
-        assertEndsWithThisMonthAboveTheMenu()
+        assertEndsAboveTheMenu()
+    }
+
+    func testAFoldedTitleKeepsTheEndWhenTheScreenTurns() throws {
+        // 제목을 펴면 넘치고 접으면 다 들어가야 한다.
+        guard let (days, other) = twoMonths(weeks: 10) else { throw XCTSkip("이번 달과 더해 열 주가 되는 달이 없다") }
+        launch(["-fakePhotoDays", "0,\(days)"])
+        let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(eventually { bar.frame.height < 60 })
+        // 제목이 겨우 접힐 만큼만 끈다. 더 끌면 달력이 되튕기며 자리를 다시 잡는다.
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for distance in stride(from: 74.0, through: 90, by: 2) {
+            app.swipeDown(velocity: .slow)
+            XCTAssertTrue(eventually { bar.frame.height > 90 })
+            from.press(
+                forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+            if bar.frame.height < 60 { break }
+        }
+        XCTAssertTrue(eventually { bar.frame.height < 60 })
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(eventually { app.frame.width > app.frame.height })
+        assertEndsAboveTheMenu(with: max(other, .now))
+    }
+
+    func testTurningTheScreenWhileItBouncesKeepsTheEnd() throws {
+        launch(["-fakePhotos", "2000"])
+        assertEndsAboveTheMenu()
+        try flingPastTheEnd()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(eventually { app.frame.width > app.frame.height })
+        assertEndsAboveTheMenu()
+    }
+
+    /// 창의 크기는 아이패드에서만 바뀐다. CI 는 아이폰에서 돌아 건너뛴다.
+    func testShrinkingTheWindowWhileItBouncesLeavesNoGap() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        guard let (days, other) = twoMonths(weeks: 11) else { throw XCTSkip("이번 달과 더해 열한 주가 되는 달이 없다") }
+        // 열한 주는 꽉 찬 창(11인치)에 조금 넘치고, 줄인 창에서는 꽉 찬 창보다 짧다.
+        launch(["-fakePhotoDays", "0,\(days)"])
+        let window = app.windows.firstMatch
+        let screen = XCUIScreen.main.screenshot().image.size
+        // 창의 크기는 앱을 다시 켜도 남는다. 꽉 채운 뒤에 줄인다.
+        if window.frame.size != screen { try doubleTap(emptyBar(of: window)) }
+        XCTAssertTrue(eventually { window.frame.size == screen })
+        try app.touch([
+            [
+                (0, CGPoint(x: screen.width - 4, y: screen.height - 4)), (0.3, CGPoint(x: screen.width - 4, y: screen.height - 4)),
+                (1, CGPoint(x: 400, y: 600)), (1.2, CGPoint(x: 400, y: 600)),
+            ]
+        ])
+        XCTAssertTrue(eventually { window.frame.width < 500 && window.frame.height < 700 })
+        XCTAssertTrue(eventually { isStill(window) })
+        try doubleTap(emptyBar(of: window))
+        XCTAssertTrue(eventually { window.frame.size == screen && isStill(window) })
+
+        // 튕긴 뒤에 창을 읽으면 그 사이에 멈춘다.
+        let bar = emptyBar(of: window)
+        try flingPastTheEnd()
+        try doubleTap(bar)
+        XCTAssertTrue(eventually { window.frame.width < 500 })
+        assertEndsAboveTheMenu(with: max(other, .now))
+        // 줄인 창은 다음 테스트에도 남는다.
+        try doubleTap(emptyBar(of: window))
+        XCTAssertTrue(eventually { window.frame.size == screen })
     }
 
     func testIsUsableWithTheLargestText() throws {
         launch(
             ["-fakePhotos", "300", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], language: "en")
         try app.audit()
+    }
+
+    /// 사진을 한 장 더 넣을 날. 며칠 전인지와 그 날짜다.
+    private typealias OtherDay = (days: Int, date: Date)
+
+    private var lastMonth: OtherDay { otherDay(inMonths: -1) }
+
+    private func otherDay(inMonths months: Int) -> OtherDay {
+        let calendar = Calendar(identifier: .gregorian)
+        let date = calendar.date(byAdding: .month, value: months, to: .now)!
+        return (calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: .now)).day!, date)
+    }
+
+    /// 이번 달과 그날의 달만 있으면 [count] 주인 달력이 된다. 그런 달이 없으면 nil 이다.
+    private func twoMonths(weeks count: Int) -> OtherDay? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 1
+        func weeks(_ month: Date) -> Int { calendar.range(of: .weekOfMonth, in: .month, for: month)!.count }
+        return ([-1] + Array(1...11)).map(otherDay).first { weeks($0.date) + weeks(.now) == count }
+    }
+
+    /// 끝에서 위로 튕긴다. 되튕기는 동안 돌아온다. 대자마자 움직이면 시뮬레이터가 손짓을 거의 다 잃는다.
+    private func flingPastTheEnd() throws {
+        let from = CGPoint(x: app.windows.firstMatch.frame.midX, y: app.windows.firstMatch.frame.midY + 100)
+        try app.touch([[(0, from), (0.05, from), (0.17, CGPoint(x: from.x, y: from.y - 400))]])
+    }
+
+    /// 단추도 제목도 없는 막대의 자리. 두 번 누르면 창이 꽉 차거나 앞의 크기로 돌아간다.
+    private func emptyBar(of window: XCUIElement) -> CGPoint { CGPoint(x: window.frame.midX + 80, y: window.frame.minY + 40) }
+
+    private func isStill(_ element: XCUIElement) -> Bool {
+        let before = element.frame
+        RunLoop.current.run(until: .now + 0.5)
+        return element.frame == before
+    }
+
+    private func doubleTap(_ point: CGPoint) throws {
+        for _ in 0..<2 { try app.touch([[(0, point), (0.03, point)]]) }
     }
 
     /// 화면의 그 자리가 한 가지 색인지.
@@ -176,14 +297,22 @@ import XCTest
         return pixels.indices.allSatisfy { abs(Int(pixels[$0]) - Int(pixels[$0 % 4])) <= 3 }
     }
 
-    /// 이번 달의 말일이 메뉴 바로 위에 있다.
-    private func assertEndsWithThisMonthAboveTheMenu() {
-        let calendar = Calendar.current
-        let days = calendar.range(of: .day, in: .month, for: .now)!.count
-        let last = spokenName(of: calendar.component(.day, from: .now) - days)
-        let day = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", last)).firstMatch
-        let menu = app.buttons["사진"].frame.minY
-        XCTAssertTrue(eventually { day.exists && day.frame.maxY <= menu && day.frame.maxY > menu - 40 })
+    /// 이번 달이나 [month] 의 말일이 메뉴 바로 위에 있다.
+    private func assertEndsAboveTheMenu(with month: Date = .now) {
+        let lastDay = lastDay(of: month)
+        XCTAssertTrue(
+            eventually {
+                guard lastDay.exists, isStill(lastDay) else { return false }
+                let gap = app.buttons["사진"].frame.minY - lastDay.frame.maxY
+                return gap >= 0 && gap < 40
+            })
+    }
+
+    /// 그 달의 말일.
+    private func lastDay(of month: Date) -> XCUIElement {
+        let end = Calendar.current.dateInterval(of: .month, for: month)!.end.addingTimeInterval(-1)
+        let name = end.formatted(Date.FormatStyle(date: .complete, locale: korean))
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
     private let korean = Locale(identifier: "ko_KR")

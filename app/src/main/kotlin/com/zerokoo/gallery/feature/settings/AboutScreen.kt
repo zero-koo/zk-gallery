@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ads.HAS_ADS
 import com.zerokoo.gallery.core.ui.Group
 import com.zerokoo.gallery.core.ui.GroupRow
 import com.zerokoo.gallery.core.ui.GroupTitle
@@ -53,13 +54,14 @@ fun AboutContent(
     }
 }
 
-private val PrivacyParts =
-    listOf(
+private fun privacyParts(hasAds: Boolean) =
+    listOfNotNull(
         R.string.privacy_kept to R.string.privacy_kept_detail,
         R.string.privacy_map to R.string.privacy_map_detail,
-        R.string.privacy_ads to R.string.privacy_ads_detail,
-        R.string.privacy_purchase to R.string.privacy_purchase_detail,
-        R.string.privacy_permissions to R.string.privacy_permissions_detail,
+        (R.string.privacy_ads to R.string.privacy_ads_detail).takeIf { hasAds },
+        (R.string.privacy_purchase to R.string.privacy_purchase_detail).takeIf { hasAds },
+        R.string.privacy_permissions to
+            if (hasAds) R.string.privacy_permissions_detail_with_ads else R.string.privacy_permissions_detail,
         R.string.privacy_sharing to R.string.privacy_sharing_detail,
         R.string.privacy_crash_log to R.string.privacy_crash_log_detail,
         R.string.privacy_capture to R.string.privacy_capture_detail,
@@ -68,11 +70,14 @@ private val PrivacyParts =
 
 /** 앱이 실제로 하는 일만 적는다. 하는 일을 바꾸면 글도 바꾼다. */
 @Composable
-fun PrivacyScreen(onBack: () -> Unit) {
+fun PrivacyScreen(
+    onBack: () -> Unit,
+    hasAds: Boolean = HAS_ADS,
+) {
     ScrollingPage(stringResource(R.string.privacy), onBack) {
         GroupTitle(stringResource(R.string.privacy_promise))
-        BodyText(stringResource(R.string.privacy_promise_detail))
-        PrivacyParts.forEach { (title, detail) ->
+        BodyText(stringResource(if (hasAds) R.string.privacy_promise_detail_with_ads else R.string.privacy_promise_detail))
+        privacyParts(hasAds).forEach { (title, detail) ->
             GroupTitle(stringResource(title))
             BodyText(stringResource(detail))
         }

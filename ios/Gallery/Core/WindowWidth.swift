@@ -3,6 +3,8 @@ import SwiftUI
 extension EnvironmentValues {
     /// 펼친 폴드와 같은 배치를 쓸 만큼 넓은 창인지. 기기의 종류나 크기 등급이 아니라 너비로 정한다.
     @Entry var isWideWindow = false
+    /// 창의 위쪽 끝에서 제목의 막대까지. 상태 표시줄의 자리다.
+    @Entry var statusHeight: CGFloat = 0
 }
 
 extension View {

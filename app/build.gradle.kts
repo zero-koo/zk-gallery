@@ -119,6 +119,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // 안드로이드 13 부터 있는 「앱별 언어」의 목록을 values-* 폴더에서 만든다. values 의 언어는 res/resources.properties 에 있다.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     kotlinOptions {
         jvmTarget = "17"
     }
@@ -307,9 +312,17 @@ val mapsApiKey: Provider<String> =
         .map { it.trim() }
         .orElse("")
 
-// 광고의 번호. 첫 줄은 앱, 둘째 줄은 배너다. 진짜는 레포 밖의 파일에서 읽어 릴리스에만 넣는다.
-// 개발하다 진짜 광고를 부르면 계정이 막힐 수 있어, 다른 앱과 파일이 없는 빌드는 구글이 공개한 시험용 번호를 쓴다.
-val testAds = listOf("ca-app-pub-3940256099942544~3347511713", "ca-app-pub-3940256099942544/6300978111")
+// 광고의 번호. 첫 줄은 앱, 둘째 줄은 배너다. 번호가 없는 앱에는 광고도 「광고 없애기」도 없다.
+// 진짜는 레포 밖의 파일에서 읽어 릴리스에만 넣는다. 다른 앱은 -Pads=test 를 줄 때만 구글이 공개한 시험용 번호를 쓴다.
+// 개발하다 진짜 광고를 부르면 계정이 막힐 수 있고, 릴리스에 시험 광고가 들어가면 그대로 깔릴 수 있어 서로 섞지 않는다.
+val noAds = listOf("", "")
+val testAdsIfAsked: Provider<List<String>> =
+    providers
+        .gradleProperty("ads")
+        .map {
+            check(it == "test") { "-Pads 에는 test 만 줄 수 있다. 진짜 광고는 번호 파일이 있는 릴리스에만 나온다." }
+            listOf("ca-app-pub-3940256099942544~3347511713", "ca-app-pub-3940256099942544/6300978111")
+        }.orElse(noAds)
 val realAds: Provider<List<String>> =
     providers
         .fileContents(
@@ -322,14 +335,18 @@ val realAds: Provider<List<String>> =
                 check(it.size == 2 && it[0].matches(Regex("""ca-app-pub-\d+~\d+""")) && it[1].matches(Regex("""ca-app-pub-\d+/\d+"""))) {
                     "~/.config/zk-gallery/admob-ids 의 첫 줄에는 앱 ID, 둘째 줄에는 배너의 광고 단위 ID 가 있어야 한다."
                 }
+                check("3940256099942544" !in text) {
+                    "~/.config/zk-gallery/admob-ids 에 구글의 시험용 번호가 있다. 릴리스에는 진짜 번호만 넣는다."
+                }
             }
         }
 
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
-    val ads = if (variant.name == "release") realAds.orElse(testAds) else provider { testAds }
+    val ads = if (variant.name == "release") realAds.orElse(noAds) else testAdsIfAsked
     listOf("ADS_APP_ID", "ADS_BANNER_ID").forEachIndexed { line, name ->
         variant.buildConfigFields?.put(name, ads.map { BuildConfigField("String", "\"${it[line]}\"", null) })
     }
+    variant.buildConfigFields?.put("HAS_ADS", ads.map { BuildConfigField("boolean", "${it[0].isNotEmpty()}", null) })
     variant.manifestPlaceholders.put("mapsApiKey", mapsApiKey)
     val task =
         tasks.register<CheckPermissionsTask>("check${variant.name.replaceFirstChar { it.uppercaseChar() }}Permissions") {

@@ -17,13 +17,12 @@ import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.FileNotFoundException
 import java.io.IOException
 import kotlin.math.roundToInt
@@ -50,7 +49,7 @@ class ThumbnailFetcher(
             )
         }
         val ready =
-            readApart(dispatcher) {
+            readApart(dispatcher, letGo = Bitmap::recycle) {
                 val square = systemThumbnail() ?: square(ImageDecoder.createSource(resolver, thumbnail.uri))
                 val coroutine = currentCoroutineContext()
                 if (!coroutine.isActive) square.recycle()
@@ -68,30 +67,23 @@ class ThumbnailFetcher(
      * 그래서 저장된 것을 바로 받아 칸에 맞춘다. 저장된 것이 칸보다 작으면 null.
      * 기기는 JPEG 로만 저장해 투명한 곳이 검어진다. 투명할 수 있는 형식도 null 이다.
      */
+    @OptIn(ExperimentalCoroutinesApi::class) // 떠난 뒤에 풀린 그림을 놓으려면 resume 에 놓는 법을 함께 넘겨야 한다.
     private suspend fun systemThumbnail(): Bitmap? =
-        coroutineScope {
+        suspendCancellableCoroutine { waiting ->
             val signal = CancellationSignal()
+            waiting.invokeOnCancellation { signal.cancel() }
             val size = Bundle().apply { putParcelable(ContentResolver.EXTRA_SIZE, Point(px, px)) }
             val source =
                 ImageDecoder.createSource {
                     resolver.openTypedAssetFile(thumbnail.uri, "image/*", size, signal) ?: throw FileNotFoundException()
                 }
-            val result =
-                async {
-                    try {
-                        square(source) { minOf(it.width, it.height) >= px && resolver.getType(thumbnail.uri) in OPAQUE_TYPES }.also {
-                            if (!isActive) it.recycle()
-                        }
-                    } catch (_: IOException) {
-                        null
-                    }
+            val stored =
+                try {
+                    square(source) { minOf(it.width, it.height) >= px && resolver.getType(thumbnail.uri) in OPAQUE_TYPES }
+                } catch (_: IOException) {
+                    null
                 }
-            try {
-                result.await()
-            } catch (e: CancellationException) {
-                signal.cancel()
-                throw e
-            }
+            waiting.resume(stored) { _, unseen, _ -> unseen?.recycle() }
         }
 
     /** 가운데를 칸의 크기로 읽는다. 키우지는 않는다. [isUsable] 이 아니면 풀지 않고 IOException 을 던진다. */

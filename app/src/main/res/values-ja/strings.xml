@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photos">写真</string>
+    <string name="calendar">カレンダー</string>
+    <string name="map">地図</string>
+    <string name="albums">アルバム</string>
+    <string name="more">その他</string>
+    <string name="close_more">その他を閉じる</string>
+    <string name="favorites">お気に入り</string>
+    <string name="trash">ゴミ箱</string>
+    <string name="settings">設定</string>
+    <string name="about">アプリについて</string>
+
+    <string name="permission_message">写真を表示するには、写真へのアクセスを許可してください</string>
+    <string name="permission_promise">写真がこのデバイスの外に出ることはありません。\nインターネットは地図を表示するときだけ使います。</string>
+    <string name="permission_promise_with_ads">写真がこのデバイスの外に出ることはありません。\nインターネットは地図、広告、購入だけに使います。</string>
+    <string name="permission_allow">許可</string>
+    <string name="permission_settings_hint">設定の「権限」で、写真またはメディアを許可してください。</string>
+    <string name="open_settings">設定を開く</string>
+
+    <string name="place_message">写真を地図に表示するには、撮影場所を読み取る必要があります</string>
+    <string name="place_promise">写真ファイルに記録された緯度と経度を読み取り、このデバイスだけに保存します。\n現在地はたずねません。オフにすると、読み取った場所をすべて削除します。\n\n地図の画像はインターネットで Google から受け取ります。Google には、どの地域の地図を見ているかがわかります。写真と撮影場所の一覧は送りません。</string>
+    <string name="place_partial_hint">写真をさらに選ぶかどうかをたずねる画面が出ます。\n選ばなくてもかまいません。</string>
+    <string name="place_start">開始</string>
+
+    <plurals name="map_photos">
+        <item quantity="other">写真%,d枚</item>
+    </plurals>
+    <string name="reading_places">撮影場所を読み取り中 %d%%</string>
+    <plurals name="cluster">
+        <item quantity="other">ここで撮った写真%,d枚</item>
+    </plurals>
+    <string name="photos_taken_here">ここで撮った写真</string>
+    <string name="two_facts">%1$s · %2$s</string>
+    <string name="from_to">%1$s～%2$s</string>
+    <string name="show_all_photos">写真をすべて表示</string>
+    <string name="google_maps">Google マップ</string>
+    <string name="open_in_google_maps">Google マップで開く</string>
+    <string name="no_google_maps">Google マップ アプリが見つかりませんでした</string>
+    <string name="no_places">撮影場所が記録された写真がありません</string>
+    <string name="no_places_detail">カメラアプリで位置情報をオンにして撮った写真がここに表示されます。</string>
+    <string name="map_not_loaded">地図を読み込めませんでした。インターネット接続を確認してください。写真はそのまま見られます。</string>
+    <string name="map_without_key">このアプリには地図が入っていません</string>
+    <string name="map_without_key_detail">Google マップを使うためのキーなしで作られたアプリです。ほかの画面はそのまま使えます。</string>
+    <string name="map_without_play_services">このデバイスでは地図を表示できません</string>
+    <string name="map_without_play_services_detail">地図の表示には Google Play 開発者サービスが必要です。インストールされていないか、無効になっているか、古い可能性があります。</string>
+    <string name="read_places">撮影場所を読み取る</string>
+    <string name="read_places_detail">写真を地図で見られます。オフにすると、読み取った場所をすべて削除します。</string>
+
+    <plurals name="picked_photos">
+        <item quantity="other">選択した写真%,d枚 ·</item>
+    </plurals>
+    <string name="change_picked_photos">変更</string>
+    <string name="no_picked_photos">選択した写真はまだありません</string>
+    <string name="pick_photos">写真を選択</string>
+
+    <string name="no_photos">写真はまだありません</string>
+    <string name="open_camera">カメラを開く</string>
+    <string name="no_camera">カメラアプリが見つかりませんでした</string>
+    <!-- 날짜 띠는 너비가 없는 빈칸에서 두 줄로 나눈다. -->
+    <string name="date_unknown">日付\u200B不明</string>
+    <string name="photo_taken_on">%sの写真</string>
+    <string name="photo_date_unknown">日付不明の写真</string>
+    <string name="photo_favorite">%s、お気に入り</string>
+    <string name="no_photos_left">もう写真がありません</string>
+    <plurals name="photo_count">
+        <item quantity="other">%,d枚</item>
+    </plurals>
+    <string name="today">今日</string>
+    <plurals name="day_with_photos">
+        <item quantity="other">%1$s、写真%2$,d枚</item>
+    </plurals>
+    <string name="day_without_photos">%s、写真なし</string>
+    <string name="indexing">索引を作成中 %d%%</string>
+    <string name="thumbnails_not_saved">空き容量が足りないため、プレビューを保存できませんでした。写真の表示に時間がかかることがあります。</string>
+
+    <string name="albums_all">すべて</string>
+    <string name="albums_system">デバイスのアルバム</string>
+    <string name="albums_manual">マイアルバム</string>
+    <string name="album_without_name">名前のないアルバム</string>
+    <string name="new_album">新しいアルバム</string>
+    <string name="no_albums">作成したアルバムはまだありません</string>
+    <string name="album_name">アルバム名</string>
+    <string name="create">作成</string>
+    <string name="save">保存</string>
+    <string name="cancel">キャンセル</string>
+    <string name="album_empty">このアルバムは空です</string>
+    <string name="show_photos">写真を見る</string>
+    <string name="manage_album">アルバムの管理</string>
+    <string name="rename">名前を変更</string>
+    <string name="pick_cover">カバーを選択</string>
+    <string name="cover_automatic">カバーにする写真をタップしてください。選ばない場合は、最後に追加した写真がカバーになります。</string>
+    <string name="cover_chosen">自分で選んだカバーです ·</string>
+    <string name="cover_back_to_automatic">自動に戻す</string>
+    <string name="delete_album">アルバムを削除</string>
+    <string name="delete_album_question">「%s」を削除しますか？</string>
+    <string name="delete_album_keeps_photos">アルバムだけを削除します。写真は削除されず、デバイスに残ります。</string>
+
+    <string name="tags">タグ</string>
+    <string name="no_tags">タグはまだありません</string>
+    <string name="no_tags_detail">写真を開くか選択して、下の「タグ」をタップすると付けられます。</string>
+    <string name="search_tags">タグを検索</string>
+    <string name="no_tag_found">一致するタグがありません</string>
+    <string name="clear_text">入力した文字を消去</string>
+    <!-- 낭독기만 읽는다. 아래의 태그를 펼치고 접는 단추 -->
+    <string name="lower_tags">%sの下のタグ</string>
+    <string name="expanded">展開済み</string>
+    <string name="collapsed">折りたたみ済み</string>
+    <string name="tag_name">タグ名</string>
+    <string name="tag_name_hint">スラッシュで階層を分けます。例: 家族/沖縄</string>
+    <string name="tag_mark_inside"># は先頭にだけ使えます。タグは1つずつ付けてください。</string>
+    <plurals name="tag_too_long">
+        <item quantity="other">%,d文字まで使えます</item>
+    </plurals>
+    <plurals name="tags_of_photos">
+        <item quantity="other">写真%,d枚のタグ</item>
+    </plurals>
+    <plurals name="tagged_photos">
+        <item quantity="other">このうち%,d枚に付いています</item>
+    </plurals>
+    <string name="add_new_tag">「%s」を追加</string>
+    <string name="tag_empty">このタグが付いた写真はありません</string>
+    <string name="manage_tag">タグの管理</string>
+    <string name="tag_merges">このタグはすでにあります。保存すると2つのタグが統合され、元に戻せません。</string>
+    <string name="merge">統合</string>
+    <string name="delete_tag">タグを削除</string>
+    <string name="delete_tag_question">タグ「%s」を削除しますか？</string>
+    <string name="delete_tag_keeps_photos">写真は削除されず、デバイスに残ります。</string>
+    <plurals name="delete_tag_with_lower">
+        <item quantity="other">下のタグ%,d個も一緒に削除します。</item>
+    </plurals>
+
+    <!-- 전체 화면에서 앞뒤 사진의 작은 그림을 이은 띠. 낭독기만 읽는다 -->
+    <string name="filmstrip">前後の写真</string>
+    <string name="hide_buttons">ボタンを隠す</string>
+    <string name="show_buttons">ボタンを表示</string>
+    <string name="share">共有</string>
+    <string name="info">情報</string>
+    <string name="info_date">日付</string>
+    <string name="info_name">ファイル名</string>
+    <string name="info_size">サイズ</string>
+    <string name="info_album">アルバム</string>
+    <string name="no_favorites">星を付けた写真がここに集まります</string>
+    <string name="move_to_trash">ゴミ箱に移動</string>
+    <string name="not_trashed">ゴミ箱に移動しませんでした</string>
+    <string name="photo_gone">この写真はもうありません</string>
+    <string name="borrowed_photo">ほかのアプリから開いた写真</string>
+    <string name="photo_not_openable">この写真は開けません</string>
+    <string name="borrowed_not_shared">共有できませんでした。写真を開いた元のアプリから共有してください。</string>
+
+    <plurals name="selected_count">
+        <item quantity="other">%,d枚選択中</item>
+    </plurals>
+    <string name="select">選択</string>
+    <string name="deselect">選択を解除</string>
+    <string name="end_selection">選択を終了</string>
+    <string name="partly_trashed">%1$,d枚をゴミ箱に移動し、%2$,d枚は移動しませんでした</string>
+    <string name="not_deleted">削除しませんでした</string>
+    <string name="partly_deleted">%1$,d枚を完全に削除し、%2$,d枚は削除しませんでした</string>
+    <plurals name="too_many_to_share">
+        <item quantity="other">一度に共有できるのは%,d枚までです</item>
+    </plurals>
+
+    <!-- 전체 화면의 단추. 누르면 사진을 넣을 앨범을 고른다 -->
+    <string name="album">アルバム</string>
+    <string name="add_to_album">アルバムに追加</string>
+    <string name="create_and_add">作成して追加</string>
+    <plurals name="added_to_album">
+        <item quantity="other">「%2$s」に%1$,d枚追加しました</item>
+    </plurals>
+    <string name="already_in_album">すでに「%s」にあります</string>
+    <string name="remove_from_album">アルバムから外す</string>
+    <plurals name="remove_from_album_question">
+        <item quantity="other">%,d枚をアルバムから外しますか？</item>
+    </plurals>
+    <string name="remove_keeps_photos">アルバムから外すだけです。写真は削除されず、デバイスに残ります。</string>
+    <string name="remove">外す</string>
+    <string name="more_actions">その他のオプション</string>
+
+    <string name="no_trashed_photos">削除した写真はありません</string>
+    <string name="photo_expires">%1$s、%2$sに完全に削除</string>
+    <plurals name="expiring_soon">
+        <item quantity="other">%,d枚が24時間以内に完全に削除されます</item>
+    </plurals>
+    <string name="restore">復元</string>
+    <string name="not_restored">復元しませんでした</string>
+    <string name="partly_restored">%1$,d枚を復元し、%2$,d枚は復元しませんでした</string>
+    <plurals name="not_in_trash">
+        <item quantity="other">%,d枚はすでに削除されたか、ゴミ箱にありません</item>
+    </plurals>
+    <string name="delete_permanently">完全に削除</string>
+    <plurals name="delete_question">
+        <item quantity="other">写真%,d枚を完全に削除しますか？</item>
+    </plurals>
+    <plurals name="delete_warning">
+        <item quantity="other">選択した写真%,d枚がこのデバイスから削除されます。元に戻せません。</item>
+    </plurals>
+    <string name="empty_trash">空にする</string>
+    <string name="empty_trash_question">ゴミ箱を空にしますか？</string>
+    <plurals name="empty_trash_warning">
+        <item quantity="other">ゴミ箱の写真%,d枚がすべてこのデバイスから削除されます。元に戻せません。</item>
+    </plurals>
+
+    <string name="theme">テーマ</string>
+    <string name="theme_device">デバイスの設定</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="grid_columns">グリッドの列数</string>
+    <string name="columns">%d列</string>
+    <string name="grid_columns_narrow">今のような狭い画面で使う列数です。開いたり横向きにしたりした広い画面の列数は、別に記憶します。</string>
+    <string name="grid_columns_wide">今のような広い画面で使う列数です。閉じたり縦向きにしたりした狭い画面の列数は、別に記憶します。</string>
+    <string name="hidden_folders">非表示のフォルダ</string>
+    <string name="hidden_folders_detail">名前がドットで始まるフォルダと .nomedia ファイルがあるフォルダの写真は、Android がこのアプリに知らせないため表示できません。</string>
+    <string name="rebuild_index">索引を作り直す</string>
+    <string name="rebuild_index_detail">カレンダーが写真と合わないときに使ってください。お気に入り、アルバム、タグはそのまま残ります。</string>
+    <string name="index_rebuilt">索引を作り直しました</string>
+    <string name="index_not_rebuilt">索引を作り直せませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="ads">広告</string>
+    <string name="remove_ads">広告を削除</string>
+    <string name="remove_ads_detail">一度購入すると、写真、カレンダー、アルバムの上の広告が消えます。同じ Google アカウントを使うほかの Android デバイスでも消えます。</string>
+    <string name="remove_ads_pending">支払いが終わるのを待っています。終わると広告が消えます。</string>
+    <string name="remove_ads_owned">広告を削除しました。ありがとうございます。</string>
+    <string name="restore_purchase">購入を復元</string>
+    <string name="restore_purchase_detail">以前に購入したのに広告が表示されるときにタップしてください。もう一度請求されることはありません。</string>
+    <string name="ads_removed">広告を削除しました</string>
+    <string name="purchase_not_found">この Google アカウントでの購入は見つかりませんでした</string>
+    <string name="store_no_answer">Google Play に確認できませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="remove_ads_not_sold">購入できませんでした。Google Play を確認して、もう一度お試しください。</string>
+    <string name="crash_log">エラーの記録</string>
+    <string name="keep_crash_log">エラーを記録する</string>
+    <string name="keep_crash_log_detail">アプリが突然終了したとき、その理由をこのデバイスだけに書き残します。写真の名前、保存先、アルバムやタグの名前は書きません。オフにすると、残っている記録も削除されます。</string>
+    <string name="show_crash_log">エラーの記録を見る</string>
+    <string name="show_crash_log_detail">書かれた内容を確認して共有できます</string>
+    <string name="crash_log_contents">記録は以下がすべてです。共有すると、この文章がそのまま送られます。</string>
+    <string name="no_crash_log">エラーの記録はありません</string>
+    <string name="stop_crash_log_question">エラーの記録をオフにしますか？</string>
+    <string name="stop_crash_log_detail">残っている記録も削除されます。</string>
+    <string name="turn_off">オフにする</string>
+
+    <string name="version">バージョン %s</string>
+    <string name="privacy">プライバシー</string>
+    <string name="privacy_detail">このアプリが何を見て、どこに残すか</string>
+    <string name="open_source_licenses">オープンソース ライセンス</string>
+    <string name="open_source_licenses_detail">このアプリに含まれるライブラリ</string>
+    <string name="libraries_intro">このアプリには、以下のオープンソース ライブラリと Google の Material Symbols アイコンが含まれています。これらは Apache License 2.0 に従います。DataStore に含まれる Protocol Buffers は BSD 3-Clause ライセンスに従います。日付の数字に使っている Barlow Semi Condensed フォントは SIL Open Font License 1.1 に従います。Google マップ、Google の広告、Google Play の支払い、Google Play 開発者サービスのライブラリは Android SDK ライセンスに従い、ほかのオープンソース ソフトウェアを含みます。Checker Framework のアノテーションは MIT ライセンス、Cronet は BSD 3-Clause ライセンスに従います。</string>
+    <string name="show_license">ライセンスの全文を見る</string>
+    <string name="license_text">ライセンスの全文</string>
+
+    <string name="privacy_promise">写真がこのデバイスの外に出ることはありません</string>
+    <string name="privacy_promise_detail">アプリの開発者は何のデータも集めません。写真と記録はこのデバイスに残り、インターネットは地図を表示するときだけ使います。アカウントも広告もありません。</string>
+    <string name="privacy_promise_detail_with_ads">アプリの開発者は何のデータも集めません。写真と記録はこのデバイスに残ります。インターネットは、地図を表示するとき、広告を受け取るとき、「広告を削除」を購入したかを Google Play にたずねるときだけ使います。アカウントはありません。</string>
+    <string name="privacy_kept">デバイスに残すもの</string>
+    <string name="privacy_kept_detail">日付ですばやく探すための写真の一覧、お気に入り、マイアルバム、タグ、設定、小さなプレビューをアプリの中に保存します。撮影場所の読み取りを自分でオンにしたときだけ、写真ファイルに記録された緯度と経度も保存します。オフにするとすぐに削除し、権限を取り消した場合は次にアプリを開いたときに削除します。ほかのアプリからは見えず、Google のバックアップや新しいデバイスへの移行にも含まれません。アプリを削除すると一緒に消えます。写真はデバイスに残ります。ほかのアプリから開いた写真は表示するだけで、コピーしません。</string>
+    <string name="privacy_map">地図を表示するとき</string>
+    <string name="privacy_map_detail">地図の画面を開くと、Google マップに接続して地図の画像を受け取ります。それまでは接続しません。写真、撮影場所の一覧、ピンの位置は送りません。ただし、地図は写真を撮った場所が見えるように開くため、Google にはどの地域の地図を見ているかがわかります。受け取った地図の画像はこのアプリの中にも残り、撮影場所の読み取りをオフにしても消えないことがあります。アプリのストレージを消去するか、アプリを削除すると消えます。\n\nGoogle マップは、IP アドレス、デバイスの機種と Android のバージョン、地図の移動や拡大の操作、地図で起きたエラー、このアプリだけで使う識別番号も集めます。Google がこれらをどう使うかは、Google のプライバシー ポリシーに従います。\n\n「Google マップ」や「Google マップで開く」をタップすると、選んだピン1か所の緯度と経度が Google マップ アプリに渡されます。タップしなければ渡されません。</string>
+    <string name="privacy_ads">広告</string>
+    <string name="privacy_ads_detail">写真、カレンダー、アルバムの画面の上に Google の広告が表示されます。写真、アルバムとタグの名前、撮影場所、検索した文字は広告に渡しません。\n\n広告を受け取るために Google に接続すると、Google は IP アドレスとそこから推測したおおよその地域、デバイスの機種と Android のバージョン、画面のサイズと言語、アプリを開いたことや広告を見たりタップしたりしたこと、広告で起きたエラーと速度、このアプリで使う識別番号、デバイスにログインしているアカウントに結び付いた仮名の識別番号を集めます。Google はこれらを、広告を表示し、数え、不正なタップを防ぐために使います。\n\n興味や関心に合わせた広告は受け取らないようにし、デバイスの広告 ID を読み取る権限も外しています。広告をタップすると、ブラウザか Google Play が開きます。その先は、それぞれのポリシーに従います。</string>
+    <string name="privacy_purchase">広告を削除</string>
+    <string name="privacy_purchase_detail">アプリを開くたびに、「広告を削除」を購入したかをデバイスの Google Play にたずねます。購入していれば、そのことだけをデバイスに保存し、広告には接続しません。支払いは Google Play が行い、アプリがカード番号や名前を見ることはできません。支払いのライブラリは、うまくいったかどうかとエラーを Google に知らせます。購入したあとも同じです。</string>
+    <string name="privacy_permissions">使う権限</string>
+    <string name="privacy_permissions_detail">写真を見る権限を求めます。Android 14 からは、選択した写真だけを見せることもできます。撮影場所を読み取る権限は、その読み取りをオンにするときだけ求めます。Android が確認なしで許可することもあるため、アプリが先にお知らせします。デバイスの現在地を知る権限は使いません。\n\n確認なしで使う権限もあります。インターネットへの接続は、地図を受け取るときだけ使います。ネットワークに接続しているかの確認、デバイスのスリープを一時的に防ぐこと、デバイスの起動を知ること、バックグラウンドでの処理は、地図と索引のためのライブラリが追加したものです。</string>
+    <string name="privacy_permissions_detail_with_ads">写真を見る権限を求めます。Android 14 からは、選択した写真だけを見せることもできます。撮影場所を読み取る権限は、その読み取りをオンにするときだけ求めます。Android が確認なしで許可することもあるため、アプリが先にお知らせします。デバイスの現在地を知る権限は使いません。\n\n確認なしで使う権限もあります。インターネットへの接続は、地図、広告、購入だけに使います。Google Play での支払いは「広告を削除」に使います。ネットワークに接続しているかの確認、デバイスのスリープを一時的に防ぐこと、デバイスの起動を知ること、バックグラウンドでの処理は、地図、広告、索引のためのライブラリが使うものです。</string>
+    <string name="privacy_sharing">共有するとき</string>
+    <string name="privacy_sharing_detail">「共有」をタップして相手のアプリを選んだときだけ、写真がそのアプリに渡されます。元のファイルのままなので、撮影した日付や場所、カメラなどの情報が含まれることがあります。写真がどう使われるかは、そのアプリによります。</string>
+    <string name="privacy_crash_log">エラーの記録</string>
+    <string name="privacy_crash_log_detail">最初はオフです。オンにすると、アプリが突然終了したときに、エラーの種類とコードの位置、アプリのバージョン、デバイスの機種、Android のバージョンを書き残します。問題が起きた写真については、デバイスが付けた番号だけを書きます。自分で共有したときだけデバイスの外に出て、オフにすると削除されます。</string>
+    <string name="privacy_capture">スクリーンショットと画面の録画</string>
+    <string name="privacy_capture_detail">写真を全画面で表示している間は、スクリーンショットや画面の録画ができません。</string>
+    <string name="privacy_store">アプリの外のこと</string>
+    <string name="privacy_store_detail">デバイスの使用状況データの共有をオンにしていると、Android と Google Play がアプリの異常終了や停止を別に集めることがあります。このアプリが送っているものではなく、止めることもできません。</string>
+
+    <string name="back">戻る</string>
+</resources>

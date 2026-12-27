@@ -37,13 +37,13 @@ data class RemoveAds(
     val price: String? = null,
 )
 
-/** [rebuildPercent] 는 색인을 다시 만드는 동안에만 있다. */
+/** [rebuildPercent] 는 색인을 다시 만드는 동안에만 있고, [removeAds] 는 광고를 켜지 않고 만든 앱에 없다. */
 data class SettingsUiState(
     val theme: ThemeChoice,
     val densities: Densities,
     val crashLog: CrashLog,
     val rebuildPercent: Int? = null,
-    val removeAds: RemoveAds,
+    val removeAds: RemoveAds?,
 )
 
 @HiltViewModel
@@ -65,7 +65,7 @@ class SettingsViewModel
                 crashLogs.log,
                 longEnoughToTell(index.rebuildPercent),
                 adFree.state.transformLatest { state ->
-                    emit(RemoveAds(state))
+                    emit(RemoveAds(state).takeIf { state != AdFree.NoAds })
                     if (state.canBuy) adFree.price()?.let { emit(RemoveAds(state, it)) }
                 },
             ) { theme, densities, crashLog, percent, removeAds -> SettingsUiState(theme, densities, crashLog, percent, removeAds) }.stateIn(

@@ -12,7 +12,8 @@
     <string name="about">앱 정보</string>
 
     <string name="permission_message">사진을 보려면 사진 권한을 허용해 주세요</string>
-    <string name="permission_promise">사진은 이 기기를 떠나지 않아요.\n인터넷은 지도와 광고, 결제에만 써요.</string>
+    <string name="permission_promise">사진은 이 기기를 떠나지 않아요.\n인터넷은 지도를 볼 때만 써요.</string>
+    <string name="permission_promise_with_ads">사진은 이 기기를 떠나지 않아요.\n인터넷은 지도와 광고, 결제에만 써요.</string>
     <string name="permission_allow">허용</string>
     <string name="permission_settings_hint">설정의 권한에서 사진이나 미디어를 허용해 주세요.</string>
     <string name="open_settings">설정 열기</string>
@@ -245,7 +246,8 @@
     <string name="license_text">라이선스 전문</string>
 
     <string name="privacy_promise">사진은 이 기기를 떠나지 않아요</string>
-    <string name="privacy_promise_detail">앱을 만든 사람은 아무 자료도 모으지 않아요. 사진과 기록은 이 기기에 남아요. 인터넷은 지도를 볼 때와 광고를 받을 때, 광고 없애기를 샀는지 구글 플레이에 물을 때만 써요. 계정은 없어요.</string>
+    <string name="privacy_promise_detail">앱을 만든 사람은 아무 자료도 모으지 않아요. 사진과 기록은 이 기기에 남고, 인터넷은 지도를 볼 때만 써요. 계정과 광고도 없어요.</string>
+    <string name="privacy_promise_detail_with_ads">앱을 만든 사람은 아무 자료도 모으지 않아요. 사진과 기록은 이 기기에 남아요. 인터넷은 지도를 볼 때와 광고를 받을 때, 광고 없애기를 샀는지 구글 플레이에 물을 때만 써요. 계정은 없어요.</string>
     <string name="privacy_kept">기기에 남기는 것</string>
     <string name="privacy_kept_detail">날짜로 빨리 찾기 위한 사진 목록, 즐겨찾기, 내 앨범, 태그, 설정, 작게 줄인 미리보기를 앱 안에 둬요. 찍은 곳 읽기를 직접 켰을 때만 사진 파일에 적힌 위도와 경도도 함께 둬요. 끄면 바로 지우고, 권한을 끄면 다음에 앱을 열 때 지워요. 다른 앱은 볼 수 없고, 구글 백업과 새 기기로 옮기기에도 들어가지 않아요. 앱을 지우면 함께 지워져요. 사진은 기기에 그대로 있어요. 다른 앱에서 연 사진은 보여 주기만 하고 복사해 두지 않아요.</string>
     <string name="privacy_map">지도를 볼 때</string>
@@ -255,7 +257,8 @@
     <string name="privacy_purchase">광고 없애기</string>
     <string name="privacy_purchase_detail">앱을 열 때마다 광고 없애기를 샀는지 기기의 구글 플레이에 물어요. 샀으면 그것만 기기에 적어 두고 광고에 연결하지 않아요. 결제는 구글 플레이가 해요. 앱은 카드 번호나 이름을 볼 수 없어요. 결제 라이브러리는 잘 됐는지와 오류를 구글에 알려요. 산 사람의 앱도 그래요.</string>
     <string name="privacy_permissions">쓰는 권한</string>
-    <string name="privacy_permissions_detail">사진을 보는 권한을 물어요. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있어요. 사진을 찍은 곳을 읽는 권한은 찍은 곳 읽기를 켤 때만 물어요. 안드로이드가 창 없이 허락하기도 해서 앱이 먼저 알려요. 기기가 지금 있는 위치를 아는 권한은 쓰지 않아요.\n\n묻지 않고 쓰는 권한도 있어요. 인터넷에 연결하기는 지도와 광고, 결제에만 써요. 구글 플레이로 결제하기는 광고 없애기에 써요. 네트워크에 연결됐는지 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 화면 밖에서 일하기는 지도와 광고, 색인을 만드는 라이브러리가 쓰는 거예요.</string>
+    <string name="privacy_permissions_detail">사진을 보는 권한을 물어요. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있어요. 사진을 찍은 곳을 읽는 권한은 찍은 곳 읽기를 켤 때만 물어요. 안드로이드가 창 없이 허락하기도 해서 앱이 먼저 알려요. 기기가 지금 있는 위치를 아는 권한은 쓰지 않아요.\n\n묻지 않고 쓰는 권한도 있어요. 인터넷에 연결하기는 지도를 받을 때만 써요. 네트워크에 연결됐는지 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 화면 밖에서 일하기는 지도와 색인을 만드는 라이브러리가 더한 거예요.</string>
+    <string name="privacy_permissions_detail_with_ads">사진을 보는 권한을 물어요. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있어요. 사진을 찍은 곳을 읽는 권한은 찍은 곳 읽기를 켤 때만 물어요. 안드로이드가 창 없이 허락하기도 해서 앱이 먼저 알려요. 기기가 지금 있는 위치를 아는 권한은 쓰지 않아요.\n\n묻지 않고 쓰는 권한도 있어요. 인터넷에 연결하기는 지도와 광고, 결제에만 써요. 구글 플레이로 결제하기는 광고 없애기에 써요. 네트워크에 연결됐는지 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 화면 밖에서 일하기는 지도와 광고, 색인을 만드는 라이브러리가 쓰는 거예요.</string>
     <string name="privacy_sharing">공유할 때</string>
     <string name="privacy_sharing_detail">공유를 누르고 받을 앱을 골라야만 사진이 그 앱으로 나가요. 원본 그대로라서 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있어요. 그 앱이 사진을 어떻게 쓰는지는 그 앱에 달려 있어요.</string>
     <string name="privacy_crash_log">오류 기록</string>

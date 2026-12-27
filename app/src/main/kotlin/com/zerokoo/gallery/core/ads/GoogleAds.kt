@@ -20,7 +20,7 @@ internal object GoogleAds {
     /** 앱을 켠 뒤 처음 부를 때만 켠다. 켜는 일은 도중에 멈출 수 없어, 닫힌 액티비티를 붙잡지 않게 부른 쪽과 떨어져서 한다. */
     suspend fun start(context: Context) {
         val app = context.applicationContext
-        readApart(Dispatchers.IO) {
+        readApart(Dispatchers.IO, letGo = {}) {
             starting.withLock {
                 if (MobileAds.isInitialized) return@withLock
                 // SDK 가 광고를 부를 때 기본 설정 파일에서 읽는다. 1 이면 개인 정보를 다른 회사와 나누는 광고를 막는다.

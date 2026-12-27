@@ -19,6 +19,7 @@ struct SeenPlacesTests {
         seen.photos = held
         seen.viewer = HeldViewer(photo: held.photo, zoom: PhotoZoom(scale: 3, x: 0.2, y: 0.7), showsInfo: true)
         seen.chosen = HeldChoice(photos: ["4-1"])
+        seen.albums = HeldAlbums(side: .tags, tags: HeldTags(open: [UUID()], search: "가족", top: UUID()))
         seen.map = HeldMap(selected: PlaceKey(photo: "4-1", level: 7))
         SeenPlacesFile(folder: folder).save(seen)
 
@@ -28,6 +29,7 @@ struct SeenPlacesTests {
         #expect(back.photos == held)
         #expect(back.viewer == seen.viewer)
         #expect(back.chosen == seen.chosen)
+        #expect(back.albums == seen.albums)
         #expect(back.map == seen.map)
     }
 

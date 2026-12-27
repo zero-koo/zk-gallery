@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.zerokoo.gallery.R
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.PhotoActionBar
@@ -21,6 +22,7 @@ import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.SPANISH
 import com.zerokoo.gallery.support.TODAY
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.inRtl
@@ -149,7 +151,7 @@ class GridScreenshotTest(
             Screen.Photos -> {}
 
             Screen.Day -> {
-                press(if (qualifiers.startsWith("en")) "Calendar" else "달력")
+                press(RuntimeEnvironment.getApplication().getString(R.string.calendar))
                 press("open 2026-01-14")
             }
 
@@ -159,8 +161,8 @@ class GridScreenshotTest(
             }
 
             Screen.Trash -> {
-                press(if (qualifiers.startsWith("en")) "More" else "더보기")
-                press(if (qualifiers.startsWith("en")) "Trash" else "휴지통")
+                press(RuntimeEnvironment.getApplication().getString(R.string.more))
+                press(RuntimeEnvironment.getApplication().getString(R.string.trash))
             }
         }
         if (case.scrollTo > 0) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(case.scrollTo)
@@ -260,11 +262,14 @@ class GridScreenshotTest(
                 arrayOf("selecting-large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Selecting),
                 arrayOf("selecting-popup", "ko-rKR-w228dp-h400dp-notnight-420dpi", 1f, Case.Selecting),
                 arrayOf("selecting-popup-large-text", "en-w228dp-h400dp-notnight-420dpi", 2f, Case.Selecting),
+                arrayOf("selecting-large-text-spanish", SPANISH, 2f, Case.Selecting),
+                arrayOf("trash-selecting-large-text-spanish", SPANISH, 2f, Case.SelectingTrash),
                 arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.FastScroll),
                 arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, Case.Selecting),
                 arrayOf("rtl-dates", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.Top),
                 arrayOf("large-text-dates", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Top),
                 arrayOf("large-text-unknown", "$PHONE-notnight-420dpi", 2f, Case.Unknown),
+                arrayOf("large-text-unknown-japanese", "ja-rJP-w411dp-h914dp-notnight-420dpi", 2f, Case.Unknown),
                 arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.Indexing),
             )
     }

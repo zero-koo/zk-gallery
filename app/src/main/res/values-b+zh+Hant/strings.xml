@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photos">相片</string>
+    <string name="calendar">日曆</string>
+    <string name="map">地圖</string>
+    <string name="albums">相簿</string>
+    <string name="more">更多</string>
+    <string name="close_more">關閉更多</string>
+    <string name="favorites">收藏</string>
+    <string name="trash">垃圾桶</string>
+    <string name="settings">設定</string>
+    <string name="about">關於</string>
+
+    <string name="permission_message">如要在這裡查看相片，請允許存取相片</string>
+    <string name="permission_promise">你的相片不會離開這部裝置。\n只有在查看地圖時才會使用網際網路。</string>
+    <string name="permission_promise_with_ads">你的相片不會離開這部裝置。\n網際網路只用於地圖、廣告和購買。</string>
+    <string name="permission_allow">允許</string>
+    <string name="permission_settings_hint">請在設定的「權限」中允許存取相片或媒體。</string>
+    <string name="open_settings">開啟設定</string>
+
+    <string name="place_message">如要在地圖上顯示相片，需要讀取拍攝地點</string>
+    <string name="place_promise">應用程式會讀取相片檔案中記錄的緯度和經度，並只保存在這部裝置上。\n不會詢問你目前的位置。關閉這項功能後會刪除所有已讀取的地點。\n\n地圖影像會透過網際網路從 Google 下載。Google 會知道你正在查看哪個地區的地圖。你的相片和拍攝地點清單不會傳送出去。</string>
+    <string name="place_partial_hint">系統會詢問是否要選取更多相片。\n不選也沒關係。</string>
+    <string name="place_start">開始</string>
+
+    <plurals name="map_photos">
+        <item quantity="other">%,d 張相片</item>
+    </plurals>
+    <string name="reading_places">正在讀取拍攝地點 %d%%</string>
+    <plurals name="cluster">
+        <item quantity="other">在這裡拍攝的 %,d 張相片</item>
+    </plurals>
+    <string name="photos_taken_here">在這裡拍攝的相片</string>
+    <string name="two_facts">%1$s · %2$s</string>
+    <string name="from_to">%1$s至%2$s</string>
+    <string name="show_all_photos">顯示所有相片</string>
+    <string name="google_maps">Google 地圖</string>
+    <string name="open_in_google_maps">在 Google 地圖中開啟</string>
+    <string name="no_google_maps">找不到 Google 地圖應用程式</string>
+    <string name="no_places">沒有任何相片記錄了拍攝地點</string>
+    <string name="no_places_detail">在相機應用程式中開啟位置資訊後拍攝的相片會顯示在這裡。</string>
+    <string name="map_not_loaded">無法載入地圖。請檢查網際網路連線。你仍然可以查看相片。</string>
+    <string name="map_without_key">這個應用程式不含地圖</string>
+    <string name="map_without_key_detail">建置這個應用程式時沒有加入 Google 地圖的金鑰。其他畫面仍可正常使用。</string>
+    <string name="map_without_play_services">無法在這部裝置上顯示地圖</string>
+    <string name="map_without_play_services_detail">地圖需要 Google Play 服務。你的裝置可能沒有安裝、已停用，或版本過舊。</string>
+    <string name="read_places">讀取拍攝地點</string>
+    <string name="read_places_detail">可以在地圖上查看相片。關閉這項功能後會刪除所有已讀取的地點。</string>
+
+    <plurals name="picked_photos">
+        <item quantity="other">已選取 %,d 張相片 ·</item>
+    </plurals>
+    <string name="change_picked_photos">變更</string>
+    <string name="no_picked_photos">尚未選取相片</string>
+    <string name="pick_photos">選取相片</string>
+
+    <string name="no_photos">還沒有相片</string>
+    <string name="open_camera">開啟相機</string>
+    <string name="no_camera">找不到相機應用程式</string>
+    <!-- 날짜 띠는 너비가 없는 빈칸에서 두 줄로 나눈다. -->
+    <string name="date_unknown">日期\u200B不明</string>
+    <string name="photo_taken_on">%s的相片</string>
+    <string name="photo_date_unknown">日期不明的相片</string>
+    <string name="photo_favorite">%s，已收藏</string>
+    <string name="no_photos_left">這裡已經沒有相片了</string>
+    <plurals name="photo_count">
+        <item quantity="other">%,d 張</item>
+    </plurals>
+    <string name="today">今天</string>
+    <plurals name="day_with_photos">
+        <item quantity="other">%1$s，%2$,d 張相片</item>
+    </plurals>
+    <string name="day_without_photos">%s，沒有相片</string>
+    <string name="indexing">正在建立索引 %d%%</string>
+    <string name="thumbnails_not_saved">儲存空間不足，無法儲存預覽圖。相片可能會較慢顯示。</string>
+
+    <string name="albums_all">全部</string>
+    <string name="albums_system">裝置相簿</string>
+    <string name="albums_manual">我的相簿</string>
+    <string name="album_without_name">未命名的相簿</string>
+    <string name="new_album">新增相簿</string>
+    <string name="no_albums">你還沒有建立相簿</string>
+    <string name="album_name">相簿名稱</string>
+    <string name="create">建立</string>
+    <string name="save">儲存</string>
+    <string name="cancel">取消</string>
+    <string name="album_empty">這本相簿是空的</string>
+    <string name="show_photos">前往相片</string>
+    <string name="manage_album">管理相簿</string>
+    <string name="rename">重新命名</string>
+    <string name="pick_cover">選擇封面</string>
+    <string name="cover_automatic">請輕觸要當作封面的相片。如果沒有選擇，會以最後加入的相片當作封面。</string>
+    <string name="cover_chosen">這是你選擇的封面 ·</string>
+    <string name="cover_back_to_automatic">恢復自動選擇</string>
+    <string name="delete_album">刪除相簿</string>
+    <string name="delete_album_question">要刪除「%s」嗎？</string>
+    <string name="delete_album_keeps_photos">只會刪除相簿。相片不會刪除，仍會保留在裝置上。</string>
+
+    <string name="tags">標籤</string>
+    <string name="no_tags">還沒有標籤</string>
+    <string name="no_tags_detail">開啟或選取相片，然後輕觸下方的「標籤」即可加上。</string>
+    <string name="search_tags">尋找標籤</string>
+    <string name="no_tag_found">找不到相符的標籤</string>
+    <string name="clear_text">清除文字</string>
+    <!-- 낭독기만 읽는다. 아래의 태그를 펼치고 접는 단추 -->
+    <string name="lower_tags">%s底下的標籤</string>
+    <string name="expanded">已展開</string>
+    <string name="collapsed">已收合</string>
+    <string name="tag_name">標籤名稱</string>
+    <string name="tag_name_hint">用斜線分隔層級，例如：家人/台南</string>
+    <string name="tag_mark_inside"># 只能放在最前面。請一次加上一個標籤。</string>
+    <plurals name="tag_too_long">
+        <item quantity="other">最多可使用 %,d 個字元</item>
+    </plurals>
+    <plurals name="tags_of_photos">
+        <item quantity="other">%,d 張相片的標籤</item>
+    </plurals>
+    <plurals name="tagged_photos">
+        <item quantity="other">其中 %,d 張有這個標籤</item>
+    </plurals>
+    <string name="add_new_tag">新增「%s」</string>
+    <string name="tag_empty">沒有相片使用這個標籤</string>
+    <string name="manage_tag">管理標籤</string>
+    <string name="tag_merges">這個標籤已經存在。儲存後兩個標籤會合併，而且無法再分開。</string>
+    <string name="merge">合併</string>
+    <string name="delete_tag">刪除標籤</string>
+    <string name="delete_tag_question">要刪除標籤「%s」嗎？</string>
+    <string name="delete_tag_keeps_photos">相片不會刪除，仍會保留在裝置上。</string>
+    <plurals name="delete_tag_with_lower">
+        <item quantity="other">底下的 %,d 個標籤也會一併刪除。</item>
+    </plurals>
+
+    <!-- 전체 화면에서 앞뒤 사진의 작은 그림을 이은 띠. 낭독기만 읽는다 -->
+    <string name="filmstrip">前後的相片</string>
+    <string name="hide_buttons">隱藏按鈕</string>
+    <string name="show_buttons">顯示按鈕</string>
+    <string name="share">分享</string>
+    <string name="info">資訊</string>
+    <string name="info_date">日期</string>
+    <string name="info_name">檔案名稱</string>
+    <string name="info_size">大小</string>
+    <string name="info_album">相簿</string>
+    <string name="no_favorites">加上星號的相片會顯示在這裡</string>
+    <string name="move_to_trash">移至垃圾桶</string>
+    <string name="not_trashed">未移至垃圾桶</string>
+    <string name="photo_gone">這張相片已經不存在</string>
+    <string name="borrowed_photo">從其他應用程式開啟的相片</string>
+    <string name="photo_not_openable">無法開啟這張相片</string>
+    <string name="borrowed_not_shared">無法分享。請從原本的應用程式分享這張相片。</string>
+
+    <plurals name="selected_count">
+        <item quantity="other">已選取 %,d 張</item>
+    </plurals>
+    <string name="select">選取</string>
+    <string name="deselect">取消選取</string>
+    <string name="end_selection">結束選取</string>
+    <string name="partly_trashed">已將 %1$,d 張移至垃圾桶，%2$,d 張未移動</string>
+    <string name="not_deleted">未刪除</string>
+    <string name="partly_deleted">已永久刪除 %1$,d 張，%2$,d 張未刪除</string>
+    <plurals name="too_many_to_share">
+        <item quantity="other">一次最多可分享 %,d 張相片</item>
+    </plurals>
+
+    <!-- 전체 화면의 단추. 누르면 사진을 넣을 앨범을 고른다 -->
+    <string name="album">相簿</string>
+    <string name="add_to_album">加入相簿</string>
+    <string name="create_and_add">建立並加入</string>
+    <plurals name="added_to_album">
+        <item quantity="other">已將 %1$,d 張加入「%2$s」</item>
+    </plurals>
+    <string name="already_in_album">已在「%s」中</string>
+    <string name="remove_from_album">從相簿中移除</string>
+    <plurals name="remove_from_album_question">
+        <item quantity="other">要從相簿中移除 %,d 張相片嗎？</item>
+    </plurals>
+    <string name="remove_keeps_photos">只會從相簿中移除。相片不會刪除，仍會保留在裝置上。</string>
+    <string name="remove">移除</string>
+    <string name="more_actions">更多選項</string>
+
+    <string name="no_trashed_photos">沒有已刪除的相片</string>
+    <string name="photo_expires">%1$s，將於%2$s永久刪除</string>
+    <plurals name="expiring_soon">
+        <item quantity="other">%,d 張相片將在 24 小時內永久刪除</item>
+    </plurals>
+    <string name="restore">還原</string>
+    <string name="not_restored">未還原</string>
+    <string name="partly_restored">已還原 %1$,d 張，%2$,d 張未還原</string>
+    <plurals name="not_in_trash">
+        <item quantity="other">%,d 張相片已刪除或已不在垃圾桶中</item>
+    </plurals>
+    <string name="delete_permanently">永久刪除</string>
+    <plurals name="delete_question">
+        <item quantity="other">要永久刪除 %,d 張相片嗎？</item>
+    </plurals>
+    <plurals name="delete_warning">
+        <item quantity="other">選取的 %,d 張相片會從這部裝置上刪除。這項操作無法復原。</item>
+    </plurals>
+    <string name="empty_trash">清空</string>
+    <string name="empty_trash_question">要清空垃圾桶嗎？</string>
+    <plurals name="empty_trash_warning">
+        <item quantity="other">垃圾桶中的 %,d 張相片都會從這部裝置上刪除。這項操作無法復原。</item>
+    </plurals>
+
+    <string name="theme">主題</string>
+    <string name="theme_device">裝置設定</string>
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
+    <string name="grid_columns">格狀欄數</string>
+    <string name="columns">%d 欄</string>
+    <string name="grid_columns_narrow">這是目前這種窄螢幕使用的欄數。展開或橫放時的寬螢幕會另外記住自己的欄數。</string>
+    <string name="grid_columns_wide">這是目前這種寬螢幕使用的欄數。摺疊或直放時的窄螢幕會另外記住自己的欄數。</string>
+    <string name="hidden_folders">隱藏的資料夾</string>
+    <string name="hidden_folders_detail">名稱以點開頭的資料夾，以及含有 .nomedia 檔案的資料夾，Android 不會將其中的相片告知這個應用程式，因此無法顯示。</string>
+    <string name="rebuild_index">重新建立索引</string>
+    <string name="rebuild_index_detail">日曆與相片不一致時請使用這項功能。收藏、相簿和標籤都會保留。</string>
+    <string name="index_rebuilt">已重新建立索引</string>
+    <string name="index_not_rebuilt">無法重新建立索引。請稍後再試一次。</string>
+    <string name="ads">廣告</string>
+    <string name="remove_ads">移除廣告</string>
+    <string name="remove_ads_detail">購買一次，相片、日曆和相簿上方的廣告就會消失。使用相同 Google 帳號的其他 Android 裝置上也會消失。</string>
+    <string name="remove_ads_pending">正在等待付款完成。完成後廣告就會消失。</string>
+    <string name="remove_ads_owned">已移除廣告。謝謝你。</string>
+    <string name="restore_purchase">還原購買</string>
+    <string name="restore_purchase_detail">如果你以前買過卻仍看到廣告，請輕觸這裡。不會再次收費。</string>
+    <string name="ads_removed">已移除廣告</string>
+    <string name="purchase_not_found">這個 Google 帳號沒有購買記錄</string>
+    <string name="store_no_answer">無法向 Google Play 詢問。請稍後再試一次。</string>
+    <string name="remove_ads_not_sold">未能完成購買。請查看 Google Play，然後再試一次。</string>
+    <string name="crash_log">錯誤記錄</string>
+    <string name="keep_crash_log">保留錯誤記錄</string>
+    <string name="keep_crash_log_detail">應用程式意外停止時，只會在這部裝置上記下原因。不會記下相片名稱、路徑，以及相簿和標籤的名稱。關閉這項功能後也會刪除現有的記錄。</string>
+    <string name="show_crash_log">查看錯誤記錄</string>
+    <string name="show_crash_log_detail">可以查看記錄的內容並分享</string>
+    <string name="crash_log_contents">以下是記錄的全部內容。分享時會原封不動地傳送這些文字。</string>
+    <string name="no_crash_log">沒有錯誤記錄</string>
+    <string name="stop_crash_log_question">要關閉錯誤記錄嗎？</string>
+    <string name="stop_crash_log_detail">現有的記錄也會刪除。</string>
+    <string name="turn_off">關閉</string>
+
+    <string name="version">版本 %s</string>
+    <string name="privacy">隱私權</string>
+    <string name="privacy_detail">這個應用程式會看到什麼、保存在哪裡</string>
+    <string name="open_source_licenses">開放原始碼授權</string>
+    <string name="open_source_licenses_detail">這個應用程式包含的程式庫</string>
+    <string name="libraries_intro">這個應用程式包含下列開放原始碼程式庫，以及 Google 的 Material Symbols 圖示，均採用 Apache License 2.0 授權。DataStore 中的 Protocol Buffers 採用 BSD 3-Clause 授權。日期數字使用的 Barlow Semi Condensed 字型採用 SIL Open Font License 1.1 授權。Google 地圖、Google 廣告、Google Play 付款和 Google Play 服務的程式庫採用 Android SDK 授權，其中包含其他開放原始碼軟體。Checker Framework 的註解採用 MIT 授權，Cronet 採用 BSD 3-Clause 授權。</string>
+    <string name="show_license">閱讀授權全文</string>
+    <string name="license_text">授權全文</string>
+
+    <string name="privacy_promise">你的相片不會離開這部裝置</string>
+    <string name="privacy_promise_detail">應用程式的開發者不會收集任何資料。相片和記錄都留在這部裝置上，只有在查看地圖時才會使用網際網路。沒有帳號，也沒有廣告。</string>
+    <string name="privacy_promise_detail_with_ads">應用程式的開發者不會收集任何資料。相片和記錄都留在這部裝置上。只有在查看地圖、接收廣告，以及向 Google Play 詢問你是否購買了「移除廣告」時，才會使用網際網路。沒有帳號。</string>
+    <string name="privacy_kept">保存在裝置上的內容</string>
+    <string name="privacy_kept_detail">應用程式內會保存用來依日期快速尋找的相片清單、收藏、我的相簿、標籤、設定，以及縮小的預覽圖。只有在你自行開啟讀取拍攝地點後，才會一併保存相片檔案中記錄的緯度和經度。關閉這項功能後會立即刪除；如果取消權限，則會在下次開啟應用程式時刪除。其他應用程式無法查看這些內容，也不會納入 Google 備份或轉移到新裝置。刪除應用程式時會一併刪除。相片仍會留在裝置上。從其他應用程式開啟的相片只會顯示，不會複製。</string>
+    <string name="privacy_map">查看地圖時</string>
+    <string name="privacy_map_detail">開啟地圖畫面時，會連線到 Google 地圖下載地圖影像。在此之前不會連線。相片、拍攝地點清單和圖釘的位置都不會傳送。不過，地圖開啟時會顯示你拍攝相片的地區，因此 Google 會知道你正在查看哪個地區的地圖。下載的地圖影像也會留在這個應用程式內，關閉讀取拍攝地點後仍可能保留。清除應用程式的儲存空間或刪除應用程式後就會移除。\n\nGoogle 地圖也會收集你的 IP 位址、裝置型號和 Android 版本、移動和縮放地圖的操作、地圖發生的錯誤，以及只在這個應用程式中使用的識別碼。Google 如何使用這些資料，請參閱 Google 的隱私權政策。\n\n輕觸「Google 地圖」或「在 Google 地圖中開啟」時，所選的那一個圖釘的緯度和經度會傳送到 Google 地圖應用程式。沒有輕觸就不會傳送。</string>
+    <string name="privacy_ads">廣告</string>
+    <string name="privacy_ads_detail">相片、日曆和相簿畫面的上方會顯示 Google 廣告。相片、相簿和標籤的名稱、拍攝地點，以及你搜尋的文字，都不會交給廣告。\n\n為了接收廣告而連線到 Google 時，Google 會收集 IP 位址和由此推測的大致地區、裝置型號和 Android 版本、螢幕大小和語言、開啟應用程式以及看到或輕觸廣告的情形、廣告發生的錯誤和速度、在這個應用程式中使用的識別碼，以及與裝置上已登入帳號相關的假名識別碼。Google 用這些資料來顯示和計算廣告，並防止虛假的輕觸。\n\n應用程式會要求不根據你的興趣選擇廣告，也移除了讀取裝置廣告 ID 的權限。輕觸廣告會開啟瀏覽器或 Google Play，之後適用它們各自的政策。</string>
+    <string name="privacy_purchase">移除廣告</string>
+    <string name="privacy_purchase_detail">每次開啟應用程式時，都會向裝置上的 Google Play 詢問你是否購買了「移除廣告」。如果買了，就只在裝置上記下這一點，不會連線到廣告。付款由 Google Play 處理，應用程式看不到你的卡號或姓名。付款程式庫會將是否成功和發生的錯誤告知 Google，購買之後也是如此。</string>
+    <string name="privacy_permissions">使用的權限</string>
+    <string name="privacy_permissions_detail">應用程式會要求查看相片的權限。從 Android 14 起，你可以只提供選取的相片。只有在你開啟讀取拍攝地點時，才會要求讀取拍攝地點的權限。Android 有時會不經詢問就允許，因此應用程式會先告知你。不會使用得知裝置目前位置的權限。\n\n有些權限不會詢問就使用。連線到網際網路只用於下載地圖。查看是否已連上網路、讓裝置暫時保持喚醒、得知裝置已開機，以及在背景執行，都是地圖和索引所用的程式庫加入的。</string>
+    <string name="privacy_permissions_detail_with_ads">應用程式會要求查看相片的權限。從 Android 14 起，你可以只提供選取的相片。只有在你開啟讀取拍攝地點時，才會要求讀取拍攝地點的權限。Android 有時會不經詢問就允許，因此應用程式會先告知你。不會使用得知裝置目前位置的權限。\n\n有些權限不會詢問就使用。連線到網際網路只用於地圖、廣告和購買。透過 Google Play 付款用於「移除廣告」。查看是否已連上網路、讓裝置暫時保持喚醒、得知裝置已開機，以及在背景執行，都是地圖、廣告和索引所用的程式庫會用到的。</string>
+    <string name="privacy_sharing">分享時</string>
+    <string name="privacy_sharing_detail">只有在你輕觸「分享」並選擇應用程式後，相片才會傳送到該應用程式。傳送的是原始檔案，因此可能包含拍攝日期、地點和相機等資訊。相片會如何使用，取決於該應用程式。</string>
+    <string name="privacy_crash_log">錯誤記錄</string>
+    <string name="privacy_crash_log_detail">一開始是關閉的。開啟後，應用程式意外停止時會記下錯誤的類型、在程式碼中的位置、應用程式版本、裝置型號和 Android 版本。發生問題的相片只會記下裝置給它的編號。只有在你自行分享時才會離開裝置，關閉這項功能後就會刪除。</string>
+    <string name="privacy_capture">螢幕截圖與錄影</string>
+    <string name="privacy_capture_detail">以全螢幕查看相片時，無法擷取或錄製螢幕畫面。</string>
+    <string name="privacy_store">應用程式以外的事</string>
+    <string name="privacy_store_detail">如果裝置已開啟分享使用資料，Android 和 Google Play 可能會另外收集應用程式當機或停止回應的報告。這不是由這個應用程式傳送的，也無法阻止。</string>
+
+    <string name="back">返回</string>
+</resources>

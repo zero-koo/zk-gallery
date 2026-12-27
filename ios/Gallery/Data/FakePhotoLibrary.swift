@@ -30,7 +30,10 @@
 
         init?(arguments: UserDefaults) {
             guard let access = Self.access("fakePhotoAccess", in: arguments) else { return nil }
-            if !arguments.bool(forKey: "keepsSettings") { try? FileManager.default.removeItem(at: AppFolder.url) }
+            if !arguments.bool(forKey: "keepsSettings") {
+                try? FileManager.default.removeItem(at: AppFolder.url)
+                FakeTags.seed(from: arguments)
+            }
             self.access = access
             count = arguments.integer(forKey: "fakePhotos")
             days = (arguments.string(forKey: "fakePhotoDays") ?? "").split(separator: ",").compactMap { Int($0) }
@@ -151,7 +154,7 @@
         }
 
         func abilities(for photos: [Photo.ID]) async -> [Photo.ID: PhotoAbilities] {
-            Dictionary(uniqueKeysWithValues: photos.map { ($0, PhotoAbilities(canFavorite: true, canDelete: true)) })
+            Dictionary(uniqueKeysWithValues: photos.map { ($0, PhotoAbilities(canFavorite: true, canDelete: true, canTag: true)) })
         }
 
         func setFavorite(_ isFavorite: Bool, of photos: [Photo.ID]) async -> Bool {

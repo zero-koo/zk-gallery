@@ -70,8 +70,6 @@ class UserFlowTest {
         allowPhotos()
         openGallery()
         Screen.waitFor(second.inGrid)
-        // 구글 플레이가 없는 기기는 산 적이 없으므로 광고가 있다.
-        Screen.waitFor(By.res("ad"))
         select(first)
         Screen.tap(By.res("move-to-trash"))
         agreeToSystem()

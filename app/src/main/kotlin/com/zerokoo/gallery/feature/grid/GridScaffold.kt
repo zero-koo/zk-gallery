@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
+import com.zerokoo.gallery.core.ui.DateShape
 import com.zerokoo.gallery.core.ui.GallerySnackbarHost
 import com.zerokoo.gallery.core.ui.GiveMenuRoom
 import com.zerokoo.gallery.core.ui.GlassTextButton
@@ -49,8 +50,7 @@ import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.core.ui.heldWhileCovered
-import com.zerokoo.gallery.core.ui.rememberMonthNames
-import com.zerokoo.gallery.core.ui.rememberMonthOnlyNames
+import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.data.model.Density
 
 /** 보고 있는 달을 적는 곳. */
@@ -176,5 +176,5 @@ private fun seenMonth(
 ): String {
     val month by remember(items, grid) { derivedStateOf { items.monthAt(grid) } }
     val isThisYear = month?.year == items.photos.today.year
-    return month.name(if (isThisYear) rememberMonthOnlyNames() else rememberMonthNames())
+    return month.name(if (isThisYear) rememberDateNames(DateShape.MonthOnly) else rememberDateNames(DateShape.Month))
 }

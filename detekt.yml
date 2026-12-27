@@ -90,7 +90,7 @@ complexity:
     excludes: ['**/test/**', '**/androidTest/**', '**/*.kts']
 
 coroutines:
-  # 디스패처를 바꿔 끼우는 테스트가 없다. 취소와 느린 읽기는 실제 스레드에서 봐야 잡힌다(SlowReadTest, CanceledQueryTest).
+  # 디스패처를 바꿔 끼우는 것은 ThumbnailFetcher 의 테스트뿐이고 이미 밖에서 받는다. 다른 곳의 취소와 느린 읽기는 실제 스레드에서 봐야 잡힌다(SlowReadTest, CanceledQueryTest).
   InjectDispatcher:
     active: false
   GlobalCoroutineUsage:

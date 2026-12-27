@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.work.WorkManager
+import com.zerokoo.gallery.core.ads.HAS_ADS
 import com.zerokoo.gallery.core.common.TimeProvider
 import com.zerokoo.gallery.data.billing.GooglePlayStore
 import com.zerokoo.gallery.data.crash.CrashHandler
@@ -28,6 +29,7 @@ import com.zerokoo.gallery.data.repository.IndexRepository
 import com.zerokoo.gallery.data.repository.IndexRepositoryImpl
 import com.zerokoo.gallery.data.repository.LicenseRepository
 import com.zerokoo.gallery.data.repository.LicenseRepositoryImpl
+import com.zerokoo.gallery.data.repository.NoAdsRepository
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.data.repository.PlaceRepository
@@ -135,7 +137,7 @@ object RepositoryModule {
     @Provides @Singleton
     fun provideAdFreeRepository(
         @ApplicationContext ctx: Context,
-    ): AdFreeRepository = AdFreeRepositoryImpl(ctx, GooglePlayStore(ctx))
+    ): AdFreeRepository = if (HAS_ADS) AdFreeRepositoryImpl(ctx, GooglePlayStore(ctx)) else NoAdsRepository
 
     @Provides @Singleton
     fun provideCrashLogRepository(handler: CrashHandler): CrashLogRepository = CrashLogRepositoryImpl(handler)

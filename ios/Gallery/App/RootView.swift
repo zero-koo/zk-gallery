@@ -7,6 +7,7 @@ struct RootView: View {
     let places: SeenPlacesFile
     @State private var store: PhotoStore
     @State private var albums: AlbumStore
+    @State private var tags = TagStore()
     @State private var menu: MenuState
     @State private var menuHeight: CGFloat = 0
     @State private var map: MapModel
@@ -24,6 +25,7 @@ struct RootView: View {
     @Namespace private var albumSpace
     @Namespace private var coverSpace
     @Namespace private var favoritesSpace
+    @Namespace private var tagSpace
     @Environment(Settings.self) private var settings
     @Environment(\.colorScheme) private var theme
     @Environment(\.scenePhase) private var scenePhase
@@ -53,23 +55,29 @@ struct RootView: View {
                 windowWidth: window.size.width + window.safeAreaInsets.leading + window.safeAreaInsets.trailing)
             ZStack(alignment: .bottom) {
                 tabs
+                    .environment(\.statusHeight, window.safeAreaInsets.top)
                     // 안전 영역에 더하면 TabView 안의 목록까지 전해지지 않는다. 목록은 홈 표시줄의 자리를 스스로 비운다.
                     .contentMargins(.bottom, max(0, menuHeight + GlassMenu.gapAbove - window.safeAreaInsets.bottom), for: .scrollContent)
-                if selection.isOn {
-                    SelectionActions(selection: selection, library: library)
-                } else if !isPanelOpen || isBeside {
-                    // 좁은 창에서는 지도의 판이 메뉴를 대신한다.
-                    GlassMenu(
-                        state: Binding(get: { menu }, set: { if viewer == nil { menu = $0 } }),
-                        favorites: store.favorites?.photos.count, sidePanel: isPanelOpen ? MapPanel.sideWidth : 0
-                    )
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.height
-                    } action: {
-                        menuHeight = $0
+                Group {
+                    if selection.isOn {
+                        SelectionActions(selection: selection, library: library)
+                    } else if !isPanelOpen || isBeside {
+                        // 좁은 창에서는 지도의 판이 메뉴를 대신한다.
+                        GlassMenu(
+                            state: Binding(get: { menu }, set: { if viewer == nil { menu = $0 } }),
+                            favorites: store.favorites?.photos.count, sidePanel: isPanelOpen ? MapPanel.sideWidth : 0
+                        )
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: {
+                            menuHeight = $0
+                        }
+                        .transition(.opacity)
                     }
-                    .transition(.opacity)
                 }
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                // 태그를 찾을 때 키보드 위로 따라 올라와 목록을 가리지 않는다.
+                .ignoresSafeArea(.keyboard)
             }
             .animation(.default, value: selection.isOn)
             .animation(.smooth(duration: 0.3), value: isPanelOpen)
@@ -93,6 +101,10 @@ struct RootView: View {
         }
         .task { await albums.follow() }
         .onChange(of: menu.openedAlbum, initial: true) { if let id = menu.openedAlbum { Task { await albums.open(id) } } }
+        .task { await tags.read() }
+        .task(id: TagWanted(id: menu.openedTag, book: tags.book, photos: store.photos)) {
+            if let id = menu.openedTag, let photos = store.photos { await tags.open(id, in: photos) }
+        }
         // 목록마다 따로 읽는다. 아직 읽지 않은 목록으로 고치면 방금 바꾼 별이 잠깐 되돌아간다.
         .onChange(of: store.photos) {
             if let photos = store.photos, let viewer, viewer.album == nil { viewer.update(to: photos.photos) }
@@ -119,6 +131,7 @@ struct RootView: View {
             Text(.albumNotChanged), isPresented: Binding(get: { albums.hasFailed }, set: { if !$0 { albums.hasFailed = false } })
         ) {}
         .environment(albums)
+        .environment(tags)
     }
 
     /// 탭 막대는 감추고 자리마다 보던 상태를 지키는 데만 쓴다. 메뉴는 막대로 만들 수 없다(docs/specs/ios-v1.md 의 메뉴와 테마).
@@ -153,7 +166,10 @@ struct RootView: View {
                 links: .init(
                     onOpen: { open($0, from: Shelf(photos: $1.photos, space: panelSpace)) }, onShowAll: { menu.pages = [.place($0)] })
             )
-        case .albums: AlbumsScreen(library: library, isPartial: isPartial, keptPlace: kept.albums) { menu[.albums] = [.album($0)] }
+        case .albums:
+            AlbumsScreen(
+                photos: store.photos, library: library, isPartial: isPartial, keptPlace: kept.albums,
+                onOpenAlbum: { menu[.albums] = [.album($0)] }, onOpenTag: { menu[.albums] = [.tag($0)] })
         }
     }
 
@@ -176,6 +192,14 @@ struct RootView: View {
                 onShowPhotos: { menu.go(to: .photos) }
             )
         case .cover(let id): CoverScreen(id: id, library: library, cellSpace: coverSpace, keptPlace: kept.grid(on: page))
+        case .tag(let id):
+            TagScreen(
+                id: id, library: library, selection: selection, opened: seen(in: tagSpace), cellSpace: tagSpace,
+                keptPlace: kept.grid(on: page)
+            ) {
+                // 태그를 떼도 즐겨찾기를 풀 때처럼 닫을 때까지 남는다.
+                if menu.pages.contains(page) { open($0, from: shelf(on: page)) }
+            }
         case .more(.favorites):
             FavoritesScreen(
                 photos: store.favorites, library: library, selection: selection, opened: seen(in: favoritesSpace),
@@ -219,6 +243,7 @@ struct RootView: View {
         case nil where menu.tab == .map: map.selected.map { Shelf(photos: $0.photos, space: panelSpace) }
         case .day(let day): store.calendar.map { Shelf(photos: $0.photos(on: day).photos, space: daySpace) }
         case .album(let id): photos(inAlbum: id).map { Shelf(photos: $0.photos, space: albumSpace, album: id) }
+        case .tag(let id): tags.photos(with: id).map { Shelf(photos: $0.photos, space: tagSpace) }
         case .more(.favorites): store.favorites.map { Shelf(photos: $0.photos, space: favoritesSpace) }
         case .place(let place):
             map.clusters.map { Shelf(photos: $0.photos(with: place.photo, level: place.level), space: placeSpace) }
@@ -274,6 +299,7 @@ struct RootView: View {
         switch menu.pages.last {
         case .day(let day): store.calendar?.photos(on: day)
         case .album(let id): photos(inAlbum: id)
+        case .tag(let id): tags.photos(with: id)
         case .more(.favorites): store.favorites
         default: store.photos
         }
@@ -286,6 +312,13 @@ struct RootView: View {
         store.remove(photos)
         albums.drop(photos)
     }
+}
+
+/// 연 태그의 사진을 다시 골라야 할 때 바뀌는 값.
+private struct TagWanted: Equatable {
+    let id: Tag.ID?
+    let book: TagBook?
+    let photos: PhotosByDay?
 }
 
 /// 찍은 곳을 다시 읽어야 할 때 바뀌는 값. 지도를 열기 전에는 읽지 않는다.

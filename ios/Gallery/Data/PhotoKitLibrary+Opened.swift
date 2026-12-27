@@ -31,7 +31,8 @@ extension PhotoKitLibrary {
         var abilities: [Photo.ID: PhotoAbilities] = [:]
         for asset in PHAsset.find(photos) {
             abilities[asset.localIdentifier] = PhotoAbilities(
-                canFavorite: asset.canPerform(.properties), canDelete: asset.canPerform(.delete)
+                canFavorite: asset.canPerform(.properties), canDelete: asset.canPerform(.delete),
+                canTag: asset.sourceType != .typeCloudShared
             )
         }
         return abilities

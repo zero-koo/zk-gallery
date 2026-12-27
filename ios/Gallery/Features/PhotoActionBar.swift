@@ -7,63 +7,110 @@ struct PhotoActionBar: View {
     let abilities: PhotoAbilities
     let onShare: () -> Void
     let onSetFavorite: (Bool) -> Void
-    let onAddToAlbum: () -> Void
+    let onSheet: (PhotoSheet.Kind) -> Void
     let onDelete: () -> Void
     @Environment(\.isWideWindow) private var isWide
+    @ScaledMetric(relativeTo: .caption) private var scaledName = 12
 
     static let height: CGFloat = 64
+    private static let gap: CGFloat = 12
+    private static let pillInset: CGFloat = 6
+
+    private struct Item {
+        let name: LocalizedStringResource
+        let symbol: String
+        var spoken: LocalizedStringResource?
+        /// 켜고 끄는 것이 아니면 nil 이다.
+        var isOn: Bool?
+        let isEnabled: Bool
+        let action: () -> Void
+    }
+
+    private var items: [Item] {
+        [
+            Item(
+                name: .favorites, symbol: isFavorite ? "star.fill" : "star", isOn: isFavorite, isEnabled: abilities.canFavorite,
+                action: { onSetFavorite(!isFavorite) }),
+            Item(
+                name: .album, symbol: "rectangle.stack.badge.plus", spoken: .addToAlbum, isEnabled: true, action: { onSheet(.addToAlbum) }),
+            Item(name: .tags, symbol: "tag", isEnabled: abilities.canTag, action: { onSheet(.tags) }),
+        ]
+    }
+
+    /// 이보다 커지면 이름끼리 붙는다.
+    private var largestName: CGFloat { min(scaledName, 18) }
 
     var body: some View {
-        HStack(spacing: 12) {
-            RoundGlassButton(name: .share, symbol: "square.and.arrow.up", size: Self.height, action: onShare)
-                .disabled(!sharing.isIdle)
-                .sharePanel(sharing)
-            if !isWide { Spacer(minLength: 0) }
-            ViewThatFits(in: .horizontal) {
-                pills(isStacked: false)
-                pills(isStacked: true)
+        GeometryReader { window in
+            // 좁은 창에서는 둥근 단추를 줄여 알약 안의 단추도 누를 만큼 넓게 둔다.
+            let isTight = window.size.width < 336
+            let button = isTight ? 48 : Self.height
+            let side: CGFloat = isTight ? 8 : 20
+            let room = window.size.width - side * 2 - button * 2 - Self.gap * 2
+            HStack(spacing: Self.gap) {
+                RoundGlassButton(name: .share, symbol: "square.and.arrow.up", size: button, action: onShare)
+                    .disabled(!sharing.isIdle)
+                    .sharePanel(sharing)
+                ViewThatFits(in: .horizontal) {
+                    pill { besideIcon($0) }
+                    pill { [each = (room - Self.pillInset * 2) / CGFloat(items.count)] in belowIcon($0, width: each) }
+                }
+                .frame(maxWidth: isWide ? nil : .infinity)
+                RoundGlassButton(name: .deletePhoto, symbol: "trash", size: button, action: onDelete)
+                    .disabled(!abilities.canDelete)
             }
-            if !isWide { Spacer(minLength: 0) }
-            RoundGlassButton(name: .deletePhoto, symbol: "trash", size: Self.height, action: onDelete)
-                .disabled(!abilities.canDelete)
+            .padding(.horizontal, side)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, 20)
+        .frame(height: max(Self.height, 48 + largestName * 4 / 3))
     }
 
-    private func pills(isStacked: Bool) -> some View {
-        HStack(spacing: 8) {
-            pill(.favorites, symbol: isFavorite ? "star.fill" : "star", isLit: isFavorite, isStacked: isStacked) {
-                onSetFavorite(!isFavorite)
+    private func pill(@ViewBuilder label: @escaping (Item) -> some View) -> some View {
+        HStack(spacing: 0) {
+            ForEach(items, id: \.name.key) { item in
+                Button(action: item.action) {
+                    label(item)
+                        .foregroundStyle(.onSurface)
+                        .lineLimit(1)
+                        .frame(minHeight: Self.height - Self.pillInset * 2)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .disabled(!item.isEnabled)
+                .opacity(item.isEnabled ? 1 : 0.4)
+                .accessibilityLabel(Text(item.spoken ?? item.name))
+                .accessibilityAddTraits(item.isOn == nil ? [] : item.isOn == true ? [.isToggle, .isSelected] : .isToggle)
+                .accessibilityShowsLargeContentViewer { Label(String(localized: item.name), systemImage: item.symbol) }
             }
-            .disabled(!abilities.canFavorite)
-            .opacity(abilities.canFavorite ? 1 : 0.4)
-            .accessibilityAddTraits(isFavorite ? [.isToggle, .isSelected] : .isToggle)
-            pill(.album, symbol: "rectangle.stack.badge.plus", isLit: false, isStacked: isStacked, action: onAddToAlbum)
-                .accessibilityLabel(Text(.addToAlbum))
         }
-    }
-
-    /// 이름이 옆에 들어가지 않으면([isStacked]) 아이콘 아래에 둔다.
-    private func pill(
-        _ name: LocalizedStringResource, symbol: String, isLit: Bool, isStacked: Bool, action: @escaping () -> Void
-    ) -> some View {
-        let layout = isStacked ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 7))
-        return Button(action: action) {
-            layout {
-                Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(isLit ? .tertiaryFixedDim : .onSurface)
-                    .shadow(color: .black.opacity(isLit ? 0.3 : 0), radius: 0, y: 1)
-                Text(name)
-                    .textRole(isStacked ? .labelMedium : .titleMedium)
-                    .foregroundStyle(.onSurface)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, isStacked ? 16 : 20)
-            .frame(minHeight: Self.height)
-            .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
+        .padding(Self.pillInset)
         .glassEffect(.regular.interactive(), in: .capsule)
+    }
+
+    private func besideIcon(_ item: Item) -> some View {
+        HStack(spacing: 7) {
+            icon(item)
+            Text(item.name).textRole(.titleMedium)
+        }
+        .padding(.horizontal, 14)
+    }
+
+    /// 이름이 옆에 들어가지 않으면 메뉴처럼 아이콘 아래에 둔다.
+    private func belowIcon(_ item: Item, width: CGFloat) -> some View {
+        // 둥근 끝이 이름의 모서리를 깎지 않을 만큼 비운다.
+        let font = MenuName.font(for: items.map { String(localized: $0.name) }, in: width * 0.75, largest: largestName)
+        return VStack(spacing: 2) {
+            icon(item)
+            if let font { Text(item.name).font(Font(font)).fixedSize() }
+        }
+        .frame(width: max(0, width))
+    }
+
+    private func icon(_ item: Item) -> some View {
+        Image(systemName: item.symbol)
+            .font(.system(size: 20, weight: .semibold))
+            .frame(height: 24)
+            .foregroundStyle(item.isOn == true ? .tertiaryFixedDim : .onSurface)
+            .shadow(color: .black.opacity(item.isOn == true ? 0.3 : 0), radius: 0, y: 1)
     }
 }

@@ -17,14 +17,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.DateShape
 import com.zerokoo.gallery.core.ui.FittingText
 import com.zerokoo.gallery.core.ui.GlassButton
 import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.rememberDateNames
-import com.zerokoo.gallery.core.ui.rememberDayNames
 import com.zerokoo.gallery.core.ui.rememberTimeNames
+import com.zerokoo.gallery.core.ui.titled
 import com.zerokoo.gallery.data.model.GridPhoto
 import java.time.Instant
 import java.time.LocalDate
@@ -67,7 +68,7 @@ private fun TakenAt(
     zone: ZoneId,
     today: LocalDate,
 ) {
-    val days = rememberDayNames()
+    val days = rememberDateNames(DateShape.Day)
     val dates = rememberDateNames()
     val times = rememberTimeNames()
     val taken = takenUtc?.let { Instant.ofEpochMilli(it).atZone(zone) }
@@ -78,7 +79,7 @@ private fun TakenAt(
             verticalArrangement = Arrangement.Center,
         ) {
             val names = if (taken?.year == today.year) days else dates
-            FittingText(taken?.format(names) ?: stringResource(R.string.date_unknown), MaterialTheme.typography.titleMedium)
+            FittingText(taken?.titled(names) ?: stringResource(R.string.date_unknown), MaterialTheme.typography.titleMedium)
             if (taken != null) {
                 FittingText(taken.format(times), MaterialTheme.typography.labelMedium)
             }

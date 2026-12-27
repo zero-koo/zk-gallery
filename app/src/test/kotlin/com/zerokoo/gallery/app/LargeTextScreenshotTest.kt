@@ -7,6 +7,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.TitledScreen
+import com.zerokoo.gallery.data.model.AdFree
+import com.zerokoo.gallery.support.SPANISH
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +36,20 @@ class LargeTextScreenshotTest {
     @Test
     @Config(qualifiers = "ko-rKR-w228dp-h500dp-420dpi")
     fun `short names stay in a very narrow window`() = captureMenu("menu-narrow-large-text-ko")
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `the longest language keeps its menu labels`() = captureMenu("menu-large-text-spanish")
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `the word for ads fits in the space of the ad`() {
+        compose.setContent {
+            GalleryTheme { PlaceholderApp(adFree = AdFree.Unchecked, photos = { TitledScreen("Fotos", scrolled = true) { _, _ -> } }) }
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/ad-space-large-text-spanish.png")
+    }
 
     @Test
     fun `the more panel grows with its text`() {

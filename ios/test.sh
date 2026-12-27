@@ -9,7 +9,7 @@ set -euo pipefail
 
 simulator=$1
 shard=$2
-first=(AlbumTests CalendarTests GridTests MapTests SettingsTests)
+first=(AlbumTests CalendarTests GridTests MapTests SettingsTests SpanishTests)
 # 작업의 한도(45분)에 잘리면 기록과 결과가 남지 않는다. 이 스크립트를 켠 지 35분이면 xcodebuild 를 멈춰 결과를 닫게 한다.
 limit=${LIMIT:-2100}
 lost=build/lost-touches.txt

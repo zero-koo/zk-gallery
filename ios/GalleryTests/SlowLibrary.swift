@@ -43,7 +43,9 @@ final class SlowLibrary: PhotoLibrary {
     func details(of _: Photo.ID) async -> PhotoDetails? { nil }
     func abilities(for photos: [Photo.ID]) async -> [Photo.ID: PhotoAbilities] {
         Dictionary(
-            uniqueKeysWithValues: photos.map { ($0, PhotoAbilities(canFavorite: !fixed.contains($0), canDelete: !fixed.contains($0))) })
+            uniqueKeysWithValues: photos.map {
+                ($0, PhotoAbilities(canFavorite: !fixed.contains($0), canDelete: !fixed.contains($0), canTag: !fixed.contains($0)))
+            })
     }
     func setFavorite(_: Bool, of photos: [Photo.ID]) async -> Bool {
         favorites.append(photos)

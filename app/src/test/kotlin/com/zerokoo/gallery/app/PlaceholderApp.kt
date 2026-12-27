@@ -47,7 +47,7 @@ fun PlaceholderApp(
     settings: @Composable (SettingsPage, (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit = { page, _, onBack ->
         PlaceholderScreen(if (page == SettingsPage.About) R.string.about else R.string.settings, onBack)
     },
-    adFree: AdFree = AdFree.Owned,
+    adFree: AdFree = AdFree.NoAds,
     photos: @Composable () -> Unit = { PlaceholderScreen(R.string.photos) },
 ) = GalleryApp(
     photos = { _, _ -> photos() },

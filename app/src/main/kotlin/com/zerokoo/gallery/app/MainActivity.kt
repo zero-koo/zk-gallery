@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.core.ads.GoogleAdCanvas
+import com.zerokoo.gallery.core.ads.HAS_ADS
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
 import com.zerokoo.gallery.data.repository.AdFreeRepository
@@ -60,7 +61,7 @@ class MainActivity : ThemedActivity() {
                         viewer = { onShow, onBack -> ViewerScreen(onShow, onBack, photoSheets) },
                         moreCounts = { hiltViewModel<MoreViewModel>().counts.collectAsStateWithLifecycle().value },
                         adFree = adFree.state.collectAsStateWithLifecycle().value,
-                        ad = { slot, shown, modifier -> GoogleAdCanvas(slot, shown, modifier) },
+                        ad = { slot, shown, modifier -> if (HAS_ADS) GoogleAdCanvas(slot, shown, modifier) },
                     )
                 }
             }
