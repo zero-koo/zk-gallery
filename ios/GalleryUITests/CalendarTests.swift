@@ -104,8 +104,9 @@ import XCTest
             XCTAssertTrue(try isPlain(aboveSaturdays))
         }
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
-        let largeTitle = CGRect(x: 16, y: bar.maxY, width: 60, height: 50)
-        XCTAssertTrue(eventually { (try? isPlain(largeTitle)) == false })
+        // 제목이 펴지면 막대가 길어지고, 접힌 동안 요일 줄이 있던 곳에 제목이 놓인다.
+        XCTAssertTrue(eventually { app.navigationBars.firstMatch.frame.height > bar.height + 40 })
+        XCTAssertFalse(try isPlain(CGRect(x: 16, y: bar.maxY, width: 60, height: 50)))
     }
 
     func testReadsTheMonthTheDayAndToday() {

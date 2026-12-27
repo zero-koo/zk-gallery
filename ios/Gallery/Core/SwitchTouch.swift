@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 켜고 끄는 `Toggle` 에 붙인다. 시스템의 스위치(iOS 26.5)는 손이 닿고 0.01초 뒤에 타이머로 누름을 받는다.
+/// `Toggle` 이나 그것이 든 화면에 붙인다. 시스템의 스위치(iOS 26.5)는 손이 닿고 0.01초 뒤에 타이머로 누름을 받는다.
 /// 앱이 멈춰 손을 뗀 것이 타이머보다 먼저 오면 누름을 버리므로, 닿자마자 받게 한다.
 struct SwitchTouch: UIGestureRecognizerRepresentable {
     func makeUIGestureRecognizer(context _: Context) -> UIGestureRecognizer { Recognizer() }

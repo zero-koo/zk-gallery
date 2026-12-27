@@ -71,10 +71,7 @@ private struct WeekdayNames: View {
 private struct PassedCover: View {
     var body: some View {
         Color(.surface)
-            // 화면의 위쪽 끝에서 요일 줄까지보다 넉넉하다.
-            .frame(height: 400)
             .visualEffect { cover, place in cover.offset(y: -place.frame(in: .scrollView).maxY) }
-            .frame(maxHeight: .infinity, alignment: .top)
             .clipped()
             .allowsHitTesting(false)
             .accessibilityHidden(true)

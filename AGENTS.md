@@ -129,7 +129,7 @@ ios/measure.sh                                       # 속도. 쓰는 법을 보
 - 보던 자리는 `SeenPlacesFile` 이 앱 폴더에 적는다. `@SceneStorage` 는 되살릴 때 빈 채로 올 때가 많아 쓰지 않는다. 화면에 되살릴 것을 더하면 `SeenPlaces` 에 넣는다. 위도와 경도는 넣지 않는다. 테스트에서는 홈으로 보내고 앱이 자리를 담았다는 알림(`places-saved`)을 본 뒤 `terminate()` 하고 `-keepsSettings YES` 를 더해 켠다. 빼면 가짜 사진이 앱 폴더를 비워 자리도 지워진다.
 - 뒤로 가기를 눌러도 `NavigationStack` 의 path 는 조금 뒤에 바뀐다. 그 사이의 누름을 막을 때는 path 가 아니라 `ClosingPage` 를 본다.
 - 단추가 아닌 것의 누르기는 `onTapGesture` 가 아니라 `Tap` 으로 받는다. `onTapGesture` 는 누른 직후 앱이 1초 넘게 멈추면 누름을 버린다. `Button` 은 멈춰도 받지만, 격자에서는 길게 누르거나 오므린 손을 떼도 눌린다. 길게 누르기도 UIKit 의 것 대신 `LongPress` 를 쓴다. UIKit 의 것은 멈춘 사이에 뗀 짧은 누름을 길게 누른 것으로 받을 때가 있다.
-- 켜고 끄는 `Toggle` 에는 `.gesture(SwitchTouch())` 를 붙인다. 시스템의 스위치는 누른 직후 앱이 0.1초만 멈춰도 누름을 버린다. `Button`, 메뉴, `NavigationLink` 는 0.1초와 0.3초를 멈춰도 받는다.
+- `GroupList` 밖에 `Toggle` 을 두면 `.gesture(SwitchTouch())` 를 붙인다. 시스템의 스위치는 누른 직후 앱이 0.1초만 멈춰도 누름을 버린다. `Button`, 메뉴, `NavigationLink` 는 0.1초와 0.3초를 멈춰도 받는다.
 - 좁고 넓은 것은 `isWideWindow` 로 나눈다. 기기의 종류나 size class 로 나누지 않는다. 아이패드 시뮬레이터에서 창의 오른쪽 아래 모서리를 끌면 창의 크기가 바뀐다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.
 - CI 의 시뮬레이터는 `ios/simulator.sh` 가 고른다. 막 켜진 러너는 시뮬레이터를 1분 넘게 모를 때가 있어, 이름으로 바로 부르면 xcodebuild 가 1분 만에 기기가 없다고 끝난다. iOS 26.5 가 없으면 있는 26 가운데 가장 새것으로 돌리고 경고를 남긴다.

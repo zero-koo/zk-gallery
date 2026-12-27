@@ -66,7 +66,7 @@ import XCTest
         app.alerts.buttons["취소"].tap()
         XCTAssertTrue(app.alerts.firstMatch.disappears())
 
-        app.swipeUp()
+        app.swipeUp(velocity: .slow)
         let crashLog = app.switches.matching(NSPredicate(format: "label BEGINSWITH '오류 기록 남기기'")).firstMatch.switches.firstMatch
         for value in ["1", "0", "1", "0"] {
             crashLog.tap()

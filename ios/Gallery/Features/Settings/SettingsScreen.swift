@@ -68,7 +68,6 @@ private struct PlacesToggle: View {
             GroupRow(.readPlaces, .readPlacesDetail)
         }
         .tint(.accentColor)
-        .gesture(SwitchTouch())
         .alert(Text(.readPlaces), isPresented: $isAsking) {
             Button(.placeStart) { isOn = true }
             Button(.cancel, role: .cancel) {}
@@ -88,7 +87,6 @@ private struct CrashLogToggle: View {
             GroupRow(.keepCrashLog, .keepCrashLogDetail)
         }
         .tint(.accentColor)
-        .gesture(SwitchTouch())
         .alert(Text(.stopCrashLogQuestion), isPresented: $isAsking) {
             Button(.turnOff, role: .destructive, action: crashLog.turnOff)
             Button(.cancel, role: .cancel) {}
