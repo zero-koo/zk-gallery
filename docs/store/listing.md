@@ -161,7 +161,7 @@ Works on Android 11 and later, in English and Korean.
 | 휴대폰 스크린샷 | JPEG 나 24비트 PNG(투명 없음), 한 장에 8MB 이하, 9:16. 추천 대상이 되려면 1080×1920px 이상으로 네 장 이상 | 2~8 |
 | 폴더블 스크린샷(선택) | JPEG 나 PNG, 한 장에 8MB 이하, 한 변 960~3,840px. 펼친 1:1, 펼친 4:3 가로, 접은 10:16 세로가 하나씩 있어야 한다 | 3~8 |
 
-- 아이콘은 [아이콘 규격](https://developer.android.com/distribute/google-play/resources/icon-design-specifications)도 따른다. sRGB 로, 모서리를 깎지 않은 정사각형에, 바깥 그림자 없이 만든다. 모서리와 그림자는 구글이 넣는다. 원본은 `app/src/main/res/drawable/ic_launcher_foreground.xml` 이다.
+- 아이콘은 [아이콘 규격](https://developer.android.com/distribute/google-play/resources/icon-design-specifications)도 따른다. sRGB 로, 모서리를 깎지 않은 정사각형에, 바깥 그림자 없이 만든다. 모서리와 그림자는 구글이 넣는다. `app/src/main/res/drawable/` 의 `ic_launcher_background.xml` 과 `ic_launcher_foreground.xml` 을 겹치고 108dp 가운데의 72dp 를 512px 로 만든다.
 - 대표 그림의 가장자리는 잘릴 수 있으니 중요한 것을 가운데에 둔다. 기기의 모양, 순위, 가격, 「새로운」 같은 말은 넣지 않는다.
 - 그림마다 140자 이하의 대체 글을 넣으라고 권한다.
 - 갤럭시 폴드8 의 화면은 접으면 1248×1972, 펼치면 2448×1848 이라 10:16, 4:3 과 조금 다르다. 그대로 올리지 말고 1230×1968, 2448×1836 으로 자르거나 에뮬레이터의 「Foldable」 기기로 찍는다. 1:1 은 폴드8 로 찍을 수 없다.

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테마 아이콘. 런처가 한 색으로 칠하므로 사진은 진하기로, 물방울은 틈으로 가른다. 작게도 보이게 틈은 원본의 16 이 아니라 24 다.
+     자리는 ic_launcher_foreground 와 같다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <group
+        android:translateX="256"
+        android:translateY="256">
+        <path
+            android:fillAlpha="0.5"
+            android:fillColor="#FFFFFF"
+            android:pathData="M318 168H500V298.3A214 214 0 0 0 298.3 500H168V318A150 150 0 0 1 318 168Z" />
+        <path
+            android:fillAlpha="0.75"
+            android:fillColor="#FFFFFF"
+            android:pathData="M524 168H706A150 150 0 0 1 856 318V500H725.7A214 214 0 0 0 524 298.3Z" />
+        <path
+            android:fillAlpha="0.75"
+            android:fillColor="#FFFFFF"
+            android:pathData="M168 524H298.3A214 214 0 0 0 500 725.7V856H318A150 150 0 0 1 168 706Z" />
+        <path
+            android:fillAlpha="0.5"
+            android:fillColor="#FFFFFF"
+            android:pathData="M725.7 524H856V706A150 150 0 0 1 706 856H524V725.7A214 214 0 0 0 725.7 524Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M322 512a190 190 0 1 0 380 0a190 190 0 1 0 -380 0Z" />
+    </group>
+</vector>
