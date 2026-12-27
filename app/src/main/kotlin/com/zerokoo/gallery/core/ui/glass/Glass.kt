@@ -40,7 +40,6 @@ import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -54,6 +53,9 @@ private val Shadows =
         Shadow(radius = 30.dp, color = ShadowColor.copy(alpha = 0.22f), offset = DpOffset(0.dp, 10.dp)),
         Shadow(radius = 4.dp, color = ShadowColor.copy(alpha = 0.14f), offset = DpOffset(0.dp, 1.dp)),
     )
+
+/** 그림자가 유리 밖으로 번지는 만큼보다 크다. 유리를 옅게 그리는 층이 그림자를 자르지 않게 한다. */
+internal val ShadowReach = 48.dp
 
 /** 흐림이 없으면 사진의 무늬가 글과 섞인다. */
 internal const val TRANSLUCENT_ALPHA = 0.88f
@@ -87,7 +89,7 @@ fun Glass(
 ) {
     Box(
         modifier.pointerInput(Unit) {} then
-            GlassElement(backdrop, LocalPhotoTransition.current?.passing, radius, kind, LocalGlassStyle.current.of(kind)),
+            GlassElement(backdrop, LocalPassingPictures.current, radius, kind, LocalGlassStyle.current.of(kind)),
         Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
@@ -96,7 +98,7 @@ fun Glass(
 
 private data class GlassElement(
     val backdrop: Backdrop,
-    val passing: PassingPictures?,
+    val passing: PassingPictures,
     val radius: Dp,
     val kind: GlassKind,
     val style: GlassStyle,
@@ -108,7 +110,7 @@ private data class GlassElement(
 
 private class GlassNode(
     private var backdrop: Backdrop,
-    private var passing: PassingPictures?,
+    private var passing: PassingPictures,
     private var radius: Dp,
     private var kind: GlassKind,
     private var style: GlassStyle,
@@ -125,7 +127,7 @@ private class GlassNode(
 
     fun change(
         backdrop: Backdrop,
-        passing: PassingPictures?,
+        passing: PassingPictures,
         radius: Dp,
         kind: GlassKind,
         style: GlassStyle,
@@ -242,7 +244,7 @@ private class GlassNode(
         if (source == null || layer == null || place == Offset.Unspecified) return drawRect(style.tint.copy(alpha = 1f))
         layer.record {
             drawFrom(source, place)
-            passing?.takeIf { it.isPassing() }?.pictures?.forEach { picture ->
+            passing.seen.forEach { picture ->
                 picture.layer?.takeUnless { it.isReleased }?.let { drawFrom(it, placeIn(picture)) }
             }
         }

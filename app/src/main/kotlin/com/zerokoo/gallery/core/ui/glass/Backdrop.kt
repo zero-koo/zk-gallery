@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -36,10 +37,14 @@ class Backdrop internal constructor(
  */
 @Stable
 class PassingPictures(
-    internal val isPassing: () -> Boolean,
+    private val isPassing: () -> Boolean,
 ) {
     internal val pictures = mutableStateListOf<Backdrop>()
+    internal val seen get() = if (isPassing()) pictures else emptyList()
 }
+
+/** 주지 않으면 지나가는 것이 없다. */
+val LocalPassingPictures = staticCompositionLocalOf { PassingPictures { false } }
 
 @Composable
 fun rememberBackdrop(): Backdrop {

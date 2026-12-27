@@ -31,19 +31,22 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.dp
-import com.zerokoo.gallery.core.ui.glass.PassingPictures
+import com.zerokoo.gallery.core.ui.glass.LocalPassingPictures
+import com.zerokoo.gallery.core.ui.glass.ShadowReach
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 
-/** 격자와 전체 화면이 바뀌는 동안. [passing] 은 커지고 작아지는 사진을 그 위의 유리에 비춘다. [opacity] 는 [screen] 이 나타나고 사라지는 만큼이다. */
+/** 격자와 전체 화면이 바뀌는 동안. [opacity] 는 [screen] 이 나타나고 사라지는 만큼이다. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 class PhotoTransition internal constructor(
     internal val shared: SharedTransitionScope,
     internal val screen: AnimatedVisibilityScope,
-    internal val passing: PassingPictures,
     internal val opacity: State<Float>,
-)
+    internal val isLeft: Boolean = false,
+) {
+    /** 사진이 움직이는 도중에 떠난 화면에 준다. 사진 위에 남기면 다음 화면의 제목과 겹쳐 보인다. */
+    fun left() = PhotoTransition(shared, screen, opacity, isLeft = true)
+}
 
 /**
  * 투명도는 쓰는 곳마다 만들지 않고 여기서 하나만 만든다. 사진이 다 커지기 전에 뒤로 가면 Navigation 이 [screen] 의 상태를 되돌리다 만
@@ -51,16 +54,13 @@ class PhotoTransition internal constructor(
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun SharedTransitionScope.photoTransition(
-    screen: AnimatedVisibilityScope,
-    passing: PassingPictures,
-): PhotoTransition {
-    val opacity =
-        screen.transition.animateFloat({ spring(stiffness = Spring.StiffnessMediumLow) }, "abovePhoto") {
-            if (it == EnterExitState.Visible) 1f else 0f
-        }
-    return PhotoTransition(this, screen, passing, opacity)
-}
+fun SharedTransitionScope.photoTransition(screen: AnimatedVisibilityScope): PhotoTransition =
+    PhotoTransition(this, screen, screen.transition.animateFloat({ Fading }, "abovePhoto") { it.opacity })
+
+/** 화면과 사진과 단추가 함께 옅어지는 빠르기. Navigation 의 `fadeIn`, `fadeOut` 과 같다. */
+private val Fading = spring<Float>(stiffness = Spring.StiffnessMediumLow)
+
+private val EnterExitState.opacity get() = if (this == EnterExitState.Visible) 1f else 0f
 
 /** 없으면 사진이 이어지지 않고 화면만 바뀐다. */
 val LocalPhotoTransition = compositionLocalOf<PhotoTransition?> { null }
@@ -79,7 +79,7 @@ fun Modifier.sharedPhoto(
     isOneImage: Boolean = false,
 ): Modifier {
     // 덮인 화면의 칸은 짝을 푼다. 돌아올 때 새로 맺어야 큰 사진의 자리에서부터 작아진다.
-    val transition = LocalPhotoTransition.current?.takeUnless { LocalIsCovered.current } ?: return this
+    val transition = transitionUnlessCovered() ?: return this
     val content = transition.shared.rememberSharedContentState(photoId)
     val shared =
         with(transition.shared) {
@@ -92,19 +92,23 @@ fun Modifier.sharedPhoto(
             )
         }
     val picture = rememberBackdrop()
-    val passing = transition.passing
-    DisposableEffect(passing, picture) {
-        passing.pictures += picture
-        onDispose { passing.pictures -= picture }
+    val passing = LocalPassingPictures.current
+    // 짝이 없으면 제자리에 그려져 뒤의 그림에 담긴다.
+    if (content.isMatchFound) {
+        DisposableEffect(passing, picture) {
+            passing.pictures += picture
+            onDispose { passing.pictures -= picture }
+        }
     }
     return shared.backdropSource(picture).fade(transition.screen.transition, hasMatch = { content.isMatchFound }, isOneImage)
 }
 
+/** 덮인 화면은 전체 화면에서 사진을 넘길 때마다 다시 그려지지 않게 [LocalPhotoTransition] 을 읽지도 않는다. */
+@Composable
+private fun transitionUnlessCovered() = if (LocalIsCovered.current) null else LocalPhotoTransition.current
+
 /** 커지고 작아지는 사진이 오버레이에서 놓이는 높이는 0 이다. */
 private const val ABOVE_PHOTO = 1f
-
-/** 유리의 그림자가 유리 밖으로 번지는 만큼. 옅어지는 동안 잘리지 않게 한다. */
-private val ShadowReach = 48.dp
 
 /**
  * 화면이 바뀌는 동안 커지고 작아지는 사진의 위에 남는다. 사진은 모든 화면의 위에 그려지므로, 붙이지 않은 단추와 제목은
@@ -113,10 +117,10 @@ private val ShadowReach = 48.dp
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.abovePhoto(): Modifier {
-    val transition = LocalPhotoTransition.current?.takeUnless { LocalIsCovered.current } ?: return this
-    val shared = transition.shared
-    return with(shared) { renderInSharedTransitionScopeOverlay(ABOVE_PHOTO) { isTransitionActive } }
-        .drawWithContent { drawFaded(if (shared.isTransitionActive) transition.opacity.value else 1f, ShadowReach.toPx()) }
+    val transition = transitionUnlessCovered() ?: return this
+    val isAbove = { transition.shared.isTransitionActive && !transition.isLeft }
+    return with(transition.shared) { renderInSharedTransitionScopeOverlay(ABOVE_PHOTO, isAbove) }
+        .drawWithContent { drawFaded(if (isAbove()) transition.opacity.value else 1f, ShadowReach.toPx()) }
 }
 
 /**
@@ -141,7 +145,7 @@ private fun Modifier.fade(
             if (!isLookingAhead) {
                 opacity =
                     if (hasMatch()) {
-                        fading.animate({ spring(stiffness = Spring.StiffnessMediumLow) }) { if (it == EnterExitState.Visible) 1f else 0f }
+                        fading.animate({ Fading }) { it.opacity }
                     } else {
                         null
                     }

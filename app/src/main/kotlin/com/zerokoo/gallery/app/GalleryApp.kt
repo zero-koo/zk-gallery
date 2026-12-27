@@ -38,6 +38,7 @@ import com.zerokoo.gallery.core.ui.LocalMenuSpace
 import com.zerokoo.gallery.core.ui.LocalOnMenuRoom
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import com.zerokoo.gallery.core.ui.MenuRoom
+import com.zerokoo.gallery.core.ui.glass.LocalPassingPictures
 import com.zerokoo.gallery.core.ui.glass.PassingPictures
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
@@ -110,7 +111,7 @@ fun GalleryApp(
         ) {
             screen<MenuRoute>(navController) { entry -> menuSlot.Hold(this, entry) }
             screen<ViewerRoute>(navController) {
-                CompositionLocalProvider(LocalPhotoTransition provides photoTransition(this, passing)) {
+                CompositionLocalProvider(LocalPhotoTransition provides photoTransition(this), LocalPassingPictures provides passing) {
                     viewer({ viewedId = it }, { navController.popBackStack<ViewerRoute>(inclusive = true) })
                 }
             }
@@ -118,7 +119,7 @@ fun GalleryApp(
         KeptUnder(menuSlot, navController, topScreen) { scope ->
             // 전체 화면을 넘길 때마다 뒤의 격자를 다시 만들지 않게, 돌아올 때 알린다.
             val lastId = heldWhileCovered(viewedId)
-            CompositionLocalProvider(LocalPhotoTransition provides photoTransition(scope, passing)) {
+            CompositionLocalProvider(LocalPhotoTransition provides photoTransition(scope), LocalPassingPictures provides passing) {
                 MenuScreens(
                     photos = { photos(lastId) { open(ViewerRoute(it)) } },
                     calendar = calendar,

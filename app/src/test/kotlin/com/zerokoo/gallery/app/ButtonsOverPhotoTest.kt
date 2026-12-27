@@ -1,6 +1,7 @@
 package com.zerokoo.gallery.app
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
@@ -49,6 +50,9 @@ private const val JUST_STARTED = 2
 
 /** 0~255 가운데. 남은 움직임으로 달라지는 것은 이보다 작다. */
 private const val SEEN_AS_JUMP = 4.0
+
+/** 사진 위에 뜬 것이 없는 곳에는 전체 화면의 검은 바탕이 조금 남아 있다. */
+private const val SEEN_THROUGH_BLACK = 8.0
 
 /** 사진이 커지고 작아지는 동안 그 위에 뜬 것들. */
 @OptIn(ExperimentalRoborazziApi::class)
@@ -136,27 +140,34 @@ class ButtonsOverPhotoTest(
     }
 
     /** 움직임이 거의 끝났을 때와 끝난 뒤에 [shown] 이 같아 보인다. */
-    private fun shouldNotJumpAtTheEnd(shown: Map<String, SemanticsNodeInteraction>) {
+    private fun shouldNotJumpAtTheEnd(shown: Map<String, SemanticsNodeInteraction>) = shouldNotChangeAtTheEnd(areas(shown))
+
+    private fun shouldNotChangeAtTheEnd(
+        areas: Map<String, Rect>,
+        limit: Double = SEEN_AS_JUMP,
+    ) {
         val before = compose.activity.window.pixels()
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        shouldLookTheSame(shown, before, compose.activity.window.pixels())
+        shouldLookTheSame(areas, before, compose.activity.window.pixels(), limit)
     }
 
+    private fun areas(shown: Map<String, SemanticsNodeInteraction>) = shown.mapValues { it.value.fetchSemanticsNode().boundsInRoot }
+
     private fun shouldLookTheSame(
-        shown: Map<String, SemanticsNodeInteraction>,
+        areas: Map<String, Rect>,
         one: Bitmap,
         other: Bitmap,
-    ) = shown.forEach { (name, node) ->
-        withClue(name) { differenceIn(node, one, other) shouldBeLessThan SEEN_AS_JUMP }
+        limit: Double = SEEN_AS_JUMP,
+    ) = areas.forEach { (name, area) ->
+        withClue(name) { differenceIn(area, one, other) shouldBeLessThan limit }
     }
 
     private fun differenceIn(
-        node: SemanticsNodeInteraction,
+        area: Rect,
         one: Bitmap,
         other: Bitmap,
     ): Double {
-        val area = node.fetchSemanticsNode().boundsInRoot
         val differences =
             (area.top.toInt() until area.bottom.toInt() step 2).flatMap { y ->
                 (area.left.toInt() until area.right.toInt() step 2).map { x ->
@@ -179,7 +190,7 @@ class ButtonsOverPhotoTest(
             mapOf(
                 "뒤로" to compose.onNode(hasContentDescription("뒤로")),
                 "날짜" to compose.onNode(hasText("6월 28일", substring = true)),
-                "띠" to compose.onNodeWithTag("filmstrip"),
+                "사진 띠" to compose.onNodeWithTag("filmstrip"),
                 "즐겨찾기" to compose.onNode(hasText("즐겨찾기")),
             ),
         )
@@ -214,7 +225,21 @@ class ButtonsOverPhotoTest(
         compose.mainClock.autoAdvance = false
         open()
         advance(JUST_STARTED)
-        shouldLookTheSame(titleAndMenu(), before, compose.activity.window.pixels())
+        shouldLookTheSame(areas(titleAndMenu()), before, compose.activity.window.pixels())
+    }
+
+    @Test
+    fun `the title of a screen left while the photo shrinks leaves with it`() {
+        showApp()
+        val title = areas(mapOf("고르기" to compose.onNodeWithTag("select")))
+        open()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { closeViewer() }
+        advance(HALFWAY)
+        compose.onNodeWithTag("tab-${Tab.Calendar.name}").performSemanticsAction(SemanticsActions.OnClick)
+        advance(NEARLY_DONE - HALFWAY)
+        shouldNotChangeAtTheEnd(title, SEEN_THROUGH_BLACK)
     }
 
     private fun titleAndMenu() =
