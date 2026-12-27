@@ -29,9 +29,8 @@ class LanguagesOnDeviceTest {
 
     /** 자바의 날짜가 모르는 글자를 시스템의 모양이 쓰면 그 화면에서 앱이 죽는다. */
     @Test fun times_can_be_written_in_every_language() {
-        listOf("ko-KR", "en-US", "ja-JP", "zh-Hant-TW", "zh-Hant-HK", "zh-Hant-MO", "zh-Hans-CN", "es-ES", "es-MX", "es-US").forEach {
-            language ->
-            val locale = Locale.forLanguageTag(language)
+        val languages = listOf("ko-KR", "en-US", "ja-JP", "zh-Hant-TW", "zh-Hant-HK", "zh-Hant-MO", "zh-Hans-CN", "es-ES", "es-MX", "es-US")
+        languages.map(Locale::forLanguageTag).forEach { locale ->
             (DateShape.entries.map { it.names(locale) } + takenNames(locale)).forEach { names ->
                 taken.format(names).isNotBlank() shouldBe true
             }
