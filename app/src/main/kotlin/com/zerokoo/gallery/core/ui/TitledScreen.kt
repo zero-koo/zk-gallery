@@ -3,6 +3,7 @@ package com.zerokoo.gallery.core.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,9 +37,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -57,7 +64,7 @@ private const val MAX_TWO_LINE_FONT_SCALE = 1.3f
  * 제목 아래로 목록이 지나가는 화면의 틀. [onBack] 이 없으면 메뉴의 첫 화면이라 뒤로 가기가 없고 제목이 크다.
  * [actions] 는 제목 옆의 단추다. 유리 단추는 받은 것 위에 뜬다.
  * [content] 는 제목 뒤의 색과, 목록의 끝이 비워야 할 시스템 막대와 메뉴의 자리를 받는다.
- * [scrolled] 는 목록에서 읽는다.
+ * [scrolled] 는 목록에서 읽는다. [titles] 가 있으면 [title] 대신 놓인다.
  */
 @Suppress("ModifierMissing") // 창을 가득 채우는 틀이다.
 @Composable
@@ -67,6 +74,7 @@ fun TitledScreen(
     onBack: (() -> Unit)? = null,
     snackbar: SnackbarHostState? = null,
     actions: @Composable RowScope.(Backdrop) -> Unit = {},
+    titles: (@Composable () -> Unit)? = null,
     content: @Composable (barColor: Color, listPadding: PaddingValues) -> Unit,
 ) {
     val barColor = MaterialTheme.colorScheme.run { if (scrolled) surfaceContainer else surface }
@@ -75,7 +83,7 @@ fun TitledScreen(
             val backdrop = rememberBackdrop()
             Box {
                 Box(Modifier.matchParentSize().backdropSource(backdrop).background(barColor))
-                TitleBar(title, backdrop, onBack = onBack, actions = { actions(backdrop) })
+                TitleBar(title, backdrop, onBack = onBack, titles = titles, actions = { actions(backdrop) })
             }
         },
         snackbarHost = { snackbar?.let { GallerySnackbarHost(it) } },
@@ -114,7 +122,7 @@ fun TitleRow(
     content = content,
 )
 
-/** 제목과 그 양옆의 단추. 유리 단추는 [backdrop] 위에 뜬다. [under] 는 제목 아래에 작게 적는다. */
+/** 제목과 그 양옆의 단추. 유리 단추는 [backdrop] 위에 뜬다. [under] 는 제목 아래에 작게 적는다. [titles] 가 있으면 제목 대신 놓인다. */
 @Composable
 fun TitleBar(
     title: String,
@@ -122,12 +130,15 @@ fun TitleBar(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     under: String? = null,
+    titles: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) = TitleRow(modifier) {
     val isBig = onBack == null
     if (onBack != null) GlassButton(backdrop, R.drawable.ic_back, stringResource(R.string.back), onClick = onBack)
     Column(Modifier.weight(1f).padding(start = if (isBig) 0.dp else 4.dp)) {
-        if (under == null) {
+        if (titles != null) {
+            titles()
+        } else if (under == null) {
             ScreenTitle(title, isBig)
         } else {
             val density = LocalDensity.current
@@ -157,6 +168,54 @@ private fun ScreenTitle(
         modifier = Modifier.semantics { heading() },
     )
 }
+
+/** 한 화면을 둘로 나눠 볼 때 제목의 자리에 나란히 두는 이름. 고른 것이 화면의 제목이다. 모두 들어갈 때까지 함께 줄인다. */
+@Composable
+fun <T> TitleChoices(
+    choices: List<T>,
+    chosen: T,
+    onChoose: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    label: @Composable (T) -> String,
+) = BoxWithConstraints(modifier) {
+    val largest = bigTitleStyle()
+    val measurer = rememberTextMeasurer()
+    val names = choices.map { label(it) }
+    val room = constraints.maxWidth - with(LocalDensity.current) { ChoiceGap.roundToPx() } * (choices.size - 1)
+    val style =
+        remember(names, largest, measurer, room) {
+            (largest.fontSize.value.toInt() downTo SMALLEST_CHOICE)
+                .asSequence()
+                .map { largest.copy(fontSize = it.sp) }
+                .run { firstOrNull { style -> names.sumOf { measurer.measure(it, style, maxLines = 1).size.width } <= room } ?: last() }
+        }
+    Row(Modifier.selectableGroup(), Arrangement.spacedBy(ChoiceGap)) {
+        choices.forEachIndexed { index, choice ->
+            val isChosen = choice == chosen
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .height(ChoiceHeight)
+                        .selectable(isChosen, interactionSource = null, indication = null, role = Role.Tab) { onChoose(choice) },
+            ) {
+                Text(
+                    text = names[index],
+                    style = if (isChosen) style else style.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.run { if (isChosen) onSurface else onSurfaceVariant },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (isChosen) Modifier.semantics { heading() } else Modifier,
+                )
+            }
+        }
+    }
+}
+
+private val ChoiceGap = 16.dp
+private val ChoiceHeight = 48.dp
+private const val SMALLEST_CHOICE = 14
 
 /** 아랍어처럼 이어 쓰는 글자는 자간을 좁히면 넓이를 모자라게 재어 끝 글자가 잘린다. */
 @Composable

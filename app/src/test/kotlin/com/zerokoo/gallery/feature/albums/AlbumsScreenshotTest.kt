@@ -100,7 +100,7 @@ class AlbumsScreenshotTest(
         compose.setContent {
             GalleryTheme {
                 PlaceholderApp(
-                    albums = { onOpenAlbum -> AlbumsContent(listed, onOpenAlbum, onCreate = {}) },
+                    albums = { onOpenAlbum, onOpenTag -> AlbumsContent(listed, onOpenAlbum, onOpenTag, onCreate = {}, tags = { null }) },
                     album = { links ->
                         AlbumContent(
                             route = AlbumRoute(AlbumKind.Manual, TRIP.key.id, TRIP.name),
@@ -176,6 +176,7 @@ class AlbumsScreenshotTest(
                         onShare = {},
                         onSetFavorite = {},
                         onAddToAlbum = {},
+                        onEditTags = {},
                         onTrash = {},
                     )
                 },

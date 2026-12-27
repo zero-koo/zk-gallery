@@ -24,7 +24,6 @@ import androidx.navigation.toRoute
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.repository.OpenedPhoto
 import com.zerokoo.gallery.data.repository.OpenedPhotos
-import com.zerokoo.gallery.feature.albums.AddToAlbumSheet
 import com.zerokoo.gallery.feature.viewer.BorrowedPhotoScreen
 import com.zerokoo.gallery.feature.viewer.BorrowedRoute
 import com.zerokoo.gallery.feature.viewer.UnopenablePhotoScreen
@@ -102,7 +101,7 @@ class OpenPhotoActivity : ThemedActivity() {
             }
         }
         composable<ViewerRoute> {
-            ViewerScreen(onShow = {}, onBack = ::finish, pickAlbum = { photoIds, onClose -> AddToAlbumSheet(photoIds, onClose) })
+            ViewerScreen(onShow = {}, onBack = ::finish, sheets = photoSheets)
         }
         composable<BorrowedRoute> { BorrowedPhotoScreen(onBack = ::finish) }
         composable<UnopenableRoute> { UnopenablePhotoScreen(onBack = ::finish) }

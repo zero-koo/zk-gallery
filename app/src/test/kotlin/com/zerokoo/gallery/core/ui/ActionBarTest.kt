@@ -35,6 +35,7 @@ class ActionBarTest {
                         onShare = {},
                         onSetFavorite = {},
                         onAddToAlbum = {},
+                        onEditTags = {},
                         onTrash = {},
                     )
                 }

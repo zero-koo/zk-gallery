@@ -97,8 +97,8 @@ class UserFlowTest {
         openGallery()
         Screen.tap(By.res("tab-Albums"))
         Screen.tap(By.res("new-album"))
-        Screen.type(By.res("album-name"), name)
-        Screen.tap(By.res("album-name-confirm"))
+        Screen.type(By.res("name"), name)
+        Screen.tap(By.res("name-confirm"))
 
         // 새 앨범은 비어 있다. 안내의 단추가 사진으로 데려간다.
         Screen.tap(By.res("guide-action"))

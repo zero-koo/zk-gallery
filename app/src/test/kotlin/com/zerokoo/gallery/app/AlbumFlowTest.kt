@@ -37,17 +37,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
-import com.zerokoo.gallery.core.ui.AlbumPicker
+import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
+import com.zerokoo.gallery.data.repository.TagRepositoryImpl
 import com.zerokoo.gallery.feature.albums.AddToAlbumSheet
 import com.zerokoo.gallery.feature.albums.AddToAlbumViewModel
 import com.zerokoo.gallery.feature.albums.AlbumsScreen
 import com.zerokoo.gallery.feature.albums.AlbumsViewModel
+import com.zerokoo.gallery.feature.albums.TagsViewModel
 import com.zerokoo.gallery.feature.grid.AlbumScreen
 import com.zerokoo.gallery.feature.grid.AlbumViewModel
 import com.zerokoo.gallery.feature.grid.CoverScreen
@@ -61,6 +63,7 @@ import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.FakePlaces
 import com.zerokoo.gallery.support.InMemoryRoomRule
+import com.zerokoo.gallery.support.NoSheets
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.screenRule
@@ -128,9 +131,14 @@ class AlbumFlowTest {
     private val decoder = DrawnDecoder()
     private val settings = FakeGridSettings()
     private val hidden by lazy { HiddenPhotos(source) }
-    private val pickAlbum: AlbumPicker = { ids, onClose ->
-        AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(createSavedStateHandle(), albums) } }
-    }
+    private val tags by lazy { TagRepositoryImpl(source, room.db.tagDao()) }
+    private val sheets =
+        PhotoSheets(
+            pickAlbum = { ids, onClose ->
+                AddToAlbumSheet(ids, onClose) { viewModel(key = it) { AddToAlbumViewModel(createSavedStateHandle(), albums) } }
+            },
+            editTags = NoSheets.editTags,
+        )
 
     private fun openAlbums(until: String = "Camera") {
         show()
@@ -149,13 +157,16 @@ class AlbumFlowTest {
                         map = { _, _ -> },
                         place = { _, _, _ -> },
                         favorites = { _, _, _ -> },
-                        albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum, viewModel { AlbumsViewModel(albums) }) },
+                        albums = { onOpenAlbum, onOpenTag ->
+                            AlbumsScreen(onOpenAlbum, onOpenTag, viewModel { AlbumsViewModel(albums) }, viewModel { TagsViewModel(tags) })
+                        },
+                        tag = { _, _, _ -> },
                         album = { viewedId, onOpen, links ->
                             AlbumScreen(
                                 viewedId,
                                 onOpen,
                                 links,
-                                pickAlbum,
+                                sheets,
                                 viewModel = viewModel { AlbumViewModel(createSavedStateHandle(), albums, favorites, settings) },
                                 selectionViewModel =
                                     viewModel {
@@ -170,7 +181,7 @@ class AlbumFlowTest {
                             ViewerScreen(
                                 onShow,
                                 onBack,
-                                pickAlbum,
+                                sheets,
                                 viewModel {
                                     ViewerViewModel(
                                         saved = createSavedStateHandle(),
@@ -179,6 +190,7 @@ class AlbumFlowTest {
                                         calendar,
                                         albums,
                                         places = FakePlaces(),
+                                        tags,
                                         hidden,
                                         decoder,
                                     )
@@ -518,7 +530,7 @@ class AlbumFlowTest {
         compose.onNodeWithText("여행").performSemanticsAction(SemanticsActions.OnClick)
         select(4)
         compose.onNodeWithText("1장", substring = true).assertIsDisplayed()
-        listOf("고르기 끝내기", "더 보기", "공유", "즐겨찾기", "앨범에 넣기", "휴지통으로 보내기").forEach { name ->
+        listOf("고르기 끝내기", "더 보기", "공유", "즐겨찾기", "앨범에 넣기", "태그", "휴지통으로 보내기").forEach { name ->
             val button = compose.onNode((hasText(name) or hasContentDescription(name)) and hasClickAction())
             val size = button.assertIsDisplayed().getUnclippedBoundsInRoot().size
             // 점으로 맞추며 0.5dp 까지 모자랄 수 있다.

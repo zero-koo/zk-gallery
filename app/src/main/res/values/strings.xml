@@ -101,6 +101,44 @@
     <string name="delete_album_question">Delete “%s”?</string>
     <string name="delete_album_keeps_photos">Only the album is deleted. Its photos are not deleted and stay on your device.</string>
 
+    <string name="tags">Tags</string>
+    <string name="no_tags">You haven’t added a tag yet</string>
+    <string name="no_tags_detail">Open or select photos, then tap Tags at the bottom.</string>
+    <string name="search_tags">Find a tag</string>
+    <string name="no_tag_found">No tag matches</string>
+    <string name="clear_text">Clear text</string>
+    <!-- Read only by the screen reader. The button that shows and hides the tags below. -->
+    <string name="lower_tags">Tags under %s</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
+    <string name="tag_name">Tag name</string>
+    <string name="tag_name_hint">Use a slash for levels, like family/jeju</string>
+    <string name="tag_mark_inside"># can only come first. Add one tag at a time.</string>
+    <plurals name="tag_too_long">
+        <item quantity="one">Use up to %,d character</item>
+        <item quantity="other">Use up to %,d characters</item>
+    </plurals>
+    <plurals name="tags_of_photos">
+        <item quantity="one">Tags on %,d photo</item>
+        <item quantity="other">Tags on %,d photos</item>
+    </plurals>
+    <plurals name="tagged_photos">
+        <item quantity="one">On %,d of these photos</item>
+        <item quantity="other">On %,d of these photos</item>
+    </plurals>
+    <string name="add_new_tag">Add “%s”</string>
+    <string name="tag_empty">No photos have this tag</string>
+    <string name="manage_tag">Manage tag</string>
+    <string name="tag_merges">This tag already exists. Saving merges the two, and they can’t be split again.</string>
+    <string name="merge">Merge</string>
+    <string name="delete_tag">Delete tag</string>
+    <string name="delete_tag_question">Delete the tag “%s”?</string>
+    <string name="delete_tag_keeps_photos">Your photos are not deleted and stay on your device.</string>
+    <plurals name="delete_tag_with_lower">
+        <item quantity="one">%,d tag under it is deleted too.</item>
+        <item quantity="other">%,d tags under it are deleted too.</item>
+    </plurals>
+
     <!-- 전체 화면에서 앞뒤 사진의 작은 그림을 이은 띠. 낭독기만 읽는다 -->
     <string name="filmstrip">Nearby photos</string>
     <string name="hide_buttons">Hide buttons</string>
@@ -195,12 +233,12 @@
     <string name="hidden_folders">Hidden folders</string>
     <string name="hidden_folders_detail">Android doesn’t tell this app about photos in folders whose name starts with a dot or that hold a .nomedia file, so they can’t be shown.</string>
     <string name="rebuild_index">Rebuild index</string>
-    <string name="rebuild_index_detail">Use this if the calendar doesn’t match your photos. Favorites and albums stay as they are.</string>
+    <string name="rebuild_index_detail">Use this if the calendar doesn’t match your photos. Favorites, albums, and tags stay as they are.</string>
     <string name="index_rebuilt">Index rebuilt</string>
     <string name="index_not_rebuilt">Couldn’t rebuild the index. Try again in a moment.</string>
     <string name="crash_log">Crash log</string>
     <string name="keep_crash_log">Keep a crash log</string>
-    <string name="keep_crash_log_detail">If the app stops unexpectedly, the reason is written on this device only. Photo names, paths, and album names are never written. Turning this off also deletes the log.</string>
+    <string name="keep_crash_log_detail">If the app stops unexpectedly, the reason is written on this device only. Photo names, paths, and the names of albums and tags are never written. Turning this off also deletes the log.</string>
     <string name="show_crash_log">View crash log</string>
     <string name="show_crash_log_detail">See what was written, then share it if you like</string>
     <string name="crash_log_contents">This is everything in the log. Sharing sends exactly this text.</string>
@@ -221,7 +259,7 @@
     <string name="privacy_promise">Your photos never leave this device</string>
     <string name="privacy_promise_detail">The maker of this app collects nothing. Your photos and records stay on this device, and the internet is used only when you view the map. There are no accounts and no ads.</string>
     <string name="privacy_kept">What is kept on the device</string>
-    <string name="privacy_kept_detail">A list of photos for finding them by date, your favorites, the albums you made, your settings, and small previews are kept inside the app. The latitude and longitude saved in your photo files are kept too, but only if you turn on reading where photos were taken. They are deleted as soon as you turn it off, or the next time you open the app if you take the permission away. Other apps can’t see any of this, and it is left out of Google backup and transfers to a new device. It is all deleted with the app. Your photos stay on the device. A photo you open from another app is only shown, not copied.</string>
+    <string name="privacy_kept_detail">A list of photos for finding them by date, your favorites, the albums you made, your tags, your settings, and small previews are kept inside the app. The latitude and longitude saved in your photo files are kept too, but only if you turn on reading where photos were taken. They are deleted as soon as you turn it off, or the next time you open the app if you take the permission away. Other apps can’t see any of this, and it is left out of Google backup and transfers to a new device. It is all deleted with the app. Your photos stay on the device. A photo you open from another app is only shown, not copied.</string>
     <string name="privacy_map">When you view the map</string>
     <string name="privacy_map_detail">Opening the map connects to Google Maps to download the map. The app doesn’t connect before that. Your photos, the list of places, and the positions of the pins are not sent. But the map opens on the area where your photos were taken, so Google can tell which area you are looking at. The downloaded map is also kept inside this app, and may stay there after you turn off reading where photos were taken. Clearing the app’s storage or deleting the app removes it.\n\nGoogle Maps also collects your internet address, device model and Android version, how you move and zoom the map, errors in the map, and an ID used only in this app. How Google uses them is covered by Google’s privacy policy.\n\nIf you tap Google Maps or Open in Google Maps, the latitude and longitude of the one pin you chose go to the Google Maps app. They don’t go anywhere unless you tap it.</string>
     <string name="privacy_permissions">Permissions</string>

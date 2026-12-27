@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp 가운데 72dp 만 보인다. 그라데이션의 처음과 끝은 iOS 가 그린 그림에서 쟀다.
+     다크의 바탕은 두지 않는다. 픽셀 런처(안드로이드 15)는 설치할 때의 그림을 기억해서, 테마를 바꾸면 반대쪽의 아이콘이 남는다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="25"
+                android:endX="54"
+                android:endY="83"
+                android:startColor="#FFFFFF"
+                android:endColor="#DCE7FF" />
+        </aapt:attr>
+    </path>
+</vector>

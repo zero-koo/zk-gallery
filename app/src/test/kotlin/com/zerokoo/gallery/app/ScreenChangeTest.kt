@@ -86,10 +86,11 @@ class ScreenChangeTest {
                     place = { _, _, _ -> },
                     favorites = { _, _, onBack -> Screen(Shown.Favorites, "leave" to onBack) },
                     trash = { onBack -> Screen(Shown.Trash, "leave" to onBack) },
-                    albums = { onOpenAlbum ->
+                    albums = { onOpenAlbum, _ ->
                         Screen(Shown.Albums, "open the trip" to { onOpenAlbum(AlbumKey(AlbumKind.Manual, 7L), "trip") })
                     },
                     album = { _, _, links -> Screen(Shown.Album, "leave" to links.onBack, "show photos" to links.onShowPhotos) },
+                    tag = { _, _, _ -> },
                     cover = {},
                     settings = { _, _, _ -> },
                     viewer = { _, onBack ->

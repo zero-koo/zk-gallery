@@ -121,18 +121,19 @@ class PhotoIndexer(
     }
 
     /**
-     * 없는 사진을 즐겨찾기와 내 앨범에서 뺀다. 되돌릴 수 없으므로 색인에서 빠졌다는 것만으로는 빼지 않는다.
+     * 없는 사진을 즐겨찾기와 내 앨범, 태그에서 뺀다. 되돌릴 수 없으므로 색인에서 빠졌다는 것만으로는 빼지 않는다.
      * 휴지통에 있던 사진은 이미 색인에 없으니 색인이 그대로여도 확인한다. See docs/adr/0011.
      * 지워졌는지 가릴 수 없었으면 거짓이다.
      */
     private suspend fun removeOrphans(): Boolean {
-        val referenced = (favoriteDao.allIds() + albumDao.referencedIds()).toSet()
+        val referenced = (favoriteDao.allIds() + albumDao.referencedIds() + db.tagDao().referencedIds()).toSet()
         val orphans = source.queryDeletedIds(referenced) ?: return false
         db.withTransaction {
             orphans.chunked(MAX_IDS_PER_QUERY).forEach { ids ->
                 favoriteDao.deleteByIds(ids)
                 albumDao.removeFromAllAlbums(ids)
                 albumDao.clearCustomCovers(ids)
+                db.tagDao().removeFromAllTags(ids)
             }
         }
         return true

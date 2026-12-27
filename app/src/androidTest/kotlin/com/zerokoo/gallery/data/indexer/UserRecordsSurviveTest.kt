@@ -8,9 +8,11 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.zerokoo.gallery.data.mediastore.AndroidMediaStorePhotoSource
+import com.zerokoo.gallery.data.model.TagPath
 import com.zerokoo.gallery.data.room.AppDatabase
 import com.zerokoo.gallery.data.room.entity.AlbumMemberEntity
 import com.zerokoo.gallery.data.room.entity.FavoriteEntity
+import com.zerokoo.gallery.data.room.entity.TagMemberEntity
 import com.zerokoo.gallery.support.MediaStoreTestHelper
 import com.zerokoo.gallery.support.OtherAppPhoto
 import com.zerokoo.gallery.support.RemovableCard
@@ -113,6 +115,7 @@ class UserRecordsSurviveTest {
         db.favoriteDao().insert(FavoriteEntity(photo.id, 1L))
         val albumId = db.albumDao().createAlbum("여행", 1L)
         db.albumDao().addMembers(listOf(AlbumMemberEntity(albumId, photo.id, 1L)))
+        db.tagDao().addMembers(listOf(TagMemberEntity(db.tagDao().create(TagPath("with/family")).id, photo.id)))
         return photo
     }
 
@@ -125,6 +128,7 @@ class UserRecordsSurviveTest {
         withClue("색인") { (id in db.photoIndexDao().allIdsForSync()) shouldBe indexed }
         withClue("즐겨찾기") { (id in db.favoriteDao().allIds()) shouldBe kept }
         withClue("앨범") { (id in db.albumDao().referencedIds()) shouldBe kept }
+        withClue("태그") { (id in db.tagDao().referencedIds()) shouldBe kept }
     }
 
     private fun hasAccess() = PermissionChecker.checkSelfPermission(context, readPermission) == PermissionChecker.PERMISSION_GRANTED

@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
-import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.CollectWhileUncovered
 import com.zerokoo.gallery.core.ui.FittingText
 import com.zerokoo.gallery.core.ui.GlassButton
@@ -39,6 +38,7 @@ import com.zerokoo.gallery.core.ui.GlassButtonSize
 import com.zerokoo.gallery.core.ui.MAX_SHARED
 import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.core.ui.PhotoActionBar
+import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.ScreenSnackbar
 import com.zerokoo.gallery.core.ui.TitleRow
@@ -101,18 +101,26 @@ fun rememberSelection(
     ) { bottomBar(it, ids) }
 }
 
-/** 보통의 격자에서 하는 고르기. 공유하고, 앨범에 넣고, 즐겨찾기하고, 휴지통으로 보낸다. [onRemove] 는 내 앨범에서만 있고, 고른 사진을 앨범에서 뺀다. */
+/** 보통의 격자에서 하는 고르기. 공유하고, 앨범에 넣고, 태그를 달고, 즐겨찾기하고, 휴지통으로 보낸다. [onRemove] 는 내 앨범에서만 있고, 고른 사진을 앨범에서 뺀다. */
 @Composable
 fun rememberPhotoSelection(
     viewModel: SelectionViewModel,
     state: GridUiState?,
     snackbar: ScreenSnackbar,
-    pickAlbum: AlbumPicker,
+    sheets: PhotoSheets,
     onRemove: ((Set<Long>) -> Unit)? = null,
 ): GridSelection {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val tooMany = pluralStringResource(R.plurals.too_many_to_share, MAX_SHARED, MAX_SHARED)
+    // 보던 태그를 떼면 사진이 격자에서 빠진다. 그래도 잘못 뗀 것을 다시 달 수 있게, 판은 연 때의 사진을 끝까지 쥔다.
+    var tagging by rememberSaveable { mutableStateOf<LongArray?>(null) }
+    tagging?.let { ids ->
+        sheets.editTags(remember(ids) { ids.toSet() }) {
+            tagging = null
+            if (ids.all { state?.items?.itemOf(it) == null }) viewModel.end()
+        }
+    }
     return rememberSelection(
         viewModel,
         state,
@@ -143,9 +151,10 @@ fun rememberPhotoSelection(
             onSetFavorite = { viewModel.setFavorite(ids, it) },
             onTrash = { viewModel.ask(SystemChange.Trash, ids) },
             onAddToAlbum = { addingToAlbum = true },
+            onEditTags = { tagging = ids.toLongArray() },
         )
         if (addingToAlbum) {
-            pickAlbum(ids) { added ->
+            sheets.pickAlbum(ids) { added ->
                 addingToAlbum = false
                 if (added != null) snackbar.show(added)
             }
