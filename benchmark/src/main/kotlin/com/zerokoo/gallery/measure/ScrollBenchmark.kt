@@ -58,7 +58,7 @@ class ScrollBenchmark {
             Thread.sleep(2_000)
         }) {
             // 10년치 달력은 마흔여덟 번쯤 튕기면 끝난다. 끝에 닿은 뒤의 되풀이는 빈 화면을 잰다.
-            repeat(FLINGS / 2) { fling(Direction.DOWN) }
+            repeat(FLINGS / 2) { fling(Direction.UP) }
         }
 
     @Test

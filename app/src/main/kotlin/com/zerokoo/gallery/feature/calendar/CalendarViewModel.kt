@@ -10,16 +10,19 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
-/** [unknown] 은 「날짜 모름」이다. 사진이 없으면 null. [indexPercent] 는 첫 색인을 만드는 동안에만 있다. */
+/** [unknown] 은 「날짜 모름」이다. 사진이 없으면 null. [isIndexing] 은 첫 색인을 만드는 동안이고, 그것이 길어지면 [indexPercent] 도 있다. */
 data class CalendarUiState(
     val today: LocalDate,
     val months: List<YearMonth>,
     val unknown: DayBucket?,
+    val isIndexing: Boolean,
     val indexPercent: Int?,
 )
 
@@ -36,9 +39,11 @@ class CalendarViewModel
                 calendar.todayFlow(),
                 calendar.monthsFlow(),
                 calendar.dateUnknownFlow(),
+                index.firstIndexPercent.map { it != null }.distinctUntilChanged(),
                 longEnoughToTell(index.firstIndexPercent),
-                ::CalendarUiState,
-            ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
+            ) { today, months, unknown, isIndexing, percent ->
+                CalendarUiState(today, months, unknown, isIndexing, percent)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
         private val days = HashMap<YearMonth, StateFlow<Map<LocalDate, DayBucket>?>>()
 

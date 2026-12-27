@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.core.common.FixedTimeProvider
@@ -41,6 +42,7 @@ import com.zerokoo.gallery.support.screenRule
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -178,7 +180,7 @@ class CalendarScreenTest {
     }
 
     @Test
-    fun `photos without a date appear above everything, even when they come later`() {
+    fun `photos without a date appear below everything, even when they come later`() {
         show()
         compose.onNodeWithText("날짜 모름").assertDoesNotExist()
 
@@ -188,6 +190,7 @@ class CalendarScreenTest {
             compose.waitForIdle()
             compose.onAllNodesWithText("날짜 모름").fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithText("날짜 모름").getBoundsInRoot().top shouldBeGreaterThan topOf("2026년 1월 31일 토요일, 사진 없음")
         compose.onNodeWithText("날짜 모름").assertHasClickAction().performClick()
         compose.onNodeWithText("2장", substring = true).assertExists()
         opened shouldBe listOf(null)
@@ -199,9 +202,11 @@ class CalendarScreenTest {
         show()
 
         monthsRead shouldContain YearMonth.of(2026, 1)
+        // 오래된 달을 놓았다가 내려온 것이 아니다.
+        monthsRead shouldNotContain YearMonth.of(1986, 3)
         monthsRead.size shouldBeLessThan 6
 
-        compose.onNode(hasScrollToIndexAction()).performScrollToKey("1986-03")
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("1986-03 1")
 
         waitFor("1986년 3월 2일 일요일, 사진 1장")
         monthsRead.size shouldBeLessThan 12
@@ -209,17 +214,17 @@ class CalendarScreenTest {
     }
 
     @Test
-    fun `dragging the handle to the end goes to a photo of decades ago, and names the month it reached`() {
+    fun `dragging the handle to the top goes to a photo of decades ago, and names the month it reached`() {
         add(1L to "1986-03-02T03:00:00Z")
         show()
 
         compose.mainClock.autoAdvance = false
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(durationMillis = 100) }
         compose.mainClock.advanceTimeBy(500L)
         val handle = compose.onNodeWithTag("fast-scroller")
         handle.performTouchInput {
             down(center)
-            moveBy(Offset(0f, 5_000f))
+            moveBy(Offset(0f, -5_000f))
         }
         compose.mainClock.advanceTimeBy(100L)
         val month =
@@ -258,6 +263,70 @@ class CalendarScreenTest {
         topOf("2022년 5월 18일 수요일, 사진 없음") shouldBe top
     }
 
+    @Test
+    fun `the next year follows the last day of the year`() {
+        add(1L to "2025-06-02T03:00:00Z")
+        show()
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("2026-01 0")
+
+        waitFor("2025년 12월 31일 수요일, 사진 없음")
+        topOf("2026년 1월 1일 목요일, 사진 없음") shouldBeGreaterThan topOf("2025년 12월 31일 수요일, 사진 없음")
+    }
+
+    @Test
+    fun `older months that the first indexing adds do not move what is seen`() {
+        index.firstIndexPercent.value = 1
+        show()
+        val today = "2026년 1월 20일 화요일, 사진 없음"
+        val atEnd = topOf(today)
+
+        add(1L to "2025-12-02T03:00:00Z")
+        waitFor("2025년 12월 2일 화요일, 사진 1장")
+        topOf(today) shouldBe atEnd
+
+        // 줄 수백 개가 한꺼번에 생긴다.
+        add(2L to "2016-01-02T03:00:00Z")
+        waitForMonth("2016-01")
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("2025-10 2")
+        waitFor("2025년 10월 15일 수요일, 사진 없음")
+        val inMiddle = topOf("2025년 10월 15일 수요일, 사진 없음")
+        add(3L to "1986-03-02T03:00:00Z")
+        waitForMonth("1986-03")
+        topOf("2025년 10월 15일 수요일, 사진 없음") shouldBe inMiddle
+    }
+
+    @Test
+    fun `the month that was seen stays when photos are added and removed`() {
+        add(1L to "2020-03-02T03:00:00Z", 2L to "2027-02-01T03:00:00Z")
+        show(waitFor = "2027년 2월 1일 월요일, 사진 1장")
+        compose.onNode(hasScrollToIndexAction()).performScrollToKey("2022-05 2")
+        val seen = "2022년 5월 18일 수요일, 사진 없음"
+        waitFor(seen)
+        val top = topOf(seen)
+
+        add(3L to null, 4L to "2027-05-01T03:00:00Z", 5L to "2019-05-01T03:00:00Z")
+        waitForMonth("2027-05")
+        topOf(seen) shouldBe top
+
+        runBlocking { room.db.photoIndexDao().deleteByIds(listOf(2L, 3L, 4L, 5L)) }
+        waitForMonth("2027-05", exists = false)
+        topOf(seen) shouldBe top
+    }
+
+    /** 달력이 그 달을 알 때까지. 화면 밖의 달은 만들지 않으므로 줄의 열쇠로 찾는다. */
+    private fun waitForMonth(
+        month: String,
+        exists: Boolean = true,
+    ) = compose.waitUntil(5_000L) {
+        compose.waitForIdle()
+        val indexOf =
+            compose
+                .onNode(hasScrollToIndexAction())
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.IndexForKey]
+        exists == indexOf("$month 0") >= 0
+    }
+
     /** 요일 줄 아래에 보이는 첫 주의 토요일과, 그 칸의 얼마가 가려졌는지. */
     private fun firstWeek(): Pair<String, Float> {
         val header =
@@ -284,7 +353,7 @@ class CalendarScreenTest {
                 withClue("$from, $toEnd") {
                     width = from
                     if (viewModel == null) show() else compose.waitForIdle()
-                    compose.onNode(hasScrollToIndexAction()).performScrollToIndex(if (toEnd) 200 else 60)
+                    compose.onNode(hasScrollToIndexAction()).performScrollToIndex(if (toEnd) 0 else 60)
                     compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY + 150f, endY = centerY) }
                     if (toEnd) repeat(4) { compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
                     compose.waitForIdle()
@@ -316,7 +385,7 @@ class CalendarScreenTest {
     }
 
     @Test
-    fun `the top stays the top when something appeared above it meanwhile`() {
+    fun `the end stays the end when something appeared below it meanwhile`() {
         add(1L to "2020-03-02T03:00:00Z")
         show()
 
