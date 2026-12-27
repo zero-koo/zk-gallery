@@ -91,12 +91,21 @@ class AbandonedReadTest {
 
     private fun leaveWhileDecoding(read: suspend () -> Unit) {
         Decoded.finish = CountDownLatch(1)
+        leaveBetween(Decoded.started, Decoded.finish, read)
+    }
+
+    /** [started] 가 되면 떠나고, 그 뒤에 [finish] 를 풀어 하던 일을 마저 하게 한다. */
+    private fun leaveBetween(
+        started: CountDownLatch,
+        finish: CountDownLatch,
+        read: suspend () -> Unit,
+    ) {
         val reading = CoroutineScope(Dispatchers.Main).launch { read() }
         main.idle()
-        waitUntil { Decoded.started.count == 0L }
+        waitUntil { started.count == 0L }
         reading.cancel()
         main.idle()
-        Decoded.finish.countDown()
+        finish.countDown()
         everythingIsLetGo(count = 1)
     }
 
@@ -155,6 +164,11 @@ class AbandonedReadTest {
 
     @Test fun `썸네일을 푸는 중에 떠난다`() = leaveWhileDecoding { fetcher().fetch() }
 
+    @Test fun `기기의 썸네일을 쓸 수 없어 원본을 푸는 중에 떠난다`() {
+        Decoded.unusable = 1
+        leaveWhileDecoding { fetcher().fetch() }
+    }
+
     @Test fun `썸네일을 받기 전에 떠난다`() = leaveBeforeMainTakesIt { fetcher().fetch() }
 
     @Test fun `썸네일을 디스크에 쓰는 중에 떠난다`() {
@@ -170,13 +184,7 @@ class AbandonedReadTest {
                     finish.await()
                 }
             }
-        val reading = CoroutineScope(Dispatchers.Main).launch { fetcher(files = slow).fetch() }
-        main.idle()
-        waitUntil { writing.count == 0L }
-        reading.cancel()
-        main.idle()
-        finish.countDown()
-        everythingIsLetGo(count = 1)
+        leaveBetween(writing, finish) { fetcher(files = slow).fetch() }
     }
 
     @Test fun `썸네일을 만드는 어느 단계의 사이에 떠나도 놓는다`() {
@@ -194,6 +202,7 @@ class AbandonedReadTest {
             withClue("${steps}단계 뒤에 떠남") { left() shouldBe emptyList() }
             steps++
         } while (hasMore)
+        Decoded.bitmaps.size shouldBe 1
     }
 
     /** 디스크에 쓰지 못하면 [ThumbnailCache] 가 처리하고 던지지 않는다. */
@@ -221,7 +230,12 @@ class AbandonedReadTest {
             tasks += block
         }
 
-        fun step(): Boolean = tasks.removeFirstOrNull()?.run() != null
+        /** 할 일이 없으면 false. */
+        fun step(): Boolean {
+            val task = tasks.removeFirstOrNull() ?: return false
+            task.run()
+            return true
+        }
     }
 
     class FileProvider : ContentProvider() {
@@ -279,13 +293,18 @@ private object Decoded {
     var started = CountDownLatch(1)
     var finish = CountDownLatch(0)
 
+    /** 앞의 이만큼은 쓸 수 없는 그림이라 풀지 않는다. */
+    var unusable = 0
+
     fun reset() {
+        unusable = 0
         bitmaps.clear()
         started = CountDownLatch(1)
         finish = CountDownLatch(0)
     }
 
     fun decode(): Bitmap {
+        if (unusable-- > 0) throw IOException("쓸 수 없는 그림")
         started.countDown()
         finish.await()
         return createBitmap(SIDE, SIDE).also { bitmaps += it }
