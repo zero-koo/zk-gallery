@@ -98,7 +98,9 @@ class UserFlowTest {
         Screen.tap(By.res("tab-Albums"))
         Screen.tap(By.res("new-album"))
         Screen.type(By.res("name"), name)
-        Screen.tap(By.res("name-confirm"))
+        // 앱이 쓴 이름을 받아들이기 전에 친 엔터는 버려진다.
+        Screen.waitFor(By.res("name-confirm").enabled(true))
+        Screen.pressEnter(By.res("name"))
 
         // 새 앨범은 비어 있다. 안내의 단추가 사진으로 데려간다.
         Screen.tap(By.res("guide-action"))
