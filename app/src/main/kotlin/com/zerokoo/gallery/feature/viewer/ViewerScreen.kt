@@ -74,6 +74,7 @@ import com.zerokoo.gallery.core.ui.PhotoActionBar
 import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.ScreenSnackbar
+import com.zerokoo.gallery.core.ui.abovePhoto
 import com.zerokoo.gallery.core.ui.floatingBottomMargin
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
@@ -412,7 +413,7 @@ private fun keepPage(
 internal fun ViewerBars(
     isShown: Boolean,
     bars: @Composable BoxScope.() -> Unit,
-) = AnimatedVisibility(isShown, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+) = AnimatedVisibility(isShown, Modifier.fillMaxSize().abovePhoto(), enter = fadeIn(), exit = fadeOut()) {
     Box(Modifier.fillMaxSize().systemBarShades().windowInsetsPadding(viewerInsets), content = bars)
 }
 

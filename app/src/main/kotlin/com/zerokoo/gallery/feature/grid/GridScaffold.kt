@@ -42,6 +42,7 @@ import com.zerokoo.gallery.core.ui.GlassTextButton
 import com.zerokoo.gallery.core.ui.LocalMenuSpace
 import com.zerokoo.gallery.core.ui.MenuRoom
 import com.zerokoo.gallery.core.ui.TitleBar
+import com.zerokoo.gallery.core.ui.abovePhoto
 import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.core.ui.floatingBottomMargin
 import com.zerokoo.gallery.core.ui.glass.Backdrop
@@ -101,7 +102,7 @@ fun GridScaffold(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            Column {
+            Column(Modifier.abovePhoto()) {
                 if (selecting) {
                     SelectionBar(backdrop, selection)
                 } else {

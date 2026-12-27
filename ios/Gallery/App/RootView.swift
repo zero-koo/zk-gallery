@@ -55,6 +55,7 @@ struct RootView: View {
                 windowWidth: window.size.width + window.safeAreaInsets.leading + window.safeAreaInsets.trailing)
             ZStack(alignment: .bottom) {
                 tabs
+                    .environment(\.statusHeight, window.safeAreaInsets.top)
                     // 안전 영역에 더하면 TabView 안의 목록까지 전해지지 않는다. 목록은 홈 표시줄의 자리를 스스로 비운다.
                     .contentMargins(.bottom, max(0, menuHeight + GlassMenu.gapAbove - window.safeAreaInsets.bottom), for: .scrollContent)
                 Group {

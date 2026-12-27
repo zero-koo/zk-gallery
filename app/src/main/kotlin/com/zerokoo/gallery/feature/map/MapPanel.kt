@@ -63,6 +63,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
 import com.zerokoo.gallery.core.ui.ThumbnailImage
+import com.zerokoo.gallery.core.ui.abovePhoto
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
@@ -198,6 +199,7 @@ internal fun SidePanel(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
+                        .abovePhoto()
                         .padding(start = SideEdge, end = SideEdge, bottom = below)
                         .background(colors.surface, CircleShape)
                         .padding(6.dp)
