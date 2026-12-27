@@ -38,10 +38,11 @@ import com.zerokoo.gallery.core.ui.LocalMenuSpace
 import com.zerokoo.gallery.core.ui.LocalOnMenuRoom
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import com.zerokoo.gallery.core.ui.MenuRoom
-import com.zerokoo.gallery.core.ui.PhotoTransition
+import com.zerokoo.gallery.core.ui.glass.PassingPictures
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.core.ui.glass.rememberMapBackdrop
+import com.zerokoo.gallery.core.ui.photoTransition
 import com.zerokoo.gallery.core.ui.showTagsToOtherApps
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.PlaceKey
@@ -94,6 +95,7 @@ fun GalleryApp(
     val menuSlot = remember { KeptSlot() }
     val topScreen = remember { FocusRequester() }
     SharedTransitionLayout(Modifier.showTagsToOtherApps()) {
+        val passing = remember { PassingPictures { isTransitionActive } }
         NavHost(
             navController = navController,
             modifier = Modifier.focusRequester(topScreen),
@@ -108,7 +110,7 @@ fun GalleryApp(
         ) {
             screen<MenuRoute>(navController) { entry -> menuSlot.Hold(this, entry) }
             screen<ViewerRoute>(navController) {
-                CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, this)) {
+                CompositionLocalProvider(LocalPhotoTransition provides photoTransition(this, passing)) {
                     viewer({ viewedId = it }, { navController.popBackStack<ViewerRoute>(inclusive = true) })
                 }
             }
@@ -116,7 +118,7 @@ fun GalleryApp(
         KeptUnder(menuSlot, navController, topScreen) { scope ->
             // 전체 화면을 넘길 때마다 뒤의 격자를 다시 만들지 않게, 돌아올 때 알린다.
             val lastId = heldWhileCovered(viewedId)
-            CompositionLocalProvider(LocalPhotoTransition provides PhotoTransition(this@SharedTransitionLayout, scope)) {
+            CompositionLocalProvider(LocalPhotoTransition provides photoTransition(scope, passing)) {
                 MenuScreens(
                     photos = { photos(lastId) { open(ViewerRoute(it)) } },
                     calendar = calendar,

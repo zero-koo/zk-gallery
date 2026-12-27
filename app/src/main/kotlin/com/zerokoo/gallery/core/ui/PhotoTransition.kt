@@ -11,9 +11,11 @@ import androidx.compose.animation.core.InternalAnimationApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.createDeferredAnimation
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -29,13 +31,36 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.dp
+import com.zerokoo.gallery.core.ui.glass.PassingPictures
+import com.zerokoo.gallery.core.ui.glass.backdropSource
+import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 
-/** 격자와 전체 화면이 바뀌는 동안. */
+/** 격자와 전체 화면이 바뀌는 동안. [passing] 은 커지고 작아지는 사진을 그 위의 유리에 비춘다. [opacity] 는 [screen] 이 나타나고 사라지는 만큼이다. */
 @OptIn(ExperimentalSharedTransitionApi::class)
-class PhotoTransition(
-    val shared: SharedTransitionScope,
-    val screen: AnimatedVisibilityScope,
+class PhotoTransition internal constructor(
+    internal val shared: SharedTransitionScope,
+    internal val screen: AnimatedVisibilityScope,
+    internal val passing: PassingPictures,
+    internal val opacity: State<Float>,
 )
+
+/**
+ * 투명도는 쓰는 곳마다 만들지 않고 여기서 하나만 만든다. 사진이 다 커지기 전에 뒤로 가면 Navigation 이 [screen] 의 상태를 되돌리다 만
+ * 채로 남겨, 그 뒤에 만든 것은 0 에서 시작해 움직이지 않는다.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun SharedTransitionScope.photoTransition(
+    screen: AnimatedVisibilityScope,
+    passing: PassingPictures,
+): PhotoTransition {
+    val opacity =
+        screen.transition.animateFloat({ spring(stiffness = Spring.StiffnessMediumLow) }, "abovePhoto") {
+            if (it == EnterExitState.Visible) 1f else 0f
+        }
+    return PhotoTransition(this, screen, passing, opacity)
+}
 
 /** 없으면 사진이 이어지지 않고 화면만 바뀐다. */
 val LocalPhotoTransition = compositionLocalOf<PhotoTransition?> { null }
@@ -66,7 +91,32 @@ fun Modifier.sharedPhoto(
                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
             )
         }
-    return shared.fade(transition.screen.transition, hasMatch = { content.isMatchFound }, isOneImage)
+    val picture = rememberBackdrop()
+    val passing = transition.passing
+    DisposableEffect(passing, picture) {
+        passing.pictures += picture
+        onDispose { passing.pictures -= picture }
+    }
+    return shared.backdropSource(picture).fade(transition.screen.transition, hasMatch = { content.isMatchFound }, isOneImage)
+}
+
+/** 커지고 작아지는 사진이 오버레이에서 놓이는 높이는 0 이다. */
+private const val ABOVE_PHOTO = 1f
+
+/** 유리의 그림자가 유리 밖으로 번지는 만큼. 옅어지는 동안 잘리지 않게 한다. */
+private val ShadowReach = 48.dp
+
+/**
+ * 화면이 바뀌는 동안 커지고 작아지는 사진의 위에 남는다. 사진은 모든 화면의 위에 그려지므로, 붙이지 않은 단추와 제목은
+ * 사진에 덮였다가 움직임이 끝날 때 튀어나온다. 거기서는 화면과 함께 옅어지지 않아 같은 빠르기로 스스로 옅어진다.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.abovePhoto(): Modifier {
+    val transition = LocalPhotoTransition.current?.takeUnless { LocalIsCovered.current } ?: return this
+    val shared = transition.shared
+    return with(shared) { renderInSharedTransitionScopeOverlay(ABOVE_PHOTO) { isTransitionActive } }
+        .drawWithContent { drawFaded(if (shared.isTransitionActive) transition.opacity.value else 1f, ShadowReach.toPx()) }
 }
 
 /**
@@ -110,11 +160,14 @@ private fun Modifier.fade(
 }
 
 /** 그리는 도중에 만드는 층은 크기를 넉넉한 단위로 올려 잡아, 크기가 조금씩 달라도 다시 쓰인다. */
-private fun ContentDrawScope.drawFaded(alpha: Float) {
+private fun ContentDrawScope.drawFaded(
+    alpha: Float,
+    reach: Float = 0f,
+) {
     if (alpha >= 1f) return drawContent()
     if (alpha <= 0f) return
     drawIntoCanvas { canvas ->
-        canvas.saveLayer(size.toRect(), Paint().also { it.alpha = alpha })
+        canvas.saveLayer(size.toRect().inflate(reach), Paint().also { it.alpha = alpha })
         drawContent()
         canvas.restore()
     }

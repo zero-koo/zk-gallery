@@ -86,6 +86,7 @@ base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때�
 - `enableEdgeToEdge` 는 액티비티의 `onCreate` 에서만 부른다. 화면 안에서 다시 부르면 그 화면을 연 채 접고 펼 때 액티비티가 새어 디버그 앱이 죽는다. `FoldTest` 가 막는다.
 - `GalleryApp` 의 화면은 Navigation 의 `composable` 이 아니라 `screen` 으로 둔다. `composable` 로 두면 화면이 바뀌는 동안 떠나는 화면이 위에 남아, 닫히는 전체 화면의 휴지통이 눌린다. `:konsist:test` 가 막는다.
 - 메뉴가 있는 화면은 전체 화면이 덮어도 버리지 않는다(`KeptUnder`, [ADR 0031](docs/adr/0031-screens-under-the-viewer-are-kept.md)). `LaunchedEffect` 와 `DisposableEffect` 가 전체 화면을 여닫아도 끝나지 않는다. 떠날 때 할 일이면 `LocalIsCovered` 를 열쇠에 넣는다.
+- 전체 화면을 여닫을 때 커지고 작아지는 사진은 모든 화면 위에 그려진다. 전체 화면이나, 사진을 여는 화면의 위에 뜨는 것을 더하면 `abovePhoto` 를 붙인다. 빼면 사진에 덮였다가 움직임이 끝날 때 튀어나온다. 단추와 메뉴는 `ButtonsOverPhotoTest` 가 본다.
 - 크기가 프레임마다 바뀌는 것을 `alpha` 나 `fadeIn` 으로 옅게 하지 않는다. 크기에 꼭 맞는 층이 프레임마다 새로 생겨 GPU 에 90MB 넘게 쌓인다. `sharedPhoto` 처럼 그린다.
 - 사진을 읽는 함수는 도중에 멈출 수 없다. `readApart` 로 화면과 떨어져서 읽는다. 화면에 딸린 코루틴에서 바로 읽으면, 느린 기기에서 접고 펼 때 닫힌 액티비티를 붙잡아 디버그 앱이 죽는다.
 - 유리의 세기는 디버그 앱과 함께 깔리는 「유리 다듬기」에서 실제 사진 위에 움직여 본다. 이 화면(`app/src/tuning`)은 디버그와 속도를 재는 앱에만 있다. 유리(`Glass`)는 `backdropSource` 를 붙인 그림의 바깥에 둔다. 안에 두면 스스로를 비춘다.

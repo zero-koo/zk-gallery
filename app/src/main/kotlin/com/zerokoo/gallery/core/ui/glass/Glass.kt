@@ -40,6 +40,7 @@ import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import com.zerokoo.gallery.core.ui.LocalPhotoTransition
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -84,24 +85,30 @@ fun Glass(
     kind: GlassKind = GlassKind.Pane,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    Box(modifier.pointerInput(Unit) {} then GlassElement(backdrop, radius, kind, LocalGlassStyle.current.of(kind)), Alignment.Center) {
+    Box(
+        modifier.pointerInput(Unit) {} then
+            GlassElement(backdrop, LocalPhotoTransition.current?.passing, radius, kind, LocalGlassStyle.current.of(kind)),
+        Alignment.Center,
+    ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) { content() }
     }
 }
 
 private data class GlassElement(
     val backdrop: Backdrop,
+    val passing: PassingPictures?,
     val radius: Dp,
     val kind: GlassKind,
     val style: GlassStyle,
 ) : ModifierNodeElement<GlassNode>() {
-    override fun create() = GlassNode(backdrop, radius, kind, style)
+    override fun create() = GlassNode(backdrop, passing, radius, kind, style)
 
-    override fun update(node: GlassNode) = node.change(backdrop, radius, kind, style)
+    override fun update(node: GlassNode) = node.change(backdrop, passing, radius, kind, style)
 }
 
 private class GlassNode(
     private var backdrop: Backdrop,
+    private var passing: PassingPictures?,
     private var radius: Dp,
     private var kind: GlassKind,
     private var style: GlassStyle,
@@ -118,12 +125,14 @@ private class GlassNode(
 
     fun change(
         backdrop: Backdrop,
+        passing: PassingPictures?,
         radius: Dp,
         kind: GlassKind,
         style: GlassStyle,
     ) {
         if (radius != this.radius) shadows = emptyList()
         this.backdrop = backdrop
+        this.passing = passing
         this.radius = radius
         this.kind = kind
         this.style = style
@@ -231,8 +240,20 @@ private class GlassNode(
         val layer = layer
         place = placeIn(backdrop)
         if (source == null || layer == null || place == Offset.Unspecified) return drawRect(style.tint.copy(alpha = 1f))
-        layer.record { translate(-place.x, -place.y) { drawLayer(source) } }
+        layer.record {
+            drawFrom(source, place)
+            passing?.takeIf { it.isPassing() }?.pictures?.forEach { picture ->
+                picture.layer?.takeUnless { it.isReleased }?.let { drawFrom(it, placeIn(picture)) }
+            }
+        }
         drawLayer(layer)
+    }
+
+    private fun DrawScope.drawFrom(
+        picture: GraphicsLayer,
+        place: Offset,
+    ) {
+        if (place != Offset.Unspecified) translate(-place.x, -place.y) { drawLayer(picture) }
     }
 
     @Suppress("MagicNumber") // 까닭이 [draw] 와 같다.
