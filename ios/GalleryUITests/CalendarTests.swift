@@ -73,20 +73,17 @@ import XCTest
 
     func testFastScrollerReachesTheOldestMonth() {
         launch(["-fakePhotoDays", "0,4000", "-fakeStaysShown", "YES"])
-        app.swipeUp(velocity: .slow)
+        // 가장 최근 달의 말일까지 메뉴 위에 있다.
+        assertEndsWithThisMonthAboveTheMenu()
+        app.swipeDown(velocity: .slow)
         let window = app.windows.firstMatch.frame
-        let handle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width - 24, dy: 200))
-        handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: window.height)))
+        let handle = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: window.width - 24, dy: app.buttons["사진"].frame.minY - 50))
+        handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: -window.height)))
 
         XCTAssertTrue(day(4000).appears())
-        // 가장 오래된 달의 말일까지 메뉴 위에 있다.
-        let calendar = Calendar.current
-        let days = calendar.range(of: .day, in: .month, for: date(4000))!.count
-        let last = spokenName(of: 4000 - days + calendar.component(.day, from: date(4000)))
-        let end = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", last)).firstMatch.frame.maxY
-        let menu = app.buttons["사진"].frame.minY
-        XCTAssertLessThanOrEqual(end, menu)
-        XCTAssertGreaterThan(end, menu - 40)
+        let month = date(4000).formatted(.dateTime.month(.wide).locale(korean))
+        XCTAssertTrue(app.navigationBars[month].appears())
 
         // 여기서 isHittable 은 눌리는 날에도 거짓이라 자리를 누른다.
         let oldest = day(4000).frame
@@ -95,10 +92,11 @@ import XCTest
     }
 
     func testReadsTheMonthTheDayAndToday() {
-        launch(["-fakePhotoDays", "0,40"])
+        // 가장 오래된 달에는 머리글이 없다.
+        launch(["-fakePhotoDays", "0,40,80"])
         XCTAssertEqual(day(0).value as? String, "오늘")
         let empty = app.descendants(matching: .any)["\(spokenName(of: 41)), 사진 없음"].firstMatch
-        for _ in 0..<3 where !empty.exists { app.swipeUp(velocity: .slow) }
+        for _ in 0..<3 where !empty.exists { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(empty.exists)
         XCTAssertTrue(day(40).exists)
         let month = Calendar.current.date(byAdding: .day, value: -40, to: .now)!.formatted(.dateTime.month(.wide).locale(korean))
@@ -117,8 +115,8 @@ import XCTest
 
     func testTurningTheScreenBackShowsTheSameWeek() {
         launch(["-fakePhotos", "2000"])
-        app.swipeUp(velocity: .slow)
-        app.swipeUp(velocity: .slow)
+        app.swipeDown(velocity: .slow)
+        app.swipeDown(velocity: .slow)
         let days = app.buttons.matching(NSPredicate(format: "label CONTAINS '일, 사진'"))
         let seen = days.element(boundBy: days.count / 2)
         let (label, before) = (seen.label, seen.frame)
@@ -135,6 +133,16 @@ import XCTest
         launch(
             ["-fakePhotos", "300", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], language: "en")
         try app.audit()
+    }
+
+    /// 이번 달의 말일이 메뉴 바로 위에 있다.
+    private func assertEndsWithThisMonthAboveTheMenu() {
+        let calendar = Calendar.current
+        let days = calendar.range(of: .day, in: .month, for: .now)!.count
+        let last = spokenName(of: calendar.component(.day, from: .now) - days)
+        let day = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", last)).firstMatch
+        let menu = app.buttons["사진"].frame.minY
+        XCTAssertTrue(eventually { day.exists && day.frame.maxY <= menu && day.frame.maxY > menu - 40 })
     }
 
     private let korean = Locale(identifier: "ko_KR")

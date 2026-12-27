@@ -20,7 +20,7 @@ struct CalendarScreen: View {
     }
 
     private var seen: PhotoCalendar.Month? {
-        calendar?.months.first { $0.start == seenMonth } ?? calendar?.months.first
+        calendar?.months.first { $0.start == seenMonth } ?? calendar?.months.last
     }
 
     @ViewBuilder private var content: some View {
@@ -30,7 +30,7 @@ struct CalendarScreen: View {
                 if window.size.height > 0 {
                     MonthList(
                         layout: CalendarLayout(calendar: calendar, width: window.size.width, header: header.value),
-                        library: library, seenMonth: $seenMonth, keptPlace: keptPlace, onOpen: onOpen
+                        viewport: window.size.height, library: library, seenMonth: $seenMonth, keptPlace: keptPlace, onOpen: onOpen
                     )
                 }
             }
@@ -77,21 +77,38 @@ private struct MonthList: View {
     @State private var scroll = GridScroll()
     @State private var position = ScrollPosition()
     /// 넘긴 높이를 [step] 으로 끊은 것. 이것이 바뀔 때만 달을 다시 놓는다.
-    @State private var steps = 0
-    @State private var viewport: CGFloat = 0
-    /// 맨 위에 보이는 주와, 그것이 제 높이에 있는 동안의 넘긴 높이. 맨 위를 보고 있으면 nil 이다.
+    @State private var steps: Int
+    @State private var viewport: CGFloat
+    /// 맨 위에 보이는 주와, 그것이 제 높이에 있는 동안의 넘긴 높이. 달력의 끝을 보고 있으면 nil 이다.
     /// 다시 놓은 뒤로 넘기지 않았으면 그대로 둔다. 다시 잡으면 화면을 돌릴 때마다 조금씩 밀린다.
     @State private var kept: (held: HeldWeek, offset: CGFloat)?
+    /// 다시 놓으며 가라고 한 곳. 닿으면 nil 이다. 달력이 짧아지면 시스템이 먼저 끝으로 보내는데, 그것을 끝을 본 것으로 치지 않는다.
+    @State private var target: CGFloat?
 
     private static let step: CGFloat = 120
     /// 화면 밖에 미리 놓는 높이.
     private static let ahead: CGFloat = 240
+
+    /// 처음 그릴 때부터 달력의 끝에 있는 달을 놓는다. [viewport] 는 처음 놓일 때의 높이다.
+    init(
+        layout: CalendarLayout, viewport: CGFloat, library: any PhotoLibrary, seenMonth: Binding<Date?>, keptPlace: KeptPlace<HeldWeek>,
+        onOpen: @escaping (Day) -> Void
+    ) {
+        self.layout = layout
+        self.library = library
+        _seenMonth = seenMonth
+        self.keptPlace = keptPlace
+        self.onOpen = onOpen
+        _steps = State(initialValue: Self.steps(to: layout.end(in: viewport)))
+        _viewport = State(initialValue: viewport)
+    }
 
     var body: some View {
         ScrollView {
             months.frame(height: layout.height, alignment: .top)
         }
         .scrollPosition($position)
+        .defaultScrollAnchor(.bottom, for: .initialOffset)
         .scrollIndicators(.hidden)
         .onScrollGeometryChange(for: GridScroll.Place.self) {
             GridScroll.Place($0)
@@ -101,21 +118,23 @@ private struct MonthList: View {
             let isResized = old.top != place.top || old.viewport != place.viewport
             if place.viewport > 0, let restored = keptPlace.takeRestored() {
                 keep(restored, in: layout)
-            } else if isResized, !scroll.isMoving, let kept {
-                keep(kept.held, in: layout)
+            } else if isResized, !scroll.isMoving {
+                keep(kept?.held, in: layout)
+            } else if let target, !scroll.isMoving, abs(place.offset - target) >= 1 {
+                return
             } else {
+                target = nil
                 hold(at: place.offset)
                 follow(place.offset, in: layout)
             }
         }
         .onScrollPhaseChange { _, phase in scroll.isMoving = phase != .idle }
-        .onChange(of: layout) { _, new in
-            if let kept { keep(kept.held, in: new) } else { follow(scroll.place.offset, in: new) }
-        }
+        .onChange(of: layout) { _, new in keep(kept?.held, in: new) }
         .overlay(alignment: .topTrailing) {
             FastScroller(height: layout.height, scroll: scroll) { offset in
                 layout.calendar.months[layout.month(at: offset)].start
             } onScroll: {
+                target = nil
                 position.scrollTo(y: $0)
             }
         }
@@ -134,8 +153,10 @@ private struct MonthList: View {
         }
     }
 
+    private static func steps(to offset: CGFloat) -> Int { Int((max(offset, 0) / step).rounded(.down)) }
+
     private func follow(_ offset: CGFloat, in layout: CalendarLayout) {
-        let steps = Int((max(offset, 0) / Self.step).rounded(.down))
+        let steps = Self.steps(to: offset)
         if steps != self.steps { self.steps = steps }
         let month = layout.calendar.months[layout.month(at: offset)].start
         if month != seenMonth { seenMonth = month }
@@ -144,21 +165,26 @@ private struct MonthList: View {
     // MARK: 보던 자리
 
     private func hold(at offset: CGFloat) {
-        guard offset > 0 else {
+        if let kept, abs(kept.offset - offset) < 1 { return }
+        guard offset < layout.end(in: viewport) - 1 else {
             kept = nil
             keptPlace.keep(nil)
             return
         }
-        if let kept, abs(kept.offset - offset) < 1 { return }
         kept = (layout.hold(at: offset), offset)
         keptPlace.keep(kept?.held)
     }
 
-    private func keep(_ held: HeldWeek, in layout: CalendarLayout) {
-        let offset = min(max(layout.offset(for: held), 0), max(layout.height - viewport, 0))
-        kept = offset > 0 ? (held, offset) : nil
+    /// 달력의 끝을 보고 있었으면(nil) 새로 생긴 달이 보이게 끝에 둔다.
+    private func keep(_ held: HeldWeek?, in layout: CalendarLayout) {
+        let end = layout.end(in: viewport)
+        let offset = held.map { min(max(layout.offset(for: $0), 0), end) } ?? end
+        kept = held.map { ($0, offset) }
         keptPlace.keep(kept?.held)
-        if offset != scroll.place.offset { position.scrollTo(y: offset) }
+        if abs(offset - scroll.place.offset) >= 1 {
+            target = offset
+            position.scrollTo(y: offset)
+        }
         follow(offset, in: layout)
     }
 }

@@ -52,7 +52,7 @@
                 let calendar = await scroll { $0 !== grid && $0.contentSize.height > $0.bounds.height * 4 }
                 try? await Task.sleep(for: .seconds(2))
                 frames.clear()
-                await move(calendar, speed: speed, for: 10)
+                await move(calendar, speed: -speed, for: 10)
             case .viewer:
                 screens.openFirstPhoto()
                 let pager = await scroll { $0.isPagingEnabled && $0.contentSize.width > $0.bounds.width * 4 }
@@ -74,14 +74,15 @@
 
         // MARK: 화면
 
-        /// 손가락 대신 자리를 옮긴다.
+        /// 손가락 대신 자리를 옮긴다. [speed] 가 음수면 보던 곳에서 위로 간다.
         private static func move(_ scroll: UIScrollView, speed: Double, for seconds: Double) async {
             let start = CACurrentMediaTime()
             var now = start
-            let end = scroll.contentSize.height - scroll.bounds.height
+            let first = speed < 0 ? scroll.contentOffset.y : 0
+            let end = max(scroll.contentSize.height - scroll.bounds.height, first)
             while now - start < seconds {
                 now = await nextFrame()
-                scroll.contentOffset.y = min((now - start) * speed, end)
+                scroll.contentOffset.y = min(max(first + (now - start) * speed, 0), end)
             }
         }
 
