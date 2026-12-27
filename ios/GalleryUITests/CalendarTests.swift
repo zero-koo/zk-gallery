@@ -91,6 +91,22 @@ import XCTest
         XCTAssertTrue(app.navigationBars[name(of: 4000)].appears())
     }
 
+    func testPassedDaysAreHiddenButTheTitleIsNot() throws {
+        launch(["-fakePhotos", "300"])
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        let bar = app.navigationBars.firstMatch.frame
+        // 접힌 제목은 가운데에 있어 토요일 칸에 닿지 않는다.
+        let aboveSaturdays = CGRect(x: bar.maxX - 40, y: bar.minY, width: 1, height: bar.height)
+        // 칸 하나를 다 넘기는 동안 본다. 한 번만 보면 칸 사이의 빈틈이 걸릴 수 있다.
+        for _ in 0..<4 {
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 25)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            XCTAssertTrue(try isPlain(aboveSaturdays))
+        }
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        let largeTitle = CGRect(x: 16, y: bar.maxY, width: 60, height: 50)
+        XCTAssertTrue(eventually { (try? isPlain(largeTitle)) == false })
+    }
+
     func testReadsTheMonthTheDayAndToday() {
         // 가장 오래된 달에는 머리글이 없다.
         launch(["-fakePhotoDays", "0,40,80"])
@@ -143,6 +159,19 @@ import XCTest
         launch(
             ["-fakePhotos", "300", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], language: "en")
         try app.audit()
+    }
+
+    /// 화면의 그 자리가 한 가지 색인지.
+    private func isPlain(_ place: CGRect) throws -> Bool {
+        let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+        let scale = CGFloat(image.width) / app.frame.width
+        let spot = try XCTUnwrap(image.cropping(to: place.applying(.init(scaleX: scale, y: scale))))
+        var pixels = [UInt8](repeating: 0, count: spot.width * spot.height * 4)
+        let context = CGContext(
+            data: &pixels, width: spot.width, height: spot.height, bitsPerComponent: 8, bytesPerRow: spot.width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        try XCTUnwrap(context).draw(spot, in: CGRect(x: 0, y: 0, width: spot.width, height: spot.height))
+        return pixels.indices.allSatisfy { abs(Int(pixels[$0]) - Int(pixels[$0 % 4])) <= 3 }
     }
 
     /// 이번 달의 말일이 메뉴 바로 위에 있다.
