@@ -123,17 +123,14 @@ fun PhotoPage(
     // 끄는 중에 사진이 지워지면 이 장이 안내로 바뀌어 손을 떼는 것을 보지 못한다.
     DisposableEffect(Unit) { onDispose { if (pulled != Offset.Zero) currentOnClosing(false) } }
 
-    var part by remember(uri, version) { mutableStateOf<PhotoPart?>(null) }
-    // rememberPicture 의 그림처럼, 바뀐 조각은 바로 놓는다.
-    val drawnPart = part
-    DisposableEffect(drawnPart) { onDispose { drawnPart?.bitmap?.recycle() } }
+    val heldPart = remember(uri, version) { Held<PhotoPart?>(null) { it?.bitmap } }
+    val part = heldPart.drawn()
     val needsPart = zoom.sharpPart != null
     LaunchedEffect(uri, version, needsPart) {
         if (needsPart) {
-            decoder.parts(uri, snapshotFlow { zoom.sharpPart }.filterNotNull()).collect { part = it }
+            decoder.parts(uri, snapshotFlow { zoom.sharpPart }.filterNotNull()).collect(heldPart::replace)
         } else {
-            part =
-                null
+            heldPart.replace(null)
         }
     }
 
@@ -214,23 +211,54 @@ private fun rememberPicture(
     decoder: PhotoDecoder,
     bounds: IntSize,
 ): Picture {
-    var picture by remember(uri, version) { mutableStateOf<Picture>(Picture.Loading) }
-    // 바뀌거나 지나온 그림은 바로 놓는다. GC 를 기다리면 빠르게 넘기는 동안 수십 장이 쌓인다.
-    val drawn = picture
-    DisposableEffect(drawn) { onDispose { (drawn as? Picture.Shown)?.bitmap?.recycle() } }
+    val held = remember(uri, version) { Held<Picture>(Picture.Loading) { (it as? Picture.Shown)?.bitmap } }
+    val drawn = held.drawn()
     LaunchedEffect(uri, version, bounds) {
-        if (picture == Picture.Broken) return@LaunchedEffect
-        if (picture == Picture.Loading) {
-            decoder.preview(uri)?.let { picture = Picture.Shown(it, source = null) }
+        if (held.current == Picture.Broken) return@LaunchedEffect
+        if (held.current == Picture.Loading) {
+            decoder.preview(uri)?.let { held.replace(Picture.Shown(it, source = null)) }
         }
-        picture =
+        held.replace(
             try {
                 decoder.whole(uri, bounds).let { Picture.Shown(it.bitmap, it.source) }
             } catch (_: IOException) {
                 Picture.Broken
-            }
+            },
+        )
     }
-    return picture
+    return drawn
+}
+
+/** 그림 하나를 쥔다. 바뀌거나 지나온 그림은 바로 놓는다. GC 를 기다리면 빠르게 넘기는 동안 수십 장이 쌓인다. */
+private class Held<T>(
+    first: T,
+    private val bitmapOf: (T) -> Bitmap?,
+) {
+    var current by mutableStateOf(first)
+        private set
+    private var drawn = first
+
+    /** 화면이 잠깐 멈추면 한 프레임에 여러 번 바뀐다. 그려진 적이 없는 그림은 [drawn] 이 모르므로 여기서 놓는다. */
+    fun replace(next: T) {
+        if (current !== drawn) letGo(current)
+        current = next
+    }
+
+    /** 지금 그릴 것. 그려진 그림은 다음 것이 자리를 넘겨받은 뒤에 놓는다. */
+    @Composable
+    fun drawn(): T {
+        val now = current
+        DisposableEffect(this, now) {
+            drawn = now
+            onDispose { letGo(now) }
+        }
+        DisposableEffect(this) { onDispose { letGo(current) } }
+        return now
+    }
+
+    private fun letGo(it: T) {
+        bitmapOf(it)?.recycle()
+    }
 }
 
 /** 비율을 지키며 가득 채운다. 격자의 칸에서 커지는 동안에는 칸처럼 잘려 보인다. */
