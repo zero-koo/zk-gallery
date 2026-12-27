@@ -1,44 +1,7 @@
 import SwiftUI
 
-/// 앨범에 넣을 사진. 판을 열 때마다 다른 것이다.
-struct PhotosToAdd: Identifiable {
-    let id = UUID()
-    let photos: [Photo.ID]
-}
-
-extension View {
-    /// [photos] 가 있으면 넣을 앨범을 고르는 판을 연다. 판이 닫힌 뒤에 [onDone] 으로 알릴 글을 준다.
-    func addToAlbumSheet(
-        _ photos: Binding<PhotosToAdd?>, library: any PhotoLibrary, theme: ColorScheme? = nil,
-        onDone: @escaping (LocalizedStringResource) -> Void
-    ) -> some View {
-        modifier(AddToAlbum(photos: photos, library: library, theme: theme, onDone: onDone))
-    }
-}
-
-private struct AddToAlbum: ViewModifier {
-    @Binding var photos: PhotosToAdd?
-    let library: any PhotoLibrary
-    let theme: ColorScheme?
-    let onDone: (LocalizedStringResource) -> Void
-    @State private var result: LocalizedStringResource?
-
-    func body(content: Content) -> some View {
-        content.sheet(item: $photos) {
-            if let result { onDone(result) }
-            result = nil
-        } content: { adding in
-            AlbumChoices(photos: adding.photos, library: library) {
-                result = $0
-                photos = nil
-            }
-            .preferredColorScheme(theme)
-        }
-    }
-}
-
 /// 새 앨범과, 사진을 넣을 수 있는 내 앨범.
-private struct AlbumChoices: View {
+struct AlbumChoices: View {
     let photos: [Photo.ID]
     let library: any PhotoLibrary
     let onDone: (LocalizedStringResource) -> Void

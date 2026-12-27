@@ -5,7 +5,7 @@ struct HeldViewer: Codable, Equatable {
     let photo: PhotoMark
     var zoom: PhotoZoom?
     var showsInfo = false
-    var isAddingToAlbum = false
+    var sheet: PhotoSheet.Kind?
 }
 
 /// 전체 화면 하나가 열려 있는 동안의 상태.
@@ -20,8 +20,7 @@ struct HeldViewer: Codable, Equatable {
     let sharing: Sharing
     private(set) var notice: Notice?
     var showsInfo: Bool
-    /// 앨범에 넣는 판에 넘긴 사진.
-    var adding: PhotosToAdd?
+    var sheet: PhotoSheet?
     private(set) var abilities = PhotoAbilities()
     private let onDelete: (Set<Photo.ID>) -> Void
     /// 하나뿐이던 사진을 지웠다.
@@ -45,7 +44,7 @@ struct HeldViewer: Codable, Equatable {
         self.album = album
         restoredZoom = restored?.zoom
         showsInfo = restored?.showsInfo == true
-        adding = restored?.isAddingToAlbum == true ? PhotosToAdd(photos: [opened]) : nil
+        sheet = restored?.sheet.map { PhotoSheet(kind: $0, photos: [opened]) }
         self.photos = photos
         only = stayingInside ? Set(photos.map(\.id)) : nil
         self.library = library
@@ -62,7 +61,7 @@ struct HeldViewer: Codable, Equatable {
     /// 다른 곳에서 지워 빈 장을 보고 있으면 되살릴 것이 없다.
     var held: HeldViewer? {
         seen.map {
-            HeldViewer(photo: PhotoMark($0), zoom: pager?.looking ?? restoredZoom, showsInfo: showsInfo, isAddingToAlbum: adding != nil)
+            HeldViewer(photo: PhotoMark($0), zoom: pager?.looking ?? restoredZoom, showsInfo: showsInfo, sheet: sheet?.kind)
         }
     }
 

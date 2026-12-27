@@ -107,6 +107,22 @@ import notify
         XCTAssertTrue(app.buttons["사진 모두 보기"].appears())
     }
 
+    func testComesBackToTheTagAndTheListItWasOpenedFrom() {
+        launch(["-fakePhotos", "300", "-fakeTags", "some"])
+        app.buttons["앨범"].tap()
+        app.navigationBars.buttons["태그"].tap()
+        app.buttons["여행 아래의 태그"].tap()
+        app.buttons["여행/교토"].tap()
+        XCTAssertTrue(app.navigationBars["여행/교토"].appears())
+
+        dieAndComeBack()
+        XCTAssertTrue(app.navigationBars["여행/교토"].appears())
+        XCTAssertTrue(eventually { app.photos.count == 9 })
+        app.navigationBars.buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars["태그"].appears())
+        XCTAssertTrue(app.buttons["여행/교토"].appears())
+    }
+
     /// 위쪽 막대 아래에 다 보이는 사진을 위에서부터.
     private func seenPhotos() throws -> [String] {
         let top = app.navigationBars.firstMatch.frame.maxY

@@ -3,7 +3,7 @@ import SwiftUI
 /// 되살릴 때 다시 고르는 사진.
 struct HeldChoice: Codable, Equatable {
     let photos: Set<Photo.ID>
-    var isAddingToAlbum = false
+    var sheet: PhotoSheet?
 }
 
 /// 격자에서 여러 장을 골라 한 번에 처리하는 상태. 격자가 무엇을 보이든 같다(docs/adr/0016).
@@ -12,15 +12,32 @@ struct HeldChoice: Codable, Equatable {
     private(set) var chosen: Set<Photo.ID>?
     let sharing: Sharing
     private(set) var notice: Notice?
-    /// 앨범에 넣는 판에 넘긴 사진.
-    var adding: PhotosToAdd?
+    /// 태그의 판이 열려 있는 동안에는 고른 것을 그대로 둔다. 보던 태그를 떼면 사진이 격자에서 빠지고 고르기가 끝나
+    /// 판까지 닫혀서, 잘못 뗀 것을 다시 달 수 없다.
+    var sheet: PhotoSheet? {
+        didSet {
+            guard sheet == nil else { return }
+            let waiting = afterSheet
+            afterSheet = AfterSheet()
+            if waiting.untaggable > 0 { tell(.tagImpossible(waiting.untaggable)) }
+            if let photos = waiting.photos { update(to: photos) }
+        }
+    }
+    @ObservationIgnored private var afterSheet = AfterSheet()
+
+    /// 태그의 판을 닫은 뒤에 할 일.
+    private struct AfterSheet {
+        var photos: [Photo]?
+        /// 태그를 달 수 없어 빼고 연 장수. 판에 가리지 않게 닫은 뒤에 알린다.
+        var untaggable = 0
+    }
 
     @ObservationIgnored private let library: any PhotoLibrary
     private let onDelete: (Set<Photo.ID>) -> Void
     private var photos: [Photo] = []
     private var ids: Set<Photo.ID> = []
-    /// 되살린 뒤 목록을 읽으면 앨범에 넣는 판을 다시 연다.
-    @ObservationIgnored private var reopensAdding: Bool
+    /// 되살린 뒤 목록을 읽으면 다시 여는 판.
+    @ObservationIgnored private var reopening: PhotoSheet?
     @ObservationIgnored private var deletion: Deletion?
     /// 몇 번째 고르기인지. 앞의 고르기에서 시킨 일의 답을 가려낸다.
     @ObservationIgnored private var round = 0
@@ -36,7 +53,7 @@ struct HeldChoice: Codable, Equatable {
 
     init(library: any PhotoLibrary, restored: HeldChoice? = nil, onDelete: @escaping (Set<Photo.ID>) -> Void = { _ in }) {
         chosen = restored?.photos
-        reopensAdding = restored?.isAddingToAlbum == true
+        reopening = restored?.sheet
         self.library = library
         self.onDelete = onDelete
         sharing = Sharing(library: library)
@@ -49,7 +66,7 @@ struct HeldChoice: Codable, Equatable {
         return photos.allSatisfy { $0.isFavorite || !chosen.contains($0.id) }
     }
 
-    var held: HeldChoice? { chosen.map { HeldChoice(photos: $0, isAddingToAlbum: adding != nil || reopensAdding) } }
+    var held: HeldChoice? { chosen.map { HeldChoice(photos: $0, sheet: sheet ?? reopening) } }
 
     // MARK: 고르기
 
@@ -69,20 +86,45 @@ struct HeldChoice: Codable, Equatable {
         deletion = nil
         round += 1
         sharing.stop()
+        // 화면이 없어져 끝났으면 판을 닫아 줄 화면도 없다.
+        sheet = nil
     }
 
     /// 없어진 사진은 세지도 보내지도 않는다. 고를 사진이 하나도 없으면 끝낸다.
     func update(to photos: [Photo]) {
         self.photos = photos
+        // 고른 것을 거르기 전에 연다. 보던 태그를 떼고 앱을 나갔으면 고른 사진이 격자에 없다.
+        if reopening?.kind == .tags, isOn {
+            sheet = reopening
+            reopening = nil
+        }
+        guard sheet?.kind != .tags else {
+            afterSheet.photos = photos
+            return
+        }
         ids = Set(photos.map(\.id))
         if let chosen, ids.isEmpty || !chosen.isSubset(of: ids) { choose(chosen) }
-        if reopensAdding, isOn { adding = PhotosToAdd(photos: chosenInOrder) }
-        reopensAdding = false
+        if let reopening, isOn { sheet = PhotoSheet(kind: reopening.kind, photos: chosenInOrder) }
+        reopening = nil
         // 지웠다는 답이 오지 않아도 모두 없어졌으면 지운 것이다.
         if let deletion, deletion.photos.isDisjoint(with: ids) { finish(deletion) }
     }
 
     // MARK: 할 일
+
+    /// 태그를 달 수 없는 사진은 빼고 연다.
+    func open(_ kind: PhotoSheet.Kind) async {
+        guard kind == .tags else {
+            sheet = PhotoSheet(kind: kind, photos: chosenInOrder)
+            return
+        }
+        let round = round
+        let (able, unable) = await split(\.canTag)
+        guard round == self.round, sheet == nil else { return }
+        guard !able.isEmpty else { return tell(.tagImpossible(unable)) }
+        afterSheet.untaggable = unable
+        sheet = PhotoSheet(kind: kind, photos: able)
+    }
 
     func setFavorite(_ isFavorite: Bool) async {
         let round = round

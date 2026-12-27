@@ -168,8 +168,11 @@ import XCTest
 
     private func pin(_ count: Int) -> XCUIElement { pins["이곳에서 찍은 사진 \(count)장"].firstMatch }
 
+    /// 한 번에 읽는다. 하나씩 다시 찾으면 지도가 움직이는 동안 핀이 줄어 없는 핀을 찾다가 실패한다.
     private func pinCounts() -> [Int] {
-        pins.allElementsBoundByIndex.compactMap { Int($0.label.filter(\.isNumber)) }.sorted()
+        guard let map = try? app.otherElements["지도"].snapshot() else { return [] }
+        return map.children.filter { $0.elementType == .button && $0.label.wholeMatch(of: /이곳에서 찍은 사진 [0-9]+장/) != nil }
+            .compactMap { Int($0.label.filter(\.isNumber)) }.sorted()
     }
 
     private func openMap(places: String = "cities", language: String = "ko", arguments: [String] = []) {

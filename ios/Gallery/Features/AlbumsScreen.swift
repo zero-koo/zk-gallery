@@ -2,9 +2,11 @@ import SwiftUI
 
 /// 앨범의 목록에서 보고 있는 자리.
 struct HeldAlbums: Codable, Equatable {
+    var side = AlbumsSide.albums
     var shown = AlbumsShown.all
     /// 맨 위에 보이는 앨범.
     var top: Album.ID?
+    var tags = HeldTags()
 }
 
 /// 앨범의 목록에 보일 것.
@@ -30,20 +32,83 @@ enum AlbumsShown: String, Codable, CaseIterable {
     }
 }
 
-/// 앨범의 목록. 앨범마다 최근 사진을 이은 띠로 놓는다.
+/// 앨범 화면에서 보고 있는 쪽.
+enum AlbumsSide: String, Codable, CaseIterable {
+    case albums, tags
+
+    fileprivate var name: LocalizedStringResource { self == .albums ? .albums : .tags }
+}
+
+/// 앨범이나 태그의 목록. 제목에서 바꿔 본다.
 struct AlbumsScreen: View {
+    /// 아직 읽지 못했으면 nil 이다.
+    let photos: PhotosByDay?
     let library: any PhotoLibrary
     /// 사용자가 고른 사진만 보인다.
     let isPartial: Bool
     let keptPlace: KeptPlace<HeldAlbums>
+    let onOpenAlbum: (Album.ID) -> Void
+    let onOpenTag: (Tag.ID) -> Void
+    @State private var place = HeldAlbums()
+
+    var body: some View {
+        Group {
+            switch place.side {
+            case .albums: AlbumList(library: library, isPartial: isPartial, place: $place, onOpen: onOpenAlbum)
+            case .tags: TagList(photos: photos, library: library, place: $place.tags, onOpen: onOpenTag)
+            }
+        }
+        .background(.surface)
+        // 자리가 .largeTitle 이면 VoiceOver 가 단추를 찾지 못하고, 목록을 넘기면 사라진다.
+        .toolbar { ToolbarItem(placement: .topBarLeading) { SideTitles(chosen: $place.side) }.sharedBackgroundVisibility(.hidden) }
+        .toolbar(removing: .title)
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if let restored = keptPlace.takeRestored() { place = restored } }
+        .onChange(of: place) { keptPlace.keep(place) }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+    }
+}
+
+/// 나란히 적은 큰 제목. 누른 쪽을 본다.
+private struct SideTitles: View {
+    @Binding var chosen: AlbumsSide
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ForEach(AlbumsSide.allCases, id: \.self) { side in
+                let isChosen = side == chosen
+                Button {
+                    chosen = side
+                } label: {
+                    Text(side.name)
+                        .font(.largeTitle)
+                        .fontWeight(isChosen ? .bold : .medium)
+                        .foregroundStyle(isChosen ? .onSurface : .onSurfaceVariant)
+                        .fixedSize()
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityShowsLargeContentViewer { Text(side.name) }
+                .accessibilityAddTraits(isChosen ? [.isHeader, .isSelected] : [])
+            }
+        }
+        // 막대의 높이는 글자를 따라 커지지 않는다.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+}
+
+/// 앨범마다 최근 사진을 이은 띠로 놓는다.
+private struct AlbumList: View {
+    let library: any PhotoLibrary
+    let isPartial: Bool
+    @Binding var place: HeldAlbums
     let onOpen: (Album.ID) -> Void
     @Environment(AlbumStore.self) private var store
-    @State private var place = HeldAlbums()
     @State private var isNaming = false
 
     var body: some View {
         content
-            .background(.surface)
             // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -60,8 +125,6 @@ struct AlbumsScreen: View {
                 .background(.surface, ignoresSafeAreaEdges: .horizontal)
             }
             .navigationTitle(Text(.albums))
-            .onAppear { if let restored = keptPlace.takeRestored() { place = restored } }
-            .onChange(of: place) { keptPlace.keep(place) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -71,7 +134,6 @@ struct AlbumsScreen: View {
                     }
                 }
             }
-            .scrollEdgeEffectStyle(.hard, for: .top)
             .albumNameAlert(isPresented: $isNaming, title: .newAlbum, confirm: .create) { name in
                 Task { if let id = await store.create(named: name) { onOpen(id) } else { store.hasFailed = true } }
             }

@@ -28,7 +28,7 @@ struct ViewerScreen: View {
             if showsBars || model.seen == nil || model.sharing.ready != nil {
                 ViewerBars(
                     model: model, onBack: { dismiss() }, onInfo: { model.showsInfo = true },
-                    onAddToAlbum: { model.adding = model.seenID.map { PhotosToAdd(photos: [$0]) } },
+                    onSheet: { kind in model.sheet = model.seenID.map { PhotoSheet(kind: kind, photos: [$0]) } },
                     onRemoveFromAlbum: editableAlbum == nil ? nil : { isRemoving = true }
                 )
                 .environment(\.colorScheme, theme)
@@ -47,7 +47,7 @@ struct ViewerScreen: View {
         .sheet(isPresented: Bindable(model).showsInfo) {
             if let id = model.seenID { PhotoInfoSheet(photo: id, library: model.library).preferredColorScheme(theme) }
         }
-        .addToAlbumSheet(Bindable(model).adding, library: model.library, theme: theme, onDone: model.tell)
+        .photoSheet(Bindable(model).sheet, library: model.library, theme: theme, onDone: model.tell)
         .removeFromAlbumAlert(isPresented: $isRemoving, count: 1) {
             guard let album = editableAlbum else { return }
             Task { await model.removeFromAlbum { await albums.remove($0, from: album) } }
