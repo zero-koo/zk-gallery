@@ -3,6 +3,7 @@ package com.zerokoo.gallery.core.image
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -99,6 +100,15 @@ class SlowReadTest {
         stopsWaiting(times = 6) { loader.execute(request) }
     }
 
+    /** 알리지 않으면 지나간 칸의 썸네일을 기기가 끝까지 만드느라, 멈춘 자리의 칸이 늦게 나온다. */
+    @Test fun `썸네일을 만드는 중에 그만두면 기기에도 그만두라고 한다`() {
+        val cache = ThumbnailCache(FileDiskCache(folder.root.toOkioPath(), maxSize = 1_000_000L))
+        val fetcher = ThumbnailFetcher(Thumbnail(uri, 0, ThumbnailSize.Small), context.contentResolver, cache, Dispatchers.IO)
+        toldToStop = CountDownLatch(1)
+        stopsWaiting { fetcher.fetch() }
+        waitUntil { toldToStop.count == 0L }
+    }
+
     /** 넘길 때 세 장을 한꺼번에 풀면 메모리가 그만큼 겹친다. */
     @Test fun `사진은 한 번에 한 장만 읽는다`() {
         started = CountDownLatch(2)
@@ -133,7 +143,10 @@ class SlowReadTest {
             type: String,
             opts: Bundle?,
             signal: CancellationSignal?,
-        ) = wait()
+        ): AssetFileDescriptor {
+            signal?.setOnCancelListener { toldToStop.countDown() }
+            wait()
+        }
 
         override fun onCreate() = true
 
@@ -169,5 +182,6 @@ class SlowReadTest {
     private companion object {
         lateinit var started: CountDownLatch
         lateinit var finish: CountDownLatch
+        var toldToStop = CountDownLatch(1)
     }
 }
