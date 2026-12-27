@@ -99,7 +99,8 @@ import XCTest
         let aboveSaturdays = CGRect(x: bar.maxX - 40, y: bar.minY, width: 1, height: bar.height)
         // 칸 하나를 다 넘기는 동안 본다. 한 번만 보면 칸 사이의 빈틈이 걸릴 수 있다.
         for _ in 0..<4 {
-            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 25)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            from.press(
+                forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 25)), withVelocity: .slow, thenHoldForDuration: 0.2)
             XCTAssertTrue(try isPlain(aboveSaturdays))
         }
         for _ in 0..<3 { app.swipeDown(velocity: .fast) }
