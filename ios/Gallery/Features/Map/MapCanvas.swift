@@ -52,6 +52,9 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
     private var aim = Aim.everywhere
     private var restored: HeldSpot?
     private var slow: Task<Void, Never>?
+    private(set) lazy var nothingTap = UITapGestureRecognizer(target: self, action: #selector(pickedNothing))
+    /// 지금 손이 핀을 골랐는지. MapKit 은 핀에서 조금 벗어난 누름도 핀을 고른 것으로 본다.
+    private var touchPickedPin = false
 
     /// 메뉴와 판이 바뀌어도 보이는 곳의 가운데에 둘 것.
     private enum Aim: Equatable {
@@ -203,15 +206,14 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
     // MARK: 손짓
 
     private func listen() {
-        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(movedByHand))
         doubleTap.numberOfTapsRequired = 2
-        tap.require(toFail: doubleTap)
+        nothingTap.require(toFail: doubleTap)
         let twoFingerTap = UITapGestureRecognizer(target: self, action: #selector(movedByHand))
         twoFingerTap.numberOfTouchesRequired = 2
         let pan = UIPanGestureRecognizer(target: self, action: #selector(movedByHand))
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(movedByHand))
-        for gesture in [tap, doubleTap, twoFingerTap, pan, pinch] {
+        for gesture in [nothingTap, doubleTap, twoFingerTap, pan, pinch] {
             gesture.delegate = self
             map.addGestureRecognizer(gesture)
         }
@@ -219,14 +221,18 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
 
     @objc private func movedByHand() { aim = .free }
 
-    /// 지도의 빈 곳을 눌렀다.
-    @objc private func tapped(_ tap: UITapGestureRecognizer) {
-        var view = map.hitTest(tap.location(in: map), with: nil)
-        while let inside = view {
-            if inside is PinView { return }
-            view = inside.superview
+    /// 지도의 빈 곳을 눌렀다. 두 번 누르기가 아닌 것을 안 뒤에 와서, 같은 손이 고른 핀보다 늦을 때가 있다.
+    @objc func pickedNothing() {
+        if !touchPickedPin { now.events.onPickNothing() }
+    }
+
+    /// 핀 위인지는 손이 닿을 때 본다. 늦게 보면 고른 핀이 이미 커지거나 옮겨 가 있다.
+    /// 핀 위의 손가락도 받는다. 받지 않으면 핀과 빈 곳을 함께 누른 두 손가락이 빈 곳을 누른 한 손가락으로 보인다.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gesture == nothingTap {
+            touchPickedPin = sequence(first: touch.view, next: { $0?.superview }).contains { $0 is PinView }
         }
-        now.events.onPickNothing()
+        return true
     }
 
     func gestureRecognizer(_: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith _: UIGestureRecognizer) -> Bool { true }
@@ -240,6 +246,7 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
     }
 
     func mapView(_ map: MKMapView, didSelect annotation: any MKAnnotation) {
+        touchPickedPin = true
         // 고른 것은 앱이 기억한다. 남겨 두면 같은 핀을 다시 눌러도 오지 않는다.
         map.deselectAnnotation(annotation, animated: false)
         guard let pin = annotation as? Pin else { return }
