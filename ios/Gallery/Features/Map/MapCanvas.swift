@@ -60,8 +60,8 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
     private enum Aim: Equatable {
         /// 아직 사용자가 움직이지 않았다. 모든 핀을 보인다.
         case everywhere
-        /// 방금 고른 핀. 판이 열려 보이는 자리가 줄면 그 가운데로 옮긴다.
-        case picked(MapSpot)
+        /// 방금 고른 핀. 판이 열려 보이는 자리가 줄거나, 확대가 바뀌던 중이라 묶음이 나뉘고 합쳐지면 그 가운데로 옮긴다.
+        case picked
         /// 사용자가 지도를 움직였다. 보던 자리를 그대로 둔다.
         case free
     }
@@ -98,13 +98,15 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
     func update(to canvas: MapCanvas) {
         let old = now
         now = canvas
-        if canvas.selected == nil, case .picked = aim { aim = .free }
+        if canvas.selected == nil, aim == .picked { aim = .free }
         if old.covered != canvas.covered || old.start != canvas.start {
             // 여백을 바꾸면 MapKit 이 보던 곳을 남은 자리의 가운데로 옮긴다.
             let seen = map.wholeRect
             map.layoutMargins = canvas.covered
             map.show(seen, animated: false)
             settle(animated: true)
+        } else if aim == .picked, old.selected?.cluster.spot != canvas.selected?.cluster.spot {
+            centerSelected(animated: true)
         }
         showPins()
     }
@@ -124,7 +126,7 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
         }
         switch aim {
         case .everywhere: showAll()
-        case .picked(let spot): center(spot, animated: animated)
+        case .picked: centerSelected(animated: animated)
         case .free: break
         }
         showPins()
@@ -139,10 +141,9 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
         let middle = MapSpot(x: rect.midX / size, y: rect.midY / size)
         guard let near = now.clusters.nearest(to: middle) else { return nil }
         let world = map.bounds.width * size / rect.width
-        let isPicked = if case .picked = aim { true } else { false }
         return HeldSpot(
             photo: near.photo, x: near.spot.across(to: middle) * world, y: (middle.y - near.spot.y) * world, world: world,
-            isPicked: isPicked)
+            isPicked: aim == .picked)
     }
 
     /// 그 사진이 없어졌으면 모든 핀을 보인다.
@@ -154,7 +155,7 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
         map.show(
             MKMapRect(x: middle.x + held.x * scale - width / 2, y: middle.y + held.y * scale - height / 2, width: width, height: height),
             animated: false)
-        aim = if held.isPicked, let selected = now.selected { .picked(selected.cluster.spot) } else { .free }
+        aim = held.isPicked && now.selected != nil ? .picked : .free
     }
 
     private func showAll() {
@@ -177,6 +178,10 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
             let all = now.clusters.clusters(in: now.start, level: level)
             if let most = all.max(by: { $0.count < $1.count }) { center(most.spot, animated: false) }
         }
+    }
+
+    private func centerSelected(animated: Bool) {
+        if let selected = now.selected { center(selected.cluster.spot, animated: animated) }
     }
 
     private func center(_ spot: MapSpot, animated: Bool) {
@@ -250,10 +255,10 @@ final class MapOnScreen: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegat
         // 고른 것은 앱이 기억한다. 남겨 두면 같은 핀을 다시 눌러도 오지 않는다.
         map.deselectAnnotation(annotation, animated: false)
         guard let pin = annotation as? Pin else { return }
-        aim = .picked(pin.cluster.spot)
+        aim = .picked
         now.events.onPick(pin.cluster.cover)
-        // 판이 이미 열려 있으면 가리는 자리가 바뀌지 않는다.
-        if now.selected != nil { center(pin.cluster.spot, animated: true) }
+        // 이미 고른 핀이면 가리는 자리도 고른 묶음도 바뀌지 않는다.
+        if now.selected?.cluster == pin.cluster { centerSelected(animated: true) }
     }
 
     func mapViewWillStartLoadingMap(_: MKMapView) { waitForDrawing() }

@@ -92,6 +92,15 @@ import XCTest
         XCTAssertTrue(eventually { !pin(30).isSelected && abs(pin(30).frame.maxY - chosen.maxY) < 2 })
     }
 
+    /// 큰 핀이 골라지면 커지며 누른 핀을 덮어, 누른 핀이 사라진 것처럼 보인다.
+    func testASmallPinBehindABigOneIsPickedWhereItShows() {
+        openMap(places: "close")
+        XCTAssertTrue(eventually { pinCounts() == [5, 55] })
+        pin(5).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        XCTAssertTrue(app.buttons["사진 모두 보기"].appears())
+        XCTAssertTrue(eventually { pin(5).isSelected && !pin(55).isSelected })
+    }
+
     func testAPhotoTappedWhileGoingBackDoesNotOpen() throws {
         openMap(arguments: ["-fakeStall", "0.1"])
         XCTAssertTrue(pin(30).appears())
