@@ -94,7 +94,7 @@ private fun StrictMode.VmPolicy.Builder.detectForThisVersion() =
  * https://developers.google.com/maps/documentation/android-sdk/releases
  */
 private fun Violation.isFromGoogleMaps() =
-    generateSequence<Throwable>(this) { it.cause }.flatMap { it.stackTrace.asSequence() }.any { frame ->
+    passesThrough { frame ->
         // 받아 온 코드는 클래스의 이름이 m.ay 처럼 줄어 있어 파일의 이름으로 안다.
         "mapsdynamite" in frame.fileName.orEmpty() || frame.className.startsWith("com.google.android.gms.maps.")
     }
@@ -104,9 +104,12 @@ private fun Violation.isFromGoogleMaps() =
  * 그 코드에서 난 것만 넘긴다. See docs/adr/0034.
  */
 private fun Violation.isFromAdsOrBilling() =
-    generateSequence<Throwable>(this) { it.cause }.flatMap { it.stackTrace.asSequence() }.any { frame ->
+    passesThrough { frame ->
         // 웹뷰의 클래스는 이름이 WV.LX 처럼 줄어 있어 파일의 이름으로 안다.
         frame.fileName.orEmpty().startsWith("chromium-") || AdsAndBilling.any(frame.className::startsWith)
     }
+
+private fun Violation.passesThrough(isTheirs: (StackTraceElement) -> Boolean) =
+    generateSequence<Throwable>(this) { it.cause }.flatMap { it.stackTrace.asSequence() }.any(isTheirs)
 
 private val AdsAndBilling = listOf("ads_mobile_sdk.", "com.google.android.libraries.ads.", "com.google.android.datatransport.")

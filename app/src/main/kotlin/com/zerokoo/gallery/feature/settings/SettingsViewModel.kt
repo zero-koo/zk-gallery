@@ -21,7 +21,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,9 +28,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import javax.inject.Inject
 
-/** 「광고 없애기」. [price] 는 구글 플레이가 답하기 전이나 이미 샀을 때 null 이다. */
+/** 「광고 없애기」를 파는 자리. [price] 는 구글 플레이가 답하기 전이나 살 수 없을 때 null 이다. */
 data class RemoveAds(
     val adFree: AdFree,
     val price: String? = null,
@@ -43,7 +43,7 @@ data class SettingsUiState(
     val densities: Densities,
     val crashLog: CrashLog,
     val rebuildPercent: Int? = null,
-    val removeAds: RemoveAds = RemoveAds(AdFree.Unchecked),
+    val removeAds: RemoveAds,
 )
 
 @HiltViewModel
@@ -64,7 +64,10 @@ class SettingsViewModel
                 grid.densities,
                 crashLogs.log,
                 longEnoughToTell(index.rebuildPercent),
-                adFree.state.transformLatest { tellPrice(this, it) },
+                adFree.state.transformLatest { state ->
+                    emit(RemoveAds(state))
+                    if (state.canBuy) adFree.price()?.let { emit(RemoveAds(state, it)) }
+                },
             ) { theme, densities, crashLog, percent, removeAds -> SettingsUiState(theme, densities, crashLog, percent, removeAds) }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(),
@@ -80,7 +83,8 @@ class SettingsViewModel
 
         val adFreeNotices: Flow<AdFreeNotice> = adFree.notices
 
-        private var buying: Job? = null
+        /** 사기와 되찾기를 거듭 누르면 하나만 한다. */
+        private val askingPlay = Mutex()
 
         fun choose(theme: ThemeChoice) {
             viewModelScope.launch { themes.choose(theme) }
@@ -102,22 +106,19 @@ class SettingsViewModel
             rebuilding = viewModelScope.launch { _rebuilt.send(index.rebuild()) }
         }
 
-        fun buyAdFree(activity: Activity) {
-            if (buying?.isActive == true) return
-            buying = viewModelScope.launch { adFree.buy(activity) }
-        }
+        /** 구글 플레이를 기다리는 동안 닫힌 액티비티를 붙잡지 않게 화면의 코루틴에서 부른다. */
+        suspend fun buyAdFree(activity: Activity) = askPlayOnce { adFree.buy(activity) }
 
         fun restoreAdFree() {
-            if (buying?.isActive == true) return
-            buying = viewModelScope.launch { adFree.restore() }
+            viewModelScope.launch { askPlayOnce { adFree.restore() } }
         }
 
-        /** 산 사람에게는 가격을 묻지 않는다. */
-        private suspend fun tellPrice(
-            out: FlowCollector<RemoveAds>,
-            adFree: AdFree,
-        ) {
-            out.emit(RemoveAds(adFree))
-            if (adFree != AdFree.Owned) this.adFree.price()?.let { out.emit(RemoveAds(adFree, it)) }
+        private suspend fun askPlayOnce(ask: suspend () -> Unit) {
+            if (!askingPlay.tryLock()) return
+            try {
+                ask()
+            } finally {
+                askingPlay.unlock()
+            }
         }
     }

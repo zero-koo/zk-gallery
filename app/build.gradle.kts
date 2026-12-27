@@ -289,7 +289,7 @@ val allowedPermissions =
         "com.android.vending.BILLING",
         // 구글 지도와 광고 SDK, WorkManager 가 더한다.
         "android.permission.ACCESS_NETWORK_STATE",
-        // WorkManager 가 더한다.
+        // WorkManager 가 쓴다. RECEIVE_BOOT_COMPLETED 는 광고 SDK 가 지워서 앱의 매니페스트에 적는다.
         "android.permission.WAKE_LOCK",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.FOREGROUND_SERVICE",

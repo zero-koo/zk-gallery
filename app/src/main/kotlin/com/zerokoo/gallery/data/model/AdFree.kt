@@ -9,7 +9,10 @@ enum class AdFree {
     /** 편의점에서 내는 것처럼 결제가 끝나지 않았다. 아직 산 것이 아니다. */
     Pending,
     Owned,
+    ;
+
+    /** 답을 모를 때도 살 수 있다. 이미 샀으면 구글 플레이가 그렇다고 답한다. */
+    val canBuy get() = this == Unchecked || this == NotOwned
 }
 
-/** 사거나 되찾으려고 한 뒤에 알릴 일. */
 enum class AdFreeNotice { Owned, Pending, NotFound, NoAnswer, NotSold }

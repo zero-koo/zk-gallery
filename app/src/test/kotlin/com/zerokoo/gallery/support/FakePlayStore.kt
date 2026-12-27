@@ -17,7 +17,7 @@ class FakePlayStore : PlayStore {
     /** [purchases] 가 답을 주기 바로 전에 부른다. */
     var whileAsking: suspend () -> Unit = {}
 
-    /** [buy] 를 부르면 올 것. null 이면 결제 창이 열리지 않는다. */
+    /** [buy] 를 부르면 올 것. null 이면 팔 것이 없다. */
     var outcome: StoreUpdate? = null
 
     override val updates = MutableSharedFlow<StoreUpdate>()

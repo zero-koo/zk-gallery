@@ -15,8 +15,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -24,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
+import com.zerokoo.gallery.core.ui.LocalOnBarColor
 import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.core.ui.heldWhileCovered
 
@@ -62,12 +70,19 @@ fun BelowAd(
     slot: AdSlot?,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
-) = Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-    if (slot != null) {
-        Box(Modifier.fillMaxWidth().padding(bottom = UnderAd), contentAlignment = Alignment.TopCenter) { AdPlate(slot) }
+) {
+    var barColor by remember { mutableStateOf<Color?>(null) }
+    val surface = MaterialTheme.colorScheme.surface
+    // 그릴 때 읽어야 제목과 같은 프레임에 바뀐다.
+    Column(modifier.fillMaxSize().drawBehind { drawRect(barColor ?: surface) }) {
+        if (slot != null) {
+            Box(Modifier.fillMaxWidth().padding(bottom = UnderAd), contentAlignment = Alignment.TopCenter) { AdPlate(slot) }
+        }
+        val taken = if (slot != null) Modifier.consumeWindowInsets(adInsets()) else Modifier
+        CompositionLocalProvider(LocalOnBarColor provides { barColor = it }) {
+            Box(Modifier.weight(1f).then(taken), propagateMinConstraints = true) { content() }
+        }
     }
-    val taken = if (slot != null) Modifier.consumeWindowInsets(adInsets()) else Modifier
-    Box(Modifier.weight(1f).then(taken), propagateMinConstraints = true) { content() }
 }
 
 /** 광고가 오기 전이나 오지 않을 때 보이는 판. 누를 수 없다. */
@@ -83,7 +98,7 @@ private fun AdPlate(slot: AdSlot) =
     ) {
         Text(
             text = stringResource(R.string.ads),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

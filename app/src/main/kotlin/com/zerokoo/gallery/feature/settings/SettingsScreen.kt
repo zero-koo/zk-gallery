@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import com.zerokoo.gallery.data.model.AdFree
 import com.zerokoo.gallery.data.model.AdFreeNotice
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
+import kotlinx.coroutines.launch
 
 private val ThemeChoice.label: Int
     @StringRes get() =
@@ -73,6 +75,7 @@ fun SettingsScreen(
     }
     LaunchedEffect(viewModel) { viewModel.adFreeNotices.collect { snackbar.show(resources.getString(it.message)) } }
     val activity = checkNotNull(LocalActivity.current)
+    val scope = rememberCoroutineScope()
     SettingsContent(
         state = state,
         onChooseTheme = viewModel::choose,
@@ -80,7 +83,7 @@ fun SettingsScreen(
         onRebuildIndex = viewModel::rebuildIndex,
         onSwitchCrashLog = viewModel::setCrashLogEnabled,
         onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
-        onBuyAdFree = { viewModel.buyAdFree(activity) },
+        onBuyAdFree = { scope.launch { viewModel.buyAdFree(activity) } },
         onRestoreAdFree = viewModel::restoreAdFree,
         onBack = onBack,
         snackbar = snackbar.host,
@@ -152,7 +155,6 @@ private fun RemoveAdsRows(
     onBuy: () -> Unit,
     onRestore: () -> Unit,
 ) {
-    val canBuy = removeAds.adFree == AdFree.NotOwned || removeAds.adFree == AdFree.Unchecked
     GroupRow(
         stringResource(R.string.remove_ads),
         stringResource(
@@ -162,8 +164,8 @@ private fun RemoveAdsRows(
                 AdFree.Owned -> R.string.remove_ads_owned
             },
         ),
-        if (canBuy) Modifier.clickable(role = Role.Button, onClick = onBuy) else Modifier,
-        trailing = removeAds.price?.takeIf { canBuy }?.let { price -> { Text(price, style = MaterialTheme.typography.titleMedium) } },
+        if (removeAds.adFree.canBuy) Modifier.clickable(role = Role.Button, onClick = onBuy) else Modifier,
+        trailing = removeAds.price?.let { price -> { Text(price, style = MaterialTheme.typography.titleMedium) } },
     )
     if (removeAds.adFree != AdFree.Owned) {
         GroupRow(

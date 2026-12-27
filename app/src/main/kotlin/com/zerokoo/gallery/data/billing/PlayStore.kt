@@ -14,7 +14,7 @@ interface PlayStore {
     /** 구글 플레이가 주는 그대로의 가격. 팔 수 없으면 null. */
     suspend fun price(): String?
 
-    /** 결제 창을 연다. 열지 못하면 false. 결과는 [updates] 로 온다. */
+    /** 결제 창을 연다. 팔 것이 없으면 false. 그 밖의 결과는 모두 [updates] 로 온다. */
     suspend fun buy(activity: Activity): Boolean
 
     /** 사흘 안에 확인하지 않은 결제는 구글이 돌려준다. */

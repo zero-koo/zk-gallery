@@ -105,8 +105,10 @@ class AdPlaceTest {
 
     @Test fun `ads are only on photos, calendar, and albums`() {
         shown shouldBe true
+        space() shouldBe 1
         menu("Calendar")
         shown shouldBe true
+        space() shouldBe 1
         press("open the day")
         shown shouldBe false
         space() shouldBe 0
@@ -115,6 +117,7 @@ class AdPlaceTest {
         space() shouldBe 0
         menu("Albums")
         shown shouldBe true
+        space() shouldBe 1
         press("open the trip")
         shown shouldBe false
         menu("More")

@@ -56,10 +56,10 @@
 >
 > ## 광고
 >
-> 사진, 달력, 앨범 화면의 위에 구글의 광고(Google Mobile Ads SDK)가 나옵니다. 광고 없애기를 사면 광고가 사라지고, 앱은 광고 때문에 구글에 연결하지 않습니다.
+> 사진, 달력, 앨범 화면의 위에 구글의 광고(Google Mobile Ads SDK)가 나옵니다. 광고 없애기를 사면 광고가 바로 사라지고, 다음에 앱을 켤 때부터 광고 라이브러리를 시작하지 않습니다.
 >
 > - 사진, 파일과 앨범과 태그의 이름, 찍은 곳, 찾은 글은 광고에 넘기지 않습니다.
-> - 구글의 SDK 가 인터넷 주소와 거기서 짐작한 대략의 위치, 기기 모델과 안드로이드 버전, 화면의 크기와 언어, 앱을 켠 것과 광고를 보고 누른 것, 광고에서 난 오류와 속도, 앱과 기기의 가명 번호를 모으고 나눕니다. 구글은 이것을 광고를 보이고, 세고, 가짜 누름을 막는 데 씁니다.
+> - 구글의 SDK 가 인터넷 주소와 거기서 짐작한 대략의 위치, 기기 모델과 안드로이드 버전, 화면의 크기와 언어, 앱을 켠 것과 광고를 보고 누른 것, 광고에서 난 오류와 속도, 앱과 기기의 가명 번호, 기기에 로그인한 계정에 딸린 가명 번호를 모으고 나눕니다. 구글은 이것을 광고를 보이고, 세고, 가짜 누름을 막는 데 씁니다.
 > - 관심사에 맞춘 광고를 받지 않도록 요청합니다. 기기의 광고 ID 를 읽는 권한은 앱에서 뺐습니다.
 > - 광고를 누르면 브라우저나 구글 플레이가 열립니다. 그 뒤에는 그곳의 방침을 따릅니다.
 >
@@ -162,10 +162,10 @@
 >
 > ## Ads
 >
-> Google ads (Google Mobile Ads SDK) appear at the top of the photos, calendar, and albums screens. If you buy Remove ads, the ads go away and the app doesn't connect to Google for ads.
+> Google ads (Google Mobile Ads SDK) appear at the top of the photos, calendar, and albums screens. If you buy Remove ads, the ads go away at once, and the app doesn't start the ads library from the next time it launches.
 >
 > - Your photos, the names of files, albums, and tags, where photos were taken, and what you search for are never passed to ads.
-> - Google's SDK collects and shares your internet address and the approximate location it suggests, device model and Android version, screen size and language, opening the app and seeing or tapping ads, errors and speed of the ads, and pseudonymous IDs of the app and device. Google uses them to show and count ads and to stop fake taps.
+> - Google's SDK collects and shares your internet address and the approximate location it suggests, device model and Android version, screen size and language, opening the app and seeing or tapping ads, errors and speed of the ads, pseudonymous IDs of the app and device, and pseudonymous IDs tied to accounts signed in on the device. Google uses them to show and count ads and to stop fake taps.
 > - The app asks for ads that aren't based on your interests. It gives up the permission to read your device's advertising ID.
 > - Tapping an ad opens your browser or Google Play. Their policies apply from there.
 >

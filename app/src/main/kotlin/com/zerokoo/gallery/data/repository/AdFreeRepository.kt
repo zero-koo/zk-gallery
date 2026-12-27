@@ -23,6 +23,5 @@ interface AdFreeRepository {
     /** 구글 플레이가 주는 그대로의 가격. 모르면 null. */
     suspend fun price(): String?
 
-    /** 결제 창을 연다. */
     suspend fun buy(activity: Activity)
 }

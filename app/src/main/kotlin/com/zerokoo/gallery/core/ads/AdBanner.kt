@@ -1,7 +1,9 @@
 package com.zerokoo.gallery.core.ads
 
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +28,7 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.zerokoo.gallery.BuildConfig
 import com.zerokoo.gallery.core.ui.LocalIsCovered
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -42,7 +45,9 @@ fun AdBanner(
     shown: Boolean,
     canvas: AdCanvas,
     modifier: Modifier = Modifier,
-) = key(slot) { canvas(slot, shown && !LocalIsCovered.current, modifier.adPlace(slot).testTag("ad")) }
+) = key(slot) {
+    Box(modifier.adPlace(slot).testTag("ad")) { canvas(slot, shown && !LocalIsCovered.current, Modifier.matchParentSize()) }
+}
 
 /** 구글의 광고. 이 부품을 두는 순간부터 광고 SDK 가 돌고 구글과 연결된다. See docs/adr/0034. */
 @Composable
@@ -61,20 +66,25 @@ fun GoogleAdCanvas(
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(view, lifecycle) {
-        var loaded = false
+        // 전체 화면을 여닫을 때마다 아래가 다시 시작한다. 부른 것과 기다릴 때를 밖에 두어야 그때마다 또 부르지 않는다.
+        var asked: Deferred<Boolean>? = null
+        var nextAsk = 0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             GoogleAds.start(context)
-            while (!loaded) {
+            while (true) {
+                delay(nextAsk - SystemClock.elapsedRealtime())
                 snapshotFlow { nowShown }.first { it }
-                loaded = view.load(slot)
-                if (!loaded) delay(RETRY_MILLIS)
+                val loading = asked ?: view.load(slot).also { asked = it }
+                if (loading.await()) break
+                asked = null
+                nextAsk = SystemClock.elapsedRealtime() + RETRY_MILLIS
             }
         }
     }
 }
 
 /** 요청에는 광고의 자리와 크기만 담는다. 화면이나 사진에 대한 것은 넣지 않는다. */
-private suspend fun AdView.load(slot: AdSlot): Boolean {
+private fun AdView.load(slot: AdSlot): Deferred<Boolean> {
     val loaded = CompletableDeferred<Boolean>()
     val size = AdSize(slot.width.value.toInt(), slot.height.value.toInt())
     loadAd(
@@ -89,5 +99,5 @@ private suspend fun AdView.load(slot: AdSlot): Boolean {
             }
         },
     )
-    return loaded.await()
+    return loaded
 }

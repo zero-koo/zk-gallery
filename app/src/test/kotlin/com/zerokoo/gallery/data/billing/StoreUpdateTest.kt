@@ -20,14 +20,12 @@ class StoreUpdateTest {
         "signature",
     )
 
+    private fun result(code: Int) = BillingResult.newBuilder().setResponseCode(code).build()
+
     private fun update(
         code: Int,
         vararg purchases: Purchase,
-    ) = BillingResult
-        .newBuilder()
-        .setResponseCode(code)
-        .build()
-        .toUpdate(purchases.toList())
+    ) = result(code).toUpdate(purchases.toList())
 
     @Test fun `낸 것과 기다리는 것을 가르고, 다른 상품은 버린다`() {
         update(BillingResponseCode.OK, purchase(acknowledged = true), purchase("another")) shouldBe
@@ -40,5 +38,13 @@ class StoreUpdateTest {
         update(BillingResponseCode.USER_CANCELED) shouldBe StoreUpdate.Cancelled
         update(BillingResponseCode.ITEM_ALREADY_OWNED) shouldBe StoreUpdate.AlreadyOwned
         update(BillingResponseCode.ERROR) shouldBe StoreUpdate.Failed
+    }
+
+    /** 잠시 닿지 않는 것을 살 수 없는 것으로 보면, 다시 깐 산 사람에게 광고가 나온다. */
+    @Test fun `살 수 없는 기기와 잠시 닿지 않는 것을 가른다`() {
+        result(BillingResponseCode.BILLING_UNAVAILABLE).toNoAnswer() shouldBe StoreAnswer.NoStore
+        result(BillingResponseCode.SERVICE_UNAVAILABLE).toNoAnswer() shouldBe StoreAnswer.NoAnswer
+        result(BillingResponseCode.SERVICE_DISCONNECTED).toNoAnswer() shouldBe StoreAnswer.NoAnswer
+        result(BillingResponseCode.NETWORK_ERROR).toNoAnswer() shouldBe StoreAnswer.NoAnswer
     }
 }

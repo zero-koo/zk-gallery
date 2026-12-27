@@ -49,7 +49,7 @@ class GooglePlayStore(
         val params = QueryPurchasesParams.newBuilder().setProductType(ProductType.INAPP).build()
         return ask(otherwise = { it }) { answer ->
             client.queryPurchasesAsync(params) { result, purchases ->
-                answer(if (result.isOk) StoreAnswer.Purchases(purchases.removingAds()) else result.toNoAnswer())
+                answer(if (result.isOk) StoreAnswer.Purchases(purchases.adFreePurchases()) else result.toNoAnswer())
             }
         }
     }
@@ -62,7 +62,9 @@ class GooglePlayStore(
         val item = ProductDetailsParams.newBuilder().setProductDetails(product)
         offer.offerToken?.let(item::setOfferToken)
         val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(item.build())).build()
-        return withContext(Dispatchers.Main) { client.launchBillingFlow(activity, params).isOk }
+        // 창을 열지 못한 까닭도 리스너로 온다. 이미 샀다는 것이 그렇다. 여기서 또 알리면 사지 못했다는 말이 먼저 나온다.
+        withContext(Dispatchers.Main) { client.launchBillingFlow(activity, params) }
+        return true
     }
 
     override suspend fun acknowledge(purchase: StorePurchase): Boolean {
@@ -90,16 +92,10 @@ class GooglePlayStore(
         request: (answer: (T) -> Unit) -> Unit,
     ): T {
         connect()?.let { return otherwise(it) }
-        val asked = CompletableDeferred<Answer<T>>()
-        request { asked.complete(Answer(it)) }
-        val answer: Answer<T>? = withTimeoutOrNull(PATIENCE_MILLIS) { asked.await() }
-        return if (answer == null) otherwise(StoreAnswer.NoAnswer) else answer.value
+        val asked = CompletableDeferred<T>()
+        request(asked::complete)
+        return withTimeoutOrNull(PATIENCE_MILLIS) { asked.await() } ?: otherwise(StoreAnswer.NoAnswer)
     }
-
-    /** 시간이 다 된 것과 null 이라는 답을 가른다. */
-    private class Answer<T>(
-        val value: T,
-    )
 
     /** 구글 플레이와 잇는다. 잇지 못하면 그 까닭을 준다. 끊기면 다음에 물을 때 다시 잇는다. */
     private suspend fun connect(): StoreAnswer? =
@@ -126,7 +122,7 @@ class GooglePlayStore(
 
 private val BillingResult.isOk get() = responseCode == BillingResponseCode.OK
 
-private fun BillingResult.toNoAnswer() =
+internal fun BillingResult.toNoAnswer(): StoreAnswer =
     when (responseCode) {
         BillingResponseCode.BILLING_UNAVAILABLE, BillingResponseCode.FEATURE_NOT_SUPPORTED -> StoreAnswer.NoStore
         else -> StoreAnswer.NoAnswer
@@ -134,13 +130,13 @@ private fun BillingResult.toNoAnswer() =
 
 internal fun BillingResult.toUpdate(purchases: List<Purchase>?): StoreUpdate =
     when (responseCode) {
-        BillingResponseCode.OK -> StoreUpdate.Changed(purchases.orEmpty().removingAds())
+        BillingResponseCode.OK -> StoreUpdate.Changed(purchases.orEmpty().adFreePurchases())
         BillingResponseCode.USER_CANCELED -> StoreUpdate.Cancelled
         BillingResponseCode.ITEM_ALREADY_OWNED -> StoreUpdate.AlreadyOwned
         else -> StoreUpdate.Failed
     }
 
-internal fun List<Purchase>.removingAds() =
+internal fun List<Purchase>.adFreePurchases() =
     filter { purchase -> purchase.productsList.any { it.productId == PlayStore.REMOVE_ADS } }
         .map { StorePurchase(it.purchaseToken, it.purchaseState == Purchase.PurchaseState.PURCHASED, it.isAcknowledged) }
 
