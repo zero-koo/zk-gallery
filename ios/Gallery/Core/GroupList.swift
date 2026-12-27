@@ -12,6 +12,7 @@ struct GroupList<Rows: View>: View {
                 .listRowBackground(Color(.surfaceContainerLow))
                 .listRowSeparator(.hidden)
         }
+        .gesture(SwitchTouch())
         .scrollContentBackground(.hidden)
         .contentMargins(.horizontal, max(16, (width - widestText) / 2), for: .scrollContent)
         .background(.surface)
