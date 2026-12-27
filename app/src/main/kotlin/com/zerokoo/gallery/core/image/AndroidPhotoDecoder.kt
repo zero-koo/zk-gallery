@@ -16,15 +16,10 @@ import android.util.Size
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -39,7 +34,7 @@ class AndroidPhotoDecoder(
     private val oneByOne = Dispatchers.IO.limitedParallelism(1)
 
     override suspend fun preview(uri: Uri): Bitmap? =
-        readApart(Dispatchers.IO) {
+        readApart(Dispatchers.IO, letGo = { it?.recycle() }) {
             try {
                 // 다른 앱의 주소에는 만들어 둔 것이 없어 원본을 두 번 읽게 된다.
                 if (uri.authority == MediaStore.AUTHORITY) resolver.loadThumbnail(uri, Size(PREVIEW_PX, PREVIEW_PX), null) else null
@@ -54,7 +49,7 @@ class AndroidPhotoDecoder(
         uri: Uri,
         bounds: IntSize,
     ): WholePhoto =
-        readApart(oneByOne) {
+        readApart(oneByOne, letGo = { it.bitmap.recycle() }) {
             val file = open(uri) { openAssetFile(uri, "r") }
             var source = IntSize.Zero
             val bitmap =
@@ -66,8 +61,6 @@ class AndroidPhotoDecoder(
                         decoder.shrink(source, bounds)
                     }
                 }
-            // 빠르게 넘기면 다 읽기 전에 지나간다. 아무도 받지 않는 그림이 GC 를 기다리지 않게 한다.
-            if (!currentCoroutineContext().isActive) bitmap.recycle()
             WholePhoto(bitmap, source)
         }
 
@@ -93,28 +86,30 @@ class AndroidPhotoDecoder(
      */
     private fun cleanSample(fitting: Float): Int? = CLEAN_SAMPLES.firstOrNull { fitting * it > 1f && fitting * it < NEARLY }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun parts(
         uri: Uri,
         visible: Flow<VisiblePart>,
     ): Flow<PhotoPart> =
-        flow {
-            open(uri) { openFile(uri, "r") }.use { file ->
-                val turn = turnOf(file)
-                val decoder = regionDecoder(file)
-                try {
-                    emitAll(
-                        visible
-                            .mapLatest { part ->
-                                delay(SETTLE_MILLIS)
-                                decoder.read(part, turn).also { if (!currentCoroutineContext().isActive) it?.bitmap?.recycle() }
-                            }.filterNotNull(),
-                    )
-                } finally {
-                    decoder.recycle()
+        readManyApart(Dispatchers.IO, letGo = { it.bitmap.recycle() }) { give ->
+            try {
+                open(uri) { openFile(uri, "r") }.use { file ->
+                    val turn = turnOf(file)
+                    val decoder = regionDecoder(file)
+                    try {
+                        visible.collectLatest { part ->
+                            delay(SETTLE_MILLIS)
+                            val read = decoder.read(part, turn) ?: return@collectLatest
+                            // 읽는 사이에 다른 곳으로 옮겨 갔으면 보이지 않는다.
+                            if (currentCoroutineContext().isActive) give(read) else read.bitmap.recycle()
+                        }
+                    } finally {
+                        decoder.recycle()
+                    }
                 }
+            } catch (_: IOException) {
+                // 일부만 읽을 수 없으면 통째로 읽은 그림이 남는다.
             }
-        }.catch { if (it !is IOException) throw it }.readApart(Dispatchers.IO)
+        }
 
     /**
      * 주소는 다른 앱의 것일 수 있다. [ContentResolver] 로 열면 읽는 동안 그 앱이 죽을 때 안드로이드가 이 앱도 죽인다. 파일만 받고 연결을 놓는다.
