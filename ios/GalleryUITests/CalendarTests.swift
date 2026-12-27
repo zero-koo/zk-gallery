@@ -109,6 +109,24 @@ import XCTest
         XCTAssertFalse(try isPlain(CGRect(x: 16, y: bar.maxY, width: 60, height: 50)))
     }
 
+    func testAShortCalendarOpensAtItsEndWithTheTitle() {
+        // 두 달이 열 주를 넘지 않아야 끝까지 넘길 거리가 큰 제목이 접히는 높이보다 짧다. 이번 달이 여섯 주면 그런 달이 거의 없어 지난달을 쓴다.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.firstWeekday = 1
+        let months = ([-1] + Array(1...11)).map { calendar.date(byAdding: .month, value: $0, to: .now)! }
+        func weeks(_ month: Date) -> Int { calendar.range(of: .weekOfMonth, in: .month, for: month)!.count }
+        let other = months.first { weeks($0) + weeks(.now) == 10 } ?? months[0]
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: other), to: calendar.startOfDay(for: .now)).day!
+        launch(["-fakePhotoDays", "0,\(days)"])
+
+        let bar = app.navigationBars.firstMatch
+        XCTAssertTrue(eventually { bar.frame.height < 60 })
+        let title = CGRect(x: bar.frame.midX - 20, y: bar.frame.minY, width: 40, height: bar.frame.height)
+        XCTAssertTrue(eventually { (try? isPlain(title)) == false })
+        let last = lastDay(of: max(other, .now))
+        XCTAssertTrue(eventually { last.exists && last.frame.maxY <= app.buttons["사진"].frame.minY })
+    }
+
     func testReadsTheMonthTheDayAndToday() {
         // 가장 오래된 달에는 머리글이 없다.
         launch(["-fakePhotoDays", "0,40,80"])
@@ -178,12 +196,16 @@ import XCTest
 
     /// 이번 달의 말일이 메뉴 바로 위에 있다.
     private func assertEndsWithThisMonthAboveTheMenu() {
-        let calendar = Calendar.current
-        let days = calendar.range(of: .day, in: .month, for: .now)!.count
-        let last = spokenName(of: calendar.component(.day, from: .now) - days)
-        let day = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", last)).firstMatch
         let menu = app.buttons["사진"].frame.minY
-        XCTAssertTrue(eventually { day.exists && day.frame.maxY <= menu && day.frame.maxY > menu - 40 })
+        let lastDay = lastDay(of: .now)
+        XCTAssertTrue(eventually { lastDay.exists && lastDay.frame.maxY <= menu && lastDay.frame.maxY > menu - 40 })
+    }
+
+    /// 그 달의 말일.
+    private func lastDay(of month: Date) -> XCUIElement {
+        let end = Calendar.current.dateInterval(of: .month, for: month)!.end.addingTimeInterval(-1)
+        let name = end.formatted(Date.FormatStyle(date: .complete, locale: korean))
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
     private let korean = Locale(identifier: "ko_KR")
