@@ -21,7 +21,8 @@ struct DateLabel: View {
                 .font(.custom(Font.dateNumberName, fixedSize: size.number))
                 .foregroundStyle(isToday ? .accent : .onSurface)
                 .frame(height: size.number)
-            Text(date, format: .dateTime.weekday(.abbreviated))
+            // 날짜를 받는 Text 는 첫 글자를 크게 써서 달력의 요일과 달라진다.
+            Text(verbatim: date.formatted(.dateTime.weekday(.abbreviated)))
                 .font(.system(size: size.name, weight: .semibold))
                 .foregroundStyle(.onSurfaceVariant)
                 .frame(height: size.nameHeight)

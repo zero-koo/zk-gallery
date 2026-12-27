@@ -50,6 +50,7 @@ struct AlbumsScreen: View {
     let onOpenAlbum: (Album.ID) -> Void
     let onOpenTag: (Tag.ID) -> Void
     @State private var place = HeldAlbums()
+    @State private var width: CGFloat?
 
     var body: some View {
         Group {
@@ -60,29 +61,49 @@ struct AlbumsScreen: View {
         }
         .background(.surface)
         // 자리가 .largeTitle 이면 VoiceOver 가 단추를 찾지 못하고, 목록을 넘기면 사라진다.
-        .toolbar { ToolbarItem(placement: .topBarLeading) { SideTitles(chosen: $place.side) }.sharedBackgroundVisibility(.hidden) }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                // 막대의 높이는 글자를 따라 커지지 않는다.
+                SideTitles(chosen: $place.side, room: width.map { $0 - Self.besideTitles }).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         .toolbar(removing: .title)
         .navigationBarTitleDisplayMode(.inline)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         .onAppear { if let restored = keptPlace.takeRestored() { place = restored } }
         .onChange(of: place) { keptPlace.keep(place) }
         .scrollEdgeEffectStyle(.hard, for: .top)
     }
+
+    /// 막대에서 제목이 쓰지 못하는 너비. 양쪽 끝과 더하기 단추, 그 사이다.
+    private static let besideTitles: CGFloat = 100
 }
 
-/// 나란히 적은 큰 제목. 누른 쪽을 본다.
+/// 나란히 적은 큰 제목. 누른 쪽을 본다. [room] 에 모두 들어갈 때까지 함께 줄인다. 넘치면 시스템이 막대에서 빼고 「…」 단추에 넣는다.
 private struct SideTitles: View {
     @Binding var chosen: AlbumsSide
+    /// 아직 재지 않았으면 nil 이다.
+    let room: CGFloat?
+    @ScaledMetric(relativeTo: .largeTitle) private var largest = 34
+
+    private static let gap: CGFloat = 16
 
     var body: some View {
-        HStack(spacing: 16) {
+        let bothNames = AlbumsSide.allCases.map { String(localized: $0.name) }.joined()
+        let size = room.map { MenuName.font(for: [bothNames], in: $0 - Self.gap, largest: largest)?.pointSize ?? 9 } ?? largest
+        HStack(spacing: Self.gap) {
             ForEach(AlbumsSide.allCases, id: \.self) { side in
                 let isChosen = side == chosen
                 Button {
                     chosen = side
                 } label: {
                     Text(side.name)
-                        .font(.largeTitle)
-                        .fontWeight(isChosen ? .bold : .medium)
+                        .font(.system(size: size, weight: isChosen ? .bold : .medium))
                         .foregroundStyle(isChosen ? .onSurface : .onSurfaceVariant)
                         .fixedSize()
                         .frame(minHeight: 44)
@@ -93,8 +114,6 @@ private struct SideTitles: View {
                 .accessibilityAddTraits(isChosen ? [.isHeader, .isSelected] : [])
             }
         }
-        // 막대의 높이는 글자를 따라 커지지 않는다.
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 

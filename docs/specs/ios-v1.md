@@ -88,7 +88,7 @@
 | 막혀 있음 `restricted` | 권한 화면. 스크린 타임이나 관리되는 기기에서는 바꿀 수 없다고 알리고 단추를 두지 않는다 |
 
 - 한 번 답하면 iOS 는 다시 묻지 않는다([문서](https://developer.apple.com/documentation/photokit/delivering-an-enhanced-privacy-experience-in-your-photos-app)). 그래서 두 번 거절이 없고 한 번 거절하면 바로 「설정 열기」다.
-- 권한은 `.readWrite` 하나만 요청한다. 묻는 창에 보이는 까닭(`NSPhotoLibraryUsageDescription`)도 한국어와 영어로 쓴다.
+- 권한은 `.readWrite` 하나만 요청한다. 묻는 창에 보이는 까닭(`NSPhotoLibraryUsageDescription`)도 다섯 언어로 쓴다.
 - 「바꾸기」와 「사진 고르기」는 `presentLimitedLibraryPicker` 를 연다. 앱을 켤 때마다 iOS 가 스스로 묻는 창은 `PHPhotoLibraryPreventAutomaticLimitedAccessAlert` 로 끈다.
 - 고른 사진이 바뀌면 `PHPhotoLibraryChangeObserver` 로 안다(SDK). 권한은 앞으로 올 때마다 다시 보고 저장하지 않는다. 사진을 볼 수 없게 되면 메모리의 목록과 그림을 비운다.
 - 설정에서 권한을 바꾸면 iOS 가 앱을 끝낸다. 시뮬레이터에서 거절, 일부, 전체 사이를 바꿔 보았고 [개발자 포럼](https://developer.apple.com/forums/thread/64740)의 답도 같다. 그래서 돌아오면 다시 켜지고, [보던 자리](#아이패드와-넓은-화면-65)에서 이어진다. 끝나도 남아도 위의 표대로 보여야 한다.
@@ -304,7 +304,7 @@
 - 공유 확장은 이 앱의 공유 판에서 이 앱을 골라 본다. 닫은 뒤 앱과 확장의 폴더, 기기의 임시 폴더에 그림 파일이 없는지 UI 테스트가 파일의 내용으로 본다. 사진 앱과 파일 앱에서의 공유는 손으로 본다.
 - 지도는 찍은 곳을 만들어 넣고(`-fakePlaces`) 진짜 애플 지도 위에서 본다. 인터넷이 없는 때는 `-fakeMapOffline YES` 로 흉내 낸다. 맥의 인터넷을 끊지 않고 진짜로 막으려면 시뮬레이터에서 지도를 받는 `com.apple.geod` 를 내린다.
 - 되살아나는 것은 UI 테스트가 앱을 뒤로 보낸 뒤 끝내고 다시 켜서 본다. 창의 크기를 바꾸는 것은 아이폰에서 할 수 없고 CI 는 아이폰 하나이므로, 아이패드 시뮬레이터에서 손으로 본다.
-- 화면마다 라이트와 다크, 한국어와 영어, 큰 글자를 본다.
+- 화면마다 라이트와 다크, 다섯 언어, 큰 글자를 본다. 글이 가장 긴 스페인어는 가장 큰 글자의 접근성 검사를 UI 테스트로 돌린다(`SpanishTests`).
 
 ## 아직 확인하지 못한 것
 

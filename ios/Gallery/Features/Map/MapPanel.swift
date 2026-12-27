@@ -127,13 +127,13 @@ struct MapPanel: View {
     private var days: String {
         guard let last = selected.photos.first?.taken, let first = selected.photos.last?.taken else { return "" }
         let calendar = Calendar.current
-        let month = Date.FormatStyle.dateTime.year().month(.wide)
+        let month = Date.FormatStyle.title.year().month(.wide)
         if calendar.isDate(first, inSameDayAs: last) {
             let isThisYear = calendar.isDate(first, equalTo: today, toGranularity: .year)
-            return first.formatted(isThisYear ? .dateTime.month(.wide).day() : month.day())
+            return first.formatted(isThisYear ? .title.month(.wide).day() : month.day())
         }
         if calendar.isDate(first, equalTo: last, toGranularity: .month) { return first.formatted(month) }
-        return String(localized: .fromTo(first.formatted(month), last.formatted(month)))
+        return String(localized: .fromTo(first.formatted(month), last.formatted(.dateTime.year().month(.wide))))
     }
 
     private func photos(side: CGFloat) -> some View {

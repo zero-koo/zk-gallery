@@ -10,10 +10,28 @@
             "value" : "Shows your photos by date and album. Your photos are not sent anywhere."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra tus fotos por fecha y por álbum. Tus fotos no se envían a ningún lado."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真を日付とアルバムで表示するために使います。写真をどこにも送信しません。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "사진을 날짜와 앨범으로 보여 주려고 써요. 사진을 어디에도 보내지 않아요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於依日期和相簿顯示你的相片。你的相片不會傳送到任何地方。"
           }
         }
       }

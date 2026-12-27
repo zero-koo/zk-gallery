@@ -107,7 +107,7 @@
     <string name="tags">Etiquetas</string>
     <string name="no_tags">Aún no hay etiquetas</string>
     <string name="no_tags_detail">Abre o selecciona fotos y toca Etiquetas en la parte inferior.</string>
-    <string name="search_tags">Buscar etiqueta</string>
+    <string name="search_tags">Buscar</string>
     <string name="no_tag_found">Ninguna etiqueta coincide</string>
     <string name="clear_text">Borrar texto</string>
     <!-- 낭독기만 읽는다. 아래의 태그를 펼치고 접는 단추 -->
