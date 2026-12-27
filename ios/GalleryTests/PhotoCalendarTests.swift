@@ -7,10 +7,10 @@ struct PhotoCalendarTests {
     @Test func putsEveryMonthFromThisOneToTheOldestEvenWithoutPhotos() {
         let calendar = PhotoCalendar(["2026-03-31 23:59", "2026-03-31 00:00", "2025-12-25 09:00"], now: "2026-05-05 12:00")
 
-        #expect(calendar.months.map(\.name) == ["2026-05", "2026-04", "2026-03", "2026-02", "2026-01", "2025-12"])
-        #expect(calendar.months.map(\.photoCount) == [0, 0, 2, 0, 0, 1])
-        #expect(calendar.months[2].days == [31: 0..<2])
-        #expect(calendar.months[5].days == [25: 2..<3])
+        #expect(calendar.months.map(\.name) == ["2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05"])
+        #expect(calendar.months.map(\.photoCount) == [1, 0, 0, 2, 0, 0])
+        #expect(calendar.months[3].days == [31: 0..<2])
+        #expect(calendar.months[0].days == [25: 2..<3])
     }
 
     @Test func hasOnlyThisMonthWithoutPhotos() {
@@ -23,8 +23,8 @@ struct PhotoCalendarTests {
     @Test func putsFuturePhotosOnTheirOwnDayWithoutTheEmptyMonthsBefore() {
         let calendar = PhotoCalendar(["2031-01-02 08:00", "2026-05-09 08:00", "2026-05-05 08:00"], now: "2026-05-05 12:00")
 
-        #expect(calendar.months.map(\.name) == ["2031-01", "2026-05"])
-        #expect(calendar.months[1].days == [9: 1..<2, 5: 2..<3])
+        #expect(calendar.months.map(\.name) == ["2026-05", "2031-01"])
+        #expect(calendar.months[0].days == [9: 1..<2, 5: 2..<3])
         #expect(calendar.names(on: "2031-01-02 00:00") == ["2031-01-02 08:00"])
         // 달력에 없는 앞날의 달이다.
         #expect(calendar.names(on: "2030-05-09 00:00").isEmpty)
@@ -46,14 +46,14 @@ struct PhotoCalendarTests {
         // 서울의 5월 1일 새벽은 뉴욕의 4월 30일 낮이다.
         let photos = ["2026-05-01 03:00", "2026-04-30 09:00"]
         let seoul = PhotoCalendar(photos, now: "2026-05-01 04:00", zone: "Asia/Seoul", takenIn: "Asia/Seoul")
-        #expect(seoul.months.map(\.name) == ["2026-05", "2026-04"])
-        #expect(seoul.months.map(\.days) == [[1: 0..<1], [30: 1..<2]])
+        #expect(seoul.months.map(\.name) == ["2026-04", "2026-05"])
+        #expect(seoul.months.map(\.days) == [[30: 1..<2], [1: 0..<1]])
 
         let newYork = PhotoCalendar(photos, now: "2026-05-01 04:00", zone: "America/New_York", takenIn: "Asia/Seoul")
         #expect(newYork.months.map(\.name) == ["2026-04"])
         #expect(newYork.months[0].days == [30: 0..<1, 29: 1..<2])
 
-        let opened = Day(seoul.months[1].start.addingTimeInterval(29 * 86400), in: seoul.calendar)
+        let opened = Day(seoul.months[0].start.addingTimeInterval(29 * 86400), in: seoul.calendar)
         #expect(seoul.photos(on: opened).photos.map(\.id) == ["2026-04-30 09:00"])
         #expect(newYork.photos(on: opened).photos.map(\.id) == ["2026-05-01 03:00"])
     }
@@ -63,9 +63,9 @@ struct PhotoCalendarTests {
         let after = PhotoCalendar(["2026-05-31 23:00"], now: "2026-06-01 00:00")
 
         #expect(before.months.map(\.name) == ["2026-05"])
-        #expect(after.months.map(\.name) == ["2026-06", "2026-05"])
-        #expect(after.photos.today == after.months[0].start)
-        #expect(after.months[1].days == before.months[0].days)
+        #expect(after.months.map(\.name) == ["2026-05", "2026-06"])
+        #expect(after.photos.today == after.months[1].start)
+        #expect(after.months[0].days == before.months[0].days)
     }
 
     @Test func aDayStaysTheSameInAnotherCalendar() {
@@ -88,14 +88,14 @@ struct PhotoCalendarTests {
 }
 
 struct CalendarLayoutTests {
-    /// 5월은 여섯 주, 4월과 3월은 다섯 주다. 칸은 47 x 50 이다.
+    /// 3월과 4월은 다섯 주, 5월은 여섯 주다. 칸은 47 x 50 이다.
     private let layout = CalendarLayout(calendar: .spring(now: "2026-05-05 12:00"), width: 47 * 7 + 24, header: 60)
 
     @Test func placesMonthsWithoutAHeaderOnTheFirst() {
         #expect(layout.cell == CGSize(width: 47, height: 50))
-        #expect((0..<3).map(layout.top(ofMonth:)) == [4, 304, 614])
+        #expect((0..<3).map(layout.top(ofMonth:)) == [4, 254, 564])
         #expect(layout.height == 924)
-        #expect([-50, 0, 303, 304, 613, 5000].map { layout.month(at: $0) } == [0, 0, 0, 1, 1, 2])
+        #expect([-50, 0, 253, 254, 563, 5000].map { layout.month(at: $0) } == [0, 0, 0, 1, 1, 2])
     }
 
     @Test(arguments: [40, 290, 310, 400, 700] as [CGFloat]) func keepsTheWeekAtTheTopOnAWiderScreenAndBack(offset: CGFloat) {
@@ -108,17 +108,30 @@ struct CalendarLayoutTests {
         #expect(abs(layout.offset(for: held) - offset) < 0.01)
     }
 
-    @Test func keepsTheWeekWhenANewMonthComesAbove() {
-        let new = CalendarLayout(calendar: .spring(now: "2026-06-01 00:00"), width: 47 * 7 + 24, header: 60)
-        // 4월의 둘째 주. 6월은 다섯 주이고 5월에 머리글이 생긴다.
-        #expect(new.offset(for: layout.hold(at: 414)) == 724.0)
+    @Test func endsWithTheNewestMonthAtTheBottom() {
+        #expect(layout.end(in: 600) == 324)
+        #expect(layout.end(in: 2000) == 0)
+    }
+
+    @Test func keepsTheWeekWhenMonthsComeAboveAndBelow() {
+        let photos = PhotoCalendar(["2026-02-02 09:00"], now: "2026-06-01 00:00")
+        let new = CalendarLayout(calendar: photos, width: 47 * 7 + 24, header: 60)
+        // 4월의 셋째 주. 2월은 네 주이고 3월에 머리글이 생긴다.
+        #expect(new.offset(for: layout.hold(at: 414)) == 674.0)
     }
 
     @Test func goesToTheOldestMonthWhenTheHeldOneIsGone() {
         let left = PhotoCalendar(["2026-04-02 09:00"], now: "2026-05-05 12:00")
         let new = CalendarLayout(calendar: left, width: 47 * 7 + 24, header: 60)
-        // 3월의 둘째 주를 보고 있었으니 4월의 둘째 주로 간다.
-        #expect(new.offset(for: layout.hold(at: 700)) == 390.0)
+        // 3월의 셋째 주를 보고 있었으니 4월의 셋째 주로 간다.
+        #expect(new.offset(for: layout.hold(at: 110)) == 110.0)
+    }
+
+    @Test func goesToTheMonthBeforeWhenAFutureOneIsGone() {
+        let ahead = CalendarLayout(
+            calendar: PhotoCalendar(["2031-01-02 08:00", "2026-03-02 09:00"], now: "2026-05-05 12:00"), width: 47 * 7 + 24, header: 60)
+        // 2031년 1월의 첫 주를 보고 있었으니 5월의 첫 주로 간다.
+        #expect(layout.offset(for: ahead.hold(at: 984)) == 624.0)
     }
 }
 

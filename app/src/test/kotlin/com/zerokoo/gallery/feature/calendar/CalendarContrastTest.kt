@@ -46,7 +46,7 @@ class CalendarContrastTest {
     private fun check() {
         val june = YearMonth.of(2026, 6)
         val days = listOf(4, 9).associate { june.atDay(it) to DayBucket(1, GridPhoto(it.toLong(), 0L, 0L)) }
-        val state = CalendarUiState(today = june.atDay(9), months = listOf(june), unknown = null, indexPercent = null)
+        val state = CalendarUiState(today = june.atDay(9), months = listOf(june), unknown = null, indexing = null)
         compose.setContent { GalleryTheme { CalendarContent(state, { MutableStateFlow(days) }, onOpenDay = {}) } }
         compose.waitForIdle()
         val pixels = compose.activity.window.pixels()

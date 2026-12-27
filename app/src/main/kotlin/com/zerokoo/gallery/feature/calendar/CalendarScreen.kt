@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -71,7 +73,6 @@ import com.zerokoo.gallery.core.ui.SmallText
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.TitledScreen
 import com.zerokoo.gallery.core.ui.currentScreenWidth
-import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
 import com.zerokoo.gallery.core.ui.glass.backdropSource
@@ -139,10 +140,8 @@ fun CalendarContent(
     val firstDayOfWeek = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val rows = state?.run { remember(months, unknown != null, firstDayOfWeek) { CalendarRows(months, unknown != null, firstDayOfWeek) } }
     val list = rows?.let { rememberLazyListState() }
-    val scrolled by remember(list) { derivedStateOf { list?.canScrollBackward == true } }
-    val top by remember(rows, list) {
-        derivedStateOf { list?.let { rows.monthOf(it.firstVisibleItemIndex) }?.let(rows.months::get) }
-    }
+    val scrolled by remember(list) { derivedStateOf { list?.canScrollForward == true } }
+    val top by remember(rows, list) { derivedStateOf { list?.topMonth(rows) } }
     // 글자가 크면 긴 달 이름이 들어가게 해를 뺀다. 빠른 넘기기의 표에는 해가 있다.
     val showsYear = LocalDensity.current.fontScale <= 1.3f || currentScreenWidth() == ScreenWidth.Wide
     TitledScreen(
@@ -152,20 +151,25 @@ fun CalendarContent(
     ) { barColor, listPadding ->
         if (state != null && rows != null && list != null) {
             Column(Modifier.background(barColor)) {
-                state.indexPercent?.let { IndexingNotice(it) }
+                state.indexing?.percentToTell?.let { IndexingNotice(it) }
                 WeekdayNames(firstDayOfWeek)
             }
+            val seen = rememberSeenPlace(list)
             BoxWithConstraints {
                 val backdrop = rememberBackdrop()
                 val weekHeight =
                     with(LocalDensity.current) {
                         ((constraints.maxWidth - 2 * SideMargin.roundToPx()).coerceAtLeast(0) / 7 / cellRatio).roundToInt()
                     }
+                // 메뉴가 옮겨 가는 동안 너비가 없을 때가 있다. 그때 놓으면 보던 자리를 잃는다.
+                if (weekHeight == 0) return@BoxWithConstraints
                 val headerPx = with(LocalDensity.current) { headerHeight.roundToPx() }
                 val unknownPx = with(LocalDensity.current) { unknownHeight(weekHeight.toDp()).roundToPx() }
-                val bottom =
+                val viewport =
                     constraints.maxHeight - with(LocalDensity.current) { (TopRoom + listPadding.calculateBottomPadding()).roundToPx() }
-                KeepPlace(list, rows, weekHeight, bottom)
+                val measure = CalendarMeasure(viewport, unknownPx, headerPx, weekHeight)
+                val heights = remember(rows, measure) { CalendarHeights(rows, measure) }
+                SideEffect { seen.keep(list, heights) }
                 Box(Modifier.backdropSource(backdrop).background(MaterialTheme.colorScheme.surface)) {
                     MonthList(
                         rows,
@@ -177,30 +181,18 @@ fun CalendarContent(
                         weekHeight = with(LocalDensity.current) { weekHeight.toDp() },
                     )
                 }
-                if (weekHeight > 0) CalendarFastScroller(rows, list, backdrop, CalendarMeasure(bottom, unknownPx, headerPx, weekHeight))
+                val monthNames = rememberMonthNames()
+                FastScroller(
+                    heights = heights,
+                    list = list,
+                    backdrop = backdrop,
+                    firstHeight = { heights.heightOf(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset) },
+                    onScrollTo = list::requestScrollToItem,
+                    month = { top?.format(monthNames).orEmpty() },
+                )
             }
         }
     }
-}
-
-@Composable
-private fun BoxScope.CalendarFastScroller(
-    rows: CalendarRows,
-    list: LazyListState,
-    backdrop: Backdrop,
-    measure: CalendarMeasure,
-) {
-    val heights = remember(rows, measure) { CalendarHeights(rows, measure) }
-    val month by remember(rows) { derivedStateOf { rows.monthOf(list.firstVisibleItemIndex) } }
-    val monthNames = rememberMonthNames()
-    FastScroller(
-        heights = heights,
-        list = list,
-        backdrop = backdrop,
-        firstHeight = { heights.heightOf(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset) },
-        onScrollTo = list::requestScrollToItem,
-        month = { month?.let { rows.months[it].format(monthNames) } ?: stringResource(R.string.date_unknown) },
-    )
 }
 
 /** 날짜마다 요일까지 읽으므로 낭독기는 여기에 멈추지 않는다. */
@@ -230,7 +222,14 @@ private fun MonthList(
 ) {
     val dates = rememberDateNames(FormatStyle.FULL)
     val coverSize = ThumbnailSize.forCell(LocalWindowInfo.current.containerSize.width / 7)
-    LazyColumn(state = list, contentPadding = contentPadding, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+        state = list,
+        contentPadding = contentPadding,
+        reverseLayout = true,
+        // 달이 적으면 제목 아래에 붙인다. 첫 색인을 만드는 동안에는 오래된 달이 더해져도 보던 달이 밀리지 않게 아래에 둔다.
+        verticalArrangement = if (state.indexing != null) Arrangement.Bottom else Arrangement.Top,
+        modifier = Modifier.fillMaxSize(),
+    ) {
         if (state.unknown != null) {
             item(key = "unknown", contentType = RowType.Unknown) {
                 UnknownRow(state.unknown, coverSize, unknownHeight(weekHeight)) { onOpenDay(null) }
@@ -238,14 +237,9 @@ private fun MonthList(
         }
         rows.months.forEachIndexed { index, month ->
             val weeks = rows.weeks[index]
-            if (rows.hasHeader(index)) {
-                item(key = "$month", contentType = RowType.Header) {
-                    MonthHeader(month, daysIn(month), Year.from(month).takeIf { index == 0 || rows.months[index - 1].year != month.year })
-                }
-            }
-            items(weeks.count, key = { "$month $it" }, contentType = { RowType.Week }) { week ->
+            items(weeks.count, key = { "$month ${weeks.count - 1 - it}" }, contentType = { RowType.Week }) { fromLast ->
                 val days by daysIn(month).collectAsStateWithLifecycle()
-                val inWeek = weeks.days(week)
+                val inWeek = weeks.days(weeks.count - 1 - fromLast)
                 // 물방울이 아래 주의 사진에 덮이지 않게 한다.
                 Row(Modifier.zIndex(if (state.today in inWeek) 1f else 0f).height(weekHeight).padding(horizontal = SideMargin)) {
                     inWeek.forEach { date ->
@@ -273,6 +267,11 @@ private fun MonthList(
                             }
                         }
                     }
+                }
+            }
+            if (rows.hasHeader(index)) {
+                item(key = "$month", contentType = RowType.Header) {
+                    MonthHeader(month, daysIn(month), Year.from(month).takeIf { rows.months[index + 1].year != month.year })
                 }
             }
         }
