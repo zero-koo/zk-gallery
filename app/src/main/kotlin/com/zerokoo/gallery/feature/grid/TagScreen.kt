@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.feature.grid
 
+import android.content.res.Resources
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -151,30 +152,20 @@ private fun RenameTagDialog(
         onDismiss = onDismiss,
         name = tag.path.text,
         judge = { typed ->
-            when (val read = TagPath.read(typed)) {
-                TypedTag.Empty -> {
-                    NameVerdict(isUsable = false)
-                }
-
-                TypedTag.MarkInside -> {
-                    NameVerdict(isUsable = false, resources.getString(R.string.tag_mark_inside))
-                }
-
-                TypedTag.TooLong -> {
-                    NameVerdict(
-                        isUsable = false,
-                        resources.getQuantityString(R.plurals.tag_too_long, TagPath.MAX_LENGTH, TagPath.MAX_LENGTH),
-                    )
-                }
-
-                is TypedTag.Usable -> {
-                    if (read.path.key in tag.otherKeys) {
-                        NameVerdict(isUsable = true, resources.getString(R.string.tag_merges), resources.getString(R.string.merge))
-                    } else {
-                        NameVerdict(isUsable = true)
-                    }
-                }
+            val read = TagPath.read(typed)
+            if (read is TypedTag.Usable && read.path.key in tag.otherKeys) {
+                NameVerdict(isUsable = true, resources.getString(R.string.tag_merges), resources.getString(R.string.merge))
+            } else {
+                NameVerdict(isUsable = read is TypedTag.Usable, read.problem(resources))
             }
         },
     )
 }
+
+/** 쓸 수 없는 까닭. 비어 있는 것은 아직 적지 않은 것이라 알리지 않는다. */
+private fun TypedTag.problem(resources: Resources): String? =
+    when (this) {
+        TypedTag.MarkInside -> resources.getString(R.string.tag_mark_inside)
+        TypedTag.TooLong -> resources.getQuantityString(R.plurals.tag_too_long, TagPath.MAX_LENGTH, TagPath.MAX_LENGTH)
+        TypedTag.Empty, is TypedTag.Usable -> null
+    }

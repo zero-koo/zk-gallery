@@ -29,17 +29,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -57,6 +60,7 @@ import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.quietFieldColors
 import com.zerokoo.gallery.data.model.Tag
 import com.zerokoo.gallery.data.model.TagPath
+import kotlinx.coroutines.flow.drop
 
 private val RowsWidth = 640.dp
 
@@ -77,6 +81,7 @@ internal fun TagList(
     val typed = rememberTextFieldState()
     var open by rememberSaveable { mutableStateOf(longArrayOf()) }
     val searched = TagPath.searchKey(typed.text.toString())
+    ScrollToTopOnType(typed, list)
 
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().background(barColor), contentAlignment = Alignment.Center) {
@@ -122,26 +127,37 @@ internal fun TagList(
     }
 }
 
+/** 목록은 보던 줄을 붙잡으므로, 그대로 두면 글을 고칠 때 새로 맞는 태그가 화면 위로 숨는다. */
+@Composable
+internal fun ScrollToTopOnType(
+    typed: TextFieldState,
+    list: LazyListState,
+) = LaunchedEffect(typed, list) { snapshotFlow { typed.text.toString() }.drop(1).collect { list.requestScrollToItem(0) } }
+
 @Composable
 private fun SearchField(
     typed: TextFieldState,
     modifier: Modifier = Modifier,
-) = OutlinedTextField(
-    state = typed,
-    placeholder = { Text(stringResource(R.string.search_tags)) },
-    leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-    trailingIcon =
-        if (typed.text.isEmpty()) {
-            null
-        } else {
-            { IconButton({ typed.clearText() }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_text)) } }
-        },
-    shape = MaterialTheme.shapes.medium,
-    colors = quietFieldColors(),
-    lineLimits = TextFieldLineLimits.SingleLine,
-    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-    modifier = modifier.testTag("search-tags"),
-)
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    OutlinedTextField(
+        state = typed,
+        placeholder = { Text(stringResource(R.string.search_tags)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+        trailingIcon =
+            if (typed.text.isEmpty()) {
+                null
+            } else {
+                { IconButton({ typed.clearText() }) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_text)) } }
+            },
+        shape = MaterialTheme.shapes.medium,
+        colors = quietFieldColors(),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        onKeyboardAction = { keyboard?.hide() },
+        modifier = modifier.testTag("search-tags"),
+    )
+}
 
 @Composable
 private fun TagItem(

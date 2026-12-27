@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.feature.albums
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -97,6 +99,7 @@ fun TagChoices(
         list.requestScrollToItem(0)
     }
 
+    ScrollToTopOnType(typed, list)
     val read = TagPath.read(typed.text.toString())
     val add = { path: TagPath ->
         typed.clearText()
@@ -146,7 +149,7 @@ private fun TagField(
     onDone: (TagPath) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val problem = read.problem()
+    val problem = read.problem(LocalResources.current)
     OutlinedTextField(
         state = typed,
         label = { Text(stringResource(R.string.tag_name)) },
@@ -166,14 +169,6 @@ private fun TagField(
         modifier = modifier.testTag("tag-name"),
     )
 }
-
-@Composable
-private fun TypedTag.problem(): String? =
-    when (this) {
-        TypedTag.MarkInside -> stringResource(R.string.tag_mark_inside)
-        TypedTag.TooLong -> pluralStringResource(R.plurals.tag_too_long, TagPath.MAX_LENGTH, TagPath.MAX_LENGTH)
-        TypedTag.Empty, is TypedTag.Usable -> null
-    }
 
 @Composable
 private fun NewTag(
@@ -212,3 +207,11 @@ private fun TagChoice(
         modifier = Modifier.triStateToggleable(state, role = Role.Checkbox) { onSet(state != ToggleableState.On) },
     )
 }
+
+/** 쓸 수 없는 까닭. 비어 있는 것은 아직 적지 않은 것이라 알리지 않는다. */
+private fun TypedTag.problem(resources: Resources): String? =
+    when (this) {
+        TypedTag.MarkInside -> resources.getString(R.string.tag_mark_inside)
+        TypedTag.TooLong -> resources.getQuantityString(R.plurals.tag_too_long, TagPath.MAX_LENGTH, TagPath.MAX_LENGTH)
+        TypedTag.Empty, is TypedTag.Usable -> null
+    }

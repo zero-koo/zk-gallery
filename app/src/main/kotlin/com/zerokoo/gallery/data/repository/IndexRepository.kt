@@ -13,7 +13,7 @@ interface IndexRepository {
     val rebuildPercent: Flow<Int?>
 
     /**
-     * 색인을 처음부터 다시 만든다. 즐겨찾기와 내 앨범에서는 완전히 지워진 것이 확실한 사진만 빠진다(ADR 0011).
+     * 색인을 처음부터 다시 만든다. 즐겨찾기와 내 앨범, 태그에서는 완전히 지워진 것이 확실한 사진만 빠진다(ADR 0011).
      * 부른 화면이 닫혀도 끝까지 한다. 끝내지 못했으면 거짓이다.
      */
     suspend fun rebuild(): Boolean

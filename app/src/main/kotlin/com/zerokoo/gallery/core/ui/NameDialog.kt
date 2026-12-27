@@ -83,9 +83,9 @@ fun NameDialog(
             onDismissRequest = onDismiss,
             modifier = Modifier.showTagsToOtherApps(),
             title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-            text = { NameField(typed, label, verdict, submit, Modifier.testTag("album-name")) },
+            text = { NameField(typed, label, verdict, submit, Modifier.testTag("name")) },
             confirmButton = {
-                TextButton(submit, Modifier.testTag("album-name-confirm"), enabled = verdict.isUsable) { Text(confirmText) }
+                TextButton(submit, Modifier.testTag("name-confirm"), enabled = verdict.isUsable) { Text(confirmText) }
             },
             dismissButton = { CancelButton(onDismiss) },
         )

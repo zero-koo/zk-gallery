@@ -113,6 +113,14 @@ fun rememberPhotoSelection(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val tooMany = pluralStringResource(R.plurals.too_many_to_share, MAX_SHARED, MAX_SHARED)
+    // 보던 태그를 떼면 사진이 격자에서 빠진다. 그래도 잘못 뗀 것을 다시 달 수 있게, 판은 연 때의 사진을 끝까지 쥔다.
+    var tagging by rememberSaveable { mutableStateOf<LongArray?>(null) }
+    tagging?.let { ids ->
+        sheets.editTags(remember(ids) { ids.toSet() }) {
+            tagging = null
+            if (ids.all { state?.items?.itemOf(it) == null }) viewModel.end()
+        }
+    }
     return rememberSelection(
         viewModel,
         state,
@@ -128,7 +136,6 @@ fun rememberPhotoSelection(
     ) { backdrop, ids ->
         // 단추와 함께 두어야 고른 사진이 모두 없어질 때 함께 사라진다. 밖에 두면 다음 고르기에서 저절로 뜬다.
         var addingToAlbum by rememberSaveable { mutableStateOf(false) }
-        var editingTags by rememberSaveable { mutableStateOf(false) }
         PhotoActionBar(
             backdrop,
             isFavorite = state != null && state.favoriteIds.containsAll(ids),
@@ -144,9 +151,8 @@ fun rememberPhotoSelection(
             onSetFavorite = { viewModel.setFavorite(ids, it) },
             onTrash = { viewModel.ask(SystemChange.Trash, ids) },
             onAddToAlbum = { addingToAlbum = true },
-            onEditTags = { editingTags = true },
+            onEditTags = { tagging = ids.toLongArray() },
         )
-        if (editingTags) sheets.editTags(ids) { editingTags = false }
         if (addingToAlbum) {
             sheets.pickAlbum(ids) { added ->
                 addingToAlbum = false

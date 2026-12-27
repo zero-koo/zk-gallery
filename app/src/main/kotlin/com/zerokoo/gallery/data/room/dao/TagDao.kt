@@ -67,7 +67,6 @@ interface TagDao {
         }
     }
 
-    /** 아래의 태그까지 지운다. 사진은 그대로다. */
     @Transaction
     suspend fun delete(id: Long) {
         within((withId(id) ?: return).key).forEach { deleteById(it.id) }
@@ -79,7 +78,6 @@ interface TagDao {
         ids: List<Long>,
     ) = ids.chunked(MAX_IDS_PER_QUERY).forEach { removeMembersInOneQuery(tagId, it) }
 
-    /** 이미 단 사진은 그대로 둔다. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addMembers(members: List<TagMemberEntity>)
 

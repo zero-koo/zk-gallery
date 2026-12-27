@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.zerokoo.gallery.R
@@ -54,6 +55,7 @@ import com.zerokoo.gallery.feature.albums.TagsViewModel
 import com.zerokoo.gallery.feature.grid.SelectionViewModel
 import com.zerokoo.gallery.feature.grid.TagScreen
 import com.zerokoo.gallery.feature.grid.TagViewModel
+import com.zerokoo.gallery.feature.viewer.OpenedFrom
 import com.zerokoo.gallery.feature.viewer.ViewerScreen
 import com.zerokoo.gallery.feature.viewer.ViewerViewModel
 import com.zerokoo.gallery.support.DrawnDecoder
@@ -67,9 +69,12 @@ import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -173,7 +178,7 @@ class TagFlowTest {
     /** 제목 자리의 것. 메뉴의 「앨범」과 가른다. */
     private fun tab(name: String) =
         hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelectable() and
-            !hasAnyAncestor(hasTestTag("menu"))
+            !hasTestTag("tab-Albums")
 
     private fun tag(
         name: String,
@@ -259,6 +264,24 @@ class TagFlowTest {
     }
 
     @Test
+    fun `looking at the albums keeps the open tags and the search`() {
+        tag("with/family", 1L)
+        openTags()
+        waitFor(onTag("with"))
+        compose.onNodeWithContentDescription("with 아래의 태그").performClick()
+        compose.onNode(tab("앨범")).performClick()
+        compose.onNodeWithTag("search-tags").assertDoesNotExist()
+        compose.onNode(tab("태그")).performClick()
+        compose.onNode(onTag("with/family")).assertIsDisplayed()
+
+        compose.onNodeWithTag("search-tags").performTextInput("fam")
+        compose.onNode(tab("앨범")).performClick()
+        compose.onNode(tab("태그")).performClick()
+        compose.onNodeWithTag("search-tags").assert(hasText("fam"))
+        compose.onNode(onTag("with")).assertDoesNotExist()
+    }
+
+    @Test
     fun `without tags the list tells how to add one`() {
         openTags()
         waitFor(hasText("아직 태그가 없어요"))
@@ -278,6 +301,11 @@ class TagFlowTest {
         waitFor(hasText("trip") and isToggleable())
         choice("trip").assertIsOn()
         choice("with/family").assertIsOff()
+
+        // 달린 태그가 그대로 맞는 글을 적어도 새 태그가 그 위에 보인다.
+        compose.onNodeWithTag("tag-name").performTextInput("tri")
+        compose.onNodeWithTag("new-tag").assertIsDisplayed()
+        compose.onNodeWithTag("tag-name").performTextReplacement("")
 
         // 쓰던 태그를 적는 동안 제안하고, 누르면 단다.
         compose.onNodeWithTag("tag-name").performTextInput("fam")
@@ -324,6 +352,56 @@ class TagFlowTest {
         compose.onNodeWithTag("tag-name").performTextReplacement("new")
         compose.onNodeWithTag("new-tag").performClick()
         waitForStored(mapOf("all" to 3, "new" to 2, "some" to 2))
+    }
+
+    @Test
+    fun `a tag taken off in its own grid can be put back before the sheet closes`() {
+        tag("trip", 1L, 2L, 3L)
+        openTags()
+        openTag("trip")
+        waitForPhoto(3)
+        photoOf(1).performTouchInput { longClick() }
+        photoOf(2).performClick()
+        compose.onNodeWithTag("edit-tags").performClick()
+        waitFor(hasText("trip") and isToggleable())
+        choice("trip").performClick()
+        waitForStored(mapOf("trip" to 1))
+        compose.waitUntil(5_000L) { compose.onAllNodes(hasContentDescription("2026년 6월 1일 사진")).fetchSemanticsNodes().isEmpty() }
+        choice("trip").assertIsOff().performClick()
+        waitForStored(mapOf("trip" to 3))
+
+        choice("trip").performClick()
+        waitForStored(mapOf("trip" to 1))
+        compose.onNodeWithContentDescription("시트 닫기").performSemanticsAction(SemanticsActions.OnClick)
+        waitFor(hasText("고르기"))
+        // 떠난 사진이 돌아와도 저절로 골라져 있지 않다.
+        tag("trip", 1L)
+        waitForPhoto(1)
+        compose.onNodeWithText("고르기").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a photo untagged in full screen can still be turned to after the app was killed`() {
+        val id = tag("trip", 1L, 2L, 3L)
+        val saved = SavedStateHandle(mapOf("photoId" to 2L, "from" to OpenedFrom.Tag, "key" to "$id"))
+
+        fun viewer() =
+            ViewerViewModel(saved, photos, favorites, calendar, albums, places = FakePlaces(), tags, hidden, decoder = DrawnDecoder())
+
+        fun ViewerViewModel.waitForPages() =
+            runBlocking {
+                withTimeout(5_000L) { state.first { it?.pages?.pages?.map { page -> page.id } == listOf(3L, 2L, 1L) } }
+            }
+        viewer().run {
+            waitForPages()
+            runBlocking {
+                val collecting = launch { state.collect {} }
+                tags.setTag(id, setOf(2L), isOn = false)
+                withTimeout(5_000L) { while (saved.get<LongArray>("untagged")?.toList() != listOf(2L)) delay(10L) }
+                collecting.cancel()
+            }
+        }
+        viewer().waitForPages()
     }
 
     @Test

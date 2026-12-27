@@ -55,18 +55,25 @@ class TagPathTest {
 
     @Test
     fun `lower tags follow their upper tag even when another name sorts between them`() {
-        listOf("with", "with friends", "with/family", "With/art", "without", "가족", "with/family/2026")
+        listOf("with", "with friends", "with/family", "with/art", "without", "가족", "with/family/2026")
             .map(::TagPath)
             .sortedWith(tagOrder())
             .map { it.text }
             .filter { it.startsWith("with", ignoreCase = true) } shouldBe
-            listOf("with", "With/art", "with/family", "with/family/2026", "with friends", "without")
+            listOf("with", "with/art", "with/family", "with/family/2026", "with friends", "without")
+    }
+
+    /** 터키어의 ı 와 i 는 대소문자를 가리지 않고 견주면 같지만 다른 태그다. */
+    @Test
+    fun `letters that only look alike in upper case do not mix up the levels`() {
+        val sorted = listOf("kır/b", "kir/a", "kis", "kır", "kir").map(::TagPath).sortedWith(tagOrder())
+        listOf("kır/b", "kir/a").map(::TagPath).forEach { lower -> sorted[sorted.indexOf(lower) - 1] shouldBe lower.parent }
     }
 
     @Test
-    fun `searching keeps the slash being typed`() {
-        TagPath.searchKey("#With/") shouldBe "with/"
-        TagPath.searchKey(" / fam") shouldBe "/fam"
+    fun `searching ignores the slashes that naming ignores`() {
+        TagPath.searchKey("#With/") shouldBe "with"
+        TagPath.searchKey("/with//Family/") shouldBe "with/family"
         TagPath.searchKey(" # ") shouldBe ""
     }
 }

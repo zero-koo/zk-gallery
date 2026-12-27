@@ -33,7 +33,7 @@ data class TagPath(
         const val MAX_LENGTH = 100
 
         fun read(typed: String): TypedTag {
-            val names = typed.names().filter { it.isNotEmpty() }
+            val names = typed.names()
             val text = names.joinToString("$SEPARATOR")
             return when {
                 names.isEmpty() -> TypedTag.Empty
@@ -43,7 +43,7 @@ data class TagPath(
             }
         }
 
-        /** 찾을 글. [key] 에 이것이 들어 있는 태그를 찾는다. 「with/」처럼 적는 도중의 빗금은 남긴다. */
+        /** 찾을 글. [key] 에 이것이 들어 있는 태그를 찾는다. [read] 처럼 앞뒤와 겹친 빗금은 뺀다. */
         fun searchKey(typed: String): String = typed.names().joinToString("$SEPARATOR").folded()
 
         private fun String.names(): List<String> =
@@ -54,6 +54,7 @@ data class TagPath(
                 .trimStart(' ', MARK)
                 .split(SEPARATOR)
                 .map { it.trim() }
+                .filter { it.isNotEmpty() }
 
         private fun String.folded(): String = Normalizer.normalize(lowercase(Locale.ROOT), Normalizer.Form.NFC)
     }
@@ -105,7 +106,7 @@ fun tagOrder(): Comparator<TagPath> {
     return Comparator { a, b ->
         val left = a.names
         val right = b.names
-        val differs = left.indices.firstOrNull { it >= right.size || !left[it].equals(right[it], ignoreCase = true) }
+        val differs = left.indices.firstOrNull { it >= right.size || left[it] != right[it] }
         when {
             differs == null -> left.size - right.size
             differs >= right.size -> 1

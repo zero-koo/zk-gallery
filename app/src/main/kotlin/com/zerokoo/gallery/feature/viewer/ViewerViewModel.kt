@@ -102,7 +102,10 @@ class ViewerViewModel
         /** 여기서 앨범에서 뺀 사진. 저장이 끝나기를 기다리지 않고 다음 사진으로 넘어간다. */
         private val removed = MutableStateFlow(emptySet<Long>())
 
-        /** 연 뒤로 한 번이라도 이 태그가 달려 있던 사진. 별처럼, 여기서 태그를 뗀 사진도 닫을 때까지는 넘겨 볼 수 있다. */
+        /** 여기서 연 태그를 뗀 사진. 별을 푼 사진처럼 전체 화면을 닫을 때까지는 넘겨 볼 수 있다. */
+        private val untagged = saved.getMutableStateFlow("untagged", LongArray(0))
+
+        /** 마지막으로 읽었을 때 연 태그가 달려 있던 사진. */
         @Volatile private var tagged = emptySet<Long>()
 
         private val route = saved.toRoute<ViewerRoute>()
@@ -151,8 +154,10 @@ class ViewerViewModel
 
                 OpenedFrom.Tag -> {
                     combine(photos.photosByDayFlow(reuse = justOpened), tags.contentsFlow(checkNotNull(route.key).toLong())) { all, tag ->
-                        tagged += tag?.photoIds.orEmpty()
-                        all.filter { it.mediaStoreId in tagged }
+                        val now = tag?.photoIds.orEmpty()
+                        untagged.value += (tagged - now).toLongArray()
+                        tagged = now
+                        all.filter { it.mediaStoreId in now || it.mediaStoreId in untagged.value }
                     }
                 }
 

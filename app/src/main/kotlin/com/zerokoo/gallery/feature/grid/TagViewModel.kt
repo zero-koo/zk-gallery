@@ -41,7 +41,7 @@ data class TagUiState(
 class TagViewModel
     @Inject
     constructor(
-        saved: SavedStateHandle,
+        private val saved: SavedStateHandle,
         private val tags: TagRepository,
         photos: PhotoRepository,
         favorites: FavoritesRepository,
@@ -69,7 +69,9 @@ class TagViewModel
             viewModelScope.launch { settings.setDensity(width, density) }
         }
 
+        /** 경로의 이름도 바꾼다. 되살아난 직후에 옛 이름이 보이지 않는다. */
         fun rename(to: TagPath) {
+            saved[TagRoute::name.name] = to.text
             viewModelScope.launch { tags.rename(route.id, to) }
         }
 

@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +90,6 @@ private enum class Shown(
     System(R.string.albums_system, listOf(AlbumKind.System)),
 }
 
-/** 앨범 화면을 나눈 둘. */
 private enum class Side(
     @param:StringRes val label: Int,
 ) {
@@ -128,6 +128,7 @@ fun AlbumsContent(
     var naming by rememberSaveable { mutableStateOf(false) }
 
     var side by rememberSaveable { mutableStateOf(Side.Albums) }
+    val kept = rememberSaveableStateHolder()
     val grid = rememberLazyGridState()
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { if (side == Side.Albums) grid.canScrollBackward else list.canScrollBackward } }
@@ -149,9 +150,11 @@ fun AlbumsContent(
             }
         },
     ) { barColor, listPadding ->
-        when (side) {
-            Side.Albums -> albums?.let { AlbumList(it, grid, barColor, listPadding, onOpen) }
-            Side.Tags -> tags()?.let { TagList(it, list, barColor, listPadding, onOpenTag) }
+        kept.SaveableStateProvider(side) {
+            when (side) {
+                Side.Albums -> albums?.let { AlbumList(it, grid, barColor, listPadding, onOpen) }
+                Side.Tags -> tags()?.let { TagList(it, list, barColor, listPadding, onOpenTag) }
+            }
         }
     }
 
