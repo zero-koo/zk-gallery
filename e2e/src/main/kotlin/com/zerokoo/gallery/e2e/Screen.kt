@@ -49,6 +49,12 @@ object Screen {
         waitUntil("$what 에 글을 쓴다") { device.findObject(what)?.also { it.text = text } }
     }
 
+    /** 글 칸에서 엔터를 친다. 키보드가 뜨면 창이 밀려 올라가, 창의 단추는 자리를 잰 뒤에도 움직일 수 있다. */
+    fun pressEnter(field: BySelector) {
+        waitUntil("$field 이 글을 받는다") { device.findObject(field)?.takeIf { it.isFocused && hasFocus(it.applicationPackage) } }
+        device.pressEnter()
+    }
+
     /**
      * 움직이는 것을 누르면 손가락이 닿을 때는 다른 것이 그 자리에 있다. 두 번 이어 본 자리가 같아야 멈춘 것이다.
      * 막 뜬 창은 단추가 보여도 초점을 받기 전에는 누른 것을 버릴 때가 있다.
