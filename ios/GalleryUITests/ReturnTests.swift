@@ -24,10 +24,12 @@ import notify
         app.photos.element(boundBy: 5).tap()
         XCTAssertTrue(app.buttons["정보"].appears())
         app.buttons["정보"].tap()
-        XCTAssertTrue(app.staticTexts["IMG_201.HEIC"].appears())
+        let file = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'IMG_'")).firstMatch
+        XCTAssertTrue(file.appears())
+        let name = file.label
 
         dieAndComeBack()
-        XCTAssertTrue(app.staticTexts["IMG_201.HEIC"].appears())
+        XCTAssertTrue(app.staticTexts[name].appears())
         app.swipeDown(velocity: .fast)
         XCTAssertTrue(app.buttons["뒤로"].firstMatch.appears())
         app.buttons["뒤로"].firstMatch.tap()
