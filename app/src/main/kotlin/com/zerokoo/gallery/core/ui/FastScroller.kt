@@ -67,7 +67,7 @@ interface ScrollHeights {
     /** 끝까지 넘긴 높이. */
     val scrollable: Int
 
-    /** 그 높이에 있는 줄의 첫 자리와, 그 줄에서 더 넘긴 높이. */
+    /** 그 높이로 넘길 때 목록에 줄 줄의 첫 자리와, 그 줄에서 더 넘긴 높이. 아래에서부터 놓는 목록이면 화면의 아래에 오는 줄이다. */
     fun itemAt(height: Int): Pair<Int, Int>
 }
 
