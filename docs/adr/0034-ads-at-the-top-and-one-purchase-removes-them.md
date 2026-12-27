@@ -46,7 +46,7 @@
 - 권한은 `check*Permissions` 의 목록과 같아야 한다. `BILLING` 하나가 늘었다. 광고 SDK 의 매니페스트는 WorkManager 가 쓰는 `RECEIVE_BOOT_COMPLETED` 를 지우므로 앱이 직접 적는다.
 - `network_security_config` 에 구글의 광고 주소 여섯을 더한다. `doubleclick.net`, `googlesyndication.com`, `googleadservices.com`, `googletagservices.com` 은 시험 광고가 쓰는 것을 보았다. `2mdn.net` 과 `adtrafficquality.google` 은 시험 광고에서는 보지 못했고, 진짜 광고의 그림과 가짜 누름을 가리는 코드가 오는 구글의 주소라 넣었다.
 - lint `BannedNetworkApi` 는 풀지 않는다. 앱의 코드는 여전히 네트워크를 쓰지 않는다.
-- 디버그 앱의 StrictMode 는 광고 SDK, 광고만 쓰는 웹뷰, 결제가 상태를 알리는 라이브러리(datatransport)의 코드에서 난 위반만 넘긴다.
+- 디버그 앱의 StrictMode 는 광고 SDK 와 그것이 쓰는 Cronet, 광고만 쓰는 웹뷰, 결제가 상태를 알리는 라이브러리(datatransport)의 코드에서 난 위반만 넘긴다.
 
 2026-12-27 에 에뮬레이터에서 인증서를 바꾼 빌드로 나가는 요청을 풀어 보았다. 표식을 넣은 파일, 폴더, 앨범, 태그의 이름과 사진의 번호, 찍은 곳을 110개 요청에서 찾았고 하나도 없었다. 광고 요청에는 `rdp=1`, `ppt=1`, `adid_p=0`, 등급 `G` 가 있었다. 산 것으로 적은 앱은 광고에 한 번도 연결하지 않았다. 광고 요청의 `ms` 와 `blob` 은 SDK 가 암호로 묶어 보내 안을 볼 수 없었다.
 

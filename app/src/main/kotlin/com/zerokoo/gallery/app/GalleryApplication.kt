@@ -101,6 +101,7 @@ private fun Violation.isFromGoogleMaps() =
 
 /**
  * 광고 SDK 와 광고만 쓰는 웹뷰는 액티비티가 아닌 앱의 컨텍스트로 창을 묻고, 결제 라이브러리는 표시하지 않은 소켓으로 자기 상태를 구글에 알린다.
+ * 광고 SDK 는 Cronet 으로 연결하고, Play 서비스의 것이 없거나 낡은 기기에서는 자바로 된 것이 표시하지 않은 소켓을 연다.
  * 그 코드에서 난 것만 넘긴다. See docs/adr/0034.
  */
 private fun Violation.isFromAdsOrBilling() =
@@ -112,4 +113,5 @@ private fun Violation.isFromAdsOrBilling() =
 private fun Violation.passesThrough(isTheirs: (StackTraceElement) -> Boolean) =
     generateSequence<Throwable>(this) { it.cause }.flatMap { it.stackTrace.asSequence() }.any(isTheirs)
 
-private val AdsAndBilling = listOf("ads_mobile_sdk.", "com.google.android.libraries.ads.", "com.google.android.datatransport.")
+private val AdsAndBilling =
+    listOf("ads_mobile_sdk.", "com.google.android.libraries.ads.", "org.chromium.net.", "com.google.android.datatransport.")
