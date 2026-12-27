@@ -20,7 +20,7 @@ nonisolated struct Day: Codable, Hashable, Sendable {
     }
 }
 
-/// 달마다, 날마다 나눈 사진. 최근 달부터 놓는다. 앞날의 사진은 격자와 달리 제 날짜에 둔다.
+/// 달마다, 날마다 나눈 사진. 오래된 달부터 놓는다. 앞날의 사진은 격자와 달리 제 날짜에 둔다.
 nonisolated struct PhotoCalendar: Equatable, Sendable {
     struct Month: Equatable, Sendable {
         /// 그달이 시작하는 때.
@@ -43,8 +43,8 @@ nonisolated struct PhotoCalendar: Equatable, Sendable {
 
     let photos: PhotosByDay
     let calendar: Calendar
-    /// 이번 달부터 가장 오래된 사진의 달까지 빠짐없이 있다. 앞날의 달은 사진이 있는 것만 있다.
-    /// 시계가 틀린 사진 한 장 때문에 빈 달 수백 개가 맨 위에 놓이지 않게 한다.
+    /// 가장 오래된 사진의 달부터 이번 달까지 빠짐없이 있다. 앞날의 달은 사진이 있는 것만 있다.
+    /// 시계가 틀린 사진 한 장 때문에 빈 달 수백 개가 맨 아래에 놓이지 않게 한다.
     let months: [Month]
 
     init(_ photos: PhotosByDay, calendar: Calendar = .current) {
@@ -59,12 +59,12 @@ nonisolated struct PhotoCalendar: Equatable, Sendable {
         }
         let thisMonth = calendar.startOfMonth(for: photos.today)
         let oldest = days.keys.min() ?? thisMonth
-        let ahead = days.keys.filter { $0 > thisMonth }.sorted(by: >)
+        let ahead = days.keys.filter { $0 > thisMonth }.sorted()
         let past = sequence(first: thisMonth) { calendar.startOfMonth(for: $0.addingTimeInterval(-1)) }
             .prefix { $0 == thisMonth || $0 >= oldest }
         self.photos = photos
         self.calendar = calendar
-        months = (ahead + past).map { start in
+        months = (past.reversed() + ahead).map { start in
             Month(
                 start: start,
                 blanks: (calendar.component(.weekday, from: start) - calendar.firstWeekday + 7) % 7,

@@ -33,6 +33,9 @@ nonisolated struct CalendarLayout: Equatable {
         height = next
     }
 
+    /// 가장 최근 달이 화면의 아래에 닿게 넘길 만큼. 한 화면이 되지 않으면 0 이다.
+    func end(in viewport: CGFloat) -> CGFloat { max(height - viewport, 0) }
+
     func top(ofMonth month: Int) -> CGFloat { tops[month] }
 
     /// 맨 위에 놓이는 달의 이름은 화면의 제목이 대신하므로 머리글이 없다.
@@ -55,7 +58,7 @@ nonisolated struct CalendarLayout: Equatable {
     /// 잡은 주가 제 높이에 오게 넘길 만큼. 그 달이 없어졌으면 그보다 앞선 가장 가까운 달에 둔다.
     func offset(for held: HeldWeek) -> CGFloat {
         let start = held.month.start(in: calendar.calendar)
-        let month = min(calendar.months.firstPlace { $0.start <= start }, tops.count - 1)
+        let month = max(calendar.months.firstPlace { $0.start > start } - 1, 0)
         return tops[month] + header(ofMonth: month) + held.weeks * cell.height - held.y
     }
 }

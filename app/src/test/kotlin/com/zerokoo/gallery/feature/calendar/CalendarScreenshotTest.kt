@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeDown
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.app.PlaceholderApp
@@ -65,14 +65,19 @@ class CalendarScreenshotTest(
     fun calendar() {
         val state =
             when (name) {
-                "indexing-phone-dark", "indexing-unfolded-light" -> STATE.copy(indexPercent = 42)
+                "indexing-phone-dark", "indexing-unfolded-light" -> STATE.copy(indexing = Indexing(42))
+
+                // 오래된 달이 위에 더해져도 밀리지 않게 아래에 붙인다.
+                "indexing-one-month" -> STATE.copy(months = listOf(JUNE), unknown = null, indexing = Indexing(1))
 
                 // 15일에는 사진이 없다.
                 "today-without-photos" -> STATE.copy(today = JUNE.atDay(15))
 
-                "first-week" -> STATE.copy(today = JUNE.atDay(2), unknown = null)
+                "first-week" -> STATE.copy(today = JUNE.atDay(2), months = listOf(JUNE), unknown = null)
 
-                "large-text-long-month" -> STATE.copy(months = STATE.months.map { it.plusMonths(3) }, unknown = null)
+                "last-week" -> STATE.copy(today = JUNE.atDay(30), unknown = null)
+
+                "large-text-long-month" -> STATE.copy(months = STATE.months.map { it.plusMonths(4) }, unknown = null)
 
                 else -> STATE
             }
@@ -92,11 +97,11 @@ class CalendarScreenshotTest(
 
     private fun dragHandle() {
         compose.mainClock.autoAdvance = false
-        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(durationMillis = 100) }
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(durationMillis = 100) }
         compose.mainClock.advanceTimeBy(500L)
         compose.onNodeWithTag("fast-scroller").performTouchInput {
             down(center)
-            moveBy(Offset(0f, 700f))
+            moveBy(Offset(0f, -700f))
         }
         compose.mainClock.advanceTimeBy(500L)
     }
@@ -110,7 +115,7 @@ class CalendarScreenshotTest(
                 today = JUNE.atDay(17),
                 months = (0L..23L).map(JUNE::minusMonths),
                 unknown = DayBucket(2, GridPhoto(3L, null, 0L)),
-                indexPercent = null,
+                indexing = null,
             )
 
         /** 사흘에 하루는 비우고, 오월은 모두 비운다. */
@@ -129,23 +134,31 @@ class CalendarScreenshotTest(
                 }
             }
 
-        /** 5 는 유월의 가운데다. 유월과 비어 있는 오월이 함께 보인다. */
+        /** 아래에서 세어 일월의 셋째 주다. 그 위에 지난해의 십이월이 보인다. */
+        private const val NEW_YEAR = 33
+
         @JvmStatic
         @Parameters(name = "{0}")
         fun cases(): List<Array<Any>> =
             listOf(
                 arrayOf("phone-light", "$PHONE-notnight-420dpi", 1f, 0),
-                arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, 5),
-                arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, 5),
+                arrayOf("phone-dark", "$PHONE-night-420dpi", 1f, 0),
+                arrayOf("folded-light", "$FOLDED-notnight-420dpi", 1f, 0),
                 arrayOf("folded-dark", "$FOLDED-night-420dpi", 1f, 0),
-                arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 5),
+                arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 0),
                 arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
+                arrayOf("new-year-folded-light", "$FOLDED-notnight-420dpi", 1f, NEW_YEAR),
+                arrayOf("new-year-folded-dark", "$FOLDED-night-420dpi", 1f, NEW_YEAR),
+                arrayOf("new-year-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, NEW_YEAR),
+                arrayOf("new-year-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, NEW_YEAR),
                 arrayOf("fast-scroll-phone-light", "$PHONE-notnight-420dpi", 1f, 0),
                 arrayOf("fast-scroll-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
                 arrayOf("indexing-phone-dark", "$PHONE-night-420dpi", 1f, 0),
                 arrayOf("indexing-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 0),
+                arrayOf("indexing-one-month", "$PHONE-notnight-420dpi", 1f, 0),
                 arrayOf("today-without-photos", "$PHONE-notnight-420dpi", 1f, 0),
                 arrayOf("first-week", "$PHONE-night-420dpi", 1f, 0),
+                arrayOf("last-week", "$PHONE-notnight-420dpi", 1f, 0),
                 arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, 1),
                 arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, 1),
                 arrayOf("large-text-long-month", "en-w360dp-h800dp-notnight-420dpi", 2f, 0),
