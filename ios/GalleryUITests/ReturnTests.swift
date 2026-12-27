@@ -74,6 +74,25 @@ import notify
         XCTAssertTrue(eventually { (try? seenPhotos().prefix(8)).map { !seen.isDisjoint(with: $0) } == true })
     }
 
+    func testComesBackToTheOldestMonthWithItsTitle() {
+        launch(["-fakePhotoDays", "0,120"])
+        app.buttons["달력"].tap()
+        let bar = app.navigationBars.firstMatch
+        let oldest = app.buttons.matching(NSPredicate(format: "label ENDSWITH '일, 사진 2장'")).firstMatch
+        for _ in 0..<5 where bar.frame.height < 60 { app.swipeDown() }
+        XCTAssertTrue(eventually { bar.frame.height > 100 })
+        // 큰 제목이 막 접힌 만큼만 넘긴다.
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        from.press(
+            forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -130)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(eventually { bar.frame.height < 60 })
+        let (label, before) = (oldest.label, oldest.frame)
+
+        dieAndComeBack()
+        XCTAssertTrue(app.buttons[label].appears())
+        XCTAssertTrue(eventually { bar.frame.height < 60 && abs(app.buttons[label].frame.minY - before.minY) < 2 })
+    }
+
     func testComesBackToTheClusterOnTheMap() {
         launch(["-fakePhotos", "300", "-fakePlaces", "cities"])
         app.buttons["지도"].tap()
