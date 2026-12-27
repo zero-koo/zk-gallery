@@ -6,7 +6,7 @@ Play Console 의 「스토어 등록정보」에 붙여 넣을 글이다. 앱에
 |---|---|---|---|
 | 앱 이름 | 30자 | 10 | 10 |
 | 짧은 설명 | 80자 | 51 | 77 |
-| 자세한 설명 | 4,000자 | 1,326 | 2,507 |
+| 자세한 설명 | 4,000자 | 1,455 | 2,798 |
 
 글자 수는 빈칸과 줄바꿈을 넣어 셌다. 한글도 한 글자로 센다. 고친 뒤에는 다시 센다.
 
@@ -14,7 +14,7 @@ Play Console 의 「스토어 등록정보」에 붙여 넣을 글이다. 앱에
 python3 -c 'import re; [print(len(t)) for t in re.findall(r"```text\n(.*?)\n```", open("docs/store/listing.md").read(), re.S)]'
 ```
 
-기본 언어는 한국어로 하고 영어(미국)를 더한다. 분류는 앱, 「사진」(Photography)이다. 구글의 [분류표](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)가 사진 관리 앱을 여기에 넣는다. 광고와 앱 안에서 사는 것은 없다.
+기본 언어는 한국어로 하고 영어(미국)를 더한다. 분류는 앱, 「사진」(Photography)이다. 구글의 [분류표](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)가 사진 관리 앱을 여기에 넣는다. 광고가 있고, 앱 안에서 사는 것(광고 없애기)이 있다. Play 가 그 표시를 저절로 붙인다.
 
 ## 한국어
 
@@ -33,7 +33,9 @@ zk-gallery
 자세한 설명
 
 ```text
-zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진을 인터넷으로 보내지 않습니다. 인터넷은 지도를 볼 때만 씁니다. 계정도 광고도 없습니다.
+zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진을 인터넷으로 보내지 않습니다. 인터넷은 지도와 광고, 결제에만 씁니다. 계정은 없습니다.
+
+사진, 달력, 앨범 화면의 위에 광고가 하나 있습니다. 광고 없애기를 한 번 사면 사라집니다.
 
 사진 보기
 • 최근 사진부터 날마다 나눠 보여 줍니다.
@@ -73,6 +75,7 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진�
 • 사진을 보는 권한을 묻습니다. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있습니다.
 • 사진을 찍은 곳은 직접 켰을 때만 읽고, 끄면 지웁니다. 기기가 지금 있는 위치는 읽지 않습니다.
 • 지도를 열면 구글이 어느 지역의 지도를 보는지 알 수 있습니다. 사진과 찍은 곳의 목록은 보내지 않습니다.
+• 광고는 구글이 보여 줍니다. 사진, 앨범과 태그의 이름, 찍은 곳은 광고에 넘기지 않습니다. 관심사에 맞춘 광고는 받지 않습니다.
 • 사진은 직접 공유할 때만 다른 앱으로 나갑니다. 원본 그대로 나가므로 찍은 곳이 들어 있을 수 있습니다.
 • 전체 화면으로 보는 동안에는 화면을 캡처할 수 없습니다.
 
@@ -101,7 +104,9 @@ Browse your photos by date, calendar, or map. Photos never leave your device.
 자세한 설명
 
 ```text
-zk-gallery is a gallery for the photos on your phone. It doesn't send your photos over the internet. The internet is used only when you view the map. There are no accounts and no ads.
+zk-gallery is a gallery for the photos on your phone. It doesn't send your photos over the internet. The internet is used only for the map, ads, and purchases. There are no accounts.
+
+There is one ad at the top of the photos, calendar, and albums screens. Buy Remove ads once and it goes away.
 
 Photos
 • See your photos day by day, newest first.
@@ -141,6 +146,7 @@ Privacy
 • The app asks to see your photos. From Android 14 you can show it just the photos you pick.
 • It reads where photos were taken only if you turn that on, and deletes it when you turn it off. It doesn't read where your device is now.
 • When you open the map, Google can tell which area you are looking at. Your photos and the list of places are not sent.
+• Ads are shown by Google. Your photos, the names of albums and tags, and where photos were taken are never passed to ads. The app asks for ads that aren't based on your interests.
 • A photo goes to another app only when you share it. It is the original file, so it can include the place it was taken.
 • The screen can't be captured while a photo is open in full screen.
 

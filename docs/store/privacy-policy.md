@@ -16,7 +16,7 @@
 >
 > **사진은 기기를 떠나지 않습니다. 개발자는 아무 자료도 모으지 않습니다.**
 >
-> zk-gallery 는 개인 개발자 [개발자 이름]이 만든 안드로이드 갤러리 앱입니다. 사진과 기록을 인터넷으로 보내지 않습니다. 인터넷은 지도를 볼 때만 쓰고, 그때 구글이 받는 것은 [아래](#지도를-볼-때)에 있습니다. 개발자는 사용자의 자료를 받거나 볼 수 없습니다. 계정과 광고, 사용 통계를 모으는 도구도 없습니다.
+> zk-gallery 는 개인 개발자 [개발자 이름]이 만든 안드로이드 갤러리 앱입니다. 사진과 기록을 인터넷으로 보내지 않습니다. 인터넷은 [지도를 볼 때](#지도를-볼-때)와 [광고를 받을 때](#광고), [광고 없애기를 샀는지 물을 때](#광고-없애기)만 쓰고, 그때 구글이 받는 것은 아래에 있습니다. 개발자는 사용자의 자료를 받거나 볼 수 없습니다. 계정은 없습니다.
 >
 > ## 앱이 보는 것
 >
@@ -36,6 +36,8 @@
 > - 찍은 곳 읽기를 켠 경우에만, 사진을 찍은 곳의 위도와 경도
 > - 지도를 본 경우에만, 구글의 SDK 가 받아 둔 지도의 그림. 찍은 곳 읽기를 꺼도 남을 수 있습니다. 앱의 저장 공간을 비우면 지워집니다.
 > - 켠 경우에만, 오류 기록
+> - 광고 없애기를 샀는지
+> - 광고가 나온 경우에만, 구글의 SDK 가 광고를 보이려고 둔 파일과 번호. 앱의 저장 공간을 비우면 지워집니다.
 >
 > 다른 앱에서 연 사진은 보여 주기만 하고 앱의 저장 공간에 복사하지 않습니다.
 >
@@ -50,18 +52,34 @@
 > - 사진, 찍은 곳의 목록, 지도에 놓인 핀의 자리는 보내지 않습니다.
 > - 「구글 지도」나 「구글 지도에서 열기」를 누르면 고른 핀 한 곳의 위도와 경도가 기기의 구글 지도 앱으로 나갑니다.
 >
-> 구글이 이 자료를 쓰는 방법은 [구글 개인정보처리방침](https://policies.google.com/privacy)에 있습니다. 지도를 열지 않으면 아무것도 나가지 않습니다.
+> 구글이 이 자료를 쓰는 방법은 [구글 개인정보처리방침](https://policies.google.com/privacy)에 있습니다. 지도를 열지 않으면 지도 때문에 나가는 것은 없습니다.
+>
+> ## 광고
+>
+> 사진, 달력, 앨범 화면의 위에 구글의 광고(Google Mobile Ads SDK)가 나옵니다. 광고 없애기를 사면 광고가 사라지고, 앱은 광고 때문에 구글에 연결하지 않습니다.
+>
+> - 사진, 파일과 앨범과 태그의 이름, 찍은 곳, 찾은 글은 광고에 넘기지 않습니다.
+> - 구글의 SDK 가 인터넷 주소와 거기서 짐작한 대략의 위치, 기기 모델과 안드로이드 버전, 화면의 크기와 언어, 앱을 켠 것과 광고를 보고 누른 것, 광고에서 난 오류와 속도, 앱과 기기의 가명 번호를 모으고 나눕니다. 구글은 이것을 광고를 보이고, 세고, 가짜 누름을 막는 데 씁니다.
+> - 관심사에 맞춘 광고를 받지 않도록 요청합니다. 기기의 광고 ID 를 읽는 권한은 앱에서 뺐습니다.
+> - 광고를 누르면 브라우저나 구글 플레이가 열립니다. 그 뒤에는 그곳의 방침을 따릅니다.
+>
+> 구글이 이 자료를 쓰는 방법은 [구글이 파트너의 앱에서 받은 정보를 쓰는 방법](https://policies.google.com/technologies/partner-sites)에 있습니다.
+>
+> ## 광고 없애기
+>
+> 앱은 열릴 때마다 광고 없애기를 샀는지 기기의 구글 플레이에 묻고, 샀는지만 기기에 적습니다. 결제는 구글 플레이가 하며, 앱은 카드 번호나 이름을 받지 않습니다. 구글의 결제 라이브러리는 일이 잘 됐는지와 오류를 구글에 알립니다. 산 뒤에도 그렇습니다.
 >
 > ## 쓰는 권한
 >
 > - 사진 보기(`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, 안드로이드 12 이하에서는 `READ_EXTERNAL_STORAGE`): 사진을 보여 줍니다.
 > - 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`): 찍은 곳 읽기를 켤 때만 씁니다. 안드로이드가 창 없이 허락하기도 하므로, 앱이 먼저 까닭을 보이고 사용자가 시작을 눌러야 읽습니다.
-> - 인터넷에 연결하기(`INTERNET`): 지도의 그림을 받을 때만 씁니다.
-> - 네트워크 연결 상태 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 포그라운드 서비스(`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): 지도와 색인을 만드는 라이브러리가 더한 것입니다.
+> - 인터넷에 연결하기(`INTERNET`): 지도와 광고, 광고 없애기의 결제에만 씁니다.
+> - 구글 플레이로 결제하기(`com.android.vending.BILLING`): 광고 없애기를 사고 되찾는 데 씁니다.
+> - 네트워크 연결 상태 보기, 기기를 잠시 깨워 두기, 기기가 켜진 것을 알기, 포그라운드 서비스(`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): 지도와 광고, 색인을 만드는 라이브러리가 씁니다.
 >
 > ## 다른 앱으로 나가는 것
 >
-> 사용자가 공유를 누르고 받을 앱을 고를 때만 사진이 그 앱으로 나갑니다. 원본 그대로 나가므로 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있습니다. 받은 앱이 사진을 어떻게 쓰는지는 그 앱의 방침을 따릅니다. 아래의 오류 기록도 직접 공유할 때만 나갑니다. 이 둘과 위의 지도 말고는 자료를 주는 곳이 없습니다.
+> 사용자가 공유를 누르고 받을 앱을 고를 때만 사진이 그 앱으로 나갑니다. 원본 그대로 나가므로 찍은 날짜와 곳, 카메라 같은 정보가 들어 있을 수 있습니다. 받은 앱이 사진을 어떻게 쓰는지는 그 앱의 방침을 따릅니다. 아래의 오류 기록도 직접 공유할 때만 나갑니다. 이 둘과 위의 지도, 광고, 결제 말고는 자료를 주는 곳이 없습니다.
 >
 > ## 오류 기록
 >
@@ -78,7 +96,7 @@
 > - 사진 권한을 모두 끄면 다음에 앱을 열 때 미리보기를 지웁니다.
 > - 찍은 곳 읽기를 끄면 읽어 둔 위도와 경도를 바로 지웁니다. 안드로이드 설정에서 권한을 끄면 다음에 앱을 열 때 지웁니다. 사진 파일에 적힌 것은 바꾸지 않습니다.
 > - 오류 기록을 끄면 남아 있던 기록을 지웁니다.
-> - 개발자가 가진 자료가 없으므로 개발자에게 지워 달라고 할 것은 없습니다. 지도를 보는 동안 구글이 받은 것은 구글의 방침을 따릅니다.
+> - 개발자가 가진 자료가 없으므로 개발자에게 지워 달라고 할 것은 없습니다. 지도와 광고, 결제에서 구글이 받은 것은 구글의 방침을 따릅니다.
 >
 > ## 앱 밖의 일
 >
@@ -104,7 +122,7 @@
 >
 > **Your photos never leave your device. The developer collects nothing.**
 >
-> zk-gallery is an Android gallery app made by [개발자 이름], an individual developer. The app doesn't send your photos or records over the internet. The internet is used only when you view the map, and what Google receives then is [described below](#when-you-view-the-map). The developer can't receive or see your data. There are no accounts, no ads, and no analytics tools.
+> zk-gallery is an Android gallery app made by [개발자 이름], an individual developer. The app doesn't send your photos or records over the internet. The internet is used only [when you view the map](#when-you-view-the-map), [to show ads](#ads), and [to ask whether you bought Remove ads](#remove-ads). What Google receives then is described below. The developer can't receive or see your data. There are no accounts.
 >
 > ## What the app sees
 >
@@ -124,6 +142,8 @@
 > - The latitude and longitude of where photos were taken, only if you turn that on
 > - Only if you view the map, the map that Google's SDK downloaded. It may stay after you turn off reading where photos were taken. Clearing the app's storage removes it.
 > - A crash log, only if you turn it on
+> - Whether you bought Remove ads
+> - Only if ads were shown, files and IDs that Google's SDK keeps for showing ads. Clearing the app's storage removes them.
 >
 > A photo you open from another app is only shown. It is not copied into the app's storage.
 >
@@ -138,18 +158,34 @@
 > - Your photos, the list of places, and the positions of the pins are not sent.
 > - If you tap Google Maps or Open in Google Maps, the latitude and longitude of the one pin you chose go to the Google Maps app on your device.
 >
-> How Google uses this data is covered by the [Google Privacy Policy](https://policies.google.com/privacy). If you don't open the map, nothing is sent.
+> How Google uses this data is covered by the [Google Privacy Policy](https://policies.google.com/privacy). If you don't open the map, nothing is sent because of it.
+>
+> ## Ads
+>
+> Google ads (Google Mobile Ads SDK) appear at the top of the photos, calendar, and albums screens. If you buy Remove ads, the ads go away and the app doesn't connect to Google for ads.
+>
+> - Your photos, the names of files, albums, and tags, where photos were taken, and what you search for are never passed to ads.
+> - Google's SDK collects and shares your internet address and the approximate location it suggests, device model and Android version, screen size and language, opening the app and seeing or tapping ads, errors and speed of the ads, and pseudonymous IDs of the app and device. Google uses them to show and count ads and to stop fake taps.
+> - The app asks for ads that aren't based on your interests. It gives up the permission to read your device's advertising ID.
+> - Tapping an ad opens your browser or Google Play. Their policies apply from there.
+>
+> How Google uses this data is described in [How Google uses information from sites or apps that use our services](https://policies.google.com/technologies/partner-sites).
+>
+> ## Remove ads
+>
+> Each time you open the app, it asks Google Play on your device whether you bought Remove ads, and it keeps only that fact on the device. Google Play handles the payment, and the app doesn't receive your card number or name. Google's billing library tells Google whether it worked and about errors, even after you buy.
 >
 > ## Permissions
 >
 > - Seeing photos (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`, and `READ_EXTERNAL_STORAGE` on Android 12 and earlier): to show your photos.
 > - Reading where photos were taken (`ACCESS_MEDIA_LOCATION`): used only when you turn that on. Android may allow it without asking you, so the app first explains why and reads nothing until you tap Start.
-> - Connecting to the internet (`INTERNET`): used only to download the map.
-> - Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and foreground services (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): added by the libraries for the map and the index.
+> - Connecting to the internet (`INTERNET`): used only for the map, ads, and buying Remove ads.
+> - Paying through Google Play (`com.android.vending.BILLING`): used to buy and restore Remove ads.
+> - Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and foreground services (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): used by the libraries for the map, ads, and the index.
 >
 > ## What goes to other apps
 >
-> A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How that app uses the photo is up to its own policy. The crash log below also leaves only when you share it. Apart from these and the map above, the app shares nothing.
+> A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How that app uses the photo is up to its own policy. The crash log below also leaves only when you share it. Apart from these and the map, ads, and purchase above, the app shares nothing.
 >
 > ## Crash log
 >
@@ -166,7 +202,7 @@
 > - If you turn off all photo access, the previews are deleted the next time you open the app.
 > - Turning off reading where photos were taken deletes the latitudes and longitudes right away. If you take the permission away in Android settings, they are deleted the next time you open the app. What is saved in your photo files doesn't change.
 > - Turning off the crash log deletes the log.
-> - The developer holds no data, so there is nothing to ask the developer to delete. What Google received while you viewed the map is covered by Google's policy.
+> - The developer holds no data, so there is nothing to ask the developer to delete. What Google received through the map, ads, and purchases is covered by Google's policy.
 >
 > ## Outside the app
 >

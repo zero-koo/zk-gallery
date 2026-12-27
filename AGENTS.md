@@ -1,12 +1,12 @@
 # AGENTS.md
 
-기기 안의 사진만 보는 갤러리 앱이다. 사진은 기기를 떠나지 않고 인터넷은 지도를 볼 때만 쓴다는 것이 이 앱의 약속이다.
+기기 안의 사진만 보는 갤러리 앱이다. 사진은 기기를 떠나지 않고 인터넷은 지도와 광고, 광고 없애기의 결제에만 쓴다는 것이 이 앱의 약속이다. 사진과 이름, 찍은 곳은 광고에 넘기지 않는다.
 
 안드로이드 앱은 레포의 루트에 있다. iOS 앱은 `ios/` 에 따로 만들고 용어, 모양, 스펙만 함께 쓴다([ADR 0025](docs/adr/0025-ios-lives-in-this-repo-without-shared-code.md)). 아래의 규칙 가운데 구글 지도, 권한, 테스트, 검사 도구, 명령, 함정은 안드로이드의 것이다. iOS 를 만들 때는 `docs/specs/ios-v1.md` 와 [iOS 의 명령과 함정](#ios)을 먼저 읽는다. iOS 는 크게 열거나 공유하는 사진의 원본이 iCloud 에만 있을 때도 인터넷을 쓴다([ADR 0027](docs/adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md)).
 
 ## 지킬 것
 
-- 앱의 코드에 네트워크를 넣지 않는다. 인터넷은 구글 지도 SDK 만 쓰고, 지도 화면을 열기 전에는 SDK 를 만들지 않는다([ADR 0024](docs/adr/0024-only-the-map-uses-the-internet.md)). 권한은 `app/build.gradle.kts` 의 목록과 같아야 한다. `check*Permissions` 가 합친 매니페스트를 본다. lint `BannedNetworkApi` 는 import 문만 본다. `java.net.URL(...)` 처럼 전체 이름으로 쓴 것은 잡지 못한다.
+- 앱의 코드에 네트워크를 넣지 않는다. 인터넷은 구글 지도, 광고, 결제의 SDK 만 쓴다. 지도 화면을 열기 전에는 지도를, 사지 않은 것을 알기 전에는 광고를 만들지 않는다([ADR 0024](docs/adr/0024-only-the-map-uses-the-internet.md), [0034](docs/adr/0034-ads-at-the-top-and-one-purchase-removes-them.md)). 권한은 `app/build.gradle.kts` 의 목록과 같아야 한다. `check*Permissions` 가 합친 매니페스트를 본다. lint `BannedNetworkApi` 는 import 문만 본다. `java.net.URL(...)` 처럼 전체 이름으로 쓴 것은 잡지 못한다.
 - 화면의 글은 문자열 리소스로 두고 한국어(`values-ko`)와 영어(`values`)를 함께 넣는다.
 - 화면은 휴대폰 크기와 펼친 폴드 크기에서 모두 본다.
 - `feature/*` 는 `core`, `data/repository`, `data/model`, `R` 만 쓰고 서로 부르지 않는다. `:konsist:test` 가 막는다.
@@ -73,7 +73,7 @@ base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때�
 
 ## 함정
 
-- 디버그 앱은 StrictMode 의 VM 규칙을 어기면 죽는다. 닫지 않은 자원이나 새는 액티비티가 그렇다. 구글 지도의 코드에서 난 것만 넘긴다(`GalleryApplication`). 액티비티는 StrictMode 가 의심하면 바로 죽지 않고, 다음 창이 초점을 받고 메인 스레드의 줄이 빈 뒤에도 남아 있을 때 죽는다(`ClosedActivities`). 이유는 logcat 의 `StrictMode` 에 있다. 안드로이드 11 에서는 시스템이 스스로 새는 것이 있어 닫지 않은 자원을 보지 않는다.
+- 디버그 앱은 StrictMode 의 VM 규칙을 어기면 죽는다. 닫지 않은 자원이나 새는 액티비티가 그렇다. 구글 지도와 광고, 결제의 코드에서 난 것만 넘긴다(`GalleryApplication`). 액티비티는 StrictMode 가 의심하면 바로 죽지 않고, 다음 창이 초점을 받고 메인 스레드의 줄이 빈 뒤에도 남아 있을 때 죽는다(`ClosedActivities`). 이유는 logcat 의 `StrictMode` 에 있다. 안드로이드 11 에서는 시스템이 스스로 새는 것이 있어 닫지 않은 자원을 보지 않는다.
 - 단위 테스트는 `GalleryApplication` 대신 빈 `Application` 으로 돈다(`robolectric.properties`). Robolectric 의 시스템 컨텍스트가 위의 StrictMode 를 어겨 테스트 프로세스가 죽기 때문이다. Hilt 가 필요한 테스트는 `@Config(application = HiltTestApplication::class)` 를 단다.
 - 단위 테스트의 안드로이드 버전은 `app/build.gradle.kts` 의 `robolectricAndroid` 에 있는 것뿐이다. `@Config(sdk)` 나 `targetSdk` 에 새 버전을 쓰거나 Robolectric 을 올리면 함께 고친다. 빠지면 `no artifacts found for` 로 실패한다.
 - 단위 테스트는 디버그에서만 돈다. 릴리스에는 Compose 테스트용 액티비티가 없다.
@@ -93,6 +93,9 @@ base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때�
 - 찍은 곳의 권한(`ACCESS_MEDIA_LOCATION`)은 `placePermissions` 로 사진 권한과 함께 요청한다. 일부 허용에서 혼자 요청하면 안드로이드가 창 없이 거절한다. 위도와 경도는 로그, 예외의 글, 테스트 이름에 적지 않는다.
 - 지도의 키는 `~/.config/zk-gallery/maps-api-key` 에 두면 빌드할 때 들어간다. 없으면 지도 화면이 안내를 보인다. 키가 든 매니페스트나 APK 를 올리거나 보여 주지 않는다. 키는 앱 이름과 서명으로 묶여 있어 이름이 다른 앱에서는 지도가 나오지 않을 수 있다. 폴드8 의 `benchmark` 앱에서는 열렸다.
 - 구글 지도의 그림은 기기의 Play 서비스가 그려서, 오래된 Play 서비스에서는 다르게 움직인다. 안드로이드 15 의 구글 API 이미지가 옛 렌더러를 쓴다. 매니페스트의 `org.apache.http.legacy` 를 빼면 앱이 죽고, 여백(`setPadding`)은 다음에 카메라가 움직일 때 적용된다.
+- 광고의 번호는 릴리스만 `~/.config/zk-gallery/admob-ids` 에서 읽고, 다른 앱은 늘 시험용을 쓴다. 진짜 광고를 부르거나 누르지 않는다. 구글 플레이가 없는 에뮬레이터에서는 사지 않은 것으로 보고 시험 광고가 나온다. 산 앱을 보려면 디버그 앱의 `shared_prefs/ad-free.xml` 에 `owned` 를 참으로 적는다.
+- 위에 광고를 두는 화면을 바꾸면 `GalleryApp` 의 `AdRoutes` 와 `BelowAd` 를 함께 고친다. 화면 테스트는 구글의 광고 대신 `FakeAd` 를, 결제 대신 `FakePlayStore` 를 쓴다.
+- 광고 SDK 의 매니페스트는 권한을 더할 뿐 아니라 지우기도 한다(`RECEIVE_BOOT_COMPLETED`). 버전을 올리면 `check*Permissions` 의 「없는 것」도 본다.
 - `:e2e` 는 앱의 프로세스 밖에서 `testTag` 로 요소를 찾는다. 따로 뜨는 창(대화 상자, 판) 안의 태그는 그 창에 `showTagsToOtherApps` 를 붙여야 보인다. 앱을 `pm clear` 로 지우고 시작하니 실제 기기에서 돌리지 않는다.
 - 화면 테스트는 구글 지도 대신 `FakeMap` 을 쓴다. 구글 지도(`GoogleMapCanvas`)는 구글 API 이미지의 에뮬레이터에서 눈으로 본다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.

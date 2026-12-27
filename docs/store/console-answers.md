@@ -6,23 +6,25 @@
 
 | 사실 | 어디서 보나 |
 |---|---|
-| 인터넷은 구글 지도 SDK 만 쓴다. 지도 화면을 열기 전에는 SDK 를 만들지 않는다 | [ADR 0024](../adr/0024-only-the-map-uses-the-internet.md), `feature/map/MapScreen.kt`. 권한의 목록은 `check*Permissions`(`app/build.gradle.kts`)가 본다 |
-| 릴리스의 합친 권한은 사진 읽기 셋, 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`), 인터넷(`INTERNET`), WorkManager 의 넷(`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), AndroidX 가 앱 안에서만 쓰는 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이다 | 빌드가 만든 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` |
+| 인터넷은 구글 지도, 광고, 결제의 SDK 만 쓴다. 지도 화면을 열기 전에는 지도 SDK 를, 사지 않은 것을 알기 전에는 광고 SDK 를 만들지 않는다 | [ADR 0024](../adr/0024-only-the-map-uses-the-internet.md), [ADR 0034](../adr/0034-ads-at-the-top-and-one-purchase-removes-them.md), `feature/map/MapScreen.kt`, `core/ads`. 권한의 목록은 `check*Permissions`(`app/build.gradle.kts`)가 본다 |
+| 릴리스의 합친 권한은 사진 읽기 셋, 사진을 찍은 곳 읽기(`ACCESS_MEDIA_LOCATION`), 인터넷(`INTERNET`), 구글 플레이 결제(`com.android.vending.BILLING`), WorkManager 의 넷(`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), AndroidX 가 앱 안에서만 쓰는 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` 이다 | 빌드가 만든 `app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml` |
 | 기기가 지금 있는 위치를 읽지 않는다. 위치 권한이 없다 | `ManifestHardeningTest` |
 | 사진을 찍은 곳은 사용자가 켠 동안에만 읽어 앱 안에 두고, 끄면 지운다 | [ADR 0022](../adr/0022-places-are-read-only-while-turned-on.md), `data/room/entity/PhotoPlaceEntity.kt`, `PlaceIndexerTest` |
-| 분석, 광고, 로그인, 결제 라이브러리가 없다 | `app/build.gradle.kts` 의 `dependencies`. LeakCanary 는 `debugImplementation` 이라 릴리스에 없다 |
+| 광고 라이브러리(`ads-mobile-sdk`)와 결제 라이브러리(`billing`)가 있다. 분석과 로그인 라이브러리는 없다 | `app/build.gradle.kts` 의 `dependencies`. LeakCanary 는 `debugImplementation` 이라 릴리스에 없다 |
 | 색인에는 번호, 때, 폴더 번호만 둔다 | `data/room/entity/PhotoIndexEntity.kt` |
 | 즐겨찾기와 내 앨범, 태그는 앱 안에 둔다 | `data/room/entity/FavoriteEntity.kt`, `AlbumEntity.kt`, `AlbumMemberEntity.kt`, `TagEntity.kt`, `TagMemberEntity.kt` |
 | 설정은 앱 안에 둔다 | `GridSettingsRepositoryImpl.kt`, `ThemeRepositoryImpl.kt` |
 | 미리보기는 앱의 캐시에 100MB 까지 두고, 권한이 모두 꺼지면 비운다 | `core/image/di/ImageModule.kt`, `app/PhotoAccessViewModel.kt` 의 `forgetPhotos` |
 | 백업과 기기 옮기기에서 뺀다 | `allowBackup=false`, `res/xml/data_extraction_rules.xml` |
+| 사진과 이름, 찍은 곳을 광고에 넘기지 않는다. 맞춤 광고, 광고 ID, 대략의 위치 권한을 쓰지 않는다 | `core/ads/GoogleAds.kt`, `ModuleBoundaryTest`, `ManifestHardeningTest`, 나가는 요청을 풀어 본 기록([ADR 0034](../adr/0034-ads-at-the-top-and-one-purchase-removes-them.md#약속을-지키는-것)) |
+| 산 것은 샀는지만 기기에 적는다 | `data/repository/AdFreeRepositoryImpl.kt` |
 | 사진은 공유 창으로만 나간다 | `core/ui/SharePhoto.kt` |
 | 고른 핀 한 곳의 좌표는 단추를 누를 때만 구글 지도 앱으로 나간다 | `feature/map/GoogleServices.kt` 의 `openGoogleMaps` |
 | 오류 기록은 꺼진 채로 시작하고, 이름과 메시지를 적지 않고, 공유할 때만 나간다 | `data/crash/CrashHandler.kt`, `CrashRedactor.kt`, `feature/settings/CrashLogScreen.kt` |
 
 ## 데이터 안전
 
-- 정해진 사용자 자료를 모으거나 나누나: **예**. 앱이 아니라 구글 지도 SDK 가 모으지만, 구글은 SDK 가 모으는 것도 적으라고 한다.
+- 정해진 사용자 자료를 모으거나 나누나: **예**. 앱이 아니라 구글 지도와 광고의 SDK 가 모으지만, 구글은 SDK 가 모으는 것도 적으라고 한다.
 - 보내는 동안 암호화하나: **예**. 평문은 `network_security_config` 가 막는다.
 - 지워 달라고 할 길이 있나: **아니요**. 개발자가 가진 자료가 없다.
 - 개인정보처리방침의 주소: 웹에 올린 주소.
@@ -36,7 +38,20 @@
 | 지도를 움직이고 키운 것 | 앱 활동 > 앱 상호작용 |
 | 이 앱의 지도에서만 쓰는 가명 번호 | 기기 또는 기타 ID |
 
-넷 모두 「모음」이고, 까닭은 「앱 기능」과 「분석」이고, 지도를 켜지 않으면 모으지 않으므로 「선택」이다. 구글은 우리 대신 처리하는 곳이라 「나눔」은 고르지 않는다.
+지도만 보면 넷 모두 「모음」이고, 까닭은 「앱 기능」과 「분석」이고, 지도를 켜지 않으면 모으지 않으므로 「선택」이다. 구글은 우리 대신 처리하는 곳이라 「나눔」은 고르지 않는다.
+
+[광고 SDK 가 모으는 것](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure)은 구글이 「모으고 나눈다」고 적었다. 2026-12-27 에 보았다.
+
+| SDK 가 모으는 것 | 양식의 칸 |
+|---|---|
+| IP 주소. 기기의 대략의 위치를 짐작하는 데 쓸 수 있다 | 위치 > 대략적인 위치 |
+| 앱을 켠 것, 광고를 보고 누른 것 | 앱 활동 > 앱 상호작용 |
+| 앱이 켜지는 시간, 멈춤, 전력 같은 성능 | 앱 정보 및 성능 > 진단 |
+| 앱 세트 ID 와, 기기에 로그인한 계정에 딸린 번호. 광고 ID 는 권한을 빼서 읽지 못한다 | 기기 또는 기타 ID |
+
+넷 모두 「모음」과 「나눔」이고, 까닭은 「광고 또는 마케팅」, 「분석」, 「사기 예방, 보안, 규정 준수」다. 사지 않은 사람이 끌 수 없으므로 「필수」다. 지도와 같은 칸에 들어가는 것은 한 칸에 하나만 고를 수 있으니 둘을 합쳐 넓은 쪽(「나눔」, 「필수」)으로 답한다. SDK 의 오류 보고는 껐지만 지도가 비정상 종료 로그를 모으므로 그 칸은 지도의 것으로 고른다.
+
+결제는 구글 플레이가 한다. 결제 라이브러리가 구글에 알리는 것은 「진단」에 넣는다. 라이브러리가 모으는 것을 구글이 따로 적은 쪽은 찾지 못했다. 산 기록은 앱이 기기 밖으로 보내지 않는다.
 
 구글의 [데이터 안전 안내](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)로 보면 이렇다.
 
@@ -77,14 +92,14 @@ zk-gallery is a gallery app. Its core function is showing and managing all photo
 - 폭력, 성, 욕설, 약물, 도박의 내용이 없다. 앱이 넣어 주는 사진도 없다. 사용자의 사진만 보여 준다.
 - 앱 안에서 사용자끼리 말하거나 콘텐츠를 주고받지 못한다. 공유는 안드로이드의 공유 창으로 다른 앱에 건네는 것이다.
 - 사용자의 위치를 다른 사람에게 알리지 않는다.
-- 사는 것이 없다. 인터넷은 구글 지도의 그림을 받을 때만 쓴다.
+- 앱 안에서 디지털 상품 하나(광고 없애기)를 산다. 무작위 상품은 없다. 광고가 있고 등급은 G 까지만 받는다. 인터넷은 지도와 광고, 결제에만 쓴다.
 
 ## 나머지 양식
 
 | 양식 | 답 |
 |---|---|
-| 광고 | 없음 |
+| 광고 | **있음**. 사진, 달력, 앨범 화면의 위에 배너 하나 |
 | 로그인 정보 | 특별히 들어가야 하는 곳이 없음 |
 | 대상 연령 | 「18세 이상」만 고른다. 어린이를 위해 만들지 않았고, 어린이가 든 나이를 고르면 [가족 정책](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)이 더해진다. 미성년자를 막는 칸은 켜지 않는다 |
 | 뉴스, 금융, 건강, 정부 앱 | 물으면 아님 |
-| 광고 ID | 물으면 쓰지 않음. 합친 매니페스트에 `AD_ID` 가 없다 |
+| 광고 ID | 쓰지 않음. 광고 SDK 가 더하는 `AD_ID` 를 매니페스트에서 뺐다. 광고가 있는데 쓰지 않는다고 답하면 Console 이 경고할 수 있다. 맞춤 광고를 받지 않으므로 그대로 둔다 |
