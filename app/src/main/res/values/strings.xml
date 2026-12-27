@@ -14,7 +14,7 @@
     <string name="about">About</string>
 
     <string name="permission_message">Allow access to your photos to see them here</string>
-    <string name="permission_promise">Your photos never leave this device.\nThe internet is used only when you view the map.</string>
+    <string name="permission_promise">Your photos never leave this device.\nThe internet is used only for the map, ads, and purchases.</string>
     <string name="permission_allow">Allow</string>
     <string name="permission_settings_hint">Open Settings, then allow photos or media under Permissions.</string>
     <string name="open_settings">Open settings</string>
@@ -236,6 +236,17 @@
     <string name="rebuild_index_detail">Use this if the calendar doesn’t match your photos. Favorites, albums, and tags stay as they are.</string>
     <string name="index_rebuilt">Index rebuilt</string>
     <string name="index_not_rebuilt">Couldn’t rebuild the index. Try again in a moment.</string>
+    <string name="ads">Ads</string>
+    <string name="remove_ads">Remove ads</string>
+    <string name="remove_ads_detail">Buy once, and the ads above your photos, calendar, and albums go away. They go away on your other Android devices with the same Google account too.</string>
+    <string name="remove_ads_pending">Waiting for the payment to finish. The ads go away when it does.</string>
+    <string name="remove_ads_owned">Ads are removed. Thank you.</string>
+    <string name="restore_purchase">Restore purchase</string>
+    <string name="restore_purchase_detail">Use this if you bought it before but still see ads. You won’t be charged again.</string>
+    <string name="ads_removed">Ads removed</string>
+    <string name="purchase_not_found">This Google account hasn’t bought it</string>
+    <string name="store_no_answer">Couldn’t ask Google Play. Try again in a moment.</string>
+    <string name="remove_ads_not_sold">The purchase didn’t go through. Check Google Play and try again.</string>
     <string name="crash_log">Crash log</string>
     <string name="keep_crash_log">Keep a crash log</string>
     <string name="keep_crash_log_detail">If the app stops unexpectedly, the reason is written on this device only. Photo names, paths, and the names of albums and tags are never written. Turning this off also deletes the log.</string>
@@ -252,18 +263,22 @@
     <string name="privacy_detail">What this app sees and where it keeps it</string>
     <string name="open_source_licenses">Open source licenses</string>
     <string name="open_source_licenses_detail">Libraries included in this app</string>
-    <string name="libraries_intro">This app includes the open source libraries below and Material Symbols icons by Google. They are under the Apache License 2.0. Protocol Buffers, which is part of DataStore, is under the BSD 3-Clause License. The Barlow Semi Condensed typeface, used for dates, is under the SIL Open Font License 1.1. The Google Maps and Google Play services libraries are under the Android SDK License and include other open source software.</string>
+    <string name="libraries_intro">This app includes the open source libraries below and Material Symbols icons by Google. They are under the Apache License 2.0. Protocol Buffers, which is part of DataStore, is under the BSD 3-Clause License. The Barlow Semi Condensed typeface, used for dates, is under the SIL Open Font License 1.1. The Google Maps, Google Mobile Ads, Google Play Billing, and Google Play services libraries are under the Android SDK License and include other open source software. The Checker Framework annotations are under the MIT License, and Cronet is under the BSD 3-Clause License.</string>
     <string name="show_license">Read the full licenses</string>
     <string name="license_text">Full licenses</string>
 
     <string name="privacy_promise">Your photos never leave this device</string>
-    <string name="privacy_promise_detail">The maker of this app collects nothing. Your photos and records stay on this device, and the internet is used only when you view the map. There are no accounts and no ads.</string>
+    <string name="privacy_promise_detail">The maker of this app collects nothing. Your photos and records stay on this device. The internet is used only to download the map, to show ads, and to ask Google Play whether you bought Remove ads. There are no accounts.</string>
     <string name="privacy_kept">What is kept on the device</string>
     <string name="privacy_kept_detail">A list of photos for finding them by date, your favorites, the albums you made, your tags, your settings, and small previews are kept inside the app. The latitude and longitude saved in your photo files are kept too, but only if you turn on reading where photos were taken. They are deleted as soon as you turn it off, or the next time you open the app if you take the permission away. Other apps can’t see any of this, and it is left out of Google backup and transfers to a new device. It is all deleted with the app. Your photos stay on the device. A photo you open from another app is only shown, not copied.</string>
     <string name="privacy_map">When you view the map</string>
     <string name="privacy_map_detail">Opening the map connects to Google Maps to download the map. The app doesn’t connect before that. Your photos, the list of places, and the positions of the pins are not sent. But the map opens on the area where your photos were taken, so Google can tell which area you are looking at. The downloaded map is also kept inside this app, and may stay there after you turn off reading where photos were taken. Clearing the app’s storage or deleting the app removes it.\n\nGoogle Maps also collects your internet address, device model and Android version, how you move and zoom the map, errors in the map, and an ID used only in this app. How Google uses them is covered by Google’s privacy policy.\n\nIf you tap Google Maps or Open in Google Maps, the latitude and longitude of the one pin you chose go to the Google Maps app. They don’t go anywhere unless you tap it.</string>
+    <string name="privacy_ads">Ads</string>
+    <string name="privacy_ads_detail">Google ads appear at the top of the photos, calendar, and albums screens. Your photos, the names of your albums and tags, where photos were taken, and what you search for are never passed to ads.\n\nWhen the app connects to Google for an ad, Google collects your internet address and the rough area it suggests, device model and Android version, screen size and language, opening the app and seeing or tapping ads, errors and speed of the ads, and IDs used in this app. Google uses them to show and count ads and to stop fake taps.\n\nThe app asks for ads that aren’t based on your interests, and it gives up the permission to read your device’s advertising ID. Tapping an ad opens your browser or Google Play, and their policies apply from there.</string>
+    <string name="privacy_purchase">Remove ads</string>
+    <string name="privacy_purchase_detail">Each time you open the app, it asks Google Play on your device whether you bought Remove ads. If you did, the app keeps only that fact on the device and doesn’t connect to ads. Google Play handles the payment, and the app can’t see your card number or name. The billing library tells Google whether it worked and about errors, even after you buy.</string>
     <string name="privacy_permissions">Permissions</string>
-    <string name="privacy_permissions_detail">The app asks to see your photos. From Android 14 you can show it just the photos you pick. It asks for the permission to read where photos were taken only when you turn that on. Android may allow it without asking you, so the app tells you first. The app doesn’t use the permission to know where your device is now.\n\nSome permissions are used without asking. Connecting to the internet is used only to download the map. Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and working in the background are added by the libraries for the map and the index.</string>
+    <string name="privacy_permissions_detail">The app asks to see your photos. From Android 14 you can show it just the photos you pick. It asks for the permission to read where photos were taken only when you turn that on. Android may allow it without asking you, so the app tells you first. The app doesn’t use the permission to know where your device is now.\n\nSome permissions are used without asking. Connecting to the internet is used only for the map, ads, and purchases. Paying through Google Play is used for Remove ads. Seeing whether a network is connected, keeping the device awake for a moment, knowing when the device starts, and working in the background are used by the libraries for the map, ads, and the index.</string>
     <string name="privacy_sharing">When you share</string>
     <string name="privacy_sharing_detail">A photo goes to another app only when you tap Share and pick that app. It is the original file, so it can include the date, place, and camera. How the photo is used is up to that app.</string>
     <string name="privacy_crash_log">Crash log</string>

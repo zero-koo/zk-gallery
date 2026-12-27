@@ -27,7 +27,7 @@ class BannedNetworkApisDetector :
                         ISSUE,
                         node,
                         context.getLocation(node),
-                        "Network APIs are banned in zk-gallery (no INTERNET permission). " +
+                        "Network APIs are banned in zk-gallery (only the Google Maps, ads, and billing SDKs may connect). " +
                             "Banned import: '$name'.",
                     )
                 }
@@ -52,8 +52,8 @@ class BannedNetworkApisDetector :
                 id = "BannedNetworkApi",
                 briefDescription = "Banned network API used",
                 explanation =
-                    "zk-gallery has no INTERNET permission and must not contain " +
-                        "any networking code. This includes transitive use via tests.",
+                    "zk-gallery promises that photos never leave the device. Only the Google Maps, ads, " +
+                        "and billing SDKs may connect, and the app must not contain any networking code. This includes transitive use via tests.",
                 category = Category.SECURITY,
                 priority = 10,
                 severity = Severity.ERROR,

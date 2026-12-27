@@ -2,6 +2,7 @@ package com.zerokoo.gallery.feature.settings
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
@@ -13,6 +14,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.model.AdFree
 import com.zerokoo.gallery.data.model.CrashLog
 import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Library
@@ -69,6 +71,12 @@ class SettingsScreenshotTest(
                 Densities(),
                 log,
                 rebuildPercent = 42.takeIf { name == "rebuilding" },
+                removeAds =
+                    when (name) {
+                        "ads-pending" -> RemoveAds(AdFree.Pending)
+                        "ads-owned" -> RemoveAds(AdFree.Owned)
+                        else -> RemoveAds(AdFree.NotOwned, price = "₩3,300")
+                    },
             )
         val place = PlaceAccessViewModel(FakePlaces())
         compose.setContent {
@@ -83,6 +91,8 @@ class SettingsScreenshotTest(
                                 onRebuildIndex = {},
                                 onSwitchCrashLog = {},
                                 onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
+                                onBuyAdFree = {},
+                                onRestoreAdFree = {},
                                 onBack,
                                 placeSwitch = { PlaceSwitch(partialAccess = false, onAnswer = {}, place) },
                             )
@@ -143,6 +153,11 @@ class SettingsScreenshotTest(
             SettingsPage.Settings, SettingsPage.About -> {}
         }
         val file = "src/test/snapshots/settings-$name.png"
+        if (name.startsWith("ads-")) {
+            // performScrollTo 로는 광고 묶음이 떠 있는 메뉴 뒤에 놓인다.
+            compose.onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) }
+            compose.waitForIdle()
+        }
         if (name == "stop-crash-log") {
             compose.onNode(isToggleable() and hasText("오류 기록", substring = true)).performSemanticsAction(SemanticsActions.OnClick)
             compose.onNode(isDialog()).captureRoboImage(file)
@@ -193,6 +208,10 @@ class SettingsScreenshotTest(
                 arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, SettingsPage.Settings),
                 arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Settings),
                 arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, SettingsPage.Settings),
+                arrayOf("ads-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("ads-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("ads-pending", "$FOLDED-notnight-420dpi", 1f, SettingsPage.Settings),
+                arrayOf("ads-owned", "$FOLDED-night-420dpi", 1f, SettingsPage.Settings),
                 arrayOf("rebuilding", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
                 arrayOf("stop-crash-log", "$PHONE-notnight-420dpi", 1f, SettingsPage.Settings),
                 arrayOf("crash-log-phone-light", "$PHONE-notnight-420dpi", 1f, SettingsPage.CrashLog),

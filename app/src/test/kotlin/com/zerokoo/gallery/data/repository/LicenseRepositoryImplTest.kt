@@ -41,5 +41,7 @@ class LicenseRepositoryImplTest {
             text shouldContain "https://developer.android.com/studio/terms.html"
             text shouldContain "Copyright (c) 2008 Kohsuke Kawaguchi and codehaus.org."
             text shouldContain "Copyright (c) 2007-2009, JSR305 expert group"
+            text shouldContain "Google Mobile Ads SDK, Google Play Billing Library"
+            text shouldContain "The Chromium Authors"
         }
 }

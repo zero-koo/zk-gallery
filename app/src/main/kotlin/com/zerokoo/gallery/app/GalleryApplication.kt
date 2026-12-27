@@ -31,6 +31,8 @@ class GalleryApplication :
 
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
 
+    @Inject lateinit var adFreeCheck: AdFreeCheck
+
     @Inject lateinit var imageLoader: Lazy<ImageLoader>
 
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader.get()
@@ -59,13 +61,14 @@ class GalleryApplication :
                     .penaltyListener(mainExecutor) { violation ->
                         when {
                             violation is InstanceCountViolation -> closedActivities.checkWhenSettled()
-                            !violation.isFromGoogleMaps() -> throw violation
+                            !violation.isFromGoogleMaps() && !violation.isFromAdsOrBilling() -> throw violation
                         }
                     }.build(),
             )
         }
 
         mediaStoreObserver.register()
+        adFreeCheck.register()
     }
 }
 
@@ -95,3 +98,15 @@ private fun Violation.isFromGoogleMaps() =
         // 받아 온 코드는 클래스의 이름이 m.ay 처럼 줄어 있어 파일의 이름으로 안다.
         "mapsdynamite" in frame.fileName.orEmpty() || frame.className.startsWith("com.google.android.gms.maps.")
     }
+
+/**
+ * 광고 SDK 와 광고만 쓰는 웹뷰는 액티비티가 아닌 앱의 컨텍스트로 창을 묻고, 결제 라이브러리는 표시하지 않은 소켓으로 자기 상태를 구글에 알린다.
+ * 그 코드에서 난 것만 넘긴다. See docs/adr/0034.
+ */
+private fun Violation.isFromAdsOrBilling() =
+    generateSequence<Throwable>(this) { it.cause }.flatMap { it.stackTrace.asSequence() }.any { frame ->
+        // 웹뷰의 클래스는 이름이 WV.LX 처럼 줄어 있어 파일의 이름으로 안다.
+        frame.fileName.orEmpty().startsWith("chromium-") || AdsAndBilling.any(frame.className::startsWith)
+    }
+
+private val AdsAndBilling = listOf("ads_mobile_sdk.", "com.google.android.libraries.ads.", "com.google.android.datatransport.")

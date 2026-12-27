@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.data.model.AdFree
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.PlaceKey
@@ -12,6 +13,7 @@ import com.zerokoo.gallery.data.model.Tag
 import com.zerokoo.gallery.feature.grid.AlbumLinks
 import com.zerokoo.gallery.feature.map.MapLinks
 import com.zerokoo.gallery.feature.settings.SettingsPage
+import com.zerokoo.gallery.support.FakeAd
 import java.time.LocalDate
 
 /** 받지 않은 화면은 제목만 있는 앱. */
@@ -45,6 +47,7 @@ fun PlaceholderApp(
     settings: @Composable (SettingsPage, (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit = { page, _, onBack ->
         PlaceholderScreen(if (page == SettingsPage.About) R.string.about else R.string.settings, onBack)
     },
+    adFree: AdFree = AdFree.Owned,
     photos: @Composable () -> Unit = { PlaceholderScreen(R.string.photos) },
 ) = GalleryApp(
     photos = { _, _ -> photos() },
@@ -61,4 +64,6 @@ fun PlaceholderApp(
     settings = settings,
     viewer = { _, _ -> },
     moreCounts = { mapOf(MoreItem.Favorites to 48, MoreItem.Trash to 6) },
+    adFree = adFree,
+    ad = FakeAd,
 )

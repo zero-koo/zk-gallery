@@ -5,10 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.work.WorkManager
 import com.zerokoo.gallery.core.common.TimeProvider
+import com.zerokoo.gallery.data.billing.GooglePlayStore
 import com.zerokoo.gallery.data.crash.CrashHandler
 import com.zerokoo.gallery.data.indexer.PhotoIndexer
 import com.zerokoo.gallery.data.indexer.PlaceIndexer
 import com.zerokoo.gallery.data.mediastore.MediaStorePhotoSource
+import com.zerokoo.gallery.data.repository.AdFreeRepository
+import com.zerokoo.gallery.data.repository.AdFreeRepositoryImpl
 import com.zerokoo.gallery.data.repository.AlbumRepository
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
 import com.zerokoo.gallery.data.repository.AndroidPhotoMutations
@@ -128,6 +131,11 @@ object RepositoryModule {
     fun provideThemeRepository(
         @ApplicationContext ctx: Context,
     ): ThemeRepository = ThemeRepositoryImpl(ctx)
+
+    @Provides @Singleton
+    fun provideAdFreeRepository(
+        @ApplicationContext ctx: Context,
+    ): AdFreeRepository = AdFreeRepositoryImpl(ctx, GooglePlayStore(ctx))
 
     @Provides @Singleton
     fun provideCrashLogRepository(handler: CrashHandler): CrashLogRepository = CrashLogRepositoryImpl(handler)

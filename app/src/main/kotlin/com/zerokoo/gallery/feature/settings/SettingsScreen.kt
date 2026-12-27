@@ -1,5 +1,6 @@
 package com.zerokoo.gallery.feature.settings
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,8 @@ import com.zerokoo.gallery.core.ui.GroupRow
 import com.zerokoo.gallery.core.ui.Progress
 import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
+import com.zerokoo.gallery.data.model.AdFree
+import com.zerokoo.gallery.data.model.AdFreeNotice
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
 
@@ -41,6 +44,16 @@ private val ThemeChoice.label: Int
             ThemeChoice.Device -> R.string.theme_device
             ThemeChoice.Light -> R.string.theme_light
             ThemeChoice.Dark -> R.string.theme_dark
+        }
+
+private val AdFreeNotice.message: Int
+    @StringRes get() =
+        when (this) {
+            AdFreeNotice.Owned -> R.string.ads_removed
+            AdFreeNotice.Pending -> R.string.remove_ads_pending
+            AdFreeNotice.NotFound -> R.string.purchase_not_found
+            AdFreeNotice.NoAnswer -> R.string.store_no_answer
+            AdFreeNotice.NotSold -> R.string.remove_ads_not_sold
         }
 
 @Composable
@@ -58,6 +71,8 @@ fun SettingsScreen(
             snackbar.show(resources.getString(if (done) R.string.index_rebuilt else R.string.index_not_rebuilt))
         }
     }
+    LaunchedEffect(viewModel) { viewModel.adFreeNotices.collect { snackbar.show(resources.getString(it.message)) } }
+    val activity = checkNotNull(LocalActivity.current)
     SettingsContent(
         state = state,
         onChooseTheme = viewModel::choose,
@@ -65,6 +80,8 @@ fun SettingsScreen(
         onRebuildIndex = viewModel::rebuildIndex,
         onSwitchCrashLog = viewModel::setCrashLogEnabled,
         onOpenCrashLog = { onOpen(SettingsPage.CrashLog) },
+        onBuyAdFree = { viewModel.buyAdFree(activity) },
+        onRestoreAdFree = viewModel::restoreAdFree,
         onBack = onBack,
         snackbar = snackbar.host,
         placeSwitch = placeSwitch,
@@ -80,6 +97,8 @@ fun SettingsContent(
     onRebuildIndex: () -> Unit,
     onSwitchCrashLog: (Boolean) -> Unit,
     onOpenCrashLog: () -> Unit,
+    onBuyAdFree: () -> Unit,
+    onRestoreAdFree: () -> Unit,
     onBack: () -> Unit,
     snackbar: SnackbarHostState? = null,
     placeSwitch: @Composable () -> Unit,
@@ -113,6 +132,7 @@ fun SettingsContent(
             RebuildIndex(state.rebuildPercent, onRebuildIndex)
         }
         Group(stringResource(R.string.map)) { placeSwitch() }
+        Group(stringResource(R.string.ads)) { RemoveAdsRows(state.removeAds, onBuyAdFree, onRestoreAdFree) }
         Group(stringResource(R.string.crash_log)) {
             CrashLogSwitch(state.crashLog.enabled, hasLog = state.crashLog.text != null, onSwitchCrashLog)
             if (state.crashLog.enabled) {
@@ -123,6 +143,34 @@ fun SettingsContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun RemoveAdsRows(
+    removeAds: RemoveAds,
+    onBuy: () -> Unit,
+    onRestore: () -> Unit,
+) {
+    val canBuy = removeAds.adFree == AdFree.NotOwned || removeAds.adFree == AdFree.Unchecked
+    GroupRow(
+        stringResource(R.string.remove_ads),
+        stringResource(
+            when (removeAds.adFree) {
+                AdFree.Unchecked, AdFree.NotOwned -> R.string.remove_ads_detail
+                AdFree.Pending -> R.string.remove_ads_pending
+                AdFree.Owned -> R.string.remove_ads_owned
+            },
+        ),
+        if (canBuy) Modifier.clickable(role = Role.Button, onClick = onBuy) else Modifier,
+        trailing = removeAds.price?.takeIf { canBuy }?.let { price -> { Text(price, style = MaterialTheme.typography.titleMedium) } },
+    )
+    if (removeAds.adFree != AdFree.Owned) {
+        GroupRow(
+            stringResource(R.string.restore_purchase),
+            stringResource(R.string.restore_purchase_detail),
+            Modifier.clickable(role = Role.Button, onClick = onRestore),
+        )
     }
 }
 

@@ -23,8 +23,19 @@
         tools:ignore="ScopedStorage"
         tools:node="remove" />
 
-    <!-- 구글 지도의 그림을 받을 때만 쓴다. 앱의 코드는 네트워크를 쓰지 않는다. See docs/adr/0024. -->
+    <!-- 구글 지도의 그림과 광고를 받을 때만 쓴다. 앱의 코드는 네트워크를 쓰지 않는다. See docs/adr/0024, 0034. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 광고 SDK 가 더하는 것을 뺀다. 광고 ID 와 통신사, 전화의 상태를 읽지 못하게 한다. See docs/adr/0034. -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.READ_BASIC_PHONE_STATE"
+        tools:node="remove" />
+
+    <!-- 광고 SDK 의 매니페스트가 지운다. WorkManager 가 기기를 다시 켠 뒤에도 색인을 이어 만들려면 있어야 한다. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!--
        Deliberately NOT declared. check*Permissions fails on anything not listed there:

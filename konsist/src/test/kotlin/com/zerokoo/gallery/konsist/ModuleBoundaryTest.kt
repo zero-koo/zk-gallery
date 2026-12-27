@@ -76,4 +76,24 @@ class ModuleBoundaryTest {
             }
         }
     }
+
+    /** 광고 SDK 에 사진과 이름이 닿지 않는다. 광고를 부르는 코드는 자리와 크기만 안다. See docs/adr/0034. */
+    @Test
+    fun `only core_ads touches the ads SDK, and it knows nothing about photos`() {
+        project.files.assertFalse { file ->
+            file.packagee?.name != "com.zerokoo.gallery.core.ads" &&
+                file.imports.any { it.name.startsWith("com.google.android.libraries.ads.") }
+        }
+        project.files.withPackage("com.zerokoo.gallery.core.ads..").assertFalse { file ->
+            file.imports.any { it.name.startsWith("com.zerokoo.gallery.core.image.") || it.name.startsWith("com.zerokoo.gallery.data.") }
+        }
+    }
+
+    @Test
+    fun `only data_billing touches the billing library`() {
+        project.files.assertFalse { file ->
+            file.packagee?.name != "com.zerokoo.gallery.data.billing" &&
+                file.imports.any { it.name.startsWith("com.android.billingclient.") }
+        }
+    }
 }

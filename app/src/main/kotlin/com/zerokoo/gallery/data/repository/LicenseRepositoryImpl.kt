@@ -39,8 +39,8 @@ class LicenseRepositoryImpl(
 
         val BLANK_LINES = Regex("""\n\s*\n""")
 
-        /** 날짜의 숫자는 Barlow 글꼴이다. DataStore 는 protobuf 를 이름만 바꿔 품고 있다. POM 에는 적지 않아 [ARTIFACTS] 에 나오지 않는다. 구글 지도도 여러 라이브러리를 품고 있다. */
+        /** 날짜의 숫자는 Barlow 글꼴이다. DataStore 는 protobuf 를 이름만 바꿔 품고 있다. POM 에는 적지 않아 [ARTIFACTS] 에 나오지 않는다. 구글 지도와 광고, 결제도 여러 라이브러리를 품고 있다. */
         val LICENSES =
-            listOf("apache-2.0", "protobuf", "barlow-ofl", "google-play-services").map { "licenses/$it.txt" }
+            listOf("apache-2.0", "protobuf", "barlow-ofl", "google-play-services", "google-ads-and-billing").map { "licenses/$it.txt" }
     }
 }
