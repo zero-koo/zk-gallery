@@ -46,7 +46,7 @@ internal class SeenPlace(
     ) {
         val old = heights
         if (new === old) return
-        val top = if (old == null) held else top(list)
+        val top = top(list)
         heights = new
         // 창이 새로 붙으면 시스템 막대의 여백을 나중에 안다. 다시 놓은 뒤로 넘겼으면 LazyColumn 이 아래에 보이던 주를 지킨다.
         if (old?.hasSameRows(new) == true && list.place != heldAt) return
@@ -61,10 +61,7 @@ internal class SeenPlace(
         fun saver(list: LazyListState) =
             listSaver<SeenPlace, Any>(
                 save = { seen -> seen.top(list)?.run { listOf("$month", weeks, y) }.orEmpty() },
-                // 앱을 올리기 전에 남긴 것에는 주가 정수로 있다.
-                restore = { (month, weeks, y) ->
-                    SeenPlace(HeldWeek(YearMonth.parse(month as String), (weeks as Number).toFloat(), y as Int))
-                },
+                restore = { (month, weeks, y) -> SeenPlace(HeldWeek(YearMonth.parse(month as String), weeks as Float, y as Int)) },
             )
     }
 }

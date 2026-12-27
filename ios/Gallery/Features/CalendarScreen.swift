@@ -134,7 +134,9 @@ private struct MonthList: View {
             FastScroller(height: layout.height, scroll: scroll) { offset in
                 layout.calendar.months[layout.month(at: offset)].start
             } onScroll: {
+                // 맨 위에 닿으면 큰 제목이 펴지며 다시 놓는다. 그때 끌기 전의 자리로 돌아가지 않게 먼저 잡는다.
                 target = nil
+                hold(at: $0)
                 position.scrollTo(y: $0)
             }
         }
@@ -181,10 +183,8 @@ private struct MonthList: View {
         let offset = held.map { min(max(layout.offset(for: $0), 0), end) } ?? end
         kept = held.map { ($0, offset) }
         keptPlace.keep(kept?.held)
-        if abs(offset - scroll.place.offset) >= 1 {
-            target = offset
-            position.scrollTo(y: offset)
-        }
+        target = abs(offset - scroll.place.offset) < 1 ? nil : offset
+        if let target { position.scrollTo(y: target) }
         follow(offset, in: layout)
     }
 }

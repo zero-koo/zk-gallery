@@ -151,7 +151,7 @@ fun CalendarContent(
     ) { barColor, listPadding ->
         if (state != null && rows != null && list != null) {
             Column(Modifier.background(barColor)) {
-                state.indexPercent?.let { IndexingNotice(it) }
+                state.indexing?.percentToTell?.let { IndexingNotice(it) }
                 WeekdayNames(firstDayOfWeek)
             }
             val seen = rememberSeenPlace(list)
@@ -227,7 +227,7 @@ private fun MonthList(
         contentPadding = contentPadding,
         reverseLayout = true,
         // 달이 적으면 제목 아래에 붙인다. 첫 색인을 만드는 동안에는 오래된 달이 더해져도 보던 달이 밀리지 않게 아래에 둔다.
-        verticalArrangement = if (state.isIndexing) Arrangement.Bottom else Arrangement.Top,
+        verticalArrangement = if (state.indexing != null) Arrangement.Bottom else Arrangement.Top,
         modifier = Modifier.fillMaxSize(),
     ) {
         if (state.unknown != null) {

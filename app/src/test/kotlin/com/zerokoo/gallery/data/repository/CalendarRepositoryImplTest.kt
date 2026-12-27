@@ -161,7 +161,7 @@ class CalendarRepositoryImplTest {
             repo.monthsFlow().first() shouldBe listOf(6, 5, 4, 3, 2).map { YearMonth.of(2026, it) }
         }
 
-    @Test fun `앞날의 달은 사진이 있는 것만 맨 위에 준다`() =
+    @Test fun `앞날의 달은 사진이 있는 것만 맨 앞에 준다`() =
         runTest {
             takenAt("2099-01-01T00:00Z", "2099-01-02T00:00Z", "2030-05-01T00:00Z", "2026-05-01T00:00Z")
 
@@ -177,7 +177,7 @@ class CalendarRepositoryImplTest {
             repo.monthsFlow().first() shouldBe listOf(YearMonth.of(2026, 7), YearMonth.of(2026, 6))
         }
 
-    @Test fun `보는 중에 자정을 지나 달이 바뀌면 새 달을 맨 위에 준다`() =
+    @Test fun `보는 중에 자정을 지나 달이 바뀌면 새 달을 맨 앞에 준다`() =
         runTest {
             now = Instant.parse("2026-06-30T23:59:59Z")
 

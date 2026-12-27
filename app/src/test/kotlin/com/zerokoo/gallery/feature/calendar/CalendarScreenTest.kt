@@ -355,7 +355,6 @@ class CalendarScreenTest {
                     if (viewModel == null) show() else compose.waitForIdle()
                     compose.onNode(hasScrollToIndexAction()).performScrollToIndex(if (toEnd) 0 else 60)
                     compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = centerY + 150f, endY = centerY) }
-                    if (toEnd) repeat(4) { compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() } }
                     compose.waitForIdle()
                     val (week, hidden) = firstWeek()
 
@@ -382,6 +381,24 @@ class CalendarScreenTest {
                 }
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "$UNFOLDED-420dpi")
+    fun `a week near the end comes back after folding put it at the end`() {
+        add(1L to "2023-01-14T03:00:00Z")
+        width = 852.dp
+        show()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+        compose.waitForIdle()
+        val week = firstWeek()
+
+        for (to in listOf(411.dp, 852.dp)) {
+            width = to
+            compose.waitForIdle()
+        }
+
+        firstWeek() shouldBe week
     }
 
     @Test

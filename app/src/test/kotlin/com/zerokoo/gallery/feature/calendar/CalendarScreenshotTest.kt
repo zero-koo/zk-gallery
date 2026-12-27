@@ -65,7 +65,10 @@ class CalendarScreenshotTest(
     fun calendar() {
         val state =
             when (name) {
-                "indexing-phone-dark", "indexing-unfolded-light" -> STATE.copy(indexPercent = 42)
+                "indexing-phone-dark", "indexing-unfolded-light" -> STATE.copy(indexing = Indexing(42))
+
+                // 오래된 달이 위에 더해져도 밀리지 않게 아래에 붙인다.
+                "indexing-one-month" -> STATE.copy(months = listOf(JUNE), unknown = null, indexing = Indexing(1))
 
                 // 15일에는 사진이 없다.
                 "today-without-photos" -> STATE.copy(today = JUNE.atDay(15))
@@ -112,8 +115,7 @@ class CalendarScreenshotTest(
                 today = JUNE.atDay(17),
                 months = (0L..23L).map(JUNE::minusMonths),
                 unknown = DayBucket(2, GridPhoto(3L, null, 0L)),
-                isIndexing = false,
-                indexPercent = null,
+                indexing = null,
             )
 
         /** 사흘에 하루는 비우고, 오월은 모두 비운다. */
@@ -153,6 +155,7 @@ class CalendarScreenshotTest(
                 arrayOf("fast-scroll-unfolded-dark", "$UNFOLDED-night-420dpi", 1f, 0),
                 arrayOf("indexing-phone-dark", "$PHONE-night-420dpi", 1f, 0),
                 arrayOf("indexing-unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, 0),
+                arrayOf("indexing-one-month", "$PHONE-notnight-420dpi", 1f, 0),
                 arrayOf("today-without-photos", "$PHONE-notnight-420dpi", 1f, 0),
                 arrayOf("first-week", "$PHONE-night-420dpi", 1f, 0),
                 arrayOf("last-week", "$PHONE-notnight-420dpi", 1f, 0),

@@ -129,6 +129,16 @@ import XCTest
         XCTAssertTrue(eventually { app.buttons[label].exists && abs(app.buttons[label].frame.minY - before.minY) < 1 })
     }
 
+    func testTurningTheScreenBackShowsTheEndAgain() {
+        launch(["-fakePhotos", "2000"])
+        assertEndsWithThisMonthAboveTheMenu()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(eventually { app.frame.width > app.frame.height })
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(eventually { app.frame.width < app.frame.height })
+        assertEndsWithThisMonthAboveTheMenu()
+    }
+
     func testIsUsableWithTheLargestText() throws {
         launch(
             ["-fakePhotos", "300", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], language: "en")
