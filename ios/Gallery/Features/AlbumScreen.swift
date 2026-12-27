@@ -81,7 +81,7 @@ struct AlbumScreen: View {
 }
 
 /// 위쪽 막대에서 펼치는 할 일.
-private struct MoreMenu<Items: View>: View {
+struct MoreMenu<Items: View>: View {
     var name: LocalizedStringResource = .more
     @ViewBuilder let items: Items
 

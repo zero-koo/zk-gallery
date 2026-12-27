@@ -1,6 +1,6 @@
 # 태그는 빗금으로 층을 나눈 이름이고 앱 안에만 둔다
 
-사진에 태그를 여러 개 달고, 「with/family」처럼 적으면 with 아래에 family 가 생긴다. 사진 파일은 고치지 않고 앱에만 담는다. iOS 도 이 규칙을 따른다.
+사진에 태그를 여러 개 달고, 「with/family」처럼 적으면 with 아래에 family 가 생긴다. 사진 파일은 고치지 않고 앱에만 담는다. iOS 도 이 규칙을 따르고, 담는 법과 없는 사진의 기록만 다르다([ADR 0033](0033-ios-tags-point-at-local-identifiers-and-are-never-cleaned.md)).
 
 ## 이름의 규칙
 

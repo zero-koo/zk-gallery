@@ -45,11 +45,39 @@ import Testing
     }
 
     @Test func choosesAgainWhatIsLeftAfterComingBack() {
-        let selection = Selection(library: library, restored: HeldChoice(photos: ["5-1", "4-1"], isAddingToAlbum: true))
-        #expect(selection.held == HeldChoice(photos: ["5-1", "4-1"], isAddingToAlbum: true))
+        let selection = Selection(library: library, restored: HeldChoice(photos: ["5-1", "4-1"], sheet: .addToAlbum))
+        #expect(selection.held == HeldChoice(photos: ["5-1", "4-1"], sheet: .addToAlbum))
         selection.update(to: [photos[1], photos[2]])
         #expect(selection.chosen == ["4-1"])
-        #expect(selection.adding?.photos == ["4-1"])
+        #expect(selection.sheet?.photos == ["4-1"])
+    }
+
+    // MARK: 태그
+
+    /// 보던 태그를 떼면 사진이 격자에서 빠진다. 판을 닫을 때까지는 다시 달 수 있다.
+    @Test func keepsTheChosenPhotosUntilTheTagSheetCloses() async {
+        selection.choose(["5-1", "4-1"])
+        await selection.open(.tags)
+        #expect(selection.sheet?.photos == ["5-1", "4-1"])
+        selection.update(to: [])
+        #expect(selection.chosen == ["5-1", "4-1"])
+        #expect(selection.sheet != nil)
+        selection.sheet = nil
+        #expect(!selection.isOn)
+    }
+
+    @Test func leavesOutPhotosThatCannotBeTaggedAndSaysSoAfterTheSheet() async {
+        library.fixed = ["4-1"]
+        selection.choose(["5-1", "4-1"])
+        await selection.open(.tags)
+        #expect(selection.sheet?.photos == ["5-1"])
+        #expect(selection.notice == nil)
+        selection.sheet = nil
+        #expect(selection.notice?.text == .tagImpossible(1))
+
+        selection.choose(["4-1"])
+        await selection.open(.tags)
+        #expect(selection.sheet == nil)
     }
 
     // MARK: 지우기

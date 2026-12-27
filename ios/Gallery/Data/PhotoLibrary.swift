@@ -74,6 +74,8 @@ nonisolated struct PhotoDetails: Equatable, Sendable {
 nonisolated struct PhotoAbilities: Equatable, Sendable {
     var canFavorite = false
     var canDelete = false
+    /// 공유 앨범의 사진은 그 앨범에만 보여, 태그를 달아도 태그의 격자에 나오지 않는다.
+    var canTag = false
 }
 
 nonisolated enum DeleteResult: Sendable {

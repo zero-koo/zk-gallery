@@ -5,7 +5,7 @@ struct ViewerBars: View {
     let model: ViewerModel
     let onBack: () -> Void
     let onInfo: () -> Void
-    let onAddToAlbum: () -> Void
+    let onSheet: (PhotoSheet.Kind) -> Void
     /// 뺄 수 있는 내 앨범에서 연 것이 아니면 nil 이다.
     let onRemoveFromAlbum: (() -> Void)?
 
@@ -83,7 +83,7 @@ struct ViewerBars: View {
             abilities: model.abilities,
             onShare: model.share,
             onSetFavorite: { isFavorite in Task { await model.setFavorite(isFavorite) } },
-            onAddToAlbum: onAddToAlbum,
+            onSheet: onSheet,
             onDelete: { Task { await model.delete() } }
         )
     }

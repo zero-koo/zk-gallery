@@ -22,10 +22,10 @@ struct SelectionActions: View {
                     isFavorite: selection.isFavorite,
                     sharing: sharing,
                     // 할 수 없는 사진은 누른 뒤에 빼고 알린다.
-                    abilities: PhotoAbilities(canFavorite: true, canDelete: true),
+                    abilities: PhotoAbilities(canFavorite: true, canDelete: true, canTag: true),
                     onShare: selection.share,
                     onSetFavorite: { isFavorite in Task { await selection.setFavorite(isFavorite) } },
-                    onAddToAlbum: { selection.adding = PhotosToAdd(photos: selection.chosenInOrder) },
+                    onSheet: { kind in Task { await selection.open(kind) } },
                     onDelete: { Task { await selection.delete() } }
                 )
                 .transition(.opacity)
@@ -35,7 +35,7 @@ struct SelectionActions: View {
         .animation(.default, value: selection.chosen?.isEmpty)
         .animation(.default, value: selection.notice)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .addToAlbumSheet(Bindable(selection).adding, library: library, onDone: selection.tell)
+        .photoSheet(Bindable(selection).sheet, library: library, onDone: selection.tell)
         .alert(
             Text(.originalsNotReceived(sharing.incomplete?.missing ?? 0)),
             // 단추가 답한다. 여기서도 답하면 나머지를 보내기 전에 지울 수 있다.

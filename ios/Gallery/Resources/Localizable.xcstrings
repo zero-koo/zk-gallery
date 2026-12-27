@@ -73,6 +73,23 @@
         }
       }
     },
+    "addNewTag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add “%@”"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ 새로 달기"
+          }
+        }
+      }
+    },
     "addToAlbum" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -500,6 +517,23 @@
         }
       }
     },
+    "collapsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "접힘"
+          }
+        }
+      }
+    },
     "columns" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -774,6 +808,92 @@
         }
       }
     },
+    "deleteTag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete tag"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태그 지우기"
+          }
+        }
+      }
+    },
+    "deleteTagKeepsPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your photos are not deleted."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진은 지워지지 않고 그대로 남아요."
+          }
+        }
+      }
+    },
+    "deleteTagQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the tag “%@”?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’ 태그를 지울까요?"
+          }
+        }
+      }
+    },
+    "deleteTagWithLower" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tag under it is deleted too."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tags under it are deleted too."
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "아래의 태그 %lld개도 함께 지워요."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "endSelection" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -787,6 +907,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "고르기 끝내기"
+          }
+        }
+      }
+    },
+    "expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "펼침"
           }
         }
       }
@@ -1138,13 +1275,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If the app stops unexpectedly, the reason is written on this device only, the next time you open it. Photo names, album names, and places are never written. Turning this off also deletes the log."
+            "value" : "If the app stops unexpectedly, the reason is written on this device only, the next time you open it. Photo, album, and tag names, and places are never written. Turning this off also deletes the log."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앱이 갑자기 꺼지면 다음에 켤 때 그 까닭을 이 기기에만 적어요. 사진 이름, 앨범 이름, 찍은 곳은 적지 않아요. 끄면 남은 기록도 지워져요."
+            "value" : "앱이 갑자기 꺼지면 다음에 켤 때 그 까닭을 이 기기에만 적어요. 사진과 앨범, 태그의 이름, 찍은 곳은 적지 않아요. 끄면 남은 기록도 지워져요."
+          }
+        }
+      }
+    },
+    "lowerTags" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags under %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 아래의 태그"
           }
         }
       }
@@ -1162,6 +1316,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앨범 관리"
+          }
+        }
+      }
+    },
+    "manageTag" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage tag"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태그 관리"
           }
         }
       }
@@ -1231,6 +1402,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "merge" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "합치기"
           }
         }
       }
@@ -1435,6 +1623,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "앨범에 넣지 못했어요"
+          }
+        }
+      }
+    },
+    "noTagFound" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tag matches"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찾는 태그가 없어요"
+          }
+        }
+      }
+    },
+    "noTags" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven’t added a tag yet"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 태그가 없어요"
+          }
+        }
+      }
+    },
+    "noTagsDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open or select photos, then tap Tags at the bottom."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 열거나 고르고 아래의 ‘태그’를 누르면 달 수 있어요."
           }
         }
       }
@@ -2163,13 +2402,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your settings and the album covers you chose are kept, and the crash log if you turned it on. Where you were when you left the app is kept until you open it again. Places are not stored. Other apps can’t see any of this, and the app tells iOS to leave it out of iCloud backup. It is all deleted with the app."
+            "value" : "Your settings, the album covers you chose, and your tags with the photos they’re on are kept, and the crash log if you turned it on. Where you were when you left the app is kept until you open it again. Places are not stored. Other apps can’t see any of this, and the app tells iOS to leave it out of iCloud backup. It is all deleted with the app."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "고른 설정과 앨범의 표지, 켰을 때만 오류 기록을 둬요. 앱을 나갈 때 보던 자리는 다시 켤 때까지만 둬요. 찍은 곳은 저장하지 않아요. 다른 앱은 볼 수 없고, iCloud 백업에 넣지 말라고 iOS에 알려 둬요. 앱을 지우면 함께 지워져요."
+            "value" : "고른 설정과 앨범의 표지, 태그와 그 태그를 단 사진, 켰을 때만 오류 기록을 둬요. 앱을 나갈 때 보던 자리는 다시 켤 때까지만 둬요. 찍은 곳은 저장하지 않아요. 다른 앱은 볼 수 없고, iCloud 백업에 넣지 말라고 iOS에 알려 둬요. 앱을 지우면 함께 지워져요."
           }
         }
       }
@@ -2651,6 +2890,23 @@
         }
       }
     },
+    "searchTags" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a tag"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태그 찾기"
+          }
+        }
+      }
+    },
     "select" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2904,6 +3160,299 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "오류 기록을 끌까요?"
+          }
+        }
+      }
+    },
+    "tagEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No photos have this tag"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 태그를 단 사진이 없어요"
+          }
+        }
+      }
+    },
+    "taggedPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On %lld of these photos"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "On %lld of these photos"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "이 가운데 %lld장에 달려 있어요"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tagImpossible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo in a shared album can’t be tagged"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos in a shared album can’t be tagged"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "공유 앨범의 사진 %lld장에는 태그를 달 수 없어요"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tagMarkInside" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "# can only come first. Add one tag at a time."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "# 은 맨 앞에만 쓸 수 있어요. 태그는 하나씩 달아 주세요."
+          }
+        }
+      }
+    },
+    "tagMerges" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tag already exists. Saving merges the two, and they can’t be split again."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 있는 태그예요. 저장하면 두 태그가 합쳐지고 다시 나눌 수 없어요."
+          }
+        }
+      }
+    },
+    "tagName" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag name"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태그 이름"
+          }
+        }
+      }
+    },
+    "tagNameHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a slash for levels, like family/jeju"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빗금으로 층을 나눠요. 예: 가족/제주"
+          }
+        }
+      }
+    },
+    "tagNotChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tag couldn’t be saved. Check that your device has free space."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태그를 저장하지 못했어요. 기기에 빈 공간이 있는지 확인해 주세요."
+          }
+        }
+      }
+    },
+    "tags" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tags"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태그"
+          }
+        }
+      }
+    },
+    "tagsOfPhotos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tags on %lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Tags on %lld photos"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "사진 %lld장의 태그"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tagsUnreadable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your tags couldn’t be opened"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "태그를 읽지 못했어요"
+          }
+        }
+      }
+    },
+    "tagsUnreadableDetail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your tags are still kept on this device."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "담아 둔 태그는 지우지 않고 그대로 두었어요."
+          }
+        }
+      }
+    },
+    "tagTooLong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Use up to %lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Use up to %lld characters"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld자까지 쓸 수 있어요"
+                }
+              }
+            }
           }
         }
       }

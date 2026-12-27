@@ -2,7 +2,7 @@
 
 안드로이드의 [v1.md](v1.md) 를 기준으로 iOS 에서 다른 것만 적는다. 「같음」인 것은 v1.md 의 그 절을 따른다. 거기 적힌 안드로이드의 클래스 이름과 API 는 방법일 뿐 기준이 아니다. 모양은 [DESIGN.md](../../DESIGN.md), 용어는 [CONTEXT.md](../../CONTEXT.md) 에 있다. 할 일은 zk-note 의 zk-gallery#52 아래에 있다.
 
-지금은 메뉴와 권한, 사진의 격자, 전체 화면, 고르기, 달력과 그날의 격자, 지도, 앨범, 즐겨찾기, 휴지통의 안내, 설정과 앱 정보가 있다. 만들 때의 v1.md 와 DESIGN.md 를 따른다.
+지금은 메뉴와 권한, 사진의 격자, 전체 화면, 고르기, 달력과 그날의 격자, 지도, 앨범, 태그, 즐겨찾기, 휴지통의 안내, 설정과 앱 정보가 있다. 만들 때의 v1.md 와 DESIGN.md 를 따른다.
 
 「SDK」는 Xcode 26.6 에 든 iOS 26.5 SDK 의 헤더에서 본 것이다. 개발자 포럼의 글은 사이트가 자동으로 읽는 것을 막아 검색에 나온 내용으로만 보았다. 앱을 돌려서 본 것은 그 자리에 적었고, 돌려 봐야 아는 것은 [아래](#아직-확인하지-못한-것)에 모았다.
 
@@ -45,7 +45,8 @@
 | | 「날짜 모름」 | 없음 |
 | 앨범 | 띠, 만들기, 이름 바꾸기, 지우기, 넣고 빼기, 표지 고르기 | 같음 |
 | | 내 앨범과 기기 앨범을 나누는 기준, 놓는 순서 | 다름 |
-| 태그 | 달기, 층, 찾기, 이름 바꾸기, 지우기 | 아직 없음(#86). 이름과 층의 규칙은 [ADR 0032](../adr/0032-tags-are-paths-kept-in-the-app.md) 를 따른다 |
+| 태그 | 달기, 층, 찾기, 이름 바꾸기, 합치기, 지우기 | 같음 |
+| | 담는 법, 없는 사진의 기록, 공유 앨범의 사진 | 다름 |
 | 즐겨찾기 | 별을 준 사진의 격자 | 같음. 별은 사진 앱의 것이다 |
 | 휴지통 | 되돌리기, 완전히 지우기, 비우기, 지워질 날 | 없음. 안내로 바꾼다 |
 | 설정과 앱 정보 | 테마, 열 수, 지도, 오류 기록, 버전, 개인정보, 라이선스 | 같음 |
@@ -168,6 +169,18 @@
 - 보던 앨범을 다른 앱에서 지우면 앨범의 목록으로 돌아간다.
 - 앨범을 바꾸지 못하면 알린다. iOS 의 창에서 취소했으면 알리지 않는다.
 
+### 태그 (#86)
+
+규칙은 [ADR 0032](../adr/0032-tags-are-paths-kept-in-the-app.md), 담는 법은 [ADR 0033](../adr/0033-ios-tags-point-at-local-identifiers-and-are-never-cleaned.md) 에 있다. 구성과 동작은 v1.md 의 [태그](v1.md#태그-85)와 같다.
+
+- 앨범 화면의 제목에서 「앨범」과 「태그」를 바꿔 본다. 두 제목은 시스템의 큰 제목 자리(`ToolbarItemPlacement.largeTitle`)가 아니라 막대의 왼쪽에 둔다. 큰 제목 자리에 두면 접근성 트리에 나오지 않아 VoiceOver 로 바꿀 수 없고(iOS 26.5 시뮬레이터), 목록을 넘기면 사라진다.
+- 찾기는 시스템의 글 칸(`searchable`)이다. 찾는 동안에는 시스템이 제목을 감추고, 메뉴는 키보드 위로 따라 올라오지 않는다.
+- 태그를 다는 판에는 닫기 단추가 있다. 누를 때마다 저장하고 스스로 닫히지 않으므로, 쓸어내리는 것을 모르거나 할 수 없는 사람도 끝낼 수 있어야 한다.
+- 이름 바꾸기는 앨범과 달리 시스템의 알림 창이 아니라 판이다. 적는 동안 「합쳐진다」는 말을 보이고 단추의 이름을 바꿔야 하는데, 알림 창에는 글 칸 아래에 말을 둘 자리가 없다. 지우기는 알림 창으로 묻는다.
+- 태그의 격자에서 골라 그 태그를 떼면 사진이 격자에서 빠지지만, 판을 닫을 때까지는 고른 채로 둔다. 잘못 뗀 것을 그 자리에서 다시 달 수 있다.
+- 공유 앨범의 사진은 태그를 달 수 없다. 전체 화면에서는 단추를 끄고, 여러 장이면 빼고 단 다음 몇 장인지 알린다.
+- 장수는 태그 쪽을 보는 동안에만 센다.
+
 ### 지도 (#62)
 
 - 찍은 곳은 사진 권한만으로 `PHAsset.location` 에서 읽는다. 파일을 열지 않고 저장하지 않는다. 켠 동안에만 있는, 사진의 id 로 찾는 표로 메모리에 둔다. 지도를 처음 열 때 읽고, 사진이 바뀌면 다시 읽는다. 껐으면 표가 없고, 켰는데 표에 없으면 찍은 곳이 없는 사진이다. 그래서 읽는 진행을 보일 일도, 끌 때 디스크에서 지울 것도 없다. 위도와 경도가 모두 0 이면 없는 것으로 본다. 기기의 지금 위치는 묻지 않는다.
@@ -199,7 +212,7 @@
 - 테마, 열 수, 지도, 오류 기록이 있다. 색인이 없으니 색인 다시 만들기도 없다.
 - 더보기의 화면과 그 안쪽의 화면은 `MenuState.pages` 하나에 쌓인다. 안쪽에 있을 때 더보기에서 같은 화면을 다시 고르면 그 첫 화면으로 돌아온다.
 - 숨김 폴더의 안내 자리에는 「사진 앱에서 가린 사진은 여기에 나오지 않아요」를 적는다.
-- 설정과 고른 표지, 오류 기록은 앱의 폴더 하나에 담고 백업에서 뺀다(`isExcludedFromBackup`). 안드로이드도 백업에서 뺀다. 애플은 이 표시가 [보장이 아니라 안내](https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup)라고 적으므로 개인정보 안내에서 「절대」라고 약속하지 않는다. `UserDefaults` 의 파일은 앱이 놓는 자리를 고를 수 없어 쓰지 않는다. 사진의 id 는 기기마다 달라([WWDC21](https://developer.apple.com/videos/play/wwdc2021/10046/)) 옮겨도 쓸모가 없다.
+- 설정과 고른 표지, 태그, 오류 기록은 앱의 폴더 하나에 담고 백업에서 뺀다(`isExcludedFromBackup`). 안드로이드도 백업에서 뺀다. 애플은 이 표시가 [보장이 아니라 안내](https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup)라고 적으므로 개인정보 안내에서 「절대」라고 약속하지 않는다. `UserDefaults` 의 파일은 앱이 놓는 자리를 고를 수 없어 쓰지 않는다. 사진의 id 는 기기마다 달라([WWDC21](https://developer.apple.com/videos/play/wwdc2021/10046/)) 옮겨도 쓸모가 없다.
 - **오류 기록은 시스템의 MetricKit 이 준 것을 옮겨 적는다.** 켰을 때만 받고 끄면 지운다. 앱이 꺼진 뒤 다시 켤 때 온다([문서](https://developer.apple.com/documentation/metrickit)). 안드로이드처럼 앱이 스스로 잡지 않는다. Swift 의 `fatalError` 나 범위를 벗어난 접근은 예외가 아니라 프로세스를 바로 멈춘다.
 - MetricKit 의 JSON(`jsonRepresentation()`)이 아니라 사전(`dictionaryRepresentation()`)을 읽는다. 스택이 600단이면 JSON 은 nil 이고 사전은 온전했다(iOS 26.5 시뮬레이터). 무한히 되풀이하다 꺼진 때가 그렇다.
 - 기록은 안드로이드처럼 10만 자까지 최근 것부터 남긴다. 끌 때 지울 기록이 있으면 먼저 묻는다.
@@ -257,7 +270,7 @@
 | [0008](../adr/0008-database-encryption-waits-for-location.md) 암호화 | 아님 | 데이터베이스가 없다 |
 | [0009](../adr/0009-ci-runs-device-tests-on-the-oldest-and-newest-api.md) CI 의 기기 테스트 | 아님 | iOS 26.5(러너에 없으면 있는 26 가운데 가장 새것)의 시뮬레이터에서 단위 테스트와 UI 테스트를 함께, 맥 둘에 나눠 돌린다([0029](../adr/0029-ios-check-runs-on-two-macs.md)) |
 | [0010](../adr/0010-junit4-and-roborazzi.md) JUnit 4 와 Roborazzi | 아님 | 도구가 안드로이드의 것이다 |
-| [0011](../adr/0011-only-photos-proven-deleted-leave-user-records.md) 없는 사진 | 아님 | 앨범과 즐겨찾기의 기록이 앱에 없다 |
+| [0011](../adr/0011-only-photos-proven-deleted-leave-user-records.md) 없는 사진 | 아님 | 앨범과 즐겨찾기의 기록이 앱에 없다. 태그의 기록은 저절로 지우지 않는다([0033](../adr/0033-ios-tags-point-at-local-identifiers-and-are-never-cleaned.md)) |
 | [0012](../adr/0012-days-are-split-in-the-device-time-zone-outside-sql.md) 기기의 시간대 | 일부 | 시간대는 같다. 찍은 때가 없으면 고친 때 대신 더한 때를 쓴다 |
 | [0013](../adr/0013-the-grid-reads-every-photo-as-a-slim-list.md) 얇은 목록 | 맞음 | 즐겨찾기도 이 목록에 담는다 |
 | [0014](../adr/0014-the-photos-of-a-day-come-from-the-index.md) 그날의 사진 | 아님 | 색인이 없다. 달력과 그날의 격자가 같은 곳에서 읽는 것은 같다 |
@@ -271,6 +284,7 @@
 | [0022](../adr/0022-places-are-read-only-while-turned-on.md) 찍은 곳은 켠 동안만 | 일부 | 켜고 끄는 것은 같다. 담지 않고, 권한과 뒤의 일이 없다 |
 | [0023](../adr/0023-thumbnails-on-disk-have-no-list-file.md) 디스크의 썸네일 | 아님 | 시스템이 맡는다 |
 | [0024](../adr/0024-only-the-map-uses-the-internet.md) 인터넷은 지도만 | 일부 | [0027](../adr/0027-ios-uses-the-internet-for-the-map-and-opened-icloud-photos.md) 이 대신한다. 묶음을 미리 만드는 것은 같다 |
+| [0032](../adr/0032-tags-are-paths-kept-in-the-app.md) 태그 | 일부 | 이름과 층의 규칙은 같다. 담는 법은 [0033](../adr/0033-ios-tags-point-at-local-identifiers-and-are-never-cleaned.md) 이다 |
 
 ## 성능 (#66)
 
