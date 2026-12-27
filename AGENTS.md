@@ -93,7 +93,7 @@ base 가 main 인 PR 에서는 바뀐 플랫폼의 검사만 돌고, 다른 때�
 - 접고 펴는 것은 에뮬레이터에서 앱을 켠 채 `adb shell wm size 1248x1972` 와 `wm size reset` 으로 볼 수 있다. 폴더블 AVD 의 `adb emu fold` 만으로는 화면이 작아지지 않는 이미지가 있다.
 - 찍은 곳의 권한(`ACCESS_MEDIA_LOCATION`)은 `placePermissions` 로 사진 권한과 함께 요청한다. 일부 허용에서 혼자 요청하면 안드로이드가 창 없이 거절한다. 위도와 경도는 로그, 예외의 글, 테스트 이름에 적지 않는다.
 - 지도의 키는 `~/.config/zk-gallery/maps-api-key` 에 두면 빌드할 때 들어간다. 없으면 지도 화면이 안내를 보인다. 키가 든 매니페스트나 APK 를 올리거나 보여 주지 않는다. 키는 앱 이름과 서명으로 묶여 있어 이름이 다른 앱에서는 지도가 나오지 않을 수 있다. 폴드8 의 `benchmark` 앱에서는 열렸다.
-- 구글 지도의 그림은 기기의 Play 서비스가 그려서, 오래된 Play 서비스에서는 다르게 움직인다. 안드로이드 15 의 구글 API 이미지가 옛 렌더러를 쓴다. 매니페스트의 `org.apache.http.legacy` 를 빼면 앱이 죽고, 여백(`setPadding`)은 다음에 카메라가 움직일 때 적용된다.
+- 구글 지도의 그림은 기기의 Play 서비스가 그려서, 오래된 Play 서비스에서는 다르게 움직인다. 안드로이드 15 와 16 의 구글 API 이미지가 옛 렌더러를 쓴다. 매니페스트의 `org.apache.http.legacy` 를 빼면 앱이 죽고, 여백(`setPadding`)은 다음에 카메라가 움직일 때 적용된다.
 - `:e2e` 는 앱의 프로세스 밖에서 `testTag` 로 요소를 찾는다. 따로 뜨는 창(대화 상자, 판) 안의 태그는 그 창에 `showTagsToOtherApps` 를 붙여야 보인다. 앱을 `pm clear` 로 지우고 시작하니 실제 기기에서 돌리지 않는다.
 - 화면 테스트는 구글 지도 대신 `FakeMap` 을 쓴다. 구글 지도(`GoogleMapCanvas`)는 구글 API 이미지의 에뮬레이터에서 눈으로 본다.
 - Room 스키마를 바꾸면 버전을 올리고 `app/schemas` 의 새 JSON 을 함께 커밋한다.
@@ -119,7 +119,7 @@ ios/measure.sh                                       # 속도. 쓰는 법을 보
 - 색은 `Colors.xcassets` 의 역할(`.surface`)로, 글자는 `textRole(.titleMedium)` 으로 쓴다. `primary` 는 SwiftUI 의 이름과 겹쳐 `AccentColor` 에 있다.
 - 가짜 사진은 `-fakePhotos 300` 처럼 장수로 넣는다. 날짜를 골라 넣으려면 `-fakePhotoDays 0,3,-40` 처럼 며칠 전인지 적는다. 하루에 두 장씩 들어가고 음수는 앞날이다. 가짜로 켜면 열 수 같은 앱의 설정을 비우고 시작한다. 남기려면 `-keepsSettings YES` 를 준다.
 - 시뮬레이터를 오래 켜 두면 `simctl ui appearance dark` 를 앱이 따르지 않을 때가 있다. 기기를 다시 켠다.
-- UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다. 크게 열거나 공유하는 사진의 iCloud 원본은 `-fakeOriginals receiving`, 찍은 곳은 `-fakePlaces none|cities|everywhere`, 지도를 받지 못한 때는 `-fakeMapOffline YES`, 화면 녹화는 `-fakeCapture YES`, 앞에 갑자기 꺼진 일은 `-fakeCrash YES`, 앨범이 없는 것은 `-fakeAlbums none`, 메인 스레드가 거듭 멈추는 느린 기기는 `-fakeStall 0.1`, 손이 닿을 때마다 멈추는 것은 `-fakeHang 1.3` 으로 흉내 낸다.
+- UI 테스트는 `-fakePhotoAccess full` 처럼 권한을 가짜로 넣고 켠다. 넣지 않으면 권한 화면에서 막힌다. 값은 `FakePhotoLibrary` 에 있고 디버그 빌드에서만 듣는다. 크게 열거나 공유하는 사진의 iCloud 원본은 `-fakeOriginals receiving`, 찍은 곳은 `-fakePlaces none|cities|everywhere|close`, 지도를 받지 못한 때는 `-fakeMapOffline YES`, 화면 녹화는 `-fakeCapture YES`, 앞에 갑자기 꺼진 일은 `-fakeCrash YES`, 앨범이 없는 것은 `-fakeAlbums none`, 메인 스레드가 거듭 멈추는 느린 기기는 `-fakeStall 0.1`, 손이 닿을 때마다 멈추는 것은 `-fakeHang 1.3` 으로 흉내 낸다.
 - `UserFlowTests` 만 가짜 없이 기기의 사진을 쓴다. 사진 석 장과 앨범을 만들어 함께 쓰고, 모두 끝난 뒤에 한 번 지운다. 지우는 창이 뜨지 않으면 그 뒤에 사진을 바꾸는 일이 모두 멈추므로 테스트 사이에 지우지 않는다. 시스템의 창은 `SystemWindows` 로 누른다. 창이 떠야 끝나는 일은 메인 액터 밖에서(`Task.detached`) 시작한다. 창을 기다리는 동안 메인 액터가 비지 않아 `Task` 로는 시작되지 않는다.
 - UI 테스트에서 기다릴 때는 `eventually`, `appears()`, `disappears()` 를 쓴다. CI 의 시뮬레이터는 몇십 초씩 멈춰서 시간으로 재는 `waitForExistence(timeout:)` 와 `wait(for:timeout:)` 는 앱이 맞아도 실패한다. 알림처럼 스스로 사라지는 것은 `-fakeStaysShown YES` 로 남겨 두고 본다. 바로 읽으므로 움직이는 도중일 수 있다. 자리를 재거나 돌아온 앱을 누르기 전에는 멈춘 것을 본다.
 - 누른 것이 듣지 않아도 다음 누름이 되는 곳에서는 누른 뒤 바로 확인한다. 「고르기」 뒤에는 `0장 고름` 을 본다. 그래야 시뮬레이터가 누름을 잃은 것을 CI 가 가려낸다(ADR 0030).
@@ -130,6 +130,7 @@ ios/measure.sh                                       # 속도. 쓰는 법을 보
 - 보던 자리는 `SeenPlacesFile` 이 앱 폴더에 적는다. `@SceneStorage` 는 되살릴 때 빈 채로 올 때가 많아 쓰지 않는다. 화면에 되살릴 것을 더하면 `SeenPlaces` 에 넣는다. 위도와 경도는 넣지 않는다. 테스트에서는 홈으로 보내고 앱이 자리를 담았다는 알림(`places-saved`)을 본 뒤 `terminate()` 하고 `-keepsSettings YES` 를 더해 켠다. 빼면 가짜 사진이 앱 폴더를 비워 자리도 지워진다.
 - 뒤로 가기를 눌러도 `NavigationStack` 의 path 는 조금 뒤에 바뀐다. 그 사이의 누름을 막을 때는 path 가 아니라 `ClosingPage` 를 본다.
 - 단추가 아닌 것의 누르기는 `onTapGesture` 가 아니라 `Tap` 으로 받는다. `onTapGesture` 는 누른 직후 앱이 1초 넘게 멈추면 누름을 버린다. `Button` 은 멈춰도 받지만, 격자에서는 길게 누르거나 오므린 손을 떼도 눌린다. 길게 누르기도 UIKit 의 것 대신 `LongPress` 를 쓴다. UIKit 의 것은 멈춘 사이에 뗀 짧은 누름을 길게 누른 것으로 받을 때가 있다.
+- `GroupList` 밖에 `Toggle` 을 두면 `.gesture(SwitchTouch())` 를 붙인다. 시스템의 스위치는 누른 직후 앱이 0.1초만 멈춰도 누름을 버린다. `Button`, 메뉴, `NavigationLink` 는 0.1초와 0.3초를 멈춰도 받는다.
 - 좁고 넓은 것은 `isWideWindow` 로 나눈다. 기기의 종류나 size class 로 나누지 않는다. 아이패드 시뮬레이터에서 창의 오른쪽 아래 모서리를 끌면 창의 크기가 바뀐다.
 - 유리 메뉴의 알약에 `.isTabBar` 를 주지 않는다. 자리마다 안의 아이콘과 글까지 단추로 바뀐다.
 - CI 의 시뮬레이터는 `ios/simulator.sh` 가 고른다. 막 켜진 러너는 시뮬레이터를 1분 넘게 모를 때가 있어, 이름으로 바로 부르면 xcodebuild 가 1분 만에 기기가 없다고 끝난다. iOS 26.5 가 없으면 있는 26 가운데 가장 새것으로 돌리고 경고를 남긴다.

@@ -8,14 +8,18 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Region
 import android.graphics.Shader
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.toRect
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.theme.LightColors
 import kotlin.math.ceil
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -23,7 +27,21 @@ import kotlin.math.sqrt
 class PinPicture(
     val bitmap: Bitmap,
     val tip: Float,
+    val shape: PinShape,
 )
+
+/** 그림자를 뺀 핀의 모양. 자리는 핀이 가리키는 곳에서 떨어진 픽셀이다. [solid] 는 물방울과 장수이고, 둥근 머리의 가운데는 [rise] 만큼 위에 있다. */
+class PinShape(
+    private val solid: Region,
+    private val rise: Float,
+    private val radius: Float,
+) {
+    /** 핀에서 떨어진 픽셀. 핀 위면 0 이다. */
+    fun distanceTo(
+        x: Int,
+        y: Int,
+    ): Float = if (solid.contains(x, y)) 0f else (hypot(x.toFloat(), y + rise) - radius).coerceAtLeast(1f)
+}
 
 /**
  * 물방울 모양의 핀을 그린다. 둥근 사진, 흰 테두리, 오른쪽 위의 장수다. 고른 핀은 테두리와 장수가 파랗다.
@@ -69,7 +87,8 @@ class PinPainter(
                 color = if (selected) blue else Color.WHITE
                 setShadowLayer(SHADOW_BLUR * pxPerDp, 0f, SHADOW_DROP * pxPerDp, SHADOW)
             }
-        canvas.drawPath(drop(center, radius, corner), body)
+        val drop = drop(center, radius, corner)
+        canvas.drawPath(drop, body)
 
         val hole = radius - BORDER * pxPerDp
         val filling =
@@ -78,8 +97,12 @@ class PinPainter(
                 if (photo != null) shader = photo.filling(center, hole)
             }
         canvas.drawCircle(center, center, hole, filling)
-        if (label != null) canvas.drawBadge(label, center + radius * BADGE_RIGHT, center - radius * BADGE_UP, selected)
-        return PinPicture(bitmap, tip / bitmap.height)
+        val solid = Region().apply { setPath(drop, Region(0, 0, bitmap.width, bitmap.height)) }
+        if (label != null) {
+            solid.union(canvas.drawBadge(label, center + radius * BADGE_RIGHT, center - radius * BADGE_UP, selected))
+        }
+        solid.translate(-center.roundToInt(), -tip.roundToInt())
+        return PinPicture(bitmap, tip / bitmap.height, PinShape(solid, tip - center, radius))
     }
 
     /** 세 모서리가 둥근 정사각형을 45도 돌려 남은 모서리가 아래를 가리키게 한 것이다. */
@@ -110,12 +133,13 @@ class PinPainter(
         return BitmapShader(this, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(fit) }
     }
 
+    /** 장수를 적고 그 자리를 준다. */
     private fun Canvas.drawBadge(
         label: String,
         x: Float,
         y: Float,
         selected: Boolean,
-    ) {
+    ): Rect {
         val text =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE
@@ -129,21 +153,17 @@ class PinPainter(
         // 자리가 많은 장수는 그림 밖으로 나가지 않게 왼쪽으로 민다.
         val middle = minOf(x, width - halfWidth - border)
 
+        val inner = RectF(middle - halfWidth, y - halfHeight, middle + halfWidth, y + halfHeight)
+        val outer = RectF(inner).apply { inset(-border, -border) }
+
         fun plate(
-            grow: Float,
+            place: RectF,
             fill: Int,
-        ) = drawRoundRect(
-            middle - halfWidth - grow,
-            y - halfHeight - grow,
-            middle + halfWidth + grow,
-            y + halfHeight + grow,
-            halfHeight + grow,
-            halfHeight + grow,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill },
-        )
-        plate(border, Color.WHITE)
-        plate(0f, if (selected) blue else black)
+        ) = drawRoundRect(place, place.height() / 2, place.height() / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
+        plate(outer, Color.WHITE)
+        plate(inner, if (selected) blue else black)
         drawText(label, middle, y - (text.ascent() + text.descent()) / 2, text)
+        return outer.toRect()
     }
 
     /** 장수가 많을수록 조금 크다. 고른 것은 한 장이어도 크다. */

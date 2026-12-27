@@ -188,7 +188,7 @@ fun MapContent(
         canvas(
             MapDrawing(
                 pins = state.pins,
-                selectedPhotoId = selected?.cluster?.cover?.mediaStoreId,
+                selected = selected?.cluster,
                 start = state.everywhere,
                 covered = covered,
                 words =
