@@ -33,7 +33,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
-import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.NoSheets
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.UNFOLDED
@@ -137,7 +137,7 @@ class GridScreenTest {
                     onPickPhotos = {},
                     viewedId = null,
                     onOpen = {},
-                    pickAlbum = NoAlbumPicker,
+                    sheets = NoSheets,
                     viewModel,
                     selectionViewModel = selecting,
                 )
@@ -167,7 +167,7 @@ class GridScreenTest {
                             onPickPhotos = {},
                             viewedId = null,
                             onOpen = {},
-                            pickAlbum = NoAlbumPicker,
+                            sheets = NoSheets,
                             viewModel,
                             selectionViewModel = selecting,
                         )
@@ -207,7 +207,7 @@ class GridScreenTest {
                         onPickPhotos = {},
                         viewedId = null,
                         onOpen = {},
-                        pickAlbum = NoAlbumPicker,
+                        sheets = NoSheets,
                         viewModel,
                         selectionViewModel = selecting,
                     )
@@ -246,7 +246,7 @@ class GridScreenTest {
                     onPickPhotos = {},
                     viewedId = null,
                     onOpen = {},
-                    pickAlbum = NoAlbumPicker,
+                    sheets = NoSheets,
                     viewModel,
                     selectionViewModel = selecting,
                 )
@@ -271,7 +271,7 @@ class GridScreenTest {
                     onPickPhotos = {},
                     viewedId = null,
                     onOpen = {},
-                    pickAlbum = NoAlbumPicker,
+                    sheets = NoSheets,
                     viewModel,
                     selectionViewModel = selecting,
                 )
@@ -299,7 +299,7 @@ class GridScreenTest {
                     onPickPhotos = {},
                     viewedId = null,
                     onOpen = {},
-                    pickAlbum = NoAlbumPicker,
+                    sheets = NoSheets,
                     viewModel,
                     selectionViewModel = selecting,
                 )
@@ -326,7 +326,7 @@ class GridScreenTest {
                     onPickPhotos = {},
                     viewedId = null,
                     onOpen = {},
-                    pickAlbum = NoAlbumPicker,
+                    sheets = NoSheets,
                     viewModel,
                     selectionViewModel = selecting,
                 )

@@ -18,7 +18,7 @@ import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.support.DrawnDecoder
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
-import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.NoSheets
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.UNFOLDED
@@ -107,7 +107,7 @@ class ViewerScreenshotTest(
                             details = { photo(it, dateTakenUtc = 1_781_000_000_000L) },
                             onRemoveFromAlbum = if (case == Case.InMyAlbum || case == Case.MyAlbumMenu) { _ -> } else null,
                         ),
-                    pickAlbum = NoAlbumPicker,
+                    sheets = NoSheets,
                 )
             }
         }

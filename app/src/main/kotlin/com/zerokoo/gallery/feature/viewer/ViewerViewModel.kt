@@ -20,6 +20,7 @@ import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PlaceRepository
+import com.zerokoo.gallery.data.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -42,9 +43,9 @@ import javax.inject.Inject
 
 /** 전체 화면을 연 격자. 그 안에서만 넘어간다. 경로에 담겨 이름으로 되찾으므로, 줄이기에서 빠져야 한다. */
 @Keep
-enum class OpenedFrom { Photos, Day, Favorites, SystemAlbum, ManualAlbum, Place }
+enum class OpenedFrom { Photos, Day, Favorites, SystemAlbum, ManualAlbum, Place, Tag }
 
-/** [key] 는 [from] 안에서 어느 것인지다. 날은 「2026-01-14」이고 null 이면 「날짜 모름」이다. 앨범은 id, 지도의 묶음은 [PlaceKey] 다. */
+/** [key] 는 [from] 안에서 어느 것인지다. 날은 「2026-01-14」이고 null 이면 「날짜 모름」이다. 앨범과 태그는 id, 지도의 묶음은 [PlaceKey] 다. */
 @Serializable
 data class ViewerRoute(
     val photoId: Long,
@@ -88,6 +89,7 @@ class ViewerViewModel
         private val calendar: CalendarRepository,
         private val albums: AlbumRepository,
         places: PlaceRepository,
+        private val tags: TagRepository,
         private val hidden: HiddenPhotos,
         val decoder: PhotoDecoder,
     ) : ViewModel() {
@@ -99,6 +101,9 @@ class ViewerViewModel
 
         /** 여기서 앨범에서 뺀 사진. 저장이 끝나기를 기다리지 않고 다음 사진으로 넘어간다. */
         private val removed = MutableStateFlow(emptySet<Long>())
+
+        /** 연 뒤로 한 번이라도 이 태그가 달려 있던 사진. 별처럼, 여기서 태그를 뗀 사진도 닫을 때까지는 넘겨 볼 수 있다. */
+        @Volatile private var tagged = emptySet<Long>()
 
         private val route = saved.toRoute<ViewerRoute>()
 
@@ -142,6 +147,13 @@ class ViewerViewModel
 
                 OpenedFrom.Place -> {
                     checkNotNull(place)
+                }
+
+                OpenedFrom.Tag -> {
+                    combine(photos.photosByDayFlow(reuse = justOpened), tags.contentsFlow(checkNotNull(route.key).toLong())) { all, tag ->
+                        tagged += tag?.photoIds.orEmpty()
+                        all.filter { it.mediaStoreId in tagged }
+                    }
                 }
 
                 OpenedFrom.SystemAlbum -> {

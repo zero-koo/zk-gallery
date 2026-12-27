@@ -76,8 +76,9 @@ class ScreenChangeScreenshotTest(
                     place = { _, _, _ -> },
                     favorites = { _, _, _ -> },
                     trash = {},
-                    albums = {},
+                    albums = { _, _ -> },
                     album = { _, _, _ -> },
+                    tag = { _, _, _ -> },
                     cover = {},
                     settings = { _, _, _ -> },
                     viewer = { _, onBack ->

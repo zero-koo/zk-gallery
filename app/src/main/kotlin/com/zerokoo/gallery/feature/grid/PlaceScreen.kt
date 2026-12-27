@@ -6,8 +6,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
-import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.Guide
+import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 
 /** 지도에서 고른 묶음의 사진. [viewedId] 는 마지막에 전체 화면으로 본 사진이다. */
@@ -16,7 +16,7 @@ fun PlaceScreen(
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
     onBack: () -> Unit,
-    pickAlbum: AlbumPicker,
+    sheets: PhotoSheets,
     viewModel: PlaceViewModel = hiltViewModel(),
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
@@ -30,7 +30,7 @@ fun PlaceScreen(
         onOpen = onOpen,
         onBack = onBack,
         snackbar = snackbar.host,
-        selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
+        selection = rememberPhotoSelection(selectionViewModel, state, snackbar, sheets),
         whenEmpty = {
             Guide(message = stringResource(R.string.no_photos_left), action = stringResource(R.string.back), onAction = onBack)
         },

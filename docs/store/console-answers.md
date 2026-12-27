@@ -12,7 +12,7 @@
 | 사진을 찍은 곳은 사용자가 켠 동안에만 읽어 앱 안에 두고, 끄면 지운다 | [ADR 0022](../adr/0022-places-are-read-only-while-turned-on.md), `data/room/entity/PhotoPlaceEntity.kt`, `PlaceIndexerTest` |
 | 분석, 광고, 로그인, 결제 라이브러리가 없다 | `app/build.gradle.kts` 의 `dependencies`. LeakCanary 는 `debugImplementation` 이라 릴리스에 없다 |
 | 색인에는 번호, 때, 폴더 번호만 둔다 | `data/room/entity/PhotoIndexEntity.kt` |
-| 즐겨찾기와 내 앨범은 앱 안에 둔다 | `data/room/entity/FavoriteEntity.kt`, `AlbumEntity.kt`, `AlbumMemberEntity.kt` |
+| 즐겨찾기와 내 앨범, 태그는 앱 안에 둔다 | `data/room/entity/FavoriteEntity.kt`, `AlbumEntity.kt`, `AlbumMemberEntity.kt`, `TagEntity.kt`, `TagMemberEntity.kt` |
 | 설정은 앱 안에 둔다 | `GridSettingsRepositoryImpl.kt`, `ThemeRepositoryImpl.kt` |
 | 미리보기는 앱의 캐시에 100MB 까지 두고, 권한이 모두 꺼지면 비운다 | `core/image/di/ImageModule.kt`, `app/PhotoAccessViewModel.kt` 의 `forgetPhotos` |
 | 백업과 기기 옮기기에서 뺀다 | `allowBackup=false`, `res/xml/data_extraction_rules.xml` |
@@ -40,7 +40,7 @@
 
 구글의 [데이터 안전 안내](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)로 보면 이렇다.
 
-- 「모으기」는 자료를 앱에서 기기 밖으로 보내는 것이다. 기기 안에서만 읽고 처리하는 것은 적지 않아도 된다. 색인, 앨범, 미리보기, 찍은 곳, 오류 기록이 여기에 든다.
+- 「모으기」는 자료를 앱에서 기기 밖으로 보내는 것이다. 기기 안에서만 읽고 처리하는 것은 적지 않아도 된다. 색인, 앨범, 태그, 미리보기, 찍은 곳, 오류 기록이 여기에 든다.
 - 「나누기」에는 기기 안의 다른 앱에 건네는 것도 든다. 다만 사용자가 스스로 하고, 나가는 것을 아는 일은 적지 않아도 된다. 사진과 오류 기록의 공유, 고른 핀을 구글 지도 앱에서 여는 것이 여기에 든다.
 - 개인정보처리방침의 주소를 넣어야 한다. 내부 테스트에만 있는 앱은 데이터 안전 난에 나오지 않는다.
 - 구글 플레이가 따로 모으는 오류 보고를 적으라는 말은 이 안내에서 찾지 못했다. 앱이나 그 라이브러리가 보내는 것이 아니므로 적지 않는다.

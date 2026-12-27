@@ -56,7 +56,10 @@ class PillAction(
     val onClick: () -> Unit,
 )
 
-/** 사진 한 장이나 고른 사진들에 하는 일. 아래에 뜨는 공유, 즐겨찾기와 앨범, 휴지통이다. 좁은 화면에서는 양 끝으로 벌리고 넓은 화면에서는 가운데로 모은다. */
+/**
+ * 사진 한 장이나 고른 사진들에 하는 일. 공유, 즐겨찾기와 앨범과 태그의 알약, 휴지통이다.
+ * 좁은 화면에서는 양 끝으로 벌리고 넓은 화면에서는 가운데로 모은다. 한 줄에 다 들어가지 않는 창에서는 알약이 위의 줄로 간다.
+ */
 @Composable
 fun PhotoActionBar(
     backdrop: Backdrop,
@@ -64,47 +67,62 @@ fun PhotoActionBar(
     onShare: () -> Unit,
     onSetFavorite: (Boolean) -> Unit,
     onAddToAlbum: () -> Unit,
+    onEditTags: () -> Unit,
     onTrash: () -> Unit,
     modifier: Modifier = Modifier,
 ) = BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     val isWide = currentScreenWidth() == ScreenWidth.Wide
     val isTight = maxWidth < RoomyFrom
+    val isStacked = maxWidth < OneRowFrom
     val side = sideOf(maxWidth)
     val button = if (isTight) 48.dp else ActionBarHeight
-    val room = maxWidth - side * 2 - button * 2 - if (isTight) 8.dp else 16.dp
-    Row(
-        modifier = if (isWide) Modifier else Modifier.fillMaxWidth().padding(horizontal = side),
-        horizontalArrangement = if (isWide) Arrangement.spacedBy(16.dp) else Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GlassButton(backdrop, R.drawable.ic_share, stringResource(R.string.share), size = button, onClick = onShare)
-        Pill(
-            backdrop,
-            listOf(
-                PillAction(
-                    if (isFavorite) R.drawable.ic_favorites_selected else R.drawable.ic_favorites,
-                    stringResource(R.string.favorites),
-                    isOn = isFavorite,
-                    onClick = { onSetFavorite(!isFavorite) },
+    val beside = if (isStacked) 0.dp else button * 2 + if (isTight) 8.dp else 16.dp
+    val pill =
+        @Composable {
+            Pill(
+                backdrop,
+                listOf(
+                    PillAction(
+                        if (isFavorite) R.drawable.ic_favorites_selected else R.drawable.ic_favorites,
+                        stringResource(R.string.favorites),
+                        isOn = isFavorite,
+                        onClick = { onSetFavorite(!isFavorite) },
+                    ),
+                    PillAction(
+                        R.drawable.ic_add_to_album,
+                        stringResource(R.string.album),
+                        description = stringResource(R.string.add_to_album),
+                        modifier = Modifier.testTag("add-to-album"),
+                        onClick = onAddToAlbum,
+                    ),
+                    PillAction(
+                        R.drawable.ic_tag,
+                        stringResource(R.string.tags),
+                        modifier = Modifier.testTag("edit-tags"),
+                        onClick = onEditTags,
+                    ),
                 ),
-                PillAction(
-                    R.drawable.ic_add_to_album,
-                    stringResource(R.string.album),
-                    description = stringResource(R.string.add_to_album),
-                    modifier = Modifier.testTag("add-to-album"),
-                    onClick = onAddToAlbum,
-                ),
-            ),
-            room,
-        )
-        GlassButton(
-            backdrop = backdrop,
-            icon = R.drawable.ic_trash,
-            name = stringResource(R.string.move_to_trash),
-            onClick = onTrash,
-            modifier = Modifier.testTag("move-to-trash"),
-            size = button,
-        )
+                room = maxWidth - side * 2 - beside,
+            )
+        }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (isStacked) pill()
+        Row(
+            modifier = if (isWide) Modifier else Modifier.fillMaxWidth().padding(horizontal = side),
+            horizontalArrangement = if (isWide) Arrangement.spacedBy(16.dp) else Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassButton(backdrop, R.drawable.ic_share, stringResource(R.string.share), size = button, onClick = onShare)
+            if (!isStacked) pill()
+            GlassButton(
+                backdrop = backdrop,
+                icon = R.drawable.ic_trash,
+                name = stringResource(R.string.move_to_trash),
+                onClick = onTrash,
+                modifier = Modifier.testTag("move-to-trash"),
+                size = button,
+            )
+        }
     }
 }
 
@@ -119,7 +137,10 @@ fun PillBar(
 }
 
 /** 이보다 좁은 창에서는 둥근 단추를 줄여 알약 안의 단추도 48dp 가 되게 한다. */
-private val RoomyFrom = 280.dp
+private val RoomyFrom = 336.dp
+
+/** 48dp 의 단추 다섯이 한 줄에 들어가는 가장 좁은 창. */
+private val OneRowFrom = 276.dp
 
 private fun sideOf(width: Dp) =
     when {

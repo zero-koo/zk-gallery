@@ -24,11 +24,16 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.GallerySnackbarHost
@@ -89,6 +94,9 @@ fun GridScaffold(
     val selecting = selection.isActive && withPhotos != null
     BackHandler(enabled = selecting, onBack = selection.onEnd)
     val insets = ScaffoldDefaults.contentWindowInsets.heldWhileCovered()
+    val showsActions = selecting && selection.ids.isNotEmpty()
+    var actionsHeight by remember { mutableIntStateOf(0) }
+    val actionsSpace = if (showsActions) floatingBottomMargin + with(LocalDensity.current) { actionsHeight.toDp() } + 12.dp else 0.dp
     GiveMenuRoom(if (selecting) MenuRoom.None else MenuRoom.Full)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -123,7 +131,7 @@ fun GridScaffold(
             }
         },
         snackbarHost = { snackbar?.let { GallerySnackbarHost(it) } },
-        contentWindowInsets = insets.union(WindowInsets(bottom = LocalMenuSpace.current)),
+        contentWindowInsets = insets.union(WindowInsets(bottom = maxOf(LocalMenuSpace.current, actionsSpace))),
     ) { padding ->
         if (withPhotos == null) {
             Box(Modifier.fillMaxSize().backdropSource(backdrop).background(MaterialTheme.colorScheme.surface)) {
@@ -145,7 +153,7 @@ fun GridScaffold(
                 showsDates = month != MonthPlace.TitleIsDate,
                 selection = selection,
             )
-            if (selecting && selection.ids.isNotEmpty()) {
+            if (showsActions) {
                 Box(
                     contentAlignment = Alignment.BottomCenter,
                     modifier =
@@ -153,7 +161,7 @@ fun GridScaffold(
                             .fillMaxSize()
                             .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))
                             .padding(bottom = floatingBottomMargin),
-                ) { selection.bottomBar(backdrop) }
+                ) { Box(Modifier.onSizeChanged { actionsHeight = it.height }) { selection.bottomBar(backdrop) } }
             }
         }
     }

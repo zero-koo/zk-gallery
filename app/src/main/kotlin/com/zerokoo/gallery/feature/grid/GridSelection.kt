@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
-import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.CollectWhileUncovered
 import com.zerokoo.gallery.core.ui.FittingText
 import com.zerokoo.gallery.core.ui.GlassButton
@@ -39,6 +38,7 @@ import com.zerokoo.gallery.core.ui.GlassButtonSize
 import com.zerokoo.gallery.core.ui.MAX_SHARED
 import com.zerokoo.gallery.core.ui.MoreMenu
 import com.zerokoo.gallery.core.ui.PhotoActionBar
+import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.ScreenSnackbar
 import com.zerokoo.gallery.core.ui.TitleRow
@@ -101,13 +101,13 @@ fun rememberSelection(
     ) { bottomBar(it, ids) }
 }
 
-/** 보통의 격자에서 하는 고르기. 공유하고, 앨범에 넣고, 즐겨찾기하고, 휴지통으로 보낸다. [onRemove] 는 내 앨범에서만 있고, 고른 사진을 앨범에서 뺀다. */
+/** 보통의 격자에서 하는 고르기. 공유하고, 앨범에 넣고, 태그를 달고, 즐겨찾기하고, 휴지통으로 보낸다. [onRemove] 는 내 앨범에서만 있고, 고른 사진을 앨범에서 뺀다. */
 @Composable
 fun rememberPhotoSelection(
     viewModel: SelectionViewModel,
     state: GridUiState?,
     snackbar: ScreenSnackbar,
-    pickAlbum: AlbumPicker,
+    sheets: PhotoSheets,
     onRemove: ((Set<Long>) -> Unit)? = null,
 ): GridSelection {
     val scope = rememberCoroutineScope()
@@ -128,6 +128,7 @@ fun rememberPhotoSelection(
     ) { backdrop, ids ->
         // 단추와 함께 두어야 고른 사진이 모두 없어질 때 함께 사라진다. 밖에 두면 다음 고르기에서 저절로 뜬다.
         var addingToAlbum by rememberSaveable { mutableStateOf(false) }
+        var editingTags by rememberSaveable { mutableStateOf(false) }
         PhotoActionBar(
             backdrop,
             isFavorite = state != null && state.favoriteIds.containsAll(ids),
@@ -143,9 +144,11 @@ fun rememberPhotoSelection(
             onSetFavorite = { viewModel.setFavorite(ids, it) },
             onTrash = { viewModel.ask(SystemChange.Trash, ids) },
             onAddToAlbum = { addingToAlbum = true },
+            onEditTags = { editingTags = true },
         )
+        if (editingTags) sheets.editTags(ids) { editingTags = false }
         if (addingToAlbum) {
-            pickAlbum(ids) { added ->
+            sheets.pickAlbum(ids) { added ->
                 addingToAlbum = false
                 if (added != null) snackbar.show(added)
             }
