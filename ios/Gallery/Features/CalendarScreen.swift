@@ -66,6 +66,21 @@ private struct WeekdayNames: View {
     }
 }
 
+/// 요일 줄 위로 넘어간 날을 바탕으로 덮는다. 막대의 흐림은 요일 줄에 닿지 않을 때가 있어 그 사이로 날이 비친다.
+/// 큰 제목은 스크롤 뷰 안에서 첫 주의 위에 있다. 요일의 바탕을 위로 늘리거나 스크롤 뷰를 자르면 함께 사라지므로 날이 있는 곳만 덮는다.
+private struct PassedCover: View {
+    var body: some View {
+        Color(.surface)
+            // 화면의 위쪽 끝에서 요일 줄까지보다 넉넉하다.
+            .frame(height: 400)
+            .visualEffect { cover, place in cover.offset(y: -place.frame(in: .scrollView).maxY) }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// 보이는 달만 셈한 자리에 놓는다. 까닭은 격자(`LaidGrid`)와 같다.
 private struct MonthList: View {
     let layout: CalendarLayout
@@ -106,6 +121,7 @@ private struct MonthList: View {
     var body: some View {
         ScrollView {
             months.frame(height: layout.height, alignment: .top)
+                .overlay { PassedCover() }
         }
         .scrollPosition($position)
         .defaultScrollAnchor(.bottom, for: .initialOffset)
