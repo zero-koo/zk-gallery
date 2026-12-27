@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photos">Fotos</string>
+    <string name="calendar">Calendario</string>
+    <string name="map">Mapa</string>
+    <string name="albums">Álbumes</string>
+    <string name="more">Más</string>
+    <string name="close_more">Cerrar Más</string>
+    <string name="favorites">Favoritos</string>
+    <string name="trash">Papelera</string>
+    <string name="settings">Configuración</string>
+    <string name="about">Acerca de la app</string>
+
+    <string name="permission_message">Permite el acceso a tus fotos para verlas aquí</string>
+    <string name="permission_promise">Tus fotos nunca salen de este dispositivo.\nInternet se usa solo cuando ves el mapa.</string>
+    <string name="permission_allow">Permitir</string>
+    <string name="permission_settings_hint">Abre la configuración y, en Permisos, permite las fotos o el contenido multimedia.</string>
+    <string name="open_settings">Abrir configuración</string>
+
+    <string name="place_message">Para mostrar las fotos en un mapa, la app necesita leer dónde se tomaron</string>
+    <string name="place_promise">Lee la latitud y la longitud guardadas en los archivos de tus fotos y las conserva solo en este dispositivo.\nNo pregunta dónde estás ahora. Al desactivarlo se eliminan los lugares leídos.\n\nEl mapa se descarga de Google por internet. Google puede saber qué zona estás viendo. No se envían tus fotos ni la lista de lugares.</string>
+    <string name="place_partial_hint">Android te preguntará si quieres elegir más fotos. No es necesario.</string>
+    <string name="place_start">Empezar</string>
+
+    <plurals name="map_photos">
+        <item quantity="one">%,d foto</item>
+        <item quantity="many">%,d de fotos</item>
+        <item quantity="other">%,d fotos</item>
+    </plurals>
+    <string name="reading_places">Leyendo lugares: %d%%</string>
+    <plurals name="cluster">
+        <item quantity="one">%,d foto tomada aquí</item>
+        <item quantity="many">%,d de fotos tomadas aquí</item>
+        <item quantity="other">%,d fotos tomadas aquí</item>
+    </plurals>
+    <string name="photos_taken_here">Fotos tomadas aquí</string>
+    <string name="two_facts">%1$s · %2$s</string>
+    <string name="from_to">%1$s – %2$s</string>
+    <string name="show_all_photos">Ver todas las fotos</string>
+    <string name="google_maps">Google Maps</string>
+    <string name="open_in_google_maps">Abrir en Google Maps</string>
+    <string name="no_google_maps">No se encontró la app Google Maps</string>
+    <string name="no_places">Ninguna de tus fotos indica dónde se tomó</string>
+    <string name="no_places_detail">Aquí aparecerán las fotos que tomes con la ubicación activada en la app de cámara.</string>
+    <string name="map_not_loaded">No se pudo cargar el mapa. Revisa tu conexión a internet. Puedes seguir viendo tus fotos.</string>
+    <string name="map_without_key">Esta app no incluye el mapa</string>
+    <string name="map_without_key_detail">Se creó sin la clave de Google Maps. Todo lo demás funciona con normalidad.</string>
+    <string name="map_without_play_services">No se puede mostrar el mapa en este dispositivo</string>
+    <string name="map_without_play_services_detail">Necesita los Servicios de Google Play, que pueden faltar, estar desactivados o no estar actualizados.</string>
+    <string name="read_places">Leer dónde se tomaron las fotos</string>
+    <string name="read_places_detail">Te permite ver tus fotos en un mapa. Al desactivarlo se eliminan los lugares leídos.</string>
+
+    <plurals name="picked_photos">
+        <item quantity="one">%,d foto seleccionada ·</item>
+        <item quantity="many">%,d de fotos seleccionadas ·</item>
+        <item quantity="other">%,d fotos seleccionadas ·</item>
+    </plurals>
+    <string name="change_picked_photos">Cambiar</string>
+    <string name="no_picked_photos">Aún no has seleccionado fotos</string>
+    <string name="pick_photos">Seleccionar fotos</string>
+
+    <string name="no_photos">Aún no hay fotos</string>
+    <string name="open_camera">Abrir cámara</string>
+    <string name="no_camera">No se encontró ninguna app de cámara</string>
+    <string name="date_unknown">Sin fecha</string>
+    <string name="photo_taken_on">Foto, %s</string>
+    <string name="photo_date_unknown">Foto sin fecha</string>
+    <string name="photo_favorite">%s, favorita</string>
+    <string name="no_photos_left">Ya no hay fotos aquí</string>
+    <plurals name="photo_count">
+        <item quantity="one">%,d foto</item>
+        <item quantity="many">%,d de fotos</item>
+        <item quantity="other">%,d fotos</item>
+    </plurals>
+    <string name="today">Hoy</string>
+    <plurals name="day_with_photos">
+        <item quantity="one">%1$s, %2$,d foto</item>
+        <item quantity="many">%1$s, %2$,d de fotos</item>
+        <item quantity="other">%1$s, %2$,d fotos</item>
+    </plurals>
+    <string name="day_without_photos">%s, sin fotos</string>
+    <string name="indexing">Creando el índice: %d%%</string>
+    <string name="thumbnails_not_saved">No hay espacio suficiente para guardar las vistas previas. Las fotos pueden tardar en aparecer.</string>
+
+    <string name="albums_all">Todo</string>
+    <string name="albums_system">Álbumes del dispositivo</string>
+    <string name="albums_manual">Mis álbumes</string>
+    <string name="album_without_name">Álbum sin nombre</string>
+    <string name="new_album">Nuevo álbum</string>
+    <string name="no_albums">Aún no has creado ningún álbum</string>
+    <string name="album_name">Nombre del álbum</string>
+    <string name="create">Crear</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="album_empty">Este álbum está vacío</string>
+    <string name="show_photos">Ir a las fotos</string>
+    <string name="manage_album">Administrar álbum</string>
+    <string name="rename">Cambiar nombre</string>
+    <string name="pick_cover">Elegir portada</string>
+    <string name="cover_automatic">Toca una foto para usarla como portada. Si no eliges ninguna, la portada es la última foto que agregaste.</string>
+    <string name="cover_chosen">Elegiste esta portada ·</string>
+    <string name="cover_back_to_automatic">Usar portada automática</string>
+    <string name="delete_album">Eliminar álbum</string>
+    <string name="delete_album_question">¿Eliminar “%s”?</string>
+    <string name="delete_album_keeps_photos">Solo se elimina el álbum. Sus fotos no se eliminan y siguen en tu dispositivo.</string>
+
+    <string name="tags">Etiquetas</string>
+    <string name="no_tags">Aún no hay etiquetas</string>
+    <string name="no_tags_detail">Abre o selecciona fotos y toca Etiquetas en la parte inferior.</string>
+    <string name="search_tags">Buscar etiqueta</string>
+    <string name="no_tag_found">Ninguna etiqueta coincide</string>
+    <string name="clear_text">Borrar texto</string>
+    <!-- 낭독기만 읽는다. 아래의 태그를 펼치고 접는 단추 -->
+    <string name="lower_tags">Etiquetas dentro de %s</string>
+    <string name="expanded">Expandido</string>
+    <string name="collapsed">Contraído</string>
+    <string name="tag_name">Nombre de la etiqueta</string>
+    <string name="tag_name_hint">Usa una barra para los niveles, como familia/playa</string>
+    <string name="tag_mark_inside"># solo puede ir al principio. Agrega las etiquetas de una en una.</string>
+    <plurals name="tag_too_long">
+        <item quantity="one">Usa como máximo %,d carácter</item>
+        <item quantity="many">Usa como máximo %,d de caracteres</item>
+        <item quantity="other">Usa como máximo %,d caracteres</item>
+    </plurals>
+    <plurals name="tags_of_photos">
+        <item quantity="one">Etiquetas de %,d foto</item>
+        <item quantity="many">Etiquetas de %,d de fotos</item>
+        <item quantity="other">Etiquetas de %,d fotos</item>
+    </plurals>
+    <plurals name="tagged_photos">
+        <item quantity="one">En %,d de estas fotos</item>
+        <item quantity="many">En %,d de estas fotos</item>
+        <item quantity="other">En %,d de estas fotos</item>
+    </plurals>
+    <string name="add_new_tag">Agregar “%s”</string>
+    <string name="tag_empty">Ninguna foto tiene esta etiqueta</string>
+    <string name="manage_tag">Administrar etiqueta</string>
+    <string name="tag_merges">Esta etiqueta ya existe. Al guardar se combinan las dos y no se pueden volver a separar.</string>
+    <string name="merge">Combinar</string>
+    <string name="delete_tag">Eliminar etiqueta</string>
+    <string name="delete_tag_question">¿Eliminar la etiqueta “%s”?</string>
+    <string name="delete_tag_keeps_photos">Tus fotos no se eliminan y siguen en tu dispositivo.</string>
+    <plurals name="delete_tag_with_lower">
+        <item quantity="one">También se elimina %,d etiqueta que está dentro.</item>
+        <item quantity="many">También se eliminan %,d de etiquetas que están dentro.</item>
+        <item quantity="other">También se eliminan %,d etiquetas que están dentro.</item>
+    </plurals>
+
+    <!-- 전체 화면에서 앞뒤 사진의 작은 그림을 이은 띠. 낭독기만 읽는다 -->
+    <string name="filmstrip">Fotos cercanas</string>
+    <string name="hide_buttons">Ocultar botones</string>
+    <string name="show_buttons">Mostrar botones</string>
+    <string name="share">Compartir</string>
+    <string name="info">Información</string>
+    <string name="info_date">Fecha</string>
+    <string name="info_name">Nombre del archivo</string>
+    <string name="info_size">Tamaño</string>
+    <string name="info_album">Álbum</string>
+    <string name="no_favorites">Aquí aparecen las fotos que marcas con la estrella</string>
+    <string name="move_to_trash">Mover a la papelera</string>
+    <string name="not_trashed">No se movió a la papelera</string>
+    <string name="photo_gone">Esta foto ya no está aquí</string>
+    <string name="borrowed_photo">Foto de otra app</string>
+    <string name="photo_not_openable">No se puede abrir esta foto</string>
+    <string name="borrowed_not_shared">No se pudo compartir. Intenta compartirla desde la app de donde viene.</string>
+
+    <plurals name="selected_count">
+        <item quantity="one">%,d seleccionada</item>
+        <item quantity="many">%,d de fotos seleccionadas</item>
+        <item quantity="other">%,d seleccionadas</item>
+    </plurals>
+    <string name="select">Seleccionar</string>
+    <string name="deselect">Anular selección</string>
+    <string name="end_selection">Terminar la selección</string>
+    <string name="partly_trashed">Movidas a la papelera: %1$,d. No movidas: %2$,d</string>
+    <string name="not_deleted">No se eliminó</string>
+    <string name="partly_deleted">Eliminadas definitivamente: %1$,d. No eliminadas: %2$,d</string>
+    <plurals name="too_many_to_share">
+        <item quantity="one">Puedes compartir %,d foto a la vez</item>
+        <item quantity="many">Puedes compartir hasta %,d de fotos a la vez</item>
+        <item quantity="other">Puedes compartir hasta %,d fotos a la vez</item>
+    </plurals>
+
+    <!-- 전체 화면의 단추. 누르면 사진을 넣을 앨범을 고른다 -->
+    <string name="album">Álbum</string>
+    <string name="add_to_album">Agregar al álbum</string>
+    <string name="create_and_add">Crear y agregar</string>
+    <plurals name="added_to_album">
+        <item quantity="one">Se agregó %1$,d foto a “%2$s”</item>
+        <item quantity="many">Se agregaron %1$,d de fotos a “%2$s”</item>
+        <item quantity="other">Se agregaron %1$,d fotos a “%2$s”</item>
+    </plurals>
+    <string name="already_in_album">Ya está en “%s”</string>
+    <string name="remove_from_album">Quitar del álbum</string>
+    <plurals name="remove_from_album_question">
+        <item quantity="one">¿Quitar %,d foto del álbum?</item>
+        <item quantity="many">¿Quitar %,d de fotos del álbum?</item>
+        <item quantity="other">¿Quitar %,d fotos del álbum?</item>
+    </plurals>
+    <string name="remove_keeps_photos">Solo cambia el álbum. No se elimina nada de tu dispositivo.</string>
+    <string name="remove">Quitar</string>
+    <string name="more_actions">Más opciones</string>
+
+    <string name="no_trashed_photos">No hay fotos eliminadas</string>
+    <string name="photo_expires">%1$s, se eliminará definitivamente el %2$s</string>
+    <plurals name="expiring_soon">
+        <item quantity="one">%,d foto se eliminará definitivamente en menos de 24 horas</item>
+        <item quantity="many">%,d de fotos se eliminarán definitivamente en menos de 24 horas</item>
+        <item quantity="other">%,d fotos se eliminarán definitivamente en menos de 24 horas</item>
+    </plurals>
+    <string name="restore">Restaurar</string>
+    <string name="not_restored">No se restauró</string>
+    <string name="partly_restored">Restauradas: %1$,d. No restauradas: %2$,d</string>
+    <plurals name="not_in_trash">
+        <item quantity="one">%,d foto ya se eliminó o ya no está en la papelera</item>
+        <item quantity="many">%,d de fotos ya se eliminaron o ya no están en la papelera</item>
+        <item quantity="other">%,d fotos ya se eliminaron o ya no están en la papelera</item>
+    </plurals>
+    <string name="delete_permanently">Eliminar definitivamente</string>
+    <plurals name="delete_question">
+        <item quantity="one">¿Eliminar definitivamente %,d foto?</item>
+        <item quantity="many">¿Eliminar definitivamente %,d de fotos?</item>
+        <item quantity="other">¿Eliminar definitivamente %,d fotos?</item>
+    </plurals>
+    <plurals name="delete_warning">
+        <item quantity="one">La foto seleccionada se eliminará de este dispositivo. Esta acción no se puede deshacer.</item>
+        <item quantity="many">Los %,d de fotos seleccionadas se eliminarán de este dispositivo. Esta acción no se puede deshacer.</item>
+        <item quantity="other">Las %,d fotos seleccionadas se eliminarán de este dispositivo. Esta acción no se puede deshacer.</item>
+    </plurals>
+    <string name="empty_trash">Vaciar</string>
+    <string name="empty_trash_question">¿Vaciar la papelera?</string>
+    <plurals name="empty_trash_warning">
+        <item quantity="one">La única foto de la papelera se eliminará de este dispositivo. Esta acción no se puede deshacer.</item>
+        <item quantity="many">Los %,d de fotos de la papelera se eliminarán de este dispositivo. Esta acción no se puede deshacer.</item>
+        <item quantity="other">Las %,d fotos de la papelera se eliminarán de este dispositivo. Esta acción no se puede deshacer.</item>
+    </plurals>
+
+    <string name="theme">Tema</string>
+    <string name="theme_device">Según el dispositivo</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="grid_columns">Columnas de la cuadrícula</string>
+    <string name="columns">%d</string>
+    <string name="grid_columns_narrow">Para pantallas estrechas como esta. Las pantallas anchas, como las de un teléfono desplegado o en horizontal, recuerdan su propio número.</string>
+    <string name="grid_columns_wide">Para pantallas anchas como esta. Las pantallas estrechas, como las de un teléfono plegado o en vertical, recuerdan su propio número.</string>
+    <string name="hidden_folders">Carpetas ocultas</string>
+    <string name="hidden_folders_detail">Android no informa a esta app de las fotos que están en carpetas cuyo nombre empieza por un punto o que contienen un archivo .nomedia, así que no se pueden mostrar.</string>
+    <string name="rebuild_index">Volver a crear el índice</string>
+    <string name="rebuild_index_detail">Úsalo si el calendario no coincide con tus fotos. Los favoritos, los álbumes y las etiquetas no cambian.</string>
+    <string name="index_rebuilt">Se volvió a crear el índice</string>
+    <string name="index_not_rebuilt">No se pudo volver a crear el índice. Inténtalo de nuevo en un momento.</string>
+    <string name="crash_log">Registro de errores</string>
+    <string name="keep_crash_log">Guardar un registro de errores</string>
+    <string name="keep_crash_log_detail">Si la app se cierra de forma inesperada, el motivo se anota solo en este dispositivo. Nunca se anotan los nombres ni las rutas de las fotos, ni los nombres de los álbumes y las etiquetas. Al desactivarlo también se elimina el registro.</string>
+    <string name="show_crash_log">Ver el registro de errores</string>
+    <string name="show_crash_log_detail">Mira lo que se anotó y compártelo si quieres</string>
+    <string name="crash_log_contents">Esto es todo lo que contiene el registro. Al compartirlo se envía exactamente este texto.</string>
+    <string name="no_crash_log">No hay ningún registro de errores</string>
+    <string name="stop_crash_log_question">¿Desactivar el registro de errores?</string>
+    <string name="stop_crash_log_detail">También se eliminará el registro existente.</string>
+    <string name="turn_off">Desactivar</string>
+
+    <string name="version">Versión %s</string>
+    <string name="privacy">Privacidad</string>
+    <string name="privacy_detail">Qué ve esta app y dónde lo guarda</string>
+    <string name="open_source_licenses">Licencias de código abierto</string>
+    <string name="open_source_licenses_detail">Bibliotecas incluidas en esta app</string>
+    <string name="libraries_intro">Esta app incluye las bibliotecas de código abierto que aparecen abajo y los iconos Material Symbols de Google. Se rigen por la licencia Apache License 2.0. Protocol Buffers, que forma parte de DataStore, se rige por la licencia BSD 3-Clause. La tipografía Barlow Semi Condensed, que se usa en los números de las fechas, se rige por la SIL Open Font License 1.1. Las bibliotecas de Google Maps y de los Servicios de Google Play se rigen por la licencia del SDK de Android e incluyen otro software de código abierto.</string>
+    <string name="show_license">Leer las licencias completas</string>
+    <string name="license_text">Licencias completas</string>
+
+    <string name="privacy_promise">Tus fotos nunca salen de este dispositivo</string>
+    <string name="privacy_promise_detail">Quien creó esta app no recopila nada. Tus fotos y registros se quedan en este dispositivo, e internet se usa solo cuando ves el mapa. No hay cuentas ni anuncios.</string>
+    <string name="privacy_kept">Qué se guarda en el dispositivo</string>
+    <string name="privacy_kept_detail">Dentro de la app se guardan una lista de fotos para encontrarlas por fecha, tus favoritos, los álbumes que creaste, tus etiquetas, tu configuración y vistas previas pequeñas. También se guardan la latitud y la longitud que contienen los archivos de tus fotos, pero solo si activas la lectura de dónde se tomaron. Se eliminan en cuanto la desactivas o, si retiras el permiso, la próxima vez que abras la app. Otras apps no pueden ver nada de esto, y no se incluye en la copia de seguridad de Google ni en la transferencia a un dispositivo nuevo. Todo se elimina con la app. Tus fotos siguen en el dispositivo. Las fotos que abres desde otra app solo se muestran, no se copian.</string>
+    <string name="privacy_map">Cuando ves el mapa</string>
+    <string name="privacy_map_detail">Al abrir el mapa, la app se conecta a Google Maps para descargarlo. Antes de eso no se conecta. No se envían tus fotos, la lista de lugares ni la posición de los marcadores. Pero el mapa se abre en la zona donde tomaste tus fotos, así que Google puede saber qué zona estás viendo. El mapa descargado también se guarda dentro de esta app y puede seguir ahí después de desactivar la lectura de dónde se tomaron las fotos. Se elimina al borrar el almacenamiento de la app o al eliminar la app.\n\nGoogle Maps también recopila tu dirección IP, el modelo del dispositivo y la versión de Android, cómo mueves y amplías el mapa, los errores del mapa y un identificador que se usa solo en esta app. El uso que Google hace de estos datos se rige por la política de privacidad de Google.\n\nSi tocas Google Maps o Abrir en Google Maps, la latitud y la longitud del único marcador que elegiste pasan a la app Google Maps. Si no lo tocas, no se envían.</string>
+    <string name="privacy_permissions">Permisos</string>
+    <string name="privacy_permissions_detail">La app pide permiso para ver tus fotos. A partir de Android 14 puedes mostrarle solo las fotos que elijas. El permiso para leer dónde se tomaron las fotos se pide solo cuando activas esa función. Android puede concederlo sin preguntarte, así que la app te avisa antes. La app no usa el permiso para saber dónde está ahora tu dispositivo.\n\nAlgunos permisos se usan sin preguntar. La conexión a internet se usa solo para descargar el mapa. Ver si hay una red conectada, mantener activo el dispositivo un momento, saber cuándo se enciende y trabajar en segundo plano son permisos que agregan las bibliotecas del mapa y del índice.</string>
+    <string name="privacy_sharing">Cuando compartes</string>
+    <string name="privacy_sharing_detail">Una foto pasa a otra app solo cuando tocas Compartir y eliges esa app. Es el archivo original, así que puede incluir la fecha, el lugar y la cámara. El uso que se haga de la foto depende de esa app.</string>
+    <string name="privacy_crash_log">Registro de errores</string>
+    <string name="privacy_crash_log_detail">Al principio está desactivado. Cuando está activado y la app se cierra de forma inesperada, anota el tipo de error, en qué parte del código ocurrió, la versión de la app, el modelo del dispositivo y la versión de Android. De una foto con un problema solo se anota el número que le dio el dispositivo. El registro sale del dispositivo solo cuando lo compartes, y al desactivarlo se elimina.</string>
+    <string name="privacy_capture">Capturas de pantalla</string>
+    <string name="privacy_capture_detail">No se puede capturar ni grabar la pantalla mientras una foto está abierta en pantalla completa.</string>
+    <string name="privacy_store">Fuera de la app</string>
+    <string name="privacy_store_detail">Si tu dispositivo comparte datos de uso, Android y Google Play pueden recopilar informes de cierres o bloqueos de la app. Esta app no los envía ni puede impedirlo.</string>
+
+    <string name="back">Atrás</string>
+</resources>

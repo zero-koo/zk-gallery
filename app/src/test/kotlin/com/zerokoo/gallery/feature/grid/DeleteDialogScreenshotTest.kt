@@ -4,6 +4,7 @@ import androidx.compose.ui.test.isDialog
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.SPANISH
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
@@ -43,4 +44,8 @@ class DeleteDialogScreenshotTest {
     @Test
     @Config(qualifiers = "en-w360dp-h800dp-notnight-420dpi", fontScale = 2f)
     fun largeText() = capture("selected-large-text", all = false, count = 1)
+
+    @Test
+    @Config(qualifiers = SPANISH, fontScale = 2f)
+    fun largeTextSpanish() = capture("all-large-text-spanish", all = true, count = 2_332)
 }

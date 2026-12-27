@@ -12,19 +12,17 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ui.rememberTakenNames
+import com.zerokoo.gallery.core.ui.titled
 import com.zerokoo.gallery.data.model.Photo
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** 사진의 정보. 모르는 것은 줄을 두지 않는다. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,12 +33,11 @@ fun PhotoInfoSheet(
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        val locale = LocalConfiguration.current.locales[0]
-        val times = remember(locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.FULL, FormatStyle.SHORT).withLocale(locale) }
+        val times = rememberTakenNames()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
             InfoRow(
                 stringResource(R.string.info_date),
-                photo.dateTakenUtc?.let { Instant.ofEpochMilli(it).atZone(zone).format(times) } ?: stringResource(R.string.date_unknown),
+                photo.dateTakenUtc?.let { Instant.ofEpochMilli(it).atZone(zone).titled(times) } ?: stringResource(R.string.date_unknown),
             )
             photo.displayName?.let { InfoRow(stringResource(R.string.info_name), it) }
             val size = listOfNotNull(photo.uprightSize, photo.sizeBytes?.let { Formatter.formatShortFileSize(LocalContext.current, it) })

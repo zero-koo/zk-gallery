@@ -47,6 +47,9 @@ private val NameGap = 8.dp
 /** 글자를 키우지 않은 숫자와 요일의 높이. */
 private val LabelHeight = NumberSize + NameHeight
 
+/** 일본어와 중국어는 낱말 사이를 띄우지 않아, 나눌 자리에 너비가 없는 빈칸을 둔다. */
+private val LineBreaks = Regex("[ \u200B]")
+
 /** 서른한 날과 일곱 요일. */
 private const val KEPT_TEXTS = 48
 
@@ -142,7 +145,7 @@ private fun rememberRailTexts(cell: Float): RailTexts {
             val numbers = List(32) { String.format(locale, "%d", it) }
             val room = (RailWidth - SideMargin * 2).roundToPx()
             val plain = name.copy(fontSize = NameSize.toSp(), lineHeight = NameHeight.toSp())
-            val twoLines = unknown.replace(' ', '\n')
+            val twoLines = unknown.replace(LineBreaks, "\n")
             val widest =
                 maxOf(
                     (weekdays.values + twoLines).maxOf { measurer.width(it, plain) },

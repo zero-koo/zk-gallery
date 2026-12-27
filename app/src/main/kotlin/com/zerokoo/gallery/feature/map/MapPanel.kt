@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
+import com.zerokoo.gallery.core.ui.DateShape
 import com.zerokoo.gallery.core.ui.ThumbnailImage
 import com.zerokoo.gallery.core.ui.abovePhoto
 import com.zerokoo.gallery.core.ui.glass.Backdrop
@@ -69,9 +70,8 @@ import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
 import com.zerokoo.gallery.core.ui.photoDescription
 import com.zerokoo.gallery.core.ui.rememberDateNames
-import com.zerokoo.gallery.core.ui.rememberMonthNames
-import com.zerokoo.gallery.core.ui.rememberShortDateNames
 import com.zerokoo.gallery.core.ui.sharedPhoto
+import com.zerokoo.gallery.core.ui.titled
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
 import java.time.YearMonth
@@ -272,10 +272,10 @@ private fun SelectedPlace.count(): String = pluralStringResource(R.plurals.photo
 @Composable
 private fun SelectedPlace.days(): String? {
     val (first, last) = days ?: return null
-    val months = rememberMonthNames()
+    val months = rememberDateNames(DateShape.Month)
     return when {
-        first == last -> first.format(if (first.year == today.year) rememberShortDateNames() else rememberDateNames())
-        YearMonth.from(first) == YearMonth.from(last) -> first.format(months)
-        else -> stringResource(R.string.from_to, first.format(months), last.format(months))
+        first == last -> first.format(if (first.year == today.year) rememberDateNames(DateShape.ShortDate) else rememberDateNames())
+        YearMonth.from(first) == YearMonth.from(last) -> first.titled(months)
+        else -> stringResource(R.string.from_to, first.titled(months), last.format(months))
     }
 }
