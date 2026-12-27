@@ -16,7 +16,7 @@ compose-bom = "2025.12.01"
 compose-compiler = "1.5.15"
 activity-compose = "1.12.4"
 navigation = "2.9.8"
-serialization = "1.7.3"
+serialization = "1.8.1"
 
 # Test
 junit = "4.13.2"
