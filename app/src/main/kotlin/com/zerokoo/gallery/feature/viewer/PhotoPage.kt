@@ -124,7 +124,7 @@ fun PhotoPage(
     DisposableEffect(Unit) { onDispose { if (pulled != Offset.Zero) currentOnClosing(false) } }
 
     val heldPart = remember(uri, version) { Held<PhotoPart?>(null) { it?.bitmap } }
-    val part = heldPart.drawn()
+    val part = heldPart.currentToDraw()
     val needsPart = zoom.sharpPart != null
     LaunchedEffect(uri, version, needsPart) {
         if (needsPart) {
@@ -212,7 +212,7 @@ private fun rememberPicture(
     bounds: IntSize,
 ): Picture {
     val held = remember(uri, version) { Held<Picture>(Picture.Loading) { (it as? Picture.Shown)?.bitmap } }
-    val drawn = held.drawn()
+    val picture = held.currentToDraw()
     LaunchedEffect(uri, version, bounds) {
         if (held.current == Picture.Broken) return@LaunchedEffect
         if (held.current == Picture.Loading) {
@@ -226,38 +226,39 @@ private fun rememberPicture(
             },
         )
     }
-    return drawn
+    return picture
 }
 
-/** 그림 하나를 쥔다. 바뀌거나 지나온 그림은 바로 놓는다. GC 를 기다리면 빠르게 넘기는 동안 수십 장이 쌓인다. */
+/** 그림의 자리 하나. 바뀌거나 지나온 그림은 바로 놓는다. GC 를 기다리면 빠르게 넘기는 동안 수십 장이 쌓인다. */
 private class Held<T>(
     first: T,
     private val bitmapOf: (T) -> Bitmap?,
 ) {
     var current by mutableStateOf(first)
         private set
-    private var drawn = first
+    private var onScreen = first
 
-    /** 화면이 잠깐 멈추면 한 프레임에 여러 번 바뀐다. 그려진 적이 없는 그림은 [drawn] 이 모르므로 여기서 놓는다. */
+    /** 화면이 잠깐 멈추면 한 프레임에 여러 번 바뀐다. 그 사이의 것은 그려지지 않아 [currentToDraw] 가 모르므로 여기서 놓는다. */
     fun replace(next: T) {
-        if (current !== drawn) letGo(current)
+        if (current !== onScreen) letGo(current)
         current = next
     }
 
-    /** 지금 그릴 것. 그려진 그림은 다음 것이 자리를 넘겨받은 뒤에 놓는다. */
+    /** 그려진 그림은 아직 화면에 있어, 다음 것이 자리를 넘겨받은 뒤에 놓는다. */
     @Composable
-    fun drawn(): T {
+    fun currentToDraw(): T {
         val now = current
         DisposableEffect(this, now) {
-            drawn = now
+            onScreen = now
             onDispose { letGo(now) }
         }
+        // 떠나기 바로 전에 와서 그려지지 않은 것도 놓는다.
         DisposableEffect(this) { onDispose { letGo(current) } }
         return now
     }
 
-    private fun letGo(it: T) {
-        bitmapOf(it)?.recycle()
+    private fun letGo(value: T) {
+        bitmapOf(value)?.recycle()
     }
 }
 

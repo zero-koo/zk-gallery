@@ -17,6 +17,7 @@ import com.zerokoo.gallery.core.image.VisiblePart
 import com.zerokoo.gallery.core.image.WholePhoto
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -38,6 +39,8 @@ class PhotoPageTest {
     private val parts = List(3) { createBitmap(80, 160) }
     private var isOpen by mutableStateOf(true)
     private var onPartsGiven = {}
+    private var wasLetGoBeforeNextFrame: Boolean? = null
+    private val moreParts = Channel<Bitmap>()
 
     /** 있는 것을 쉬지 않고 모두 준다. */
     private val decoder =
@@ -57,13 +60,28 @@ class PhotoPageTest {
                     val area = visible.first().area
                     parts.forEach { emit(PhotoPart(it, area)) }
                     onPartsGiven()
+                    for (more in moreParts) {
+                        emit(PhotoPart(more, area))
+                        wasLetGoBeforeNextFrame = parts.last().isRecycled
+                    }
                 }
         }
 
     private fun open() {
         compose.runOnUiThread {
             compose.activity.setContent {
-                if (isOpen) PhotoPage(Uri.EMPTY, "사진", isCurrent = true, decoder, tapLabel = "", onTap = {}, onClosing = {}, onClose = {})
+                if (isOpen) {
+                    PhotoPage(
+                        uri = Uri.EMPTY,
+                        description = "사진",
+                        isCurrent = true,
+                        decoder = decoder,
+                        tapLabel = "",
+                        onTap = {},
+                        onClosing = {},
+                        onClose = {},
+                    )
+                }
             }
         }
         compose.waitForIdle()
@@ -87,6 +105,16 @@ class PhotoPageTest {
         zoomIn()
         parts.map { it.isRecycled } shouldBe listOf(true, true, false)
         whole.isRecycled shouldBe false
+    }
+
+    @Test
+    fun `a drawn sharp part is kept until the next one is drawn`() {
+        open()
+        zoomIn()
+        moreParts.trySend(createBitmap(80, 160)).isSuccess shouldBe true
+        compose.waitForIdle()
+        wasLetGoBeforeNextFrame shouldBe false
+        parts.last().isRecycled shouldBe true
     }
 
     @Test
