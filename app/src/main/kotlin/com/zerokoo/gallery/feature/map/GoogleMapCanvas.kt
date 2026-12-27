@@ -1,9 +1,11 @@
 package com.zerokoo.gallery.feature.map
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -75,8 +77,7 @@ private const val SLOW_MILLIS = 6_000L
 /** 지도와 핀을 그리는 데 드는 것. */
 class MapDrawing(
     val pins: Pins?,
-    /** 고른 묶음의 대표 사진. */
-    val selectedPhotoId: Long?,
+    val selected: PlaceCluster?,
     /** 처음에 보일 영역. 찍은 곳을 읽는 동안 넓어지면, 사용자가 지도를 움직이기 전까지는 다시 맞춘다. */
     val start: MapArea,
     /** 메뉴와 판이 가리는 둘레. 구글의 로고가 이만큼 비켜선다. */
@@ -117,13 +118,27 @@ fun GoogleMapCanvas(
     var moved by rememberSaveable { mutableStateOf<CameraPosition?>(null) }
     // 전체 화면 뒤에 지도를 쥐고 있지 않는다.
     if (LocalIsCovered.current) return
-    val view = remember(context) { MapView(context, mapOptions(context, moved, dark)) }
+    val view = remember(context) { TouchedMapView(context, mapOptions(context, moved, dark)) }
     KeepInStep(view)
     AndroidView({ view }, modifier)
     LaunchedEffect(view) {
         val map = view.awaitMap()
         map.setMapStyle(MapStyleOptions.loadRawResourceStyle(context, if (dark) R.raw.map_dark else R.raw.map_light))
         MapOnScreen(view, map, direction, now = { now }, resumedAt = moved?.target) { moved = it }.run()
+    }
+}
+
+/** 손이 닿은 자리를 지도보다 먼저 알린다. */
+@SuppressLint("ViewConstructor") // XML 에서 쓰지 않고 코드로만 만든다.
+private class TouchedMapView(
+    context: Context,
+    options: GoogleMapOptions,
+) : MapView(context, options) {
+    var onTouch: (x: Int, y: Int) -> Unit = { _, _ -> }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) onTouch(event.x.toInt(), event.y.toInt())
+        return super.dispatchTouchEvent(event)
     }
 }
 
@@ -151,17 +166,15 @@ private sealed interface Aim {
         val place: LatLng,
     ) : Aim
 
-    /** 방금 고른 핀. 판이 열려 보이는 자리가 줄면 그 가운데로 옮긴다. */
-    data class Picked(
-        val cluster: PlaceCluster,
-    ) : Aim
+    /** 방금 고른 핀. 판이 열려 보이는 자리가 줄거나, 확대가 바뀌던 중이라 묶음이 나뉘고 합쳐지면 그 가운데로 옮긴다. */
+    data object Picked : Aim
 
     /** 사용자가 지도를 움직였다. 보던 그림을 그대로 둔다. */
     data object Free : Aim
 }
 
 private class MapOnScreen(
-    private val view: MapView,
+    private val view: TouchedMapView,
     private val map: GoogleMap,
     private val direction: LayoutDirection,
     private val now: () -> MapDrawing,
@@ -178,17 +191,19 @@ private class MapOnScreen(
     suspend fun run() =
         coroutineScope {
             map.isIndoorEnabled = false
-            listen()
+            val words = now().words
+            val pictures = PinPictures(view.context, words.label)
+            val pins = MarkerPins(map, pictures, this, words.describe, ::pick) { now().events.onPickNothing() }
+            listen(pins)
             launch { snapshotFlow { now().covered.toRect() }.collect(::makeRoom) }
+            launch { snapshotFlow { now().selected?.position }.collect { if (aim == Aim.Picked) goToSelected() } }
             launch { snapshotFlow { now().start }.collect { if (aim == Aim.Everywhere) showAll(it) } }
             // 인터넷이 없으면 한 번도 멈췄다고 알리지 않을 수 있어, 열자마자 한 번 본다.
             stops.trySend(Unit)
             launch { stops.receiveAsFlow().collectLatest { watchDrawing() } }
 
-            val words = now().words
-            val pins = MarkerPins(map, PinPictures(view.context, words.label), this, words.describe, ::pick)
             try {
-                snapshotFlow { now().pins to now().selectedPhotoId }.conflate().collect { (shown, selected) ->
+                snapshotFlow { now().pins to now().selected?.cover?.mediaStoreId }.conflate().collect { (shown, selected) ->
                     if (shown != null) pins.show(shown, selected)
                 }
             } finally {
@@ -196,9 +211,13 @@ private class MapOnScreen(
             }
         }
 
-    private fun listen() {
+    private fun listen(pins: MarkerPins) {
+        view.onTouch = pins::touch
         map.setOnCameraMoveStartedListener { reason ->
-            if (reason == REASON_GESTURE) aim = Aim.Free
+            if (reason == REASON_GESTURE) {
+                aim = Aim.Free
+                pins.forgetTouch()
+            }
         }
         map.setOnCameraMoveListener { tellMove() }
         map.setOnCameraIdleListener {
@@ -209,14 +228,13 @@ private class MapOnScreen(
             }
             stops.trySend(Unit)
         }
-        map.setOnMapClickListener { now().events.onPickNothing() }
     }
 
     private fun pick(cluster: PlaceCluster) {
-        aim = Aim.Picked(cluster)
+        aim = Aim.Picked
         now().events.onPick(cluster)
-        // 판이 이미 열려 있으면 보이는 자리가 바뀌지 않는다.
-        if (now().selectedPhotoId != null) goTo(cluster)
+        // 이미 고른 핀이면 보이는 자리도 고른 묶음도 바뀌지 않는다.
+        if (cluster == now().selected) goToSelected()
     }
 
     private fun tellMove() = now().events.onMove(viewport())
@@ -253,11 +271,16 @@ private class MapOnScreen(
         tellMove()
     }
 
-    private fun goTo(cluster: PlaceCluster) = map.animateCamera(CameraUpdateFactory.newLatLng(cluster.position))
+    private fun goToSelected() {
+        val place = now().selected?.position ?: return
+        // 옮겨 가는 도중에 접거나 전체 화면을 열어도 돌아오면 고른 핀이 가운데다.
+        onTouched(CameraPosition.fromLatLngZoom(place, map.cameraPosition.zoom))
+        map.animateCamera(CameraUpdateFactory.newLatLng(place))
+    }
 
     /** 메뉴와 판이 바뀔 때. */
     private fun makeRoom(covered: Rect) {
-        val hasPick = now().selectedPhotoId != null
+        val hasPick = now().selected != null
         if (hadPick && !hasPick) aim = Aim.Free
         hadPick = hasPick
         when (val aim = aim) {
@@ -266,9 +289,9 @@ private class MapOnScreen(
                 moveToCenter(aim.place)
             }
 
-            is Aim.Picked -> {
+            Aim.Picked -> {
                 coverInPlace(covered)
-                goTo(aim.cluster)
+                goToSelected()
             }
 
             Aim.Everywhere, Aim.Free -> {

@@ -94,9 +94,10 @@ nonisolated final class PlaceClusters: Sendable {
     }
 
     /// 확대는 [mapWidth] pt 의 지도에 온 세계의 [part] 만큼이 보이는 것이다.
+    /// MapKit 이 지도를 옮기는 동안 너비가 조금씩 흔들린다. 여유가 없으면 단계의 경계에서 묶음이 합쳐졌다 나뉘기를 되풀이한다.
     static func level(mapWidth: Double, part: Double) -> Int {
         guard mapWidth > 0, part > 0 else { return 0 }
-        return Int(min(max(log2(mapWidth / (world * part)).rounded(.down), 0), Double(lastLevel)))
+        return Int(min(max((log2(mapWidth / (world * part)) + 0.001).rounded(.down), 0), Double(lastLevel)))
     }
 
     func clusters(in area: MapArea, level: Int) -> [PlaceCluster] {
