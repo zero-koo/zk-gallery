@@ -54,6 +54,26 @@ import XCTest
         XCTAssertTrue(app.buttons["정보"].appears())
     }
 
+    /// 스위치는 1초 넘게 멈출 때보다 0.1초쯤 멈출 때 누름을 더 잘 잃었다.
+    func testATouchOnASwitchTurnsIt() {
+        launch(hang: 0.1)
+        app.buttons["더보기"].tap()
+        app.buttons["설정"].tap()
+        let places = app.switches.matching(NSPredicate(format: "label BEGINSWITH '찍은 곳 읽기'")).firstMatch.switches.firstMatch
+        XCTAssertTrue(places.appears())
+        places.tap()
+        XCTAssertTrue(app.alerts.buttons["취소"].appears())
+        app.alerts.buttons["취소"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.disappears())
+
+        app.swipeUp(velocity: .slow)
+        let crashLog = app.switches.matching(NSPredicate(format: "label BEGINSWITH '오류 기록 남기기'")).firstMatch.switches.firstMatch
+        for value in ["1", "0", "1", "0"] {
+            crashLog.tap()
+            XCTAssertTrue(eventually { crashLog.value as? String == value })
+        }
+    }
+
     private func launch(_ arguments: [String] = [], hang: Double = 1.3) {
         app.launchArguments =
             ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-fakePhotoAccess", "full", "-fakePhotos", "300", "-fakeHang", "\(hang)"]
