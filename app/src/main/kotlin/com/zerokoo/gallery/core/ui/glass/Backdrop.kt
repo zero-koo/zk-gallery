@@ -3,10 +3,12 @@ package com.zerokoo.gallery.core.ui.glass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -28,6 +30,21 @@ class Backdrop internal constructor(
 
     internal val isSeenThrough get() = tier >= GlassTier.Blurred
 }
+
+/**
+ * 유리와 [Backdrop] 사이를 지나가는 그림들. 화면이 바뀌는 동안 모든 화면 위에 그려져 [backdropSource] 에 담기지 않는 것이다.
+ * [isPassing] 인 동안에만 비친다. 끝나면 제자리에 그려져 뒤의 그림에 담긴다.
+ */
+@Stable
+class PassingPictures(
+    private val isPassing: () -> Boolean,
+) {
+    internal val pictures = mutableStateListOf<Backdrop>()
+    internal val seen get() = if (isPassing()) pictures else emptyList()
+}
+
+/** 주지 않으면 지나가는 것이 없다. */
+val LocalPassingPictures = staticCompositionLocalOf { PassingPictures { false } }
 
 @Composable
 fun rememberBackdrop(): Backdrop {

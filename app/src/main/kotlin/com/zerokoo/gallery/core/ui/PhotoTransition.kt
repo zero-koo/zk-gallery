@@ -11,9 +11,11 @@ import androidx.compose.animation.core.InternalAnimationApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.createDeferredAnimation
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -29,13 +31,35 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import com.zerokoo.gallery.core.ui.glass.LocalPassingPictures
+import com.zerokoo.gallery.core.ui.glass.backdropSource
+import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 
-/** 격자와 전체 화면이 바뀌는 동안. */
+/** 격자와 전체 화면이 바뀌는 동안. [opacity] 는 [screen] 이 나타나고 사라지는 만큼이다. */
 @OptIn(ExperimentalSharedTransitionApi::class)
-class PhotoTransition(
-    val shared: SharedTransitionScope,
-    val screen: AnimatedVisibilityScope,
-)
+class PhotoTransition internal constructor(
+    internal val shared: SharedTransitionScope,
+    internal val screen: AnimatedVisibilityScope,
+    internal val opacity: State<Float>,
+    internal val isLeft: Boolean = false,
+) {
+    /** 사진이 움직이는 도중에 떠난 화면에 준다. 사진 위에 남기면 다음 화면의 제목과 겹쳐 보인다. */
+    fun left() = PhotoTransition(shared, screen, opacity, isLeft = true)
+}
+
+/**
+ * 투명도는 쓰는 곳마다 만들지 않고 여기서 하나만 만든다. 사진이 다 커지기 전에 뒤로 가면 Navigation 이 [screen] 의 상태를 되돌리다 만
+ * 채로 남겨, 그 뒤에 만든 것은 0 에서 시작해 움직이지 않는다.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun SharedTransitionScope.photoTransition(screen: AnimatedVisibilityScope): PhotoTransition =
+    PhotoTransition(this, screen, screen.transition.animateFloat({ Fading }, "abovePhoto") { it.opacity })
+
+/** 화면과 사진과 단추가 함께 옅어지는 빠르기. Navigation 의 `fadeIn`, `fadeOut` 과 같다. */
+private val Fading = spring<Float>(stiffness = Spring.StiffnessMediumLow)
+
+private val EnterExitState.opacity get() = if (this == EnterExitState.Visible) 1f else 0f
 
 /** 없으면 사진이 이어지지 않고 화면만 바뀐다. */
 val LocalPhotoTransition = compositionLocalOf<PhotoTransition?> { null }
@@ -54,7 +78,7 @@ fun Modifier.sharedPhoto(
     isOneImage: Boolean = false,
 ): Modifier {
     // 덮인 화면의 칸은 짝을 푼다. 돌아올 때 새로 맺어야 큰 사진의 자리에서부터 작아진다.
-    val transition = LocalPhotoTransition.current?.takeUnless { LocalIsCovered.current } ?: return this
+    val transition = transitionUnlessCovered() ?: return this
     val content = transition.shared.rememberSharedContentState(photoId)
     val shared =
         with(transition.shared) {
@@ -66,7 +90,40 @@ fun Modifier.sharedPhoto(
                 resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
             )
         }
-    return shared.fade(transition.screen.transition, hasMatch = { content.isMatchFound }, isOneImage)
+    val picture = rememberBackdrop()
+    val passing = LocalPassingPictures.current
+    // 짝이 없으면 제자리에 그려져 뒤의 그림에 담긴다.
+    if (content.isMatchFound) {
+        DisposableEffect(passing, picture) {
+            passing.pictures += picture
+            onDispose { passing.pictures -= picture }
+        }
+    }
+    return shared.backdropSource(picture).fade(transition.screen.transition, hasMatch = { content.isMatchFound }, isOneImage)
+}
+
+/** 덮인 화면은 전체 화면에서 사진을 넘길 때마다 다시 그려지지 않게 [LocalPhotoTransition] 을 읽지도 않는다. */
+@Composable
+private fun transitionUnlessCovered() = if (LocalIsCovered.current) null else LocalPhotoTransition.current
+
+/** 커지고 작아지는 사진이 오버레이에서 놓이는 높이는 0 이다. */
+private const val ABOVE_PHOTO = 1f
+
+/**
+ * 화면이 바뀌는 동안 커지고 작아지는 사진의 위에 남는다. 사진은 모든 화면의 위에 그려지므로, 붙이지 않은 단추와 제목은
+ * 사진에 덮였다가 움직임이 끝날 때 튀어나온다. 거기서는 화면과 함께 옅어지지 않아 같은 빠르기로 스스로 옅어진다.
+ * 옅게 그리는 층을 만들지 않는다. 만들면 여는 동안 GPU 에 28MB 가 더 쌓인다.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.abovePhoto(): Modifier {
+    val transition = transitionUnlessCovered() ?: return this
+    val isAbove = { transition.shared.isTransitionActive && !transition.isLeft }
+    return with(transition.shared) { renderInSharedTransitionScopeOverlay(ABOVE_PHOTO, isAbove) }
+        .graphicsLayer {
+            alpha = if (isAbove()) transition.opacity.value else 1f
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
 }
 
 /**
@@ -91,7 +148,7 @@ private fun Modifier.fade(
             if (!isLookingAhead) {
                 opacity =
                     if (hasMatch()) {
-                        fading.animate({ spring(stiffness = Spring.StiffnessMediumLow) }) { if (it == EnterExitState.Visible) 1f else 0f }
+                        fading.animate({ Fading }) { it.opacity }
                     } else {
                         null
                     }
