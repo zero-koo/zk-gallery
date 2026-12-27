@@ -82,6 +82,7 @@ import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.core.ui.rememberMonthNames
 import com.zerokoo.gallery.core.ui.rememberMonthOnlyNames
 import com.zerokoo.gallery.core.ui.rememberYearNames
+import com.zerokoo.gallery.core.ui.titled
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
@@ -145,7 +146,7 @@ fun CalendarContent(
     // 글자가 크면 긴 달 이름이 들어가게 해를 뺀다. 빠른 넘기기의 표에는 해가 있다.
     val showsYear = LocalDensity.current.fontScale <= 1.3f || currentScreenWidth() == ScreenWidth.Wide
     TitledScreen(
-        title = top?.format(rememberMonthOnlyNames()) ?: stringResource(R.string.calendar),
+        title = top?.titled(rememberMonthOnlyNames()) ?: stringResource(R.string.calendar),
         scrolled = scrolled,
         actions = { top?.let { month -> MonthCount(daysIn(month), Year.from(month).takeIf { showsYear }) } },
     ) { barColor, listPadding ->
@@ -188,7 +189,7 @@ fun CalendarContent(
                     backdrop = backdrop,
                     firstHeight = { heights.heightOf(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset) },
                     onScrollTo = list::requestScrollToItem,
-                    month = { top?.format(monthNames).orEmpty() },
+                    month = { top?.titled(monthNames).orEmpty() },
                 )
             }
         }
@@ -296,7 +297,7 @@ private fun MonthHeader(
                 .semantics(mergeDescendants = true) { heading() },
     ) {
         Text(
-            text = month.format(rememberMonthOnlyNames()),
+            text = month.titled(rememberMonthOnlyNames()),
             style = MaterialTheme.typography.headlineSmall,
             color = emptyDayColor(shown),
             maxLines = 1,

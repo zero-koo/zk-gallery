@@ -6,7 +6,7 @@
 - `[문의 이메일]`: 개인 메일함이 아닌 새 주소로 한다. 레포가 공개이고 스토어에도 보인다.
 - `[시행일]`: 웹에 올리는 날로 한다.
 
-올리는 방법은 [출시 기준](../specs/release.md#개인정보처리방침-올리기)에, 구글이 요구하는 것은 [그 규칙의 표](../specs/release.md#play-의-규칙)에 있다. 아래 두 글을 한 쪽에 이어 둔다.
+올리는 방법은 [출시 기준](../specs/release.md#개인정보처리방침-올리기)에, 구글이 요구하는 것은 [그 규칙의 표](../specs/release.md#play-의-규칙)에 있다. 아래 다섯 글을 한 쪽에 이어 둔다. 일본어, 중국어, 스페인어는 [용어표](../translations.md)를 따라 옮긴 것이고 원어민이 보지 않았다. 뜻이 갈리면 한국어를 따른다.
 
 ## 한국어
 
@@ -183,3 +183,267 @@
 > If this policy changes, the date and the change are listed on this page.
 >
 > - [시행일]: First published
+
+## 일본어
+
+> # zk-gallery プライバシー ポリシー
+>
+> 施行日: [시행일]
+>
+> **写真がデバイスの外に出ることはありません。開発者は何のデータも集めません。**
+>
+> zk-gallery は、個人開発者の [개발자 이름] が作った Android 用のギャラリーアプリです。写真や記録をインターネットに送りません。インターネットは地図を表示するときだけ使い、そのとき Google が受け取るものは[下に書いてあります](#地図を表示するとき)。開発者が利用者のデータを受け取ったり見たりすることはできません。アカウント、広告、利用状況を集めるツールもありません。
+>
+> ## アプリが見るもの
+>
+> 利用者が許可した写真とその情報（日付、ファイル名、サイズ、入っているフォルダ）を、画面に表示するために読み取ります。Android 14 からは、選択した写真だけを許可できます。ほかのアプリからこのアプリを選んで写真を開くと、許可していない写真でも、そのアプリが渡した1枚を読み取って表示します。
+>
+> 写真ファイルには、撮影場所の緯度と経度が記録されていることがあります。アプリは、利用者が撮影場所の読み取りを自分でオンにしたときだけこれを読み取ります。デバイスの現在地は読み取りません。
+>
+> ## デバイスに残すもの
+>
+> 次のものをアプリのストレージに保存します。ほかのアプリからは見えません。
+>
+> - 日付ですばやく探すための写真の一覧である索引（デバイスが付けた番号、日付、フォルダの番号）
+> - お気に入りとマイアルバム（アルバムの名前と、追加した写真の番号）
+> - タグ（タグの名前と、付けた写真の番号）
+> - テーマや列数などの設定
+> - 小さなプレビュー
+> - 撮影場所の読み取りをオンにした場合だけ、撮影場所の緯度と経度
+> - 地図を表示した場合だけ、Google の SDK が受け取った地図の画像。撮影場所の読み取りをオフにしても残ることがあります。アプリのストレージを消去すると消えます。
+> - オンにした場合だけ、エラーの記録
+>
+> ほかのアプリから開いた写真は表示するだけで、アプリのストレージにコピーしません。
+>
+> Google のバックアップや新しいデバイスへの移行には含めません。
+>
+> ## 地図を表示するとき
+>
+> 地図の画面は、Google の Maps SDK for Android で描きます。撮影場所の読み取りをオンにして地図の画面を開いたときだけ、Google に接続します。
+>
+> - 地図の画像を受け取るために、見ている地域を Google にリクエストします。地図は最初に写真を撮った場所が見えるように開くため、Google にはどの地域の地図を見ているかがわかります。
+> - Google の SDK は、IP アドレス、デバイスの機種と Android のバージョン、地図の移動や拡大の操作、地図で起きたエラー、このアプリだけで使う仮名の識別番号を集めます。
+> - 写真、撮影場所の一覧、地図に置かれたピンの位置は送りません。
+> - 「Google マップ」や「Google マップで開く」をタップすると、選んだピン1か所の緯度と経度がデバイスの Google マップ アプリに渡されます。
+>
+> Google がこれらのデータをどう使うかは、[Google プライバシー ポリシー](https://policies.google.com/privacy)に書いてあります。地図を開かなければ、何も送られません。
+>
+> ## 使う権限
+>
+> - 写真を見る（`READ_MEDIA_IMAGES`、`READ_MEDIA_VISUAL_USER_SELECTED`、Android 12 以前では `READ_EXTERNAL_STORAGE`）: 写真を表示します。
+> - 撮影場所を読み取る（`ACCESS_MEDIA_LOCATION`）: 撮影場所の読み取りをオンにするときだけ使います。Android が確認なしで許可することもあるため、アプリが先に理由を示し、利用者が「開始」をタップするまで読み取りません。
+> - インターネットに接続する（`INTERNET`）: 地図の画像を受け取るときだけ使います。
+> - ネットワークの接続状態の確認、デバイスのスリープを一時的に防ぐこと、デバイスの起動を知ること、フォアグラウンド サービス（`ACCESS_NETWORK_STATE`、`WAKE_LOCK`、`RECEIVE_BOOT_COMPLETED`、`FOREGROUND_SERVICE`）: 地図と索引のためのライブラリが追加したものです。
+>
+> ## ほかのアプリに渡されるもの
+>
+> 利用者が「共有」をタップして相手のアプリを選んだときだけ、写真がそのアプリに渡されます。元のファイルのままなので、撮影した日付や場所、カメラなどの情報が含まれることがあります。受け取ったアプリが写真をどう使うかは、そのアプリのポリシーに従います。下のエラーの記録も、自分で共有したときだけ渡されます。この2つと上の地図のほかに、データを渡す相手はありません。
+>
+> ## エラーの記録
+>
+> 最初はオフです。オンにすると、アプリが突然終了したときに、エラーの種類とコードの位置、アプリのバージョン、デバイスの機種、Android のバージョン、エラーが起きた写真の番号をデバイスだけに書き残します。写真、アルバム、タグの名前は書きません。利用者が記録を見て自分で共有したときだけ渡されます。
+>
+> ## 保護
+>
+> アプリのデータは、Android がほかのアプリから切り離したストレージに置きます。写真を全画面で表示している間は、スクリーンショットや画面の録画ができません。
+>
+> ## 保存期間と削除
+>
+> - アプリを削除すると、アプリが残したデータはすべて消えます。写真はデバイスに残ります。
+> - Android の設定でアプリのデータを消去しても同じです。
+> - 写真の権限をすべてオフにすると、次にアプリを開いたときにプレビューを削除します。
+> - 撮影場所の読み取りをオフにすると、読み取った緯度と経度をすぐに削除します。Android の設定で権限を取り消した場合は、次にアプリを開いたときに削除します。写真ファイルに記録されたものは変わりません。
+> - エラーの記録をオフにすると、残っていた記録を削除します。
+> - 開発者が持っているデータはないため、開発者に削除を依頼するものはありません。地図を表示している間に Google が受け取ったものは、Google のポリシーに従います。
+>
+> ## アプリの外のこと
+>
+> デバイスの使用状況データの共有をオンにしていると、Android と Google Play がアプリの異常終了や停止を別に集めることがあります。このアプリが送っているものではなく、止めることもできません。集められたレポートを Google が開発者に見せることがあります。
+>
+> ## 子ども
+>
+> このアプリは子ども向けに作られたものではありません。
+>
+> ## お問い合わせと変更の記録
+>
+> お問い合わせ: [문의 이메일]
+>
+> このポリシーを変更したときは、このページに変更した日と内容を書きます。
+>
+> - [시행일]: 初版
+
+## 중국어(번체)
+
+> # zk-gallery 隱私權政策
+>
+> 生效日期：[시행일]
+>
+> **你的相片不會離開裝置。開發者不會收集任何資料。**
+>
+> zk-gallery 是由個人開發者 [개발자 이름] 製作的 Android 圖庫應用程式。它不會透過網際網路傳送你的相片或記錄。只有在查看地圖時才會使用網際網路，屆時 Google 會收到的內容[說明如下](#查看地圖時)。開發者無法接收或查看你的資料。沒有帳號、廣告，也沒有收集使用統計的工具。
+>
+> ## 應用程式會看到什麼
+>
+> 應用程式會讀取你允許的相片及其資訊（日期、檔案名稱、大小、所在資料夾），以便顯示在畫面上。從 Android 14 起，你可以只允許選取的相片。如果你從其他應用程式選擇用這個應用程式開啟相片，即使沒有允許存取該相片，也會讀取並顯示該應用程式交付的那一張。
+>
+> 相片檔案可能記錄了拍攝地點的緯度和經度。只有在你自行開啟讀取拍攝地點後，應用程式才會讀取這些資料。不會讀取裝置目前的位置。
+>
+> ## 保存在裝置上的內容
+>
+> 應用程式會將下列內容保存在自己的儲存空間。其他應用程式無法查看。
+>
+> - 用來依日期快速尋找的相片清單，也就是索引（裝置給的編號、日期、資料夾編號）
+> - 收藏和我的相簿（相簿名稱，以及其中相片的編號）
+> - 標籤（標籤名稱，以及加上標籤的相片編號）
+> - 主題和欄數等設定
+> - 縮小的預覽圖
+> - 只有在開啟讀取拍攝地點時，才會保存拍攝地點的緯度和經度
+> - 只有在查看過地圖時，才會保存 Google 的 SDK 所下載的地圖影像。關閉讀取拍攝地點後仍可能保留。清除應用程式的儲存空間後就會移除。
+> - 只有在開啟時，才會保存錯誤記錄
+>
+> 從其他應用程式開啟的相片只會顯示，不會複製到應用程式的儲存空間。
+>
+> 這些內容不會納入 Google 備份或轉移到新裝置。
+>
+> ## 查看地圖時
+>
+> 地圖畫面使用 Google 的 Maps SDK for Android 繪製。只有在你開啟讀取拍攝地點並開啟地圖畫面時，才會連線到 Google。
+>
+> - 為了下載地圖影像，應用程式會向 Google 要求你正在查看的地區。地圖一開始會顯示你拍攝相片的地區，因此 Google 會知道你正在查看哪個地區的地圖。
+> - Google 的 SDK 會收集 IP 位址、裝置型號和 Android 版本、移動和縮放地圖的操作、地圖發生的錯誤，以及只在這個應用程式中使用的假名識別碼。
+> - 相片、拍攝地點清單，以及地圖上圖釘的位置都不會傳送。
+> - 輕觸「Google 地圖」或「在 Google 地圖中開啟」時，所選的那一個圖釘的緯度和經度會傳送到裝置上的 Google 地圖應用程式。
+>
+> Google 如何使用這些資料，請參閱 [Google 隱私權政策](https://policies.google.com/privacy)。如果沒有開啟地圖，就不會傳送任何內容。
+>
+> ## 使用的權限
+>
+> - 查看相片（`READ_MEDIA_IMAGES`、`READ_MEDIA_VISUAL_USER_SELECTED`，在 Android 12 以下版本為 `READ_EXTERNAL_STORAGE`）：用來顯示相片。
+> - 讀取拍攝地點（`ACCESS_MEDIA_LOCATION`）：只有在開啟讀取拍攝地點時才會使用。Android 有時會不經詢問就允許，因此應用程式會先說明原因，在你輕觸「開始」之前不會讀取。
+> - 連線到網際網路（`INTERNET`）：只用於下載地圖影像。
+> - 查看網路連線狀態、讓裝置暫時保持喚醒、得知裝置已開機，以及前景服務（`ACCESS_NETWORK_STATE`、`WAKE_LOCK`、`RECEIVE_BOOT_COMPLETED`、`FOREGROUND_SERVICE`）：由地圖和索引所用的程式庫加入。
+>
+> ## 傳送到其他應用程式的內容
+>
+> 只有在你輕觸「分享」並選擇應用程式後，相片才會傳送到該應用程式。傳送的是原始檔案，因此可能包含拍攝日期、地點和相機等資訊。該應用程式如何使用相片，依其政策而定。下述的錯誤記錄也只有在你自行分享時才會傳送。除了這兩項和上述的地圖之外，不會將資料提供給任何對象。
+>
+> ## 錯誤記錄
+>
+> 一開始是關閉的。開啟後，應用程式意外關閉時，只會在裝置上記下錯誤的類型、在程式碼中的位置、應用程式版本、裝置型號、Android 版本，以及發生錯誤的相片編號。不會記下相片、相簿和標籤的名稱。只有在你查看記錄並自行分享時才會傳送。
+>
+> ## 保護
+>
+> 應用程式的資料保存在 Android 與其他應用程式隔離的儲存空間中。以全螢幕查看相片時，無法擷取或錄製螢幕畫面。
+>
+> ## 保存期間與刪除方式
+>
+> - 刪除應用程式後，應用程式保存的資料會全部刪除。相片仍會留在裝置上。
+> - 在 Android 設定中清除應用程式的資料，效果相同。
+> - 如果關閉所有相片權限，下次開啟應用程式時會刪除預覽圖。
+> - 關閉讀取拍攝地點後，會立即刪除已讀取的緯度和經度。如果在 Android 設定中取消權限，則會在下次開啟應用程式時刪除。相片檔案中記錄的內容不會改變。
+> - 關閉錯誤記錄後，會刪除現有的記錄。
+> - 開發者沒有持有任何資料，因此沒有需要請開發者刪除的內容。在你查看地圖期間 Google 所收到的資料，依 Google 的政策處理。
+>
+> ## 應用程式以外的事
+>
+> 如果裝置已開啟分享使用資料，Android 和 Google Play 可能會另外收集應用程式當機或停止回應的報告。這不是由這個應用程式傳送的，也無法阻止。Google 可能會將收集到的報告提供給開發者查看。
+>
+> ## 兒童
+>
+> 這個應用程式並非為兒童製作。
+>
+> ## 聯絡方式與變更記錄
+>
+> 聯絡方式：[문의 이메일]
+>
+> 如果變更這份政策，會在這個頁面列出變更的日期和內容。
+>
+> - [시행일]：首次發布
+
+## 스페인어
+
+> # Política de privacidad de zk-gallery
+>
+> Fecha de entrada en vigor: [시행일]
+>
+> **Tus fotos nunca salen de tu dispositivo. La persona que desarrolla la app no recopila nada.**
+>
+> zk-gallery es una galería para Android creada por [개발자 이름], que la desarrolla a título individual. La app no envía tus fotos ni tus registros por internet. Internet se usa solo cuando ves el mapa, y lo que Google recibe en ese momento se [describe más abajo](#cuando-ves-el-mapa). Quien desarrolla la app no puede recibir ni ver tus datos. No hay cuentas, ni anuncios, ni herramientas de análisis de uso.
+>
+> ## Qué ve la app
+>
+> La app lee las fotos que permites y su información (fecha, nombre del archivo, tamaño y carpeta) para mostrártelas. A partir de Android 14 puedes permitir solo las fotos que elijas. Si abres una foto desde otra app con esta, lee y muestra la única foto que esa app le entrega, aunque no la hayas permitido aquí.
+>
+> El archivo de una foto puede incluir la latitud y la longitud del lugar donde se tomó. La app las lee solo si activas la lectura de dónde se tomaron las fotos. No lee dónde está ahora tu dispositivo.
+>
+> ## Qué se guarda en el dispositivo
+>
+> La app guarda lo siguiente en su propio almacenamiento. Otras apps no pueden verlo.
+>
+> - Un índice, que es una lista de fotos para encontrarlas por fecha (el número que el dispositivo dio a cada foto, sus fechas y el número de su carpeta)
+> - Tus favoritos y los álbumes que creaste (los nombres de los álbumes y los números de sus fotos)
+> - Tus etiquetas (los nombres de las etiquetas y los números de sus fotos)
+> - La configuración, como el tema y el número de columnas
+> - Vistas previas pequeñas
+> - La latitud y la longitud de donde se tomaron las fotos, solo si lo activas
+> - Solo si ves el mapa, el mapa que descargó el SDK de Google. Puede seguir ahí después de desactivar la lectura de dónde se tomaron las fotos. Se elimina al borrar el almacenamiento de la app.
+> - Un registro de errores, solo si lo activas
+>
+> Las fotos que abres desde otra app solo se muestran. No se copian en el almacenamiento de la app.
+>
+> Nada de esto se incluye en la copia de seguridad de Google ni en la transferencia a un dispositivo nuevo.
+>
+> ## Cuando ves el mapa
+>
+> El mapa se dibuja con el Maps SDK for Android de Google. La app se conecta a Google solo cuando has activado la lectura de dónde se tomaron las fotos y abres el mapa.
+>
+> - Para descargar el mapa, la app pide a Google la zona que estás viendo. El mapa se abre en la zona donde tomaste tus fotos, así que Google puede saber qué zona estás viendo.
+> - El SDK de Google recopila tu dirección IP, el modelo del dispositivo y la versión de Android, cómo mueves y amplías el mapa, los errores del mapa y un identificador seudónimo que se usa solo en esta app.
+> - No se envían tus fotos, la lista de lugares ni la posición de los marcadores.
+> - Si tocas Google Maps o Abrir en Google Maps, la latitud y la longitud del único marcador que elegiste pasan a la app Google Maps de tu dispositivo.
+>
+> El uso que Google hace de estos datos se explica en la [Política de Privacidad de Google](https://policies.google.com/privacy). Si no abres el mapa, no se envía nada.
+>
+> ## Permisos
+>
+> - Ver las fotos (`READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED` y, en Android 12 y versiones anteriores, `READ_EXTERNAL_STORAGE`): para mostrar tus fotos.
+> - Leer dónde se tomaron las fotos (`ACCESS_MEDIA_LOCATION`): se usa solo cuando activas esa función. Android puede concederlo sin preguntarte, así que la app primero explica el motivo y no lee nada hasta que tocas Empezar.
+> - Conectarse a internet (`INTERNET`): se usa solo para descargar el mapa.
+> - Ver si hay una red conectada, mantener activo el dispositivo un momento, saber cuándo se enciende y usar servicios en primer plano (`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`): los agregan las bibliotecas del mapa y del índice.
+>
+> ## Qué pasa a otras apps
+>
+> Una foto pasa a otra app solo cuando tocas Compartir y eliges esa app. Es el archivo original, así que puede incluir la fecha, el lugar y la cámara. El uso que esa app haga de la foto se rige por su propia política. El registro de errores que se describe abajo también sale solo cuando lo compartes. Aparte de esto y del mapa, la app no comparte nada.
+>
+> ## Registro de errores
+>
+> Al principio está desactivado. Cuando está activado y la app se cierra de forma inesperada, anota el tipo de error, en qué parte del código ocurrió, la versión de la app, el modelo del dispositivo, la versión de Android y el número de la foto con el problema. Se anota solo en el dispositivo. No se anotan los nombres de las fotos, los álbumes ni las etiquetas. El registro sale del dispositivo solo cuando lo miras y lo compartes tú.
+>
+> ## Protección
+>
+> Los datos de la app están en un almacenamiento que Android mantiene separado de las demás apps. No se puede capturar ni grabar la pantalla mientras una foto está abierta en pantalla completa.
+>
+> ## Cuánto tiempo se guardan los datos y cómo eliminarlos
+>
+> - Al desinstalar la app se elimina todo lo que guardó. Tus fotos siguen en el dispositivo.
+> - Borrar los datos de la app en la configuración de Android tiene el mismo efecto.
+> - Si desactivas todo el acceso a las fotos, las vistas previas se eliminan la próxima vez que abras la app.
+> - Al desactivar la lectura de dónde se tomaron las fotos, las latitudes y longitudes se eliminan de inmediato. Si retiras el permiso en la configuración de Android, se eliminan la próxima vez que abras la app. Lo que está guardado en los archivos de tus fotos no cambia.
+> - Al desactivar el registro de errores se elimina el registro.
+> - Quien desarrolla la app no tiene ningún dato, así que no hay nada que pedirle que elimine. Lo que Google recibió mientras veías el mapa se rige por la política de Google.
+>
+> ## Fuera de la app
+>
+> Si tu dispositivo comparte datos de uso, Android y Google Play pueden recopilar informes de cierres o bloqueos de la app. Esta app no los envía ni puede impedirlo. Google puede mostrar esos informes a quien desarrolla la app.
+>
+> ## Menores
+>
+> Esta app no está hecha para niños.
+>
+> ## Contacto y cambios
+>
+> Contacto: [문의 이메일]
+>
+> Si esta política cambia, la fecha y el cambio se indican en esta página.
+>
+> - [시행일]: Primera publicación

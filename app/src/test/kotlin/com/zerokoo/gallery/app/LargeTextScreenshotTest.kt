@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.support.SPANISH
 import com.zerokoo.gallery.support.screenRule
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +34,10 @@ class LargeTextScreenshotTest {
     @Test
     @Config(qualifiers = "ko-rKR-w228dp-h500dp-420dpi")
     fun `short names stay in a very narrow window`() = captureMenu("menu-narrow-large-text-ko")
+
+    @Test
+    @Config(qualifiers = SPANISH)
+    fun `the longest language keeps its menu labels`() = captureMenu("menu-large-text-spanish")
 
     @Test
     fun `the more panel grows with its text`() {

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.zerokoo.gallery.R
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.PhotoActionBar
@@ -35,6 +36,7 @@ import com.zerokoo.gallery.feature.grid.RemoveMenu
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.SPANISH
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.inRtl
 import com.zerokoo.gallery.support.photosByDay
@@ -116,9 +118,7 @@ class AlbumsScreenshotTest(
                 )
             }
         }
-        // 아랍어의 글은 없어서 영어로 나온다.
-        val english = !qualifiers.startsWith("ko")
-        press(if (english) "Albums" else "앨범", inMenu = true)
+        press(RuntimeEnvironment.getApplication().getString(R.string.albums), inMenu = true)
         if (case == Case.Scrolled) compose.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
         if (case == Case.Naming) compose.onNodeWithContentDescription("새 앨범").performSemanticsAction(SemanticsActions.OnClick)
         if (case >= Case.Album) press(TRIP.name!!)
@@ -206,6 +206,7 @@ class AlbumsScreenshotTest(
                 arrayOf("unfolded-light", "$UNFOLDED-notnight-420dpi", 1f, Case.List),
                 arrayOf("unfolded-dark", "$UNFOLDED-night-420dpi", 1f, Case.List),
                 arrayOf("large-text", "en-w360dp-h800dp-notnight-420dpi", 2f, Case.List),
+                arrayOf("large-text-spanish", SPANISH, 2f, Case.List),
                 arrayOf("scrolled-dark", "$PHONE-night-420dpi", 1f, Case.Scrolled),
                 arrayOf("rtl-phone", "${PHONE.inRtl()}-notnight-420dpi", 1f, Case.List),
                 arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", 1f, Case.List),

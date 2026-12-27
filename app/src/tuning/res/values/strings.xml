@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- 앱을 만드는 사람만 보는 화면이라 한국어와 영어만 둔다. 까닭은 build.gradle.kts 의 src/tuning 에 있다. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="glass_tuning">Tune the glass</string>
     <string name="glass_controls">Tune</string>
     <string name="glass_refraction">Refraction %s</string>

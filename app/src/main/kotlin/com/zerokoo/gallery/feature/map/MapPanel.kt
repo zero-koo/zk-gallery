@@ -72,6 +72,7 @@ import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.core.ui.rememberMonthNames
 import com.zerokoo.gallery.core.ui.rememberShortDateNames
 import com.zerokoo.gallery.core.ui.sharedPhoto
+import com.zerokoo.gallery.core.ui.titled
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
 import java.time.YearMonth
@@ -275,7 +276,7 @@ private fun SelectedPlace.days(): String? {
     val months = rememberMonthNames()
     return when {
         first == last -> first.format(if (first.year == today.year) rememberShortDateNames() else rememberDateNames())
-        YearMonth.from(first) == YearMonth.from(last) -> first.format(months)
-        else -> stringResource(R.string.from_to, first.format(months), last.format(months))
+        YearMonth.from(first) == YearMonth.from(last) -> first.titled(months)
+        else -> stringResource(R.string.from_to, first.titled(months), last.format(months))
     }
 }

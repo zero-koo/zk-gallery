@@ -118,6 +118,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // 안드로이드 13 부터 있는 「앱별 언어」의 목록을 values-* 폴더에서 만든다. values 의 언어는 res/resources.properties 에 있다.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     kotlinOptions {
         jvmTarget = "17"
     }

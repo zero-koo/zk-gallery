@@ -75,6 +75,7 @@ import com.zerokoo.gallery.core.ui.photoDescription
 import com.zerokoo.gallery.core.ui.rememberDateNames
 import com.zerokoo.gallery.core.ui.rememberShortDateNames
 import com.zerokoo.gallery.core.ui.sharedPhoto
+import com.zerokoo.gallery.core.ui.titled
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.contentUri
@@ -448,7 +449,7 @@ private val LazyGridState.isAtTop get() = firstVisibleItemIndex == 0 && firstVis
 private val LazyGridState.topPhoto get() = layoutInfo.visibleItemsInfo.firstTopPhoto()
 
 @Composable
-internal fun YearMonth?.name(names: DateTimeFormatter): String = this?.format(names) ?: stringResource(R.string.date_unknown)
+internal fun YearMonth?.name(names: DateTimeFormatter): String = this?.titled(names) ?: stringResource(R.string.date_unknown)
 
 /** 고르는 동안 칸에 두는 표시와, 고른 사진을 줄이는 둘레의 크기. */
 private enum class MarkSize(

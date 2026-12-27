@@ -182,12 +182,13 @@ fun <T> TitleChoices(
     val measurer = rememberTextMeasurer()
     val names = choices.map { label(it) }
     val room = constraints.maxWidth - with(LocalDensity.current) { ChoiceGap.roundToPx() } * (choices.size - 1)
-    val style =
+    val (style, widths) =
         remember(names, largest, measurer, room) {
             (largest.fontSize.value.toInt() downTo SMALLEST_CHOICE)
                 .asSequence()
                 .map { largest.copy(fontSize = it.sp) }
-                .run { firstOrNull { style -> names.sumOf { measurer.measure(it, style, maxLines = 1).size.width } <= room } ?: last() }
+                .map { style -> style to names.map { measurer.measure(it, style, maxLines = 1).size.width } }
+                .run { firstOrNull { (_, widths) -> widths.sum() <= room } ?: last() }
         }
     Row(Modifier.selectableGroup(), Arrangement.spacedBy(ChoiceGap)) {
         choices.forEachIndexed { index, choice ->
@@ -196,7 +197,8 @@ fun <T> TitleChoices(
                 contentAlignment = Alignment.CenterStart,
                 modifier =
                     Modifier
-                        .weight(1f, fill = false)
+                        // 자리를 똑같이 나누면 합쳐서는 들어가는 이름도 긴 쪽이 잘린다.
+                        .weight(widths[index].coerceAtLeast(1).toFloat(), fill = false)
                         .height(ChoiceHeight)
                         .selectable(isChosen, interactionSource = null, indication = null, role = Role.Tab) { onChoose(choice) },
             ) {

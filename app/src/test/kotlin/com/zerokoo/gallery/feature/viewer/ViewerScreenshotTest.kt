@@ -20,6 +20,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.NoSheets
 import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.SPANISH
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.inRtl
@@ -165,6 +166,7 @@ class ViewerScreenshotTest(
                 arrayOf("folded-dark", "$FOLDED-night-420dpi", Case.Landscape),
                 arrayOf("large-text", "$PHONE-notnight-420dpi", Case.Landscape),
                 arrayOf("large-text-unfolded", "$UNFOLDED-night-420dpi", Case.Portrait),
+                arrayOf("large-text-spanish", SPANISH, Case.Portrait),
                 arrayOf("small", "ko-rKR-w320dp-h640dp-notnight-320dpi", Case.Portrait),
                 arrayOf("english", "en-rUS-w360dp-h780dp-notnight-420dpi", Case.Portrait),
                 arrayOf("rtl-unfolded", "${UNFOLDED.inRtl()}-night-420dpi", Case.Portrait),
