@@ -54,9 +54,6 @@ private val Shadows =
         Shadow(radius = 4.dp, color = ShadowColor.copy(alpha = 0.14f), offset = DpOffset(0.dp, 1.dp)),
     )
 
-/** 그림자가 유리 밖으로 번지는 만큼보다 크다. 유리를 옅게 그리는 층이 그림자를 자르지 않게 한다. */
-internal val ShadowReach = 48.dp
-
 /** 흐림이 없으면 사진의 무늬가 글과 섞인다. */
 internal const val TRANSLUCENT_ALPHA = 0.88f
 

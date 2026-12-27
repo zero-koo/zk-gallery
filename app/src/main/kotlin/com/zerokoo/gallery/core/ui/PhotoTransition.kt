@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import com.zerokoo.gallery.core.ui.glass.LocalPassingPictures
-import com.zerokoo.gallery.core.ui.glass.ShadowReach
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 
@@ -113,6 +112,7 @@ private const val ABOVE_PHOTO = 1f
 /**
  * 화면이 바뀌는 동안 커지고 작아지는 사진의 위에 남는다. 사진은 모든 화면의 위에 그려지므로, 붙이지 않은 단추와 제목은
  * 사진에 덮였다가 움직임이 끝날 때 튀어나온다. 거기서는 화면과 함께 옅어지지 않아 같은 빠르기로 스스로 옅어진다.
+ * 옅게 그리는 층을 만들지 않는다. 만들면 여는 동안 GPU 에 28MB 가 더 쌓인다.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -120,7 +120,10 @@ fun Modifier.abovePhoto(): Modifier {
     val transition = transitionUnlessCovered() ?: return this
     val isAbove = { transition.shared.isTransitionActive && !transition.isLeft }
     return with(transition.shared) { renderInSharedTransitionScopeOverlay(ABOVE_PHOTO, isAbove) }
-        .drawWithContent { drawFaded(if (isAbove()) transition.opacity.value else 1f, ShadowReach.toPx()) }
+        .graphicsLayer {
+            alpha = if (isAbove()) transition.opacity.value else 1f
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
 }
 
 /**
@@ -164,14 +167,11 @@ private fun Modifier.fade(
 }
 
 /** 그리는 도중에 만드는 층은 크기를 넉넉한 단위로 올려 잡아, 크기가 조금씩 달라도 다시 쓰인다. */
-private fun ContentDrawScope.drawFaded(
-    alpha: Float,
-    reach: Float = 0f,
-) {
+private fun ContentDrawScope.drawFaded(alpha: Float) {
     if (alpha >= 1f) return drawContent()
     if (alpha <= 0f) return
     drawIntoCanvas { canvas ->
-        canvas.saveLayer(size.toRect().inflate(reach), Paint().also { it.alpha = alpha })
+        canvas.saveLayer(size.toRect(), Paint().also { it.alpha = alpha })
         drawContent()
         canvas.restore()
     }
