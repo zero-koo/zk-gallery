@@ -123,8 +123,10 @@ import XCTest
 
 extension XCUIApplication {
     /// 격자의 사진. 다른 단추도 있어 읽는 글로 가린다.
-    var photos: XCUIElementQuery {
-        buttons.matching(NSPredicate(format: "label CONTAINS '일 사진' OR label BEGINSWITH 'Photo, '"))
+    var photos: XCUIElementQuery { buttons.matching(Self.isPhoto) }
+
+    private static var isPhoto: NSPredicate {
+        NSPredicate(format: "label CONTAINS '일 사진' OR label BEGINSWITH 'Photo, ' OR label BEGINSWITH 'Foto, '")
     }
 
     /// 놓인 사진의 자리. 화면을 한 번에 읽는다. 사진마다 물으면 느린 기기에서 화면 하나에 십여 초가 걸린다.
@@ -132,7 +134,7 @@ extension XCUIApplication {
         func images(_ element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
             (element.elementType == .button ? [element] : []) + element.children.flatMap(images)
         }
-        let photos = try images(snapshot()).filter { $0.label.contains("일 사진") || $0.label.hasPrefix("Photo, ") }
+        let photos = try images(snapshot()).filter { Self.isPhoto.evaluate(with: ["label": $0.label]) }
         return Dictionary(grouping: photos, by: \.label).mapValues { $0.map(\.frame) }
     }
 

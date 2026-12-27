@@ -10,7 +10,7 @@ struct PhotoInfoSheet: View {
     var body: some View {
         List {
             if let details {
-                row(.infoDate, details.taken.formatted(.dateTime.year().month(.wide).day().weekday(.wide).hour().minute()))
+                row(.infoDate, details.taken.formatted(.title.year().month(.wide).day().weekday(.wide).hour().minute()))
                 if let name = details.name { row(.infoName, name) }
                 row(.infoSize, size(of: details))
                 if !details.albums.isEmpty { row(.infoAlbum, details.albums.joined(separator: ", ")) }

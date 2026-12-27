@@ -330,6 +330,9 @@
 				en,
 				Base,
 				ko,
+				ja,
+				"zh-Hant",
+				es,
 			);
 			mainGroup = 5A110000000000000000000E;
 			minimizedProjectReferenceProxies = 1;
