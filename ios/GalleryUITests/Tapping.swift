@@ -1,11 +1,21 @@
 import XCTest
 
+/// 손가락 하나가 지나는 길. 시각은 초다.
+typealias TouchPath = [(at: Double, point: CGPoint)]
+
 extension XCUIApplication {
     /// 두 곳을 거의 함께 누른다. 세로 화면에서만 맞다. `tap()` 은 움직임이 끝나기를 기다려서 화면이 바뀌는 동안에는 누를 수 없다.
     /// [secondAt] 은 둘째 것의 왼쪽 끝에서 얼마나 떨어진 곳을 누르는지다. 0 부터 1 까지.
-    /// 공개된 방법이 없어 XCTest 안의 것을 부른다. 테스트에만 있고 앱에는 들어가지 않는다.
     @MainActor func tapTogether(_ first: XCUIElement, _ second: XCUIElement, secondAt spot: CGFloat = 0.5) throws {
+        let points = [(first, 0.5), (second, spot)].map { CGPoint(x: $0.frame.minX + $0.frame.width * $1, y: $0.frame.midY) }
+        try touch(points.enumerated().map { [(Double($0) * 0.06, $1), (Double($0) * 0.06 + 0.03, $1)] })
+    }
+
+    /// 길마다 손가락을 대고 움직였다 뗀다. 움직임이 끝나기를 기다리지 않는다. 세로 화면에서만 맞다.
+    /// 공개된 방법이 없어 XCTest 안의 것을 부른다. 테스트에만 있고 앱에는 들어가지 않는다.
+    @MainActor func touch(_ paths: [TouchPath]) throws {
         typealias NewTouch = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Unmanaged<AnyObject>
+        typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias LiftUp = @convention(c) (AnyObject, Selector, Double) -> Void
         typealias NewRecord = @convention(c) (AnyObject, Selector, NSString, Int) -> Unmanaged<AnyObject>
         typealias Add = @convention(c) (AnyObject, Selector, AnyObject) -> Void
@@ -21,17 +31,26 @@ extension XCUIApplication {
             return (unsafeBitCast(object.method(for: selector), to: T.self), selector)
         }
 
-        let points = [(first, 0.5), (second, spot)].map { CGPoint(x: $0.frame.minX + $0.frame.width * $1, y: $0.frame.midY) }
         let newRecord = try make("XCSynthesizedEventRecord")
         let (initRecord, record) = try method("initWithName:interfaceOrientation:", of: newRecord, as: NewRecord.self)
-        let events = try XCTUnwrap(initRecord(newRecord, record, "tapTogether", 1).takeRetainedValue() as? NSObject)
-        for (index, point) in points.enumerated() {
-            let start = Double(index) * 0.06
+        let events = try XCTUnwrap(initRecord(newRecord, record, "touch", 1).takeRetainedValue() as? NSObject)
+        for touched in paths {
+            let start = try XCTUnwrap(touched.first)
+            let end = try XCTUnwrap(touched.last)
             let newTouch = try make("XCPointerEventPath")
             let (initTouch, touch) = try method("initForTouchAtPoint:offset:", of: newTouch, as: NewTouch.self)
-            let path = try XCTUnwrap(initTouch(newTouch, touch, point, start).takeRetainedValue() as? NSObject)
+            let path = try XCTUnwrap(initTouch(newTouch, touch, start.point, start.at).takeRetainedValue() as? NSObject)
+            let (moveTo, move) = try method("moveToPoint:atOffset:", of: path, as: Move.self)
+            for (from, to) in zip(touched, touched.dropFirst()) where from.point != to.point {
+                for step in 1...20 {
+                    let part = Double(step) / 20
+                    let point = CGPoint(
+                        x: from.point.x + (to.point.x - from.point.x) * part, y: from.point.y + (to.point.y - from.point.y) * part)
+                    moveTo(path, move, point, from.at + (to.at - from.at) * part)
+                }
+            }
             let (liftUp, lift) = try method("liftUpAtOffset:", of: path, as: LiftUp.self)
-            liftUp(path, lift, start + 0.03)
+            liftUp(path, lift, end.at)
             let (addPath, add) = try method("addPointerEventPath:", of: events, as: Add.self)
             addPath(events, add, path)
         }
