@@ -104,11 +104,13 @@ private struct MonthList: View {
     /// 넘긴 높이를 [step] 으로 끊은 것. 이것이 바뀔 때만 달을 다시 놓는다.
     @State private var steps: Int
     @State private var viewport: CGFloat
+    /// 마지막으로 놓은 칸과, 큰 제목이 접힌 때의 보이는 높이. 제목을 접고 펴도 그대로여서 창의 크기가 바뀐 것만 가려낸다.
+    @State private var laid: (cell: CGSize, foldedViewport: CGFloat) = (.zero, 0)
     /// 큰 제목을 접을 만큼 넘길 수 있게 하는 가장 작은 높이.
     @State private var leastHeight: CGFloat = 0
-    /// 맨 위에 보이는 주와, 그것이 제 높이에 있는 동안의 넘긴 높이. 달력의 끝을 보고 있으면 nil 이다.
-    /// 다시 놓은 뒤로 넘기지 않았으면 그대로 둔다. 다시 잡으면 화면을 돌릴 때마다 조금씩 밀린다.
-    @State private var kept: (held: HeldWeek, offset: CGFloat)?
+    /// 맨 위에 보이는 주와, 그것이 제 높이에 있는 동안의 넘긴 높이와 보이는 높이. 달력의 끝을 보고 있으면 nil 이다.
+    /// 다시 놓은 뒤로 넘기지도 않고 보이는 높이도 그대로면 그대로 둔다. 다시 잡으면 화면을 돌릴 때마다 조금씩 밀린다.
+    @State private var kept: (held: HeldWeek, offset: CGFloat, viewport: CGFloat)?
     /// 다시 놓으며 가라고 한 곳. 닿으면 nil 이다. 달력이 짧아지면 시스템이 먼저 끝으로 보내는데, 그것을 끝을 본 것으로 치지 않는다.
     @State private var target: CGFloat?
 
@@ -144,6 +146,12 @@ private struct MonthList: View {
         } action: { old, place in
             scroll.place = place
             viewport = place.viewport
+            let foldedViewport = place.viewport + fold
+            if laid.cell != layout.cell || abs(laid.foldedViewport - foldedViewport) >= 1 {
+                laid = (layout.cell, foldedViewport)
+                // 시스템은 넘어가던 것을 멈추면서도 조금 뒤에 알린다(iOS 26.5). 그 사이에 옮긴 자리를 사용자가 넘긴 것으로 치지 않는다.
+                scroll.isMoving = false
+            }
             let isResized = old.top != place.top || old.viewport != place.viewport
             if place.viewport > 0, let restored = keptPlace.takeRestored() {
                 keep(restored, in: layout)
@@ -197,13 +205,14 @@ private struct MonthList: View {
     // MARK: 보던 자리
 
     private func hold(at offset: CGFloat) {
-        if let kept, abs(kept.offset - offset) < 1 { return }
+        // 제목이 접히면 넘기지 않아도 달력의 끝이 보일 수 있다.
+        if let kept, kept.viewport == viewport, abs(kept.offset - offset) < 1 { return }
         guard offset < layout.end(in: viewport) - 1 else {
             kept = nil
             keptPlace.keep(nil)
             return
         }
-        kept = (layout.hold(at: offset), offset)
+        kept = (layout.hold(at: offset), offset, viewport)
         keptPlace.keep(kept?.held)
     }
 
@@ -214,7 +223,7 @@ private struct MonthList: View {
         leastHeight = end > 0 ? viewport + fold : 0
         let place = held.map { min(max(layout.offset(for: $0), 0), end) } ?? end
         let offset = place > 0 ? max(place, fold) : 0
-        kept = held.map { ($0, offset) }
+        kept = held.map { ($0, offset, viewport) }
         keptPlace.keep(kept?.held)
         target = abs(offset - scroll.place.offset) < 1 ? nil : offset
         if let target { position.scrollTo(y: target) }
