@@ -20,7 +20,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
-import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.NoSheets
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.screenRule
@@ -68,7 +68,7 @@ class FavoritesScreenTest {
                     viewedId = null,
                     onOpen = {},
                     onBack = {},
-                    pickAlbum = NoAlbumPicker,
+                    sheets = NoSheets,
                     viewModel,
                     selectionViewModel = selecting,
                 )

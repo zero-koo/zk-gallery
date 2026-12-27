@@ -19,10 +19,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.ui.AlbumNameDialog
-import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.CancelButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.MoreMenu
+import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.AlbumKind
@@ -41,7 +41,7 @@ fun AlbumScreen(
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
     links: AlbumLinks,
-    pickAlbum: AlbumPicker,
+    sheets: PhotoSheets,
     viewModel: AlbumViewModel = hiltViewModel(),
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
@@ -62,7 +62,7 @@ fun AlbumScreen(
                 selectionViewModel,
                 state?.grid,
                 snackbar,
-                pickAlbum,
+                sheets,
                 viewModel::remove.takeIf { viewModel.route.kind == AlbumKind.Manual },
             ),
     )
@@ -143,31 +143,37 @@ private fun ManageMenu(
         }
 
         Managing.Delete -> {
-            AlertDialog(
-                onDismissRequest = done,
-                title = {
-                    // 긴 이름이 사진은 남는다는 글과 단추를 밀어내지 않게 한다.
-                    Text(
-                        stringResource(R.string.delete_album_question, name),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            DeleteDialog(
+                title = stringResource(R.string.delete_album_question, name),
+                text = stringResource(R.string.delete_album_keeps_photos),
+                confirm = stringResource(R.string.delete_album),
+                onConfirm = {
+                    done()
+                    onDelete()
                 },
-                text = { Text(stringResource(R.string.delete_album_keeps_photos)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            done()
-                            onDelete()
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text(stringResource(R.string.delete_album)) }
-                },
-                dismissButton = { CancelButton(done) },
+                onDismiss = done,
             )
         }
 
         null -> {}
     }
 }
+
+/** 앨범이나 태그를 지울지 묻는다. */
+@Composable
+internal fun DeleteDialog(
+    title: String,
+    text: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismiss,
+    // 긴 이름이 사진은 남는다는 글과 단추를 밀어내지 않게 한다.
+    title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+    text = { Text(text) },
+    confirmButton = {
+        TextButton(onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(confirm) }
+    },
+    dismissButton = { CancelButton(onDismiss) },
+)

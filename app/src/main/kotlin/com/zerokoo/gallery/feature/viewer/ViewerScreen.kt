@@ -68,10 +68,10 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.PhotoDecoder
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.core.ui.ActionBarHeight
-import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.GallerySnackbarHost
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.PhotoActionBar
+import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.core.ui.RemoveFromAlbumDialog
 import com.zerokoo.gallery.core.ui.ScreenSnackbar
 import com.zerokoo.gallery.core.ui.floatingBottomMargin
@@ -94,7 +94,7 @@ import java.time.ZoneId
 fun ViewerScreen(
     onShow: (photoId: Long) -> Unit,
     onBack: () -> Unit,
-    pickAlbum: AlbumPicker,
+    sheets: PhotoSheets,
     viewModel: ViewerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -133,7 +133,7 @@ fun ViewerScreen(
                 details = viewModel::details,
                 onRemoveFromAlbum = viewModel.onRemoveFromAlbum,
             ),
-        pickAlbum = pickAlbum,
+        sheets = sheets,
         snackbar = snackbar,
     )
 }
@@ -211,7 +211,7 @@ fun ViewerContent(
     decoder: PhotoDecoder,
     barsShown: Boolean,
     actions: ViewerActions,
-    pickAlbum: AlbumPicker,
+    sheets: PhotoSheets,
     snackbar: ScreenSnackbar = rememberScreenSnackbar(),
 ) {
     var closing by remember { mutableStateOf(false) }
@@ -219,6 +219,7 @@ fun ViewerContent(
     var seen by remember { mutableStateOf<GridPhoto?>(null) }
     var infoId by rememberSaveable { mutableStateOf<Long?>(null) }
     var addingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var taggingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var removingId by rememberSaveable { mutableStateOf<Long?>(null) }
     // 띠와 아래 단추가 가리는 높이. 알림은 그 위에 뜬다.
     var buttonsHeight by remember { mutableIntStateOf(0) }
@@ -265,6 +266,7 @@ fun ViewerContent(
                             onShare = { actions.onShare(id) },
                             onSetFavorite = { actions.onSetFavorite(id, it) },
                             onAddToAlbum = { addingId = id },
+                            onEditTags = { taggingId = id },
                             onTrash = { actions.onTrash(id) },
                         )
                     }
@@ -276,11 +278,12 @@ fun ViewerContent(
     }
     if (state != null && state.pages.pages.isEmpty()) LaunchedEffect(Unit) { actions.onBack() }
     addingId?.let { id ->
-        pickAlbum(setOf(id)) { added ->
+        sheets.pickAlbum(setOf(id)) { added ->
             addingId = null
             if (added != null) snackbar.show(added)
         }
     }
+    taggingId?.let { id -> sheets.editTags(setOf(id)) { taggingId = null } }
     val removing = removingId
     if (removing != null && actions.onRemoveFromAlbum != null) {
         RemoveFromAlbumDialog(count = 1, onConfirm = { actions.onRemoveFromAlbum(removing) }, onDismiss = { removingId = null })

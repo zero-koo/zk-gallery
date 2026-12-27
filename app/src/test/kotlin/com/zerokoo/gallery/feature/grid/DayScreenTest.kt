@@ -25,7 +25,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.InMemoryRoomRule
-import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.NoSheets
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.floats.shouldBeGreaterThan
@@ -83,7 +83,7 @@ class DayScreenTest {
                     viewedId = null,
                     onOpen = {},
                     onBack = { backs++ },
-                    pickAlbum = NoAlbumPicker,
+                    sheets = NoSheets,
                     viewModel,
                     selectionViewModel = selecting,
                 )

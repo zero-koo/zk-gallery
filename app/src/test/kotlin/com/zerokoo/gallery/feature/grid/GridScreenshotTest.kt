@@ -118,6 +118,7 @@ class GridScreenshotTest(
                     onShare = {},
                     onSetFavorite = {},
                     onAddToAlbum = {},
+                    onEditTags = {},
                     onTrash = {},
                 )
             }

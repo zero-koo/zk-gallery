@@ -8,6 +8,7 @@ import com.zerokoo.gallery.R
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.PlaceKey
+import com.zerokoo.gallery.data.model.Tag
 import com.zerokoo.gallery.feature.grid.AlbumLinks
 import com.zerokoo.gallery.feature.map.MapLinks
 import com.zerokoo.gallery.feature.settings.SettingsPage
@@ -28,7 +29,7 @@ fun PlaceholderApp(
     place: @Composable (onBack: () -> Unit) -> Unit = { onBack -> TextButton(onBack) { Text("the place") } },
     favorites: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.favorites, onBack) },
     trash: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PlaceholderScreen(R.string.trash, onBack) },
-    albums: @Composable (onOpenAlbum: (AlbumKey, String?) -> Unit) -> Unit = { onOpenAlbum ->
+    albums: @Composable (onOpenAlbum: (AlbumKey, String?) -> Unit, onOpenTag: (Tag) -> Unit) -> Unit = { onOpenAlbum, _ ->
         PlaceholderScreen(R.string.albums)
         TextButton({ onOpenAlbum(AlbumKey(AlbumKind.Manual, 7L), "여행") }) { Text("open the trip") }
     },
@@ -39,6 +40,7 @@ fun PlaceholderApp(
             TextButton(links.onPickCover) { Text("pick a cover") }
         }
     },
+    tag: @Composable (onBack: () -> Unit) -> Unit = { onBack -> TextButton(onBack) { Text("the tag") } },
     cover: @Composable (onBack: () -> Unit) -> Unit = { onBack -> TextButton(onBack) { Text("the cover") } },
     settings: @Composable (SettingsPage, (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit = { page, _, onBack ->
         PlaceholderScreen(if (page == SettingsPage.About) R.string.about else R.string.settings, onBack)
@@ -54,6 +56,7 @@ fun PlaceholderApp(
     trash = trash,
     albums = albums,
     album = { _, _, links -> album(links) },
+    tag = { _, _, onBack -> tag(onBack) },
     cover = cover,
     settings = settings,
     viewer = { _, _ -> },

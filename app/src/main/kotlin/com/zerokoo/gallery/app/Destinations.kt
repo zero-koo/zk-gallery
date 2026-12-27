@@ -22,7 +22,7 @@ sealed interface Route
 
 @Serializable data object MapRoute : Route
 
-/** 앨범 목록과 거기서 연 앨범. 메뉴는 이 안에 있는 동안 앨범을 고른 것으로 보인다. */
+/** 앨범과 태그의 목록과 거기서 연 것. 메뉴는 이 안에 있는 동안 앨범을 고른 것으로 보인다. */
 @Serializable data object AlbumRoutes : Route
 
 @Serializable data object AlbumsRoute : Route

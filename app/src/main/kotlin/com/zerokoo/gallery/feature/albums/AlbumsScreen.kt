@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,10 +32,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -55,6 +60,7 @@ import com.zerokoo.gallery.core.ui.ChoiceChips
 import com.zerokoo.gallery.core.ui.GlassButton
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.ThumbnailImage
+import com.zerokoo.gallery.core.ui.TitleChoices
 import com.zerokoo.gallery.core.ui.TitledScreen
 import com.zerokoo.gallery.core.ui.currentScreenWidth
 import com.zerokoo.gallery.core.ui.glass.Glass
@@ -66,6 +72,7 @@ import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.AlbumKind
 import com.zerokoo.gallery.data.model.GridPhoto
 import com.zerokoo.gallery.data.model.STRIP_PHOTOS
+import com.zerokoo.gallery.data.model.Tag
 import com.zerokoo.gallery.data.model.contentUri
 
 private val StripShape = RoundedCornerShape(30.dp)
@@ -83,30 +90,73 @@ private enum class Shown(
     System(R.string.albums_system, listOf(AlbumKind.System)),
 }
 
+private enum class Side(
+    @param:StringRes val label: Int,
+) {
+    Albums(R.string.albums),
+    Tags(R.string.tags),
+}
+
 /** [onOpen] 은 연 앨범과 그 이름을 받는다. 새로 만든 앨범도 바로 연다. */
 @Composable
 fun AlbumsScreen(
     onOpen: (AlbumKey, name: String?) -> Unit,
+    onOpenTag: (Tag) -> Unit,
     viewModel: AlbumsViewModel = hiltViewModel(),
+    tagsViewModel: TagsViewModel = hiltViewModel(),
 ) {
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     AlbumsContent(
         albums = albums,
         onOpen = onOpen,
+        onOpenTag = onOpenTag,
         onCreate = { name -> viewModel.create(name) { id -> onOpen(AlbumKey(AlbumKind.Manual, id), name) } },
+        // 고른 쪽만 읽는다. 앨범을 보는 동안에는 태그를 세지 않는다.
+        tags = { tagsViewModel.tags.collectAsStateWithLifecycle().value },
     )
 }
 
-/** [albums] 가 null 이면 아직 읽는 중이다. */
+/** [albums] 나 [tags] 가 null 이면 아직 읽는 중이다. [tags] 는 태그를 볼 때만 부른다. */
 @Composable
 fun AlbumsContent(
     albums: List<Album>?,
     onOpen: (AlbumKey, name: String?) -> Unit,
+    onOpenTag: (Tag) -> Unit,
     onCreate: (name: String) -> Unit,
+    tags: @Composable () -> List<Tag>?,
 ) {
     var naming by rememberSaveable { mutableStateOf(false) }
 
-    AlbumList(albums, onOpen, onNew = { naming = true })
+    var side by rememberSaveable { mutableStateOf(Side.Albums) }
+    val kept = rememberSaveableStateHolder()
+    val grid = rememberLazyGridState()
+    val list = rememberLazyListState()
+    val scrolled by remember { derivedStateOf { if (side == Side.Albums) grid.canScrollBackward else list.canScrollBackward } }
+
+    TitledScreen(
+        title = stringResource(side.label),
+        scrolled = scrolled,
+        titles = { TitleChoices(Side.entries, side, onChoose = { side = it }) { stringResource(it.label) } },
+        actions = { backdrop ->
+            // 태그는 사진에 달 때 생긴다. 여기서 만들 것이 없다.
+            if (side == Side.Albums) {
+                GlassButton(
+                    backdrop,
+                    R.drawable.ic_add,
+                    stringResource(R.string.new_album),
+                    { naming = true },
+                    Modifier.testTag("new-album"),
+                )
+            }
+        },
+    ) { barColor, listPadding ->
+        kept.SaveableStateProvider(side) {
+            when (side) {
+                Side.Albums -> albums?.let { AlbumList(it, grid, barColor, listPadding, onOpen) }
+                Side.Tags -> tags()?.let { TagList(it, list, barColor, listPadding, onOpenTag) }
+            }
+        }
+    }
 
     if (naming) {
         AlbumNameDialog(
@@ -123,26 +173,17 @@ fun AlbumsContent(
 
 @Composable
 private fun AlbumList(
-    albums: List<Album>?,
+    albums: List<Album>,
+    grid: LazyGridState,
+    barColor: Color,
+    listPadding: PaddingValues,
     onOpen: (AlbumKey, name: String?) -> Unit,
-    onNew: () -> Unit,
 ) {
-    val grid = rememberLazyGridState()
-    val scrolled by remember { derivedStateOf { grid.canScrollBackward } }
     var shown by rememberSaveable { mutableStateOf(Shown.All) }
-    TitledScreen(
-        title = stringResource(R.string.albums),
-        scrolled = scrolled,
-        actions = { GlassButton(it, R.drawable.ic_add, stringResource(R.string.new_album), onNew, Modifier.testTag("new-album")) },
-    ) { barColor, listPadding ->
-        if (albums == null) return@TitledScreen
+    Column(Modifier.fillMaxSize()) {
         ChoiceChips(Shown.entries, shown, onChoose = { shown = it }, Modifier.background(barColor)) { stringResource(it.label) }
         val listed = shown.kinds.flatMap { kind -> albums.filter { it.key.kind == kind } }
-        if (listed.isEmpty()) {
-            return@TitledScreen Guide(
-                stringResource(if (shown == Shown.System) R.string.no_photos else R.string.no_albums),
-            )
-        }
+        if (listed.isEmpty()) return@Column Guide(stringResource(if (shown == Shown.System) R.string.no_photos else R.string.no_albums))
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (currentScreenWidth() == ScreenWidth.Narrow) 1 else 2),
             state = grid,

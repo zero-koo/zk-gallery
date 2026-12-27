@@ -45,11 +45,13 @@ import com.zerokoo.gallery.core.ui.glass.rememberMapBackdrop
 import com.zerokoo.gallery.core.ui.showTagsToOtherApps
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.PlaceKey
+import com.zerokoo.gallery.data.model.Tag
 import com.zerokoo.gallery.feature.grid.AlbumLinks
 import com.zerokoo.gallery.feature.grid.AlbumRoute
 import com.zerokoo.gallery.feature.grid.CoverRoute
 import com.zerokoo.gallery.feature.grid.DayRoute
 import com.zerokoo.gallery.feature.grid.PlaceRoute
+import com.zerokoo.gallery.feature.grid.TagRoute
 import com.zerokoo.gallery.feature.map.MapLinks
 import com.zerokoo.gallery.feature.settings.SettingsPage
 import com.zerokoo.gallery.feature.viewer.OpenedFrom
@@ -60,7 +62,7 @@ import java.time.LocalDate
  * 메뉴가 있는 화면들과, 메뉴 밖의 전체 화면. 사진이 있는 화면은 밖에서 받는다.
  * [calendar] 는 누른 날을 알린다. null 이면 「날짜 모름」이다. [day] 는 그날의 격자다.
  * [map] 은 지도이고 [place] 는 거기서 고른 묶음의 격자다.
- * [albums] 는 연 앨범을, [album] 은 그 앨범의 격자, [cover] 는 그 앨범의 표지를 고르는 격자다.
+ * [albums] 는 연 앨범이나 태그를, [album] 과 [tag] 는 그 격자, [cover] 는 앨범의 표지를 고르는 격자다.
  * [settings] 는 설정과 앱 정보, 거기서 여는 화면이다. [moreCounts] 는 더보기의 이름 옆에 적을 장수이고, 판이 열려 있을 때만 부른다.
  * 마지막에 본 사진을 기억했다가 격자에 주어, 돌아올 때 그 칸으로 작아지게 한다.
  */
@@ -74,8 +76,9 @@ fun GalleryApp(
     place: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     favorites: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
-    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
+    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit, onOpenTag: (Tag) -> Unit) -> Unit,
     album: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, AlbumLinks) -> Unit,
+    tag: @Composable (viewedId: Long?, onOpen: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
     viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
@@ -126,6 +129,7 @@ fun GalleryApp(
                     trash = trash,
                     albums = albums,
                     album = { route, links -> album(lastId, { open(ViewerRoute.ofAlbum(it, route.kind, route.id)) }, links) },
+                    tag = { route, onBack -> tag(lastId, { open(ViewerRoute(it, OpenedFrom.Tag, "${route.id}")) }, onBack) },
                     cover = cover,
                     settings = settings,
                     moreCounts = moreCounts,
@@ -144,8 +148,9 @@ private fun MenuScreens(
     place: @Composable (PlaceRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
-    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
+    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit, onOpenTag: (Tag) -> Unit) -> Unit,
     album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
+    tag: @Composable (TagRoute, onBack: () -> Unit) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
     moreCounts: @Composable () -> Map<MoreItem, Int>,
@@ -195,6 +200,7 @@ private fun MenuScreens(
                     trash,
                     albums,
                     album,
+                    tag,
                     cover,
                     settings,
                 )
@@ -226,8 +232,9 @@ private fun GalleryNavHost(
     place: @Composable (PlaceRoute, onBack: () -> Unit) -> Unit,
     favorites: @Composable (onBack: () -> Unit) -> Unit,
     trash: @Composable (onBack: () -> Unit) -> Unit,
-    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit) -> Unit,
+    albums: @Composable (onOpenAlbum: (AlbumKey, name: String?) -> Unit, onOpenTag: (Tag) -> Unit) -> Unit,
     album: @Composable (AlbumRoute, AlbumLinks) -> Unit,
+    tag: @Composable (TagRoute, onBack: () -> Unit) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
 ) {
@@ -251,10 +258,13 @@ private fun GalleryNavHost(
         }
         navigation<AlbumRoutes>(startDestination = Tab.Albums.start) {
             screen<AlbumsRoute>(navController) { entry ->
-                albums { (kind, id), name ->
-                    // 새 앨범을 저장하는 사이에 다른 곳을 열었으면 그 위에 열지 않는다.
-                    if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(AlbumRoute(kind, id, name))
-                }
+                albums(
+                    { (kind, id), name ->
+                        // 새 앨범을 저장하는 사이에 다른 곳을 열었으면 그 위에 열지 않는다.
+                        if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(AlbumRoute(kind, id, name))
+                    },
+                    { tag -> navController.navigate(TagRoute(tag.id, tag.path.text)) { launchSingleTop = true } },
+                )
             }
             screen<AlbumRoute>(navController) { entry ->
                 val route = entry.toRoute<AlbumRoute>()
@@ -267,6 +277,7 @@ private fun GalleryNavHost(
                     ),
                 )
             }
+            screen<TagRoute>(navController) { tag(it.toRoute()) { navController.popBackStack<TagRoute>(inclusive = true) } }
             screen<CoverRoute>(navController) { cover { navController.popBackStack<CoverRoute>(inclusive = true) } }
         }
         navigation<MoreRoutes>(startDestination = FavoritesRoute) {

@@ -29,6 +29,8 @@ import com.zerokoo.gallery.data.repository.PhotoRepository
 import com.zerokoo.gallery.data.repository.PhotoRepositoryImpl
 import com.zerokoo.gallery.data.repository.PlaceRepository
 import com.zerokoo.gallery.data.repository.PlaceRepositoryImpl
+import com.zerokoo.gallery.data.repository.TagRepository
+import com.zerokoo.gallery.data.repository.TagRepositoryImpl
 import com.zerokoo.gallery.data.repository.ThemeRepository
 import com.zerokoo.gallery.data.repository.ThemeRepositoryImpl
 import com.zerokoo.gallery.data.repository.TrashRepository
@@ -40,6 +42,7 @@ import com.zerokoo.gallery.data.room.dao.AlbumDao
 import com.zerokoo.gallery.data.room.dao.FavoriteDao
 import com.zerokoo.gallery.data.room.dao.PhotoIndexDao
 import com.zerokoo.gallery.data.room.dao.PhotoPlaceDao
+import com.zerokoo.gallery.data.room.dao.TagDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -88,6 +91,12 @@ object RepositoryModule {
         albumDao: AlbumDao,
         time: TimeProvider,
     ): AlbumRepository = AlbumRepositoryImpl(source, albumDao, time, deviceZoneEachDay(ctx))
+
+    @Provides @Singleton
+    fun provideTagRepository(
+        source: MediaStorePhotoSource,
+        tagDao: TagDao,
+    ): TagRepository = TagRepositoryImpl(source, tagDao)
 
     @Provides @Singleton
     fun provideTrashRepository(

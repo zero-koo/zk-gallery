@@ -51,7 +51,7 @@ import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
 import com.zerokoo.gallery.support.FakeSystemDialog
 import com.zerokoo.gallery.support.InMemoryRoomRule
-import com.zerokoo.gallery.support.NoAlbumPicker
+import com.zerokoo.gallery.support.NoSheets
 import com.zerokoo.gallery.support.NoTrash
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import com.zerokoo.gallery.support.photosByDay
@@ -133,7 +133,7 @@ class SelectionTest {
                                 onChooseDensity = { _, _ -> },
                                 onOpen = { opened = it },
                                 snackbar = snackbar.host,
-                                selection = rememberPhotoSelection(viewModel, state, snackbar, NoAlbumPicker),
+                                selection = rememberPhotoSelection(viewModel, state, snackbar, NoSheets),
                             )
                         }
                     }

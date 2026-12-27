@@ -7,9 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.core.theme.GalleryTheme
-import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
-import com.zerokoo.gallery.feature.albums.AddToAlbumSheet
 import com.zerokoo.gallery.feature.albums.AlbumsScreen
 import com.zerokoo.gallery.feature.calendar.CalendarScreen
 import com.zerokoo.gallery.feature.grid.AlbumScreen
@@ -18,6 +16,7 @@ import com.zerokoo.gallery.feature.grid.DayScreen
 import com.zerokoo.gallery.feature.grid.FavoritesScreen
 import com.zerokoo.gallery.feature.grid.GridScreen
 import com.zerokoo.gallery.feature.grid.PlaceScreen
+import com.zerokoo.gallery.feature.grid.TagScreen
 import com.zerokoo.gallery.feature.grid.TrashScreen
 import com.zerokoo.gallery.feature.map.MapScreen
 import com.zerokoo.gallery.feature.map.PlaceSwitch
@@ -39,22 +38,22 @@ class MainActivity : ThemedActivity() {
         setContent {
             GalleryTheme {
                 PhotoAccessGate(onAnswer = mediaStoreObserver::schedule) { partialAccess, onRequest ->
-                    val pickAlbum: AlbumPicker = { photoIds, onClose -> AddToAlbumSheet(photoIds, onClose) }
                     GalleryApp(
-                        photos = { viewedId, onOpen -> GridScreen(partialAccess, onPickPhotos = onRequest, viewedId, onOpen, pickAlbum) },
+                        photos = { viewedId, onOpen -> GridScreen(partialAccess, onPickPhotos = onRequest, viewedId, onOpen, photoSheets) },
                         calendar = { onOpenDay -> CalendarScreen(onOpenDay) },
-                        day = { viewedId, onOpen, onBack -> DayScreen(viewedId, onOpen, onBack, pickAlbum) },
+                        day = { viewedId, onOpen, onBack -> DayScreen(viewedId, onOpen, onBack, photoSheets) },
                         map = { viewedId, links -> MapScreen(partialAccess, onAnswer = mediaStoreObserver::schedule, viewedId, links) },
-                        place = { viewedId, onOpen, onBack -> PlaceScreen(viewedId, onOpen, onBack, pickAlbum) },
-                        favorites = { viewedId, onOpen, onBack -> FavoritesScreen(viewedId, onOpen, onBack, pickAlbum) },
+                        place = { viewedId, onOpen, onBack -> PlaceScreen(viewedId, onOpen, onBack, photoSheets) },
+                        favorites = { viewedId, onOpen, onBack -> FavoritesScreen(viewedId, onOpen, onBack, photoSheets) },
                         trash = { onBack -> TrashScreen(onBack) },
-                        albums = { onOpenAlbum -> AlbumsScreen(onOpenAlbum) },
-                        album = { viewedId, onOpen, links -> AlbumScreen(viewedId, onOpen, links, pickAlbum) },
+                        albums = { onOpenAlbum, onOpenTag -> AlbumsScreen(onOpenAlbum, onOpenTag) },
+                        album = { viewedId, onOpen, links -> AlbumScreen(viewedId, onOpen, links, photoSheets) },
+                        tag = { viewedId, onOpen, onBack -> TagScreen(viewedId, onOpen, onBack, photoSheets) },
                         cover = { onBack -> CoverScreen(onBack) },
                         settings = { page, onOpen, onBack ->
                             SettingsPages(page, onOpen, onBack) { PlaceSwitch(partialAccess, onAnswer = mediaStoreObserver::schedule) }
                         },
-                        viewer = { onShow, onBack -> ViewerScreen(onShow, onBack, pickAlbum) },
+                        viewer = { onShow, onBack -> ViewerScreen(onShow, onBack, photoSheets) },
                         moreCounts = { hiltViewModel<MoreViewModel>().counts.collectAsStateWithLifecycle().value },
                     )
                 }

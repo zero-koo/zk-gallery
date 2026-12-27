@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.zerokoo.gallery.app.PhotoAccessGate
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.core.ui.glass.GlassStyle
 import com.zerokoo.gallery.core.ui.glass.GlassTier
 import com.zerokoo.gallery.core.ui.glass.LocalGlassStyle
@@ -48,7 +49,13 @@ class GlassTuningActivity : ComponentActivity() {
                         GlassSamples(hasGlass) {
                             // 앱에서는 내비게이션이 Hilt 의 ViewModel 을 만든다. 여기에는 없으므로 액티비티가 만든다.
                             CompositionLocalProvider(LocalViewModelStoreOwner provides this) {
-                                GridScreen(partialAccess, onPickPhotos = onRequest, viewedId = null, onOpen = {}, pickAlbum = { _, _ -> })
+                                GridScreen(
+                                    partialAccess,
+                                    onPickPhotos = onRequest,
+                                    viewedId = null,
+                                    onOpen = {},
+                                    sheets = PhotoSheets({ _, _ -> }, { _, _ -> }),
+                                )
                             }
                         }
                         GlassControls(

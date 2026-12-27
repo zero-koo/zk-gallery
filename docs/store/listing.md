@@ -6,7 +6,7 @@ Play Console 의 「스토어 등록정보」에 붙여 넣을 글이다. 앱에
 |---|---|---|---|
 | 앱 이름 | 30자 | 10 | 10 |
 | 짧은 설명 | 80자 | 51 | 77 |
-| 자세한 설명 | 4,000자 | 1,253 | 2,387 |
+| 자세한 설명 | 4,000자 | 1,326 | 2,507 |
 
 글자 수는 빈칸과 줄바꿈을 넣어 셌다. 한글도 한 글자로 센다. 고친 뒤에는 다시 센다.
 
@@ -51,14 +51,15 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진�
 • 묶음을 누르면 그곳에서 찍은 사진만 봅니다.
 • 직접 켜야 쓸 수 있고, 구글 지도에 연결합니다.
 
-앨범과 즐겨찾기
+앨범, 태그, 즐겨찾기
 • 기기의 폴더가 그대로 앨범으로 보입니다.
 • 내 앨범을 만들어 사진을 모읍니다. 사진을 복사하지 않으며, 앨범을 지워도 사진은 남습니다.
+• 사진 한 장에 태그를 여러 개 답니다. 「가족/제주」처럼 빗금으로 층을 나누고 이름으로 찾습니다.
 • 별을 준 사진은 즐겨찾기에 모입니다.
 
 여러 장 한 번에
 • 길게 누른 채 끌어 여러 장을 고릅니다.
-• 고른 사진을 공유하고, 앨범에 넣고, 즐겨찾기하고, 휴지통으로 보냅니다.
+• 고른 사진을 공유하고, 앨범에 넣고, 태그를 달고, 즐겨찾기하고, 휴지통으로 보냅니다.
 
 휴지통
 • 휴지통의 사진을 되돌리거나 완전히 지웁니다.
@@ -78,7 +79,7 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진�
 알아 두세요
 • 동영상은 보여 주지 않습니다. 사진을 편집하는 기능은 없습니다.
 • 이름이 점으로 시작하는 폴더와 .nomedia 파일이 있는 폴더의 사진은 볼 수 없습니다.
-• 즐겨찾기와 내 앨범은 이 앱 안에만 있고 백업되지 않습니다. 앱을 지우면 함께 지워집니다. 사진은 기기에 남습니다.
+• 즐겨찾기와 내 앨범, 태그는 이 앱 안에만 있고 백업되지 않습니다. 앱을 지우면 함께 지워집니다. 사진은 기기에 남습니다.
 
 안드로이드 11 이상에서 쓸 수 있습니다. 한국어와 영어를 지원합니다.
 ```
@@ -118,14 +119,15 @@ Map
 • Tap a group to see only the photos from that place.
 • The map is off until you turn it on, and it connects to Google Maps.
 
-Albums and favorites
+Albums, tags, and favorites
 • Folders on your device show up as albums.
 • Make your own albums. Photos aren't copied, and deleting an album keeps its photos.
+• Put several tags on a photo. Use a slash for levels, like family/jeju, and find tags by name.
 • Photos you star are gathered in Favorites.
 
 Many photos at once
 • Touch and hold, then drag to select several photos.
-• Share them, add them to an album, star them, or move them to the trash.
+• Share them, add them to an album, tag them, star them, or move them to the trash.
 
 Trash
 • Restore photos from the trash or delete them permanently.
@@ -145,7 +147,7 @@ Privacy
 Good to know
 • Videos aren't shown, and there is no photo editing.
 • Photos in folders whose name starts with a dot, or that hold a .nomedia file, can't be shown.
-• Favorites and your own albums exist only in this app and aren't backed up. They are deleted with the app. Your photos stay on the device.
+• Favorites, your own albums, and tags exist only in this app and aren't backed up. They are deleted with the app. Your photos stay on the device.
 
 Works on Android 11 and later, in English and Korean.
 ```

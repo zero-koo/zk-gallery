@@ -26,10 +26,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.common.ScreenWidth
-import com.zerokoo.gallery.core.ui.AlbumPicker
 import com.zerokoo.gallery.core.ui.CollectWhileUncovered
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.IndexingNotice
+import com.zerokoo.gallery.core.ui.PhotoSheets
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.Density
 
@@ -40,7 +40,7 @@ fun GridScreen(
     onPickPhotos: () -> Unit,
     viewedId: Long?,
     onOpen: (photoId: Long) -> Unit,
-    pickAlbum: AlbumPicker,
+    sheets: PhotoSheets,
     viewModel: GridViewModel = hiltViewModel(),
     selectionViewModel: SelectionViewModel = hiltViewModel(),
 ) {
@@ -68,7 +68,7 @@ fun GridScreen(
         viewedId = viewedId,
         onOpen = onOpen,
         snackbar = snackbar.host,
-        selection = rememberPhotoSelection(selectionViewModel, state, snackbar, pickAlbum),
+        selection = rememberPhotoSelection(selectionViewModel, state, snackbar, sheets),
     )
 }
 

@@ -30,6 +30,7 @@
 >
 > - 날짜로 빨리 찾기 위한 사진 목록인 색인(기기가 붙인 번호, 날짜, 폴더 번호)
 > - 즐겨찾기와 내 앨범(앨범의 이름과 넣은 사진의 번호)
+> - 태그(태그의 이름과 단 사진의 번호)
 > - 테마와 열 수 같은 설정
 > - 작게 줄인 미리보기
 > - 찍은 곳 읽기를 켠 경우에만, 사진을 찍은 곳의 위도와 경도
@@ -64,7 +65,7 @@
 >
 > ## 오류 기록
 >
-> 처음에는 꺼져 있습니다. 켜면 앱이 갑자기 꺼질 때 오류의 종류와 코드의 자리, 앱 버전, 기기 모델, 안드로이드 버전, 오류가 난 사진의 번호를 기기에만 적습니다. 사진과 앨범의 이름은 적지 않습니다. 사용자가 기록을 보고 직접 공유할 때만 나갑니다.
+> 처음에는 꺼져 있습니다. 켜면 앱이 갑자기 꺼질 때 오류의 종류와 코드의 자리, 앱 버전, 기기 모델, 안드로이드 버전, 오류가 난 사진의 번호를 기기에만 적습니다. 사진과 앨범, 태그의 이름은 적지 않습니다. 사용자가 기록을 보고 직접 공유할 때만 나갑니다.
 >
 > ## 보호
 >
@@ -117,6 +118,7 @@
 >
 > - An index, which is a list of photos for finding them by date (the number the device gave each photo, its dates, and its folder number)
 > - Your favorites and the albums you made (album names and the numbers of their photos)
+> - Your tags (tag names and the numbers of their photos)
 > - Settings such as the theme and the number of columns
 > - Small previews
 > - The latitude and longitude of where photos were taken, only if you turn that on
@@ -151,7 +153,7 @@
 >
 > ## Crash log
 >
-> It is off at first. When it is on and the app stops unexpectedly, the app writes the kind of error, where in the code it happened, the app version, the device model, the Android version, and the number of a photo with a problem. It is written on the device only. Photo names and album names are not written. The log leaves the device only when you look at it and share it yourself.
+> It is off at first. When it is on and the app stops unexpectedly, the app writes the kind of error, where in the code it happened, the app version, the device model, the Android version, and the number of a photo with a problem. It is written on the device only. Photo names, album names, and tag names are not written. The log leaves the device only when you look at it and share it yourself.
 >
 > ## Protection
 >
