@@ -85,7 +85,6 @@ struct TagScreen: View {
 /// 시스템의 알림 창에는 글 칸 아래에 그 말을 둘 자리가 없어 판으로 만든다.
 private struct TagNameSheet: View {
     let id: Tag.ID
-    let path: TagPath
     @Environment(TagStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var typed: String
@@ -94,25 +93,22 @@ private struct TagNameSheet: View {
 
     init(id: Tag.ID, path: TagPath) {
         self.id = id
-        self.path = path
         _typed = State(initialValue: path.text)
     }
 
     var body: some View {
         let read = TagPath.read(typed)
+        let new: TagPath? = if case .usable(let path) = read { path } else { nil }
+        let merges = new.map { store.book?.merges(id, into: $0) == true } ?? false
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField(text: $typed, axis: .vertical) { Text(.tagName) }
-                        .textRole(.bodyLarge)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
                         .focused($isTyping)
                         // 여러 줄이면 자리 글이 이름으로 읽히지 않는다.
                         .accessibilityLabel(Text(.tagName))
-                        .padding(16)
-                        .background(.surfaceContainer, in: .rect(cornerRadius: 16))
-                    TagProblem(read: read, otherwise: merges(read) ? .tagMerges : .tagNameHint)
+                        .tagNameField()
+                    TagNote(read: read, merges: merges)
                         .padding(.horizontal, 16)
                 }
                 .padding(16)
@@ -124,12 +120,12 @@ private struct TagNameSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button(action: { dismiss() }, label: { Text(.cancel) }) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
-                        guard case .usable(let new) = read else { return }
+                        guard let new else { return }
                         if store.rename(id, to: new) { dismiss() } else { hasFailed = true }
                     } label: {
-                        Text(merges(read) ? .merge : .save)
+                        Text(merges ? .merge : .save)
                     }
-                    .disabled({ if case .usable = read { false } else { true } }())
+                    .disabled(new == nil)
                 }
             }
         }
@@ -137,11 +133,5 @@ private struct TagNameSheet: View {
         .presentationDetents([.medium, .large])
         .onAppear { isTyping = true }
         .alert(Text(.tagNotChanged), isPresented: $hasFailed) {}
-    }
-
-    /// 자기 아래로 옮길 때는 아래의 태그도 함께 내려가 합쳐지지 않는다.
-    private func merges(_ read: TagPath.Typed) -> Bool {
-        guard case .usable(let new) = read, let book = store.book else { return false }
-        return book.has(new) && new.key != path.key && !new.isUnder(path)
     }
 }

@@ -47,10 +47,10 @@ nonisolated struct TagPath: Equatable, Sendable {
         return letters.count > maxLength ? .tooLong : .usable(path)
     }
 
-    /// [typed] 가 이름의 어디에든 들어 있는지. [read] 처럼 앞뒤와 겹친 빗금은 뺀다.
-    static func search(_ typed: String) -> (TagPath) -> Bool {
+    /// [typed] 가 이름의 어디에든 들어 있는지 보는 것. [read] 처럼 앞뒤와 겹친 빗금은 뺀다. 그러고 남는 것이 없으면 nil 이다.
+    static func search(_ typed: String) -> ((TagPath) -> Bool)? {
         let wanted = joined(names(in: typed)).folded
-        return { wanted.isEmpty || $0.key.utf8.contains(wanted.utf8) }
+        return wanted.isEmpty ? nil : { $0.key.utf8.contains(wanted.utf8) }
     }
 
     private static func joined(_ names: [String]) -> String { names.joined(separator: String(separator)) }

@@ -76,9 +76,10 @@ import XCTest
         app.launch()
     }
 
-    /// 더보기에서 연 화면에서는 뒤로 단추의 이름도 자리의 이름이다.
+    /// 더보기에서 연 화면에서는 뒤로 단추의 이름도 자리의 이름이다. 앨범 화면에서는 제목도 단추이고 메뉴보다 앞에 있다.
     private func menuButton(_ name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'BackButton'", name)).element
+        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'BackButton'", name)).allElementsBoundByIndex.last
+            ?? app.buttons[name]
     }
 
     private func openMore(_ name: String) {

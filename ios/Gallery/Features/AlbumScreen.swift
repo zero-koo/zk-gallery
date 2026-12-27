@@ -80,20 +80,6 @@ struct AlbumScreen: View {
     private var hasPhotos: Bool { contents?.photos?.photos.isEmpty == false }
 }
 
-/// 위쪽 막대에서 펼치는 할 일.
-struct MoreMenu<Items: View>: View {
-    var name: LocalizedStringResource = .more
-    @ViewBuilder let items: Items
-
-    var body: some View {
-        Menu {
-            items
-        } label: {
-            Label(String(localized: name), systemImage: "ellipsis")
-        }
-    }
-}
-
 /// 내 앨범의 격자에서 누른 사진을 표지로 정하고 돌아간다.
 struct CoverScreen: View {
     let id: Album.ID

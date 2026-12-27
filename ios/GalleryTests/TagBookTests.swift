@@ -74,6 +74,7 @@ struct TagBookTests {
         tag("People", 1, 4)
         tag("People/Family", 2, 5)
         tag("People/pets", 6)
+        #expect(book.merges(with, into: TagPath("people")))
         book.rename(with, to: TagPath("people"))
         #expect(counts == ["People": 6, "People/Family": 2, "People/pets": 1, "People/work": 1])
         #expect(book[with]?.path == TagPath("People"))
@@ -82,6 +83,7 @@ struct TagBookTests {
     @Test mutating func aTagCanBeMovedUnderItselfUpToItsUpperTagAndToAnotherCase() {
         let with = tag("with", 1)
         tag("with/old", 2)
+        for name in ["with/old", "WITH", "new"] { #expect(!book.merges(with, into: TagPath(name))) }
         book.rename(with, to: TagPath("with/old"))
         #expect(counts == ["with": 2, "with/old": 2, "with/old/old": 1])
         book.rename(with, to: TagPath("with"))
@@ -98,6 +100,15 @@ struct TagBookTests {
         book.delete(with)
         #expect(counts == ["without": 1])
         #expect(book[with] == nil)
+    }
+
+    // MARK: 담은 것
+
+    /// iOS 를 올려 소문자로 바꾸는 표가 달라지면 따로 담은 두 태그가 같아진다.
+    @Test func joinsSavedTagsThatBecameTheSame() throws {
+        let saved = #"[{"id":"\#(UUID())","path":"Trip","photos":["1-1"]},{"id":"\#(UUID())","path":"trip","photos":["2-1"]}]"#
+        let book = try JSONDecoder().decode(TagBook.self, from: Data(saved.utf8))
+        #expect(book.inOrder.map(\.photos) == [["1-1", "2-1"]])
     }
 
     // MARK: 목록의 줄

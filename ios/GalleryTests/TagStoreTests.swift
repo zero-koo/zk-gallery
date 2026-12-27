@@ -61,5 +61,9 @@ struct TagStoreTests {
         await store.open(id, in: PhotosByDay([5, 4, 3, 2].map { .taken(day: $0, hour: 1) }))
         #expect(store.photos(with: id)?.photos.map(\.id) == ["4-1", "2-1"])
         #expect(store.photos(with: UUID()) == nil)
+        // 지운 태그의 격자는 밀려 나가는 동안 그대로다.
+        #expect(store.delete(id))
+        await store.open(id, in: PhotosByDay([]))
+        #expect(store.photos(with: id)?.photos.count == 2)
     }
 }

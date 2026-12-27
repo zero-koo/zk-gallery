@@ -30,6 +30,12 @@ nonisolated struct TagBook: Equatable, Sendable {
 
     func has(_ path: TagPath) -> Bool { entries[path.key] != nil }
 
+    /// [id] 의 이름을 [new] 로 바꾸면 다른 태그와 합쳐지는지. 자기 아래로 옮기면 아래의 태그도 함께 내려가 합쳐지지 않는다.
+    func merges(_ id: Tag.ID, into new: TagPath) -> Bool {
+        guard let path = self[id]?.path else { return false }
+        return has(new) && new.key != path.key && !new.isUnder(path)
+    }
+
     /// 아래의 태그.
     func lower(than path: TagPath) -> [Entry] { entries.values.filter { $0.path.isUnder(path) } }
 
@@ -80,7 +86,7 @@ nonisolated struct TagBook: Equatable, Sendable {
         // 「with」를 「with/old」로 바꾸면 옛 자리와 새 자리가 겹친다. 먼저 자리를 비운다.
         for entry in moving { entries[entry.path.key] = nil }
         for var entry in moving {
-            let wanted = spelled(entry.path.names.dropFirst(old.names.count).reduce(new, +))
+            let wanted = makingUpper(entry.path.names.dropFirst(old.names.count).reduce(new, +))
             let taken = entries[wanted.key]
             entry.path = taken?.path ?? wanted
             entry.photos.formUnion(taken?.photos ?? [])
@@ -95,15 +101,16 @@ nonisolated struct TagBook: Equatable, Sendable {
         entries[path.key] = nil
     }
 
+    /// 없으면 만든다.
     private mutating func entry(at path: TagPath) -> Entry {
-        let path = spelled(path)
+        let path = makingUpper(path)
         let entry = entries[path.key] ?? Entry(id: UUID(), path: path, photos: [])
         entries[path.key] = entry
         return entry
     }
 
     /// 없는 위의 태그를 만든다. 있는 위의 태그는 먼저 적은 글을 따른다.
-    private mutating func spelled(_ path: TagPath) -> TagPath {
+    private mutating func makingUpper(_ path: TagPath) -> TagPath {
         guard let parent = path.parent, let name = path.names.last else { return path }
         return entry(at: parent).path + name
     }

@@ -9,10 +9,10 @@ struct TagChoices: View {
     @State private var typed = ""
     /// 위에 둘 태그. 읽기 전에는 nil 이다.
     @State private var first: [Tag.ID]?
-    @State private var choices: [Choice] = []
     @State private var position = ScrollPosition(edge: .top)
     @State private var hasFailed = false
     @FocusState private var isTyping: Bool
+    @Environment(\.verticalSizeClass) private var height
 
     /// 고른 사진 가운데 [count] 장에 이 태그를 바로 달았다. 아래의 태그를 단 것은 세지 않는다.
     private struct Choice: Identifiable {
@@ -21,19 +21,24 @@ struct TagChoices: View {
         let count: Int
     }
 
+    /// 가로로 든 아이폰에서 적을 때는 글 칸과 태그만 남긴다. 다 두면 키보드 위에 태그가 한 줄도 남지 않는다.
+    private var isLow: Bool { height == .compact && isTyping }
+
     var body: some View {
         VStack(spacing: 0) {
             Group {
-                HStack {
-                    Text(photos.count == 1 ? .tags : .tagsOfPhotos(photos.count))
-                        .textRole(.titleMedium)
-                        .foregroundStyle(.onSurface)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    RoundGlassButton(name: .close, symbol: "xmark", size: 44) { dismiss() }
+                if !isLow {
+                    HStack {
+                        Text(photos.count == 1 ? .tags : .tagsOfPhotos(photos.count))
+                            .textRole(.titleMedium)
+                            .foregroundStyle(.onSurface)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        RoundGlassButton(name: .close, symbol: "xmark", size: 44) { dismiss() }
+                    }
+                    .padding(.top, 20)
+                    .padding(.bottom, 12)
                 }
-                .padding(.top, 20)
-                .padding(.bottom, 12)
                 if store.book != nil { field }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,7 +49,9 @@ struct TagChoices: View {
         .presentationBackground(.surface)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .onChange(of: store.book, initial: true) { read() }
+        .onChange(of: store.book != nil, initial: true) {
+            if first == nil, store.book != nil { first = choices.filter { $0.count > 0 }.map(\.id) }
+        }
         .alert(Text(.tagNotChanged), isPresented: $hasFailed) {}
     }
 
@@ -52,9 +59,6 @@ struct TagChoices: View {
         let read = TagPath.read(typed)
         return VStack(alignment: .leading, spacing: 4) {
             TextField(text: $typed) { Text(.tagName) }
-                .textRole(.bodyLarge)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
                 .submitLabel(.done)
                 .focused($isTyping)
                 .onSubmit {
@@ -62,13 +66,12 @@ struct TagChoices: View {
                     if read != .empty { isTyping = true }
                     if case .usable(let path) = read { add(path) }
                 }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 52)
-                .background(.surfaceContainer, in: .rect(cornerRadius: 16))
+                .tagNameField()
                 .contentShape(.rect)
-                .onTapGesture { isTyping = true }
-            TagProblem(read: read, otherwise: .tagNameHint).padding(.horizontal, 16)
+                .gesture(Tap { _ in isTyping = true })
+            TagNote(read: read, showsHint: !isLow).padding(.horizontal, 16)
         }
+        .padding(.top, isLow ? 16 : 0)
         .padding(.bottom, 8)
     }
 
@@ -87,10 +90,14 @@ struct TagChoices: View {
         .onChange(of: typed) { position.scrollTo(edge: .top) }
     }
 
+    private var choices: [Choice] {
+        store.book?.inOrder.map { Choice(id: $0.id, path: $0.path, count: $0.photos.intersection(photos).count) } ?? []
+    }
+
     private var shown: [Choice] {
         guard let first else { return [] }
         let isFound = TagPath.search(typed)
-        let found = choices.filter { isFound($0.path) }
+        let found = choices.filter { isFound?($0.path) ?? true }
         let above = first.compactMap { id in found.first { $0.id == id } }
         return above + found.filter { !first.contains($0.id) }
     }
@@ -136,14 +143,6 @@ struct TagChoices: View {
         .buttonStyle(.plain)
     }
 
-    private func read() {
-        guard let book = store.book else { return }
-        choices = book.inOrder.map { entry in
-            Choice(id: entry.id, path: entry.path, count: entry.photos.intersection(photos).count)
-        }
-        if first == nil { first = choices.filter { $0.count > 0 }.map(\.id) }
-    }
-
     private func add(_ path: TagPath) {
         guard let id = store.add(path, to: photos) else {
             hasFailed = true
@@ -159,25 +158,45 @@ struct TagChoices: View {
     }
 }
 
-/// 적은 이름을 쓸 수 없는 까닭. 비어 있는 것은 아직 적지 않은 것이라 알리지 않는다.
-struct TagProblem: View {
-    let read: TagPath.Typed
-    var otherwise: LocalizedStringResource?
+extension View {
+    /// 태그의 이름을 적는 칸.
+    func tagNameField() -> some View {
+        textRole(.bodyLarge)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(minHeight: 52)
+            .background(.surfaceContainer, in: .rect(cornerRadius: 16))
+    }
+}
 
-    private var problem: LocalizedStringResource? {
+/// 이름을 적는 칸 아래의 말. 쓸 수 없는 까닭과 합쳐지는 것은 화면 낭독기가 스스로 읽는다. 비어 있는 것은 아직 적지 않은 것이라 알리지 않는다.
+struct TagNote: View {
+    let read: TagPath.Typed
+    var merges = false
+    var showsHint = true
+
+    private var isProblem: Bool { read == .markInside || read == .tooLong }
+
+    private var warning: LocalizedStringResource? {
         switch read {
         case .markInside: .tagMarkInside
         case .tooLong: .tagTooLong(TagPath.maxLength)
-        case .empty, .usable: nil
+        case .empty, .usable: merges ? .tagMerges : nil
         }
     }
 
     var body: some View {
-        if let text = problem ?? otherwise {
-            Text(text)
-                .textRole(.bodyMedium)
-                .foregroundStyle(problem == nil ? .onSurfaceVariant : .error)
-                .onChange(of: problem?.key) { if let problem { AccessibilityNotification.Announcement(String(localized: problem)).post() } }
+        ZStack(alignment: .leading) {
+            if let text = warning ?? (showsHint ? .tagNameHint : nil) {
+                Text(text)
+                    .textRole(.bodyMedium)
+                    .foregroundStyle(isProblem ? .error : .onSurfaceVariant)
+            }
+        }
+        .onChange(of: warning?.key) {
+            if let warning { AccessibilityNotification.Announcement(String(localized: warning)).post() }
         }
     }
 }

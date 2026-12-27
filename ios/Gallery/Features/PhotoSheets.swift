@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// 사진을 넘겨받아 아래에서 올라오는 판. 열 때마다 다른 것이다.
-struct PhotoSheet: Identifiable {
+/// 사진을 넘겨받아 아래에서 올라오는 판.
+struct PhotoSheet: Codable, Equatable, Identifiable {
     enum Kind: String, Codable {
         case addToAlbum, tags
     }
 
-    let id = UUID()
     let kind: Kind
     let photos: [Photo.ID]
+    var id: Kind { kind }
 }
 
 extension View {

@@ -64,9 +64,13 @@ struct TagPathTests {
         }
     }
 
-    @Test(arguments: [("#With/", true), ("/with//Family/", true), (" # ", true), ("fam", true), ("work", false)])
+    @Test(arguments: [("#With/", true), ("/with//Family/", true), ("fam", true), ("work", false)])
     func searchingIgnoresWhatNamingIgnores(typed: String, isFound: Bool) {
-        #expect(TagPath.search(typed)(TagPath("with/family")) == isFound)
+        #expect(TagPath.search(typed)?(TagPath("with/family")) == isFound)
+    }
+
+    @Test(arguments: ["", " # ", "/"]) func hasNothingToSearchFor(typed: String) {
+        #expect(TagPath.search(typed) == nil)
     }
 }
 

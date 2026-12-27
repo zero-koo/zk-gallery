@@ -63,11 +63,10 @@ struct TagList: View {
     }
 
     @ViewBuilder private func found(in tags: [Tag]) -> some View {
-        let isSearching = !place.search.isEmpty
+        let isFound = TagPath.search(place.search)
         let rows =
-            isSearching
-            ? tags.filter { TagPath.search(place.search)($0.path) }.map { TagRow(tag: $0, depth: 0, hasLower: false) }
-            : tags.rows(open: place.open)
+            isFound.map { isFound in tags.filter { isFound($0.path) }.map { TagRow(tag: $0, depth: 0, hasLower: false) } }
+            ?? tags.rows(open: place.open)
         if rows.isEmpty {
             Guide(message: .noTagFound)
         } else {
@@ -75,7 +74,7 @@ struct TagList: View {
                 LazyVStack(spacing: 0) {
                     ForEach(rows) { row in
                         TagItem(
-                            row: row, name: isSearching ? row.tag.path.text : row.tag.path.names.last ?? "",
+                            row: row, name: isFound != nil ? row.tag.path.text : row.tag.path.names.last ?? "",
                             isOpen: place.open.contains(row.id), library: library, onOpen: { onOpen(row.id) },
                             onToggle: { withAnimation { place.open.formSymmetricDifference([row.id]) } })
                     }

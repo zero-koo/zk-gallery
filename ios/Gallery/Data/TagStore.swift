@@ -29,10 +29,12 @@ import SwiftUI
         guard book == nil else { return }
         do {
             let saved = try await Self.load(from: folder)
+            // 겹쳐 읽은 것이 먼저 끝나고 그 사이에 바꾼 것을 옛것으로 되돌리지 않는다.
+            guard book == nil else { return }
             book = saved ?? TagBook()
             isUnreadable = false
         } catch {
-            isUnreadable = true
+            isUnreadable = book == nil
         }
     }
 
@@ -51,7 +53,8 @@ import SwiftUI
 
     /// [photos] 가운데 그 태그와 아래의 태그를 단 것을 연다. 닫을 때 비우지 않는다. 밀려 나가는 격자가 빈 화면으로 바뀐다.
     func open(_ id: Tag.ID, in photos: PhotosByDay) async {
-        guard let book else { return }
+        // 방금 지운 태그의 격자도 밀려 나가는 중이다.
+        guard let book, book[id] != nil else { return }
         let new = Opened(id: id, photos: await Self.photos(with: id, of: book, in: photos))
         if !Task.isCancelled, new != opened { opened = new }
     }
@@ -75,7 +78,7 @@ import SwiftUI
 
     func delete(_ id: Tag.ID) -> Bool { change { $0.delete(id) } != nil }
 
-    /// 사진 2만 장에 단 태그를 모두 적는 데 0.01초쯤이라 화면 스레드에서 적는다. 돌아왔으면 담긴 것이다.
+    /// 사진 2만 장에 단 태그를 모두 적는 데 맥에서 0.01초쯤이라 화면 스레드에서 적는다. 돌아왔으면 담긴 것이다.
     private func change<Answer>(_ edit: (inout TagBook) -> Answer) -> Answer? {
         guard var new = book else { return nil }
         let answer = edit(&new)

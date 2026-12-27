@@ -166,7 +166,9 @@ struct RootView: View {
                     onOpen: { open($0, from: Shelf(photos: $1.photos, space: panelSpace)) }, onShowAll: { menu.pages = [.place($0)] })
             )
         case .albums:
-            AlbumsScreen(photos: store.photos, library: library, isPartial: isPartial, keptPlace: kept.albums) { menu[.albums] = [$0] }
+            AlbumsScreen(
+                photos: store.photos, library: library, isPartial: isPartial, keptPlace: kept.albums,
+                onOpenAlbum: { menu[.albums] = [.album($0)] }, onOpenTag: { menu[.albums] = [.tag($0)] })
         }
     }
 

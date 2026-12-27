@@ -99,7 +99,10 @@ import XCTest
         XCTAssertTrue(app.staticTexts["이미 있는 태그예요. 저장하면 두 태그가 합쳐지고 다시 나눌 수 없어요."].appears())
         app.buttons["합치기"].tap()
         XCTAssertTrue(app.navigationBars["가족"].appears())
-        XCTAssertTrue(eventually { app.photos.count > 4 })
+        app.navigationBars.buttons["BackButton"].tap()
+        // 한 장은 두 태그에 모두 달려 있었다.
+        XCTAssertTrue(eventually { app.buttons["가족"].exists && app.buttons["가족"].value as? String == "15장" })
+        app.buttons["가족"].tap()
 
         manage("태그 지우기")
         XCTAssertTrue(app.alerts["‘가족’ 태그를 지울까요?"].appears())

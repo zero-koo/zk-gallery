@@ -47,14 +47,15 @@ struct AlbumsScreen: View {
     /// 사용자가 고른 사진만 보인다.
     let isPartial: Bool
     let keptPlace: KeptPlace<HeldAlbums>
-    let onOpen: (Page) -> Void
+    let onOpenAlbum: (Album.ID) -> Void
+    let onOpenTag: (Tag.ID) -> Void
     @State private var place = HeldAlbums()
 
     var body: some View {
         Group {
             switch place.side {
-            case .albums: AlbumList(library: library, isPartial: isPartial, place: $place) { onOpen(.album($0)) }
-            case .tags: TagList(photos: photos, library: library, place: $place.tags) { onOpen(.tag($0)) }
+            case .albums: AlbumList(library: library, isPartial: isPartial, place: $place, onOpen: onOpenAlbum)
+            case .tags: TagList(photos: photos, library: library, place: $place.tags, onOpen: onOpenTag)
             }
         }
         .background(.surface)
