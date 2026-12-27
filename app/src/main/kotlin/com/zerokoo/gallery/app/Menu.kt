@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.MenuRoom
+import com.zerokoo.gallery.core.ui.abovePhoto
 import com.zerokoo.gallery.core.ui.floatingBottomMargin
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
@@ -111,7 +112,7 @@ internal fun GlassMenu(
     onMoreOpen: (Boolean) -> Unit,
     onMore: (MoreItem) -> Unit,
     counts: @Composable () -> Map<MoreItem, Int>,
-) = AnimatedVisibility(visible = room != MenuRoom.None, enter = fadeIn(), exit = ExitTransition.None) {
+) = AnimatedVisibility(room != MenuRoom.None, Modifier.abovePhoto(), enter = fadeIn(), exit = ExitTransition.None) {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()

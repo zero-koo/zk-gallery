@@ -369,7 +369,8 @@ private fun showViewedOnReturn(
     var left by rememberSaveable { mutableStateOf(false) }
     val isCovered = LocalIsCovered.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(state, isCovered) {
+    // 본 사진의 번호가 덮임이 풀린 뒤에 올 때가 있다.
+    LaunchedEffect(state, isCovered, viewedId) {
         if (!left || isCovered) return@LaunchedEffect
         viewedId?.let(items::itemOf)?.let { state.show(it) }
         // 뒤로 가기를 미리 보는 동안에는 아직 돌아온 것이 아니다. 그만두면 다시 덮인다.

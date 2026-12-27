@@ -71,4 +71,4 @@ fun rememberScreenSnackbar(): ScreenSnackbar {
 fun GallerySnackbarHost(
     state: SnackbarHostState,
     modifier: Modifier = Modifier,
-) = SnackbarHost(state, modifier) { Snackbar(it, shape = MaterialTheme.shapes.large) }
+) = SnackbarHost(state, modifier.abovePhoto()) { Snackbar(it, shape = MaterialTheme.shapes.large) }

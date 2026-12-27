@@ -66,6 +66,7 @@ import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.LocalIsCovered
 import com.zerokoo.gallery.core.ui.LocalMenuSpace
 import com.zerokoo.gallery.core.ui.MenuRoom
+import com.zerokoo.gallery.core.ui.abovePhoto
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
@@ -206,6 +207,7 @@ fun MapContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier =
                 Modifier
+                    .abovePhoto()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .padding(start = Edge, top = top, end = Edge + if (room == MenuRoom.BesidePanel) SidePanelWidth else 0.dp),
         ) {

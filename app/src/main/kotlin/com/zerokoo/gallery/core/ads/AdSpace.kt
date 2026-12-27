@@ -80,7 +80,7 @@ fun BelowAd(
         }
         val taken = if (slot != null) Modifier.consumeWindowInsets(adInsets()) else Modifier
         CompositionLocalProvider(LocalOnBarColor provides { barColor = it }) {
-            Box(Modifier.weight(1f).then(taken), propagateMinConstraints = true) { content() }
+            Box(Modifier.weight(1f).fillMaxWidth().then(taken)) { content() }
         }
     }
 }
