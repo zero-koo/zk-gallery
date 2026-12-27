@@ -68,7 +68,7 @@ fun FakeMap(
         val panel = with(LocalDensity.current) { drawing.covered.calculateRightPadding(LayoutDirection.Ltr).toPx() }
         val center = Offset((constraints.maxWidth - panel) / 2, constraints.maxHeight * 0.42f)
         drawing.pins?.shown.orEmpty().sortedBy { it.count }.forEach { cluster ->
-            val look = PinLook(cluster, cluster.cover.mediaStoreId == drawing.selectedPhotoId)
+            val look = PinLook(cluster, cluster == drawing.selected)
             key(look) {
                 val picture by produceState<PinPicture?>(null, look) { value = pictures.whole(look) }
                 val (x, y) = mercator(cluster.latitude, cluster.longitude)
