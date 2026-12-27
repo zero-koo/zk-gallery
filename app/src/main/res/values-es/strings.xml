@@ -223,14 +223,14 @@
         <item quantity="other">¿Eliminar definitivamente %,d fotos?</item>
     </plurals>
     <plurals name="delete_warning">
-        <item quantity="one">La foto seleccionada (%,d) se eliminará de este dispositivo. Esta acción no se puede deshacer.</item>
+        <item quantity="one">La foto seleccionada se eliminará de este dispositivo. Esta acción no se puede deshacer.</item>
         <item quantity="many">Los %,d de fotos seleccionadas se eliminarán de este dispositivo. Esta acción no se puede deshacer.</item>
         <item quantity="other">Las %,d fotos seleccionadas se eliminarán de este dispositivo. Esta acción no se puede deshacer.</item>
     </plurals>
     <string name="empty_trash">Vaciar</string>
     <string name="empty_trash_question">¿Vaciar la papelera?</string>
     <plurals name="empty_trash_warning">
-        <item quantity="one">La única foto de la papelera (%,d) se eliminará de este dispositivo. Esta acción no se puede deshacer.</item>
+        <item quantity="one">La única foto de la papelera se eliminará de este dispositivo. Esta acción no se puede deshacer.</item>
         <item quantity="many">Los %,d de fotos de la papelera se eliminarán de este dispositivo. Esta acción no se puede deshacer.</item>
         <item quantity="other">Las %,d fotos de la papelera se eliminarán de este dispositivo. Esta acción no se puede deshacer.</item>
     </plurals>

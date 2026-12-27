@@ -9,8 +9,6 @@ import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 
 /** 언어마다 날짜의 모양은 안드로이드가 갖고 있다. 단위 테스트는 컴퓨터의 자바가 가진 것을 써서 다를 수 있다. */
@@ -20,8 +18,8 @@ class LanguagesOnDeviceTest {
 
     @Test fun dates_follow_each_language() {
         fun dates(language: String) =
-            listOf("MMMMEEEEd", "MMMd", "LLLL", "yMMMM", "y").map {
-                taken.titled(dateNames(Locale.forLanguageTag(language), it)).replace(Regex("\\s"), " ")
+            listOf(DateShape.Day, DateShape.ShortDate, DateShape.MonthOnly, DateShape.Month, DateShape.Year).map { shape ->
+                taken.titled(shape.names(Locale.forLanguageTag(language))).replace(Regex("\\s"), " ")
             }
         dates("ja-JP") shouldBe listOf("1月14日水曜日", "1月14日", "1月", "2026年1月", "2026年")
         dates("zh-Hant-TW") shouldBe listOf("1月14日 星期三", "1月14日", "1月", "2026年1月", "2026年")
@@ -32,10 +30,11 @@ class LanguagesOnDeviceTest {
     /** 자바의 날짜가 모르는 글자를 시스템의 모양이 쓰면 그 화면에서 앱이 죽는다. */
     @Test fun times_can_be_written_in_every_language() {
         listOf("ko-KR", "en-US", "ja-JP", "zh-Hant-TW", "zh-Hant-HK", "zh-Hant-MO", "zh-Hans-CN", "es-ES", "es-MX", "es-US").forEach {
-            val locale = Locale.forLanguageTag(it)
-            listOf("hm", "Hm").forEach { hours -> taken.format(dateNames(locale, hours)).isNotBlank() shouldBe true }
-            val full = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.FULL, FormatStyle.SHORT).withLocale(locale)
-            taken.format(full).isNotBlank() shouldBe true
+            language ->
+            val locale = Locale.forLanguageTag(language)
+            (DateShape.entries.map { it.names(locale) } + takenNames(locale)).forEach { names ->
+                taken.format(names).isNotBlank() shouldBe true
+            }
         }
     }
 

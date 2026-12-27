@@ -67,6 +67,7 @@ import com.zerokoo.gallery.core.common.ScreenWidth
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
 import com.zerokoo.gallery.core.theme.DateNumber
+import com.zerokoo.gallery.core.ui.DateShape
 import com.zerokoo.gallery.core.ui.FastScroller
 import com.zerokoo.gallery.core.ui.IndexingNotice
 import com.zerokoo.gallery.core.ui.SmallText
@@ -79,9 +80,6 @@ import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.core.ui.localNumber
 import com.zerokoo.gallery.core.ui.rememberDateNames
-import com.zerokoo.gallery.core.ui.rememberMonthNames
-import com.zerokoo.gallery.core.ui.rememberMonthOnlyNames
-import com.zerokoo.gallery.core.ui.rememberYearNames
 import com.zerokoo.gallery.core.ui.titled
 import com.zerokoo.gallery.data.model.DayBucket
 import com.zerokoo.gallery.data.model.GridPhoto
@@ -146,7 +144,7 @@ fun CalendarContent(
     // 글자가 크면 긴 달 이름이 들어가게 해를 뺀다. 빠른 넘기기의 표에는 해가 있다.
     val showsYear = LocalDensity.current.fontScale <= 1.3f || currentScreenWidth() == ScreenWidth.Wide
     TitledScreen(
-        title = top?.titled(rememberMonthOnlyNames()) ?: stringResource(R.string.calendar),
+        title = top?.titled(rememberDateNames(DateShape.MonthOnly)) ?: stringResource(R.string.calendar),
         scrolled = scrolled,
         actions = { top?.let { month -> MonthCount(daysIn(month), Year.from(month).takeIf { showsYear }) } },
     ) { barColor, listPadding ->
@@ -182,7 +180,7 @@ fun CalendarContent(
                         weekHeight = with(LocalDensity.current) { weekHeight.toDp() },
                     )
                 }
-                val monthNames = rememberMonthNames()
+                val monthNames = rememberDateNames(DateShape.Month)
                 FastScroller(
                     heights = heights,
                     list = list,
@@ -297,7 +295,7 @@ private fun MonthHeader(
                 .semantics(mergeDescendants = true) { heading() },
     ) {
         Text(
-            text = month.titled(rememberMonthOnlyNames()),
+            text = month.titled(rememberDateNames(DateShape.MonthOnly)),
             style = MaterialTheme.typography.headlineSmall,
             color = emptyDayColor(shown),
             maxLines = 1,
@@ -319,7 +317,7 @@ private fun MonthCount(
     Text(
         text =
             listOfNotNull(
-                year?.format(rememberYearNames()),
+                year?.format(rememberDateNames(DateShape.Year)),
                 if (count > 0) pluralStringResource(R.plurals.photo_count, count, count) else null,
             ).joinToString(" · "),
         style = MaterialTheme.typography.bodyMedium,

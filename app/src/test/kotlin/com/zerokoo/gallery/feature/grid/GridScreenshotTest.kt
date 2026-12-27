@@ -151,7 +151,7 @@ class GridScreenshotTest(
             Screen.Photos -> {}
 
             Screen.Day -> {
-                press(if (qualifiers.startsWith("en")) "Calendar" else "달력")
+                press(RuntimeEnvironment.getApplication().getString(R.string.calendar))
                 press("open 2026-01-14")
             }
 

@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.image.Thumbnail
 import com.zerokoo.gallery.core.image.ThumbnailSize
+import com.zerokoo.gallery.core.ui.DateShape
 import com.zerokoo.gallery.core.ui.LocalIsCovered
 import com.zerokoo.gallery.core.ui.SmallTextOnPhoto
 import com.zerokoo.gallery.core.ui.ThumbnailImage
@@ -73,7 +74,6 @@ import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.photoDescription
 import com.zerokoo.gallery.core.ui.rememberDateNames
-import com.zerokoo.gallery.core.ui.rememberShortDateNames
 import com.zerokoo.gallery.core.ui.sharedPhoto
 import com.zerokoo.gallery.core.ui.titled
 import com.zerokoo.gallery.data.model.Density
@@ -172,7 +172,7 @@ fun PhotoGrid(
     val longPress by rememberUpdatedState(onSelect?.let { { id: Long -> drag.start(id, selectedIds, it) } })
 
     val dates = rememberDateNames()
-    val shortDates = rememberShortDateNames()
+    val shortDates = rememberDateNames(DateShape.ShortDate)
     val thumbnailSize = ThumbnailSize.forCell(measure.width / columns)
 
     val markSize = with(LocalDensity.current) { MarkSize.forCell((measure.width / columns).toDp()) }

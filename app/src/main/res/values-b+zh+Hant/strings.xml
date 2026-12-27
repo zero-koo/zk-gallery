@@ -18,7 +18,7 @@
     <string name="open_settings">開啟設定</string>
 
     <string name="place_message">如要在地圖上顯示相片，需要讀取拍攝地點</string>
-    <string name="place_promise">應用程式會讀取相片檔案中記錄的緯度和經度，並只保存在這部裝置上。\n不會詢問你目前的位置。關閉後會刪除所有已讀取的地點。\n\n地圖影像會透過網際網路從 Google 下載。Google 會知道你正在查看哪個地區的地圖。你的相片和拍攝地點清單不會傳送出去。</string>
+    <string name="place_promise">應用程式會讀取相片檔案中記錄的緯度和經度，並只保存在這部裝置上。\n不會詢問你目前的位置。關閉這項功能後會刪除所有已讀取的地點。\n\n地圖影像會透過網際網路從 Google 下載。Google 會知道你正在查看哪個地區的地圖。你的相片和拍攝地點清單不會傳送出去。</string>
     <string name="place_partial_hint">系統會詢問是否要選取更多相片。\n不選也沒關係。</string>
     <string name="place_start">開始</string>
 
@@ -36,7 +36,7 @@
     <string name="google_maps">Google 地圖</string>
     <string name="open_in_google_maps">在 Google 地圖中開啟</string>
     <string name="no_google_maps">找不到 Google 地圖應用程式</string>
-    <string name="no_places">沒有記錄拍攝地點的相片</string>
+    <string name="no_places">沒有任何相片記錄了拍攝地點</string>
     <string name="no_places_detail">在相機應用程式中開啟位置資訊後拍攝的相片會顯示在這裡。</string>
     <string name="map_not_loaded">無法載入地圖。請檢查網際網路連線。你仍然可以查看相片。</string>
     <string name="map_without_key">這個應用程式不含地圖</string>
@@ -44,7 +44,7 @@
     <string name="map_without_play_services">無法在這部裝置上顯示地圖</string>
     <string name="map_without_play_services_detail">地圖需要 Google Play 服務。你的裝置可能沒有安裝、已停用，或版本過舊。</string>
     <string name="read_places">讀取拍攝地點</string>
-    <string name="read_places_detail">可以在地圖上查看相片。關閉後會刪除所有已讀取的地點。</string>
+    <string name="read_places_detail">可以在地圖上查看相片。關閉這項功能後會刪除所有已讀取的地點。</string>
 
     <plurals name="picked_photos">
         <item quantity="other">已選取 %,d 張相片 ·</item>
@@ -216,7 +216,7 @@
     <string name="index_not_rebuilt">無法重新建立索引。請稍後再試一次。</string>
     <string name="crash_log">錯誤記錄</string>
     <string name="keep_crash_log">保留錯誤記錄</string>
-    <string name="keep_crash_log_detail">應用程式意外關閉時，只會在這部裝置上記下原因。不會記下相片名稱、路徑，以及相簿和標籤的名稱。關閉後也會刪除現有的記錄。</string>
+    <string name="keep_crash_log_detail">應用程式意外停止時，只會在這部裝置上記下原因。不會記下相片名稱、路徑，以及相簿和標籤的名稱。關閉這項功能後也會刪除現有的記錄。</string>
     <string name="show_crash_log">查看錯誤記錄</string>
     <string name="show_crash_log_detail">可以查看記錄的內容並分享</string>
     <string name="crash_log_contents">以下是記錄的全部內容。分享時會原封不動地傳送這些文字。</string>
@@ -237,7 +237,7 @@
     <string name="privacy_promise">你的相片不會離開這部裝置</string>
     <string name="privacy_promise_detail">應用程式的開發者不會收集任何資料。相片和記錄都留在這部裝置上，只有在查看地圖時才會使用網際網路。沒有帳號，也沒有廣告。</string>
     <string name="privacy_kept">保存在裝置上的內容</string>
-    <string name="privacy_kept_detail">應用程式內會保存用來依日期快速尋找的相片清單、收藏、我的相簿、標籤、設定，以及縮小的預覽圖。只有在你自行開啟讀取拍攝地點後，才會一併保存相片檔案中記錄的緯度和經度。關閉後會立即刪除；如果取消權限，則會在下次開啟應用程式時刪除。其他應用程式無法查看這些內容，也不會納入 Google 備份或轉移到新裝置。刪除應用程式時會一併刪除。相片仍會留在裝置上。從其他應用程式開啟的相片只會顯示，不會複製。</string>
+    <string name="privacy_kept_detail">應用程式內會保存用來依日期快速尋找的相片清單、收藏、我的相簿、標籤、設定，以及縮小的預覽圖。只有在你自行開啟讀取拍攝地點後，才會一併保存相片檔案中記錄的緯度和經度。關閉這項功能後會立即刪除；如果取消權限，則會在下次開啟應用程式時刪除。其他應用程式無法查看這些內容，也不會納入 Google 備份或轉移到新裝置。刪除應用程式時會一併刪除。相片仍會留在裝置上。從其他應用程式開啟的相片只會顯示，不會複製。</string>
     <string name="privacy_map">查看地圖時</string>
     <string name="privacy_map_detail">開啟地圖畫面時，會連線到 Google 地圖下載地圖影像。在此之前不會連線。相片、拍攝地點清單和圖釘的位置都不會傳送。不過，地圖開啟時會顯示你拍攝相片的地區，因此 Google 會知道你正在查看哪個地區的地圖。下載的地圖影像也會留在這個應用程式內，關閉讀取拍攝地點後仍可能保留。清除應用程式的儲存空間或刪除應用程式後就會移除。\n\nGoogle 地圖也會收集你的 IP 位址、裝置型號和 Android 版本、移動和縮放地圖的操作、地圖發生的錯誤，以及只在這個應用程式中使用的識別碼。Google 如何使用這些資料，請參閱 Google 的隱私權政策。\n\n輕觸「Google 地圖」或「在 Google 地圖中開啟」時，所選的那一個圖釘的緯度和經度會傳送到 Google 地圖應用程式。沒有輕觸就不會傳送。</string>
     <string name="privacy_permissions">使用的權限</string>
@@ -245,7 +245,7 @@
     <string name="privacy_sharing">分享時</string>
     <string name="privacy_sharing_detail">只有在你輕觸「分享」並選擇應用程式後，相片才會傳送到該應用程式。傳送的是原始檔案，因此可能包含拍攝日期、地點和相機等資訊。相片會如何使用，取決於該應用程式。</string>
     <string name="privacy_crash_log">錯誤記錄</string>
-    <string name="privacy_crash_log_detail">一開始是關閉的。開啟後，應用程式意外關閉時會記下錯誤的類型、在程式碼中的位置、應用程式版本、裝置型號和 Android 版本。發生問題的相片只會記下裝置給它的編號。只有在你自行分享時才會離開裝置，關閉後就會刪除。</string>
+    <string name="privacy_crash_log_detail">一開始是關閉的。開啟後，應用程式意外停止時會記下錯誤的類型、在程式碼中的位置、應用程式版本、裝置型號和 Android 版本。發生問題的相片只會記下裝置給它的編號。只有在你自行分享時才會離開裝置，關閉這項功能後就會刪除。</string>
     <string name="privacy_capture">螢幕截圖與錄影</string>
     <string name="privacy_capture_detail">以全螢幕查看相片時，無法擷取或錄製螢幕畫面。</string>
     <string name="privacy_store">應用程式以外的事</string>

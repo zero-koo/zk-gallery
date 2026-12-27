@@ -198,7 +198,7 @@ fun <T> TitleChoices(
                 modifier =
                     Modifier
                         // 자리를 똑같이 나누면 합쳐서는 들어가는 이름도 긴 쪽이 잘린다.
-                        .weight(widths[index].coerceAtLeast(1).toFloat(), fill = false)
+                        .weight(widths[index].toFloat(), fill = false)
                         .height(ChoiceHeight)
                         .selectable(isChosen, interactionSource = null, indication = null, role = Role.Tab) { onChoose(choice) },
             ) {

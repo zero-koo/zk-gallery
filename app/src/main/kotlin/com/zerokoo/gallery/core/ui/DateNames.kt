@@ -20,51 +20,52 @@ fun rememberDateNames(style: FormatStyle = FormatStyle.LONG): DateTimeFormatter 
     return remember(locale, style) { DateTimeFormatter.ofLocalizedDate(style).withLocale(locale) }
 }
 
-/** [skeleton] 에 적은 것만 그 언어의 차례로 적는다. */
-fun dateNames(
-    locale: Locale,
-    skeleton: String,
-): DateTimeFormatter = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+/** 날짜에서 적을 것. 차례와 사이의 글자는 언어가 정한다. */
+enum class DateShape(
+    private val skeleton: String,
+) {
+    /** 「1월 14일」 */
+    ShortDate("MMMd"),
 
-/** 「1월 14일」 */
-@Composable
-fun rememberShortDateNames(): DateTimeFormatter {
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) { dateNames(locale, "MMMd") }
+    /** 「1월 14일 수요일」 */
+    Day("MMMMEEEEd"),
+
+    /** 「1월」 */
+    MonthOnly("LLLL"),
+
+    /** 「2026년」 */
+    Year("y"),
+
+    /** 「2026년 1월」 */
+    Month("yMMMM"),
+
+    /** 「오후 3:07」 */
+    TimeIn12Hours("hm"),
+
+    /** 「15:07」 */
+    TimeIn24Hours("Hm"),
+    ;
+
+    fun names(locale: Locale): DateTimeFormatter = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 }
 
-/** 「1월 14일 수요일」 */
 @Composable
-fun rememberDayNames(): DateTimeFormatter {
+fun rememberDateNames(shape: DateShape): DateTimeFormatter {
     val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) { dateNames(locale, "MMMMEEEEd") }
+    return remember(locale, shape) { shape.names(locale) }
 }
 
-/** 「오후 3:07」. 기기를 24시간제로 두면 「15:07」 */
+/** 기기의 시간제를 따르는 시각. */
 @Composable
-fun rememberTimeNames(): DateTimeFormatter {
-    val locale = LocalConfiguration.current.locales[0]
-    val hours = if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm"
-    return remember(locale, hours) { dateNames(locale, hours) }
-}
+fun rememberTimeNames(): DateTimeFormatter =
+    rememberDateNames(if (DateFormat.is24HourFormat(LocalContext.current)) DateShape.TimeIn24Hours else DateShape.TimeIn12Hours)
 
-/** 「1월」 */
-@Composable
-fun rememberMonthOnlyNames(): DateTimeFormatter {
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) { dateNames(locale, "LLLL") }
-}
+/** 「2026년 1월 14일 수요일 오후 3:07」 */
+fun takenNames(locale: Locale): DateTimeFormatter =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.FULL, FormatStyle.SHORT).withLocale(locale)
 
-/** 「2026년」 */
 @Composable
-fun rememberYearNames(): DateTimeFormatter {
+fun rememberTakenNames(): DateTimeFormatter {
     val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) { dateNames(locale, "y") }
-}
-
-/** 「2026년 1월」 */
-@Composable
-fun rememberMonthNames(): DateTimeFormatter {
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) { dateNames(locale, "yMMMM") }
+    return remember(locale) { takenNames(locale) }
 }
