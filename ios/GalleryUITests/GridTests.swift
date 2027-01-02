@@ -5,6 +5,11 @@ import XCTest
 
     override func setUp() async throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
     }
 
     func testEveryPhotoSaysItsDate() {
@@ -18,7 +23,12 @@ import XCTest
     func testFastScrollerReachesTheOldestPhoto() throws {
         app.launchArguments = ["-fakeStaysShown", "YES"]
         launch(photos: 2000)
-        let newest = app.navigationBars.firstMatch.identifier
+        // 만든 사진은 어제부터 있다.
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: .now)!
+        let month = yesterday.formatted(Date.FormatStyle(locale: Locale(identifier: "ko_KR")).month(.wide))
+        let title = app.navigationBars.firstMatch
+        XCTAssertTrue(eventually { title.identifier.hasSuffix(month) })
+        let newest = title.identifier
         app.swipeUp(velocity: .slow)
         let window = app.windows.firstMatch.frame
         let handle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width - 24, dy: 160))
@@ -89,26 +99,81 @@ import XCTest
         launch(photos: 1000)
         app.swipeUp(velocity: .slow)
         app.swipeUp(velocity: .slow)
-        // 화면 밖에 미리 놓인 칸은 1pt 가 안 되게 어긋나도 달라질 수 있다.
-        let screen = app.frame
-        let before = try app.photoFrames().mapValues { $0.filter(screen.contains) }
-        XCTAssertTrue(before.values.contains { !$0.isEmpty })
+        let before = try seenPhotos()
         for _ in 0..<2 {
             XCUIDevice.shared.orientation = .landscapeLeft
             XCTAssertTrue(eventually { app.frame.width > app.frame.height })
             XCUIDevice.shared.orientation = .portrait
             XCTAssertTrue(eventually { app.frame.width < app.frame.height })
         }
-        XCTAssertTrue(
-            eventually {
-                guard let after = try? app.photoFrames() else { return false }
-                return before.allSatisfy { date, frames in
-                    frames.allSatisfy { frame in
-                        after[date, default: []].contains { abs($0.minY - frame.minY) < 1 && $0.minX == frame.minX }
-                    }
-                }
+        XCTAssertTrue(eventually { shows(before) })
+    }
+
+    func testTurningTheScreenWithAFingerDownKeepsThePlace() throws {
+        launch(photos: 1000)
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
+        let first = try seenPhotos()
+        var held = first
+        let title = app.navigationBars.firstMatch.frame.maxY
+        try app.touch(app.fingerKeptDown) { [self] in
+            XCTAssertTrue(
+                eventually {
+                    let last = held
+                    held = (try? seenPhotos()) ?? held
+                    return held != first && held == last
+                })
+            XCUIDevice.shared.orientation = .landscapeLeft
+            XCTAssertTrue(eventually { app.frame.width > app.frame.height })
+        }
+        let below = held.compactMap { date, frames in frames.map(\.minY).filter { $0 >= title }.min().map { (date, $0) } }
+        let top = try XCTUnwrap(below.min { $0.1 < $1.1 }).0
+        XCTAssertTrue(eventually { (try? seenPhotos())?[top] != nil })
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(eventually { app.frame.width < app.frame.height })
+        XCTAssertTrue(eventually { shows(held) })
+    }
+
+    func testDraggingTheCornerOfTheWindowKeepsThePlace() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        launch(photos: 1000)
+        try app.fillTheScreen()
+        let screen = app.window.frame
+        let small = CGPoint(x: screen.maxX - 400, y: screen.maxY - 330)
+        let large = CGPoint(x: screen.maxX - 10, y: screen.maxY - 90)
+        try app.dragCorner(through: [large])
+        app.swipeUp(velocity: .slow)
+        let before = try seenPhotos()
+        try app.dragCorner(through: [small, large, small, large])
+        XCTAssertTrue(eventually { shows(before) })
+        try app.fillTheScreen()
+    }
+
+    func testTappingTheStatusBarShowsTheTop() throws {
+        launch(photos: 1000)
+        let top = try seenPhotos()
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
+        XCTAssertFalse(shows(top))
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: 15)).tap()
+        XCTAssertTrue(eventually { shows(top) })
+    }
+
+    /// 화면에 다 보이는 사진. 화면 밖에 미리 놓인 칸은 1pt 가 안 되게 어긋나도 달라질 수 있다.
+    private func seenPhotos() throws -> [String: [CGRect]] {
+        let screen = app.window.frame
+        let seen = try app.photoFrames().mapValues { $0.filter(screen.contains) }.filter { !$0.value.isEmpty }
+        XCTAssertFalse(seen.isEmpty)
+        return seen
+    }
+
+    private func shows(_ photos: [String: [CGRect]]) -> Bool {
+        guard let now = try? app.photoFrames() else { return false }
+        return photos.allSatisfy { date, frames in
+            frames.allSatisfy { frame in
+                now[date, default: []].contains { abs($0.minY - frame.minY) < 1 && $0.minX == frame.minX }
             }
-        )
+        }
     }
 
     private func launch(photos: Int, language: String = "ko", access: String = "full") {

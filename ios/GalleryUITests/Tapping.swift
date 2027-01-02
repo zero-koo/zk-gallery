@@ -11,15 +11,24 @@ extension XCUIApplication {
         try touch(points.enumerated().map { [(Double($0) * 0.06, $1), (Double($0) * 0.06 + 0.03, $1)] })
     }
 
+    /// 아래로 조금 끌고 멈춰 있다가, 그사이 돌린 화면을 넘길 만큼 옆으로 움직이고 뗀다. 돌리기 전이면 옆으로 움직여도 넘어가지 않는다.
+    var fingerKeptDown: [TouchPath] {
+        let from = CGPoint(x: window.frame.midX, y: window.frame.midY)
+        let to = CGPoint(x: from.x, y: from.y + 60)
+        let side = CGPoint(x: to.x + 120, y: to.y)
+        return [[(0, from), (0.05, from), (0.5, to), (5, to), (6, side), (6.5, side)]]
+    }
+
     /// 길마다 손가락을 대고 움직였다 뗀다. 움직임이 끝나기를 기다리지 않는다. 세로 화면에서만 맞다.
     /// 공개된 방법이 없어 XCTest 안의 것을 부른다. 테스트에만 있고 앱에는 들어가지 않는다.
-    @MainActor func touch(_ paths: [TouchPath]) throws {
+    /// [meanwhile] 은 손가락이 닿아 있는 동안 할 일이다. 손을 다 뗀 뒤에 돌아온다.
+    @MainActor func touch(_ paths: [TouchPath], meanwhile: (() -> Void)? = nil) throws {
         typealias NewTouch = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Unmanaged<AnyObject>
         typealias Move = @convention(c) (AnyObject, Selector, CGPoint, Double) -> Void
         typealias LiftUp = @convention(c) (AnyObject, Selector, Double) -> Void
         typealias NewRecord = @convention(c) (AnyObject, Selector, NSString, Int) -> Unmanaged<AnyObject>
         typealias Add = @convention(c) (AnyObject, Selector, AnyObject) -> Void
-        typealias Send = @convention(c) (AnyObject, Selector, AutoreleasingUnsafeMutablePointer<NSError?>?) -> Bool
+        typealias Send = @convention(c) @Sendable (AnyObject, Selector, AutoreleasingUnsafeMutablePointer<NSError?>?) -> Bool
 
         func make(_ name: String) throws -> NSObject {
             let type = try XCTUnwrap(NSClassFromString(name) as? NSObject.Type)
@@ -55,7 +64,18 @@ extension XCUIApplication {
             addPath(events, add, path)
         }
         let (send, synthesize) = try method("synthesizeWithError:", of: events, as: Send.self)
-        var error: NSError?
-        XCTAssertTrue(send(events, synthesize, &error), "\(String(describing: error))")
+        guard let meanwhile else {
+            var error: NSError?
+            return XCTAssertTrue(send(events, synthesize, &error), "\(String(describing: error))")
+        }
+        let lifted = XCTestExpectation(description: "손을 뗐다")
+        nonisolated(unsafe) let sent = events
+        Thread.detachNewThread {
+            var error: NSError?
+            XCTAssertTrue(send(sent, synthesize, &error), "\(String(describing: error))")
+            lifted.fulfill()
+        }
+        meanwhile()
+        XCTWaiter().wait(for: [lifted])
     }
 }
