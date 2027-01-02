@@ -31,7 +31,9 @@ import XCTest
         let newest = title.identifier
         app.swipeUp(velocity: .slow)
         let window = app.windows.firstMatch.frame
-        let handle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.width - 24, dy: 160))
+        // 손잡이는 맨 위에서 막대의 바로 아래에 있다. 막대의 높이는 기기마다 다르다.
+        let handle = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: window.width - 24, dy: title.frame.maxY + 30))
         handle.press(forDuration: 0.1, thenDragTo: handle.withOffset(CGVector(dx: 0, dy: window.height)))
 
         XCTAssertNotEqual(app.navigationBars.firstMatch.identifier, newest)

@@ -5,6 +5,7 @@
 #
 # 실패한 테스트가 모두 시뮬레이터가 누름을 잃어서인 때만 그 테스트를 한 번 더 돌리고, 검사의 요약에 남긴다.
 # 다른 실패는 다시 돌리지 않는다. 가리는 법은 lost-touches.py, 까닭은 docs/adr/0030 에 있다.
+# 접근성 검사를 다시 한 때도, 테스트가 통과했든 실패했든 요약에 남긴다. 적는 것은 GalleryUITests/Audit.swift 다.
 set -euo pipefail
 
 simulator=$1
@@ -14,6 +15,9 @@ first=(AlbumTests CalendarTests GridTests MapTests SettingsTests SpanishTests)
 limit=${LIMIT:-2100}
 lost=build/lost-touches.txt
 cut=build/cut.txt
+audits=build/unfinished-audits.txt
+# xcodebuild 가 앞의 TEST_RUNNER_ 를 떼고 테스트에 넘긴다.
+export TEST_RUNNER_UNFINISHED_AUDITS=$PWD/$audits
 
 run() {
     xcodebuild "$1" -project ios/Gallery.xcodeproj -scheme Gallery -destination "id=$simulator" \
@@ -22,6 +26,17 @@ run() {
 
 say() {
     tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
+say_audits() {
+    # 남은 파일이 있으면 CI 가 결과를 올린다.
+    [ -s "$audits" ] || { rm -f "$audits" && return; }
+    {
+        echo '### 시간 안에 끝나지 않아 다시 한 접근성 검사'
+        while IFS=$'\t' read -r place start seconds; do echo "- \`$place\`: $start 부터 ${seconds}초"; done <"$audits"
+        echo
+        echo '러너가 느린 것인지 앱이 멈춘 것인지는 가리지 못한다. 같은 자리가 되풀이되면 앱을 본다(ADR 0030).'
+    } | say
 }
 
 # shard_options <조각>: xcodebuild 에 줄 것을 한 줄에 하나씩.
@@ -33,7 +48,10 @@ shard_options() {
     esac
 }
 
+mkdir -p build
 rm -f "$lost" "$cut"
+: >"$audits"
+trap say_audits EXIT
 options=($(shard_options "$shard"))
 # 틀린 이름은 두 조각에서 함께 무시되어 빠지는 테스트는 없지만, 조각 1 로 쏠린다.
 for name in "${first[@]}"; do
