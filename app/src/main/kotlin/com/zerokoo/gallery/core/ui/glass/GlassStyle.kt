@@ -54,8 +54,8 @@ data class GlassStyle(
     companion object {
         val Light =
             GlassStyle(
-                tint = Color.White.copy(alpha = 0.45f),
-                darkest = 0.3f,
+                tint = Color.White.copy(alpha = 0.37f),
+                darkest = 0.5f,
                 brightest = 1f,
                 rim = 1f,
                 selectedPlate = Color.White.copy(alpha = 0.8f),
