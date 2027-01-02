@@ -75,8 +75,10 @@ import com.zerokoo.gallery.app.GalleryApp
 import com.zerokoo.gallery.core.common.DefaultTimeProvider
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.GridPhoto
+import com.zerokoo.gallery.data.model.Photo
 import com.zerokoo.gallery.data.repository.AlbumRepositoryImpl
 import com.zerokoo.gallery.data.repository.CalendarRepositoryImpl
+import com.zerokoo.gallery.data.repository.FavoritesRepository
 import com.zerokoo.gallery.data.repository.FavoritesRepositoryImpl
 import com.zerokoo.gallery.data.repository.HiddenPhotos
 import com.zerokoo.gallery.data.repository.PhotoRepository
@@ -112,10 +114,12 @@ import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -156,13 +160,29 @@ class ViewerScreenTest {
             )
         }
     private val hidden = HiddenPhotos(source)
-    private val favorites by lazy { FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider) }
+
+    /** 있으면 끝날 때까지 즐겨찾기를 읽지 못한다. */
+    @Volatile private var readingFavorites: CompletableDeferred<Unit>? = null
+    private val favorites by lazy {
+        val real = FavoritesRepositoryImpl(room.db.favoriteDao(), DefaultTimeProvider)
+        object : FavoritesRepository by real {
+            override fun favoriteIdsFlow() = real.favoriteIdsFlow().onStart { readingFavorites?.await() }
+        }
+    }
+
+    /** 있으면 끝날 때까지 사진 한 장을 읽지 못한다. */
+    @Volatile private var readingPhoto: CompletableDeferred<Unit>? = null
 
     /** 휴지통으로 보낼지 시스템이 물은 사진. */
     private val asked = CopyOnWriteArrayList<Long>()
     private val repository by lazy {
         val real = PhotoRepositoryImpl(source, room.db.favoriteDao(), DefaultTimeProvider, flowOf(ZoneOffset.UTC))
         object : PhotoRepository by real {
+            override suspend fun getById(id: Long): Photo? {
+                readingPhoto?.await()
+                return real.getById(id)
+            }
+
             override suspend fun buildTrashRequest(ids: List<Long>): IntentSender {
                 asked += ids
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -717,16 +737,58 @@ class ViewerScreenTest {
     @Test
     fun `photos no longer picked are left out when the viewer comes back to the front`() {
         open(day = 20)
-        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        // 고른 사진을 바꾸면 알림이 오지 않는다.
-        source.allowOnly(18L, 20L)
-        val before = source.reads
-        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        compose.waitUntil(5_000L) { source.reads > before }
-        compose.waitForIdle()
+        pickOtherPhotos(18L, 20L)
+        compose.waitUntil(5_000L) { photoOf(19).runCatching { assertDoesNotExist() }.isSuccess }
 
         photoOf(20).performTouchInput { swipeLeft() }
         photoOf(18).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a photo turned to before the new list comes without it is told instead of turning back`() {
+        open(day = 20)
+        val before = source.reads
+        readingFavorites = CompletableDeferred()
+        pickOtherPhotos(18L, 20L)
+        compose.waitUntil(5_000L) { source.reads > before }
+        compose.waitForIdle()
+        photoOf(20).performTouchInput { swipeLeft() }
+        photoOf(19).assertIsDisplayed()
+
+        readingFavorites!!.complete(Unit)
+
+        compose.waitUntil(5_000L) { compose.onNodeWithText("더 이상 없는 사진이에요").isDisplayed() }
+        compose.onRoot().performTouchInput { swipeLeft() }
+        photoOf(18).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a photo turned to while the one before it is looked for in another folder stays`() {
+        val saved = SavedStateHandle(mapOf("photoId" to 20L, "from" to OpenedFrom.SystemAlbum, "key" to "1"))
+        val viewModel =
+            ViewerViewModel(saved, photos = repository, favorites, calendar, albums, places = FakePlaces(), tags = NoTags, hidden, decoder)
+        compose.setContent { ViewerScreen(onShow = {}, onBack = {}, NoSheets, viewModel) }
+        compose.waitUntil(5_000L) { photoOf(19).runCatching { assertExists() }.isSuccess }
+        readingPhoto = CompletableDeferred()
+        val before = source.reads
+        source.mutate(20L) { it.copy(bucketId = 2L) }
+        source.markChanged()
+        compose.waitUntil(5_000L) { source.reads > before }
+        compose.waitForIdle()
+        photoOf(20).performTouchInput { swipeLeft() }
+        photoOf(19).assertIsDisplayed()
+
+        readingPhoto!!.complete(Unit)
+
+        compose.waitUntil(5_000L) { photoOf(20).runCatching { assertDoesNotExist() }.isSuccess }
+        photoOf(19).assertIsDisplayed()
+    }
+
+    /** 앱을 떠나 고른 사진을 [ids] 로 바꾸고 돌아온다. 고른 사진을 바꾸면 알림이 오지 않는다. */
+    private fun pickOtherPhotos(vararg ids: Long) {
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        source.allowOnly(*ids)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
     }
 
     @Test

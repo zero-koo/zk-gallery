@@ -177,43 +177,58 @@ class ViewerViewModel
         /** [askingId] 를 보내면 볼 사진. 되살아난 뒤에는 순서에서 그 사진이 있던 곳을 알 수 없어 물을 때 적어 둔다. */
         private val nextId = saved.getMutableStateFlow<Long?>("nextId", null)
 
-        @Volatile private var last: ViewerPages? = null
+        /** 여기서 휴지통으로 보냈거나 앨범에서 뺀 사진. 보던 사진이 이 가운데 있으면 다음 사진으로 간다. */
+        private val sentAway get() = hidden.state.value.inGrids + removed.value
 
         /** 아직 읽지 못했으면 null. */
         val state: StateFlow<ViewerUiState?> =
             combine(pages(), calendar.todayFlow(), favorites.favoriteIdsFlow(), ::ViewerUiState)
+                .map { it.copy(pages = it.pages.withSeen()) }
                 .flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), initialValue = null)
 
         /** 사진이 많으면 순서를 읽는 데 오래 걸리므로 누른 사진부터 준다. */
         private fun pages(): Flow<ViewerPages> =
             flow {
-                if (last == null) {
+                val justOpened = state.value == null
+                if (justOpened) {
                     read(currentId.value)?.let { emit(ViewerPages.of(ZoneId.systemDefault(), listOf(it), it.mediaStoreId, old = null)) }
                 }
-                combine(inGrid(justOpened = last == null), askingId, hidden.state, removed) { byDay, asking, _, _ -> byDay to asking }
+                combine(inGrid(justOpened), askingId, hidden.state, removed) { byDay, asking, _, _ -> byDay to asking }
                     .collect { (byDay, asking) ->
                         // 묻는 동안 사진이 없어지면 여기서 보낸 것인지 다른 앱이 지운 것인지 답을 받아야 안다.
                         if (asking != null) return@collect
-                        val pages = pagesOf(byDay)
-                        last = pages
-                        emit(pages)
+                        emit(pagesOf(byDay))
                     }
             }
 
-        private suspend fun pagesOf(byDay: PhotosByDay): ViewerPages {
+        private fun pagesOf(byDay: PhotosByDay): ViewerPages {
             val seen = currentId.value
             // 함께 온 값은 askingId 보다 늦을 수 있다.
-            val gone = hidden.state.value.inGrids + removed.value
+            val gone = sentAway
             val all = byDay.days.flatMap { it.photos }
             val left = if (gone.isEmpty()) all else all.filter { it.mediaStoreId !in gone }
-            // 보던 사진이 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
-            val moved = if (seen in gone || left.any { it.mediaStoreId == seen }) null else read(seen)
             return when {
-                moved != null -> ViewerPages.of(byDay.zone, listOf(moved), seen, last)
-                left.isEmpty() && seen in gone -> ViewerPages(byDay.zone, emptyList(), current = 0)
-                else -> ViewerPages.of(byDay.zone, left, if (seen in gone) all.nextTo(seen, gone) else seen, last)
+                seen !in gone -> ViewerPages.of(byDay.zone, left, seen, state.value?.pages)
+                left.isEmpty() -> ViewerPages(byDay.zone, emptyList(), current = 0)
+                else -> ViewerPages.of(byDay.zone, left, all.nextTo(seen, gone), state.value?.pages)
             }
+        }
+
+        /**
+         * 보는 사진이 있는 목록. 목록을 만든 뒤에 다른 사진으로 넘겼으면 그 사진이 빠져 있을 수 있어, 화면에 주기 직전에 본다.
+         * 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
+         */
+        private suspend fun ViewerPages.withSeen(): ViewerPages {
+            val shown = state.value?.pages
+            // 묻는 동안에는 답을 받을 때까지 보이던 것을 둔다.
+            if (askingId.value != null && shown != null) return shown
+            val seen = currentId.value
+            if (seen in sentAway || pages.any { it.id == seen && it.photo != null }) return this
+            val moved = read(seen)
+            // 읽는 사이에 또 넘겼다.
+            if (seen != currentId.value) return withSeen()
+            return ViewerPages.of(zone, if (moved == null) pages.mapNotNull { it.photo } else listOf(moved), seen, shown)
         }
 
         /** 순서를 읽기 전에 보내거나 뺐으면 [idAfter] 가 다음 사진을 모른다. 읽은 목록에 아직 있으면 거기서 찾는다. */
@@ -260,7 +275,8 @@ class ViewerViewModel
         }
 
         private fun idAfter(photoId: Long): Long? =
-            last
+            state.value
+                ?.pages
                 ?.pages
                 ?.let { pages ->
                     val place = pages.indexOfFirst { it.id == photoId }
