@@ -41,10 +41,7 @@ class Shown:
 
 
 def is_photo(node: dict) -> bool:
-    """격자의 사진. 이름이 있고 정사각형인 것은 사진뿐이다."""
-    left, top, right, bottom = node["box"]
-    width, height = right - left, bottom - top
-    return bool(node["content-desc"]) and not node["resource-id"] and width > 100 and abs(width - height) <= 2
+    return node["resource-id"].startswith("photo-")
 
 
 class Device:
@@ -133,7 +130,7 @@ def select(device: Device, _: Shown) -> None:
     for place in places:
         device.tap(place)
         time.sleep(0.2)
-    device.find("고른 사진 여섯 장", lambda node: is_photo(node) and node["selected"] == "true", len(places) - 1)
+    device.find("고른 사진 여섯 장", lambda node: is_photo(node) and node["checked"] == "true", len(places) - 1)
 
 
 def viewer(device: Device, _: Shown) -> None:
