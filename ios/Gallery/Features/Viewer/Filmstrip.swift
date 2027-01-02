@@ -5,8 +5,8 @@ import SwiftUI
 struct Filmstrip: View {
     let model: ViewerModel
     @Environment(\.isWideWindow) private var isWide
-    /// 끌기 시작할 때의 자리.
-    @State private var grabbed: CGFloat?
+    /// 지금까지 끈 거리. 끌기 시작한 자리를 들고 있으면, 끄는 동안 목록이 바뀔 때 그 번호가 다른 사진의 것이 된다.
+    @State private var dragged: CGFloat?
     @GestureState private var isDragging = false
 
     static let height = photoHeight + padding * 2
@@ -50,8 +50,8 @@ struct Filmstrip: View {
         }
         .onChange(of: isDragging) {
             // 시스템이 손짓을 거두어 가면 onEnded 가 오지 않는다.
-            if !isDragging, grabbed != nil {
-                grabbed = nil
+            if !isDragging, dragged != nil {
+                dragged = nil
                 model.pager?.glide(to: Int(model.place.rounded()))
             }
         }
@@ -67,15 +67,17 @@ struct Filmstrip: View {
         DragGesture(minimumDistance: 6)
             .updating($isDragging) { _, isDragging, _ in isDragging = true }
             .onChanged { drag in
-                let start = grabbed ?? model.place
-                grabbed = start
-                model.pager?.move(to: start - drag.translation.width / FilmstripPlace.step)
+                model.pager?.move(to: place(draggedTo: drag.translation.width))
+                dragged = drag.translation.width
             }
             .onEnded { drag in
-                let start = grabbed ?? model.place
-                grabbed = nil
-                model.pager?.glide(to: Int((start - drag.predictedEndTranslation.width / FilmstripPlace.step).rounded()))
+                model.pager?.glide(to: Int(place(draggedTo: drag.predictedEndTranslation.width).rounded()))
+                dragged = nil
             }
+    }
+
+    private func place(draggedTo width: CGFloat) -> CGFloat {
+        model.place - (width - (dragged ?? 0)) / FilmstripPlace.step
     }
 }
 
