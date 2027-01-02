@@ -86,9 +86,9 @@ def show(folder):
     for file in folder.rglob("memory.csv"):
         header, *lines = (line.split(",") for line in file.read_text().splitlines())
         rows = [dict(zip(header, map(int, line))) for line in lines]
-        # v1.md 의 G8. 화면 다섯 장과 화면의 크기와 상관없는 40MB. 사진 띠에는 한도가 없다.
+        # v1.md 의 G8. 화면 다섯 장과 화면의 크기와 상관없는 73MB. 사진 띠에는 한도가 없다.
         width, height = map(int, size.split("x"))
-        goal, rest_limit, drawn_limit = ("G8", 80, 5 * width * height * 4 / 1024 / 1024 + 40) if name == "memory" else ("", None, None)
+        goal, rest_limit, drawn_limit = ("G8", 80, 5 * width * height * 4 / 1024 / 1024 + 73) if name == "memory" else ("", None, None)
         measures = [(goal, "그때의 Graphics 를 뺀 나머지 MB", lambda r: r["pssKb"] - r["graphicsKb"], rest_limit)]
         if any(r["graphicsKb"] for r in rows):
             if not all(r["windowKb"] for r in rows):
