@@ -32,14 +32,17 @@ struct PhotosScreen: View {
 
     @ViewBuilder private var content: some View {
         if let photos, !photos.photos.isEmpty {
-            PhotoGrid(
-                photos: photos, library: library, selection: selection, seenMonth: $seenMonth, opened: opened, cellSpace: cellSpace,
-                keptPlace: keptPlace,
-                onOpen: onOpen
-            )
-            // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if isPartial, !selection.isOn { pickedRow(photos.photos.count).background(.surface, ignoresSafeAreaEdges: .horizontal) }
+            TitleFold { fold in
+                PhotoGrid(
+                    photos: photos, library: library, selection: selection, seenMonth: $seenMonth, opened: opened, cellSpace: cellSpace,
+                    keptPlace: keptPlace, fold: fold, onOpen: onOpen
+                )
+                // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if isPartial, !selection.isOn {
+                        pickedRow(photos.photos.count).background(.surface, ignoresSafeAreaEdges: .horizontal)
+                    }
+                }
             }
         } else if photos == nil {
             Color(.surface)

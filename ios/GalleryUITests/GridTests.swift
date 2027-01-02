@@ -249,35 +249,33 @@ import XCTest
 
     func testTurningTheScreenWhileViewingAPhotoClosesOntoItsCell() throws {
         launch(photos: 300)
-        let top = try seenPhotos()
-        let menu = app.buttons["사진"].frame.minY
-        let lowest = try XCTUnwrap(
-            top.flatMap { name, frames in frames.map { (name, $0) } }.filter { $0.1.maxY < menu }.max { $0.1.maxY < $1.1.maxY })
-        open(lowest)
+        try openLowestPhoto()
+        turn(.landscapeLeft)
+        turn(.portrait)
+        close()
+        // 시스템이 돌리는 동안 큰 제목을 접기도 한다.
+        let (first, bar) = (app.photos.firstMatch, app.navigationBars.firstMatch)
+        XCTAssertTrue(eventually { first.exists && abs(first.frame.minY - bar.frame.maxY) < 1 })
+
+        let name = try openLowestPhoto()
         turn(.landscapeLeft)
         close()
-        let (title, menuInLandscape) = (app.navigationBars.firstMatch.frame.maxY, app.buttons["사진"].frame.minY)
+        let menuInLandscape = app.buttons["사진"].frame.minY
         XCTAssertTrue(
             eventually {
-                let cells = (try? app.photoFrames())?[lowest.0] ?? []
-                return cells.contains { $0.minY >= title && $0.maxY <= menuInLandscape }
+                let cells = (try? app.photoFrames())?[name] ?? []
+                return cells.contains { $0.minY >= bar.frame.maxY && $0.maxY <= menuInLandscape }
             })
-
-        // 되돌린 뒤에 닫으면 열기 전에 보던 자리다.
-        app.terminate()
-        turn(.portrait)
-        app.launch()
-        XCTAssertTrue(app.photos.firstMatch.appears())
-        open(lowest)
-        turn(.landscapeLeft)
-        turn(.portrait)
-        close()
-        XCTAssertTrue(eventually { shows(top) })
     }
 
-    private func open(_ photo: (name: String, frame: CGRect)) {
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: photo.frame.midX, dy: photo.frame.midY)).tap()
+    /// 메뉴 위에 다 보이는 사진 가운데 맨 아래의 것을 연다. 메뉴에 닿을 만큼 가까운 칸은 열 때 가운데로 넘어가므로 뺀다.
+    @discardableResult private func openLowestPhoto() throws -> String {
+        let menu = app.buttons["사진"].frame.minY - 30
+        let seen = try seenPhotos().flatMap { name, frames in frames.map { (name, $0) } }
+        let (name, frame) = try XCTUnwrap(seen.filter { $0.1.maxY < menu }.max { $0.1.maxY < $1.1.maxY })
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
         XCTAssertTrue(app.buttons["정보"].appears())
+        return name
     }
 
     private func close() {

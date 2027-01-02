@@ -34,10 +34,12 @@ struct DayScreen: View {
             if photos.photos.isEmpty {
                 Guide(message: .noPhotosLeft, action: .init(name: .back) { dismiss() })
             } else {
-                PhotoGrid(
-                    photos: photos, library: library, selection: selection, seenMonth: nil, opened: opened,
-                    cellSpace: cellSpace, keptPlace: keptPlace, onOpen: onOpen
-                )
+                TitleFold { fold in
+                    PhotoGrid(
+                        photos: photos, library: library, selection: selection, seenMonth: nil, opened: opened,
+                        cellSpace: cellSpace, keptPlace: keptPlace, fold: fold, onOpen: onOpen
+                    )
+                }
             }
         } else {
             Color(.surface)
