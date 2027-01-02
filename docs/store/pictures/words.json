@@ -1,0 +1,132 @@
+{
+  "ko": {
+    "albums": {
+      "autumn": "가을 길",
+      "food": "맛있는 기록",
+      "sea": "바다",
+      "cafe": "카페",
+      "mountain": "산과 호수",
+      "blossom": "벚꽃"
+    },
+    "alt": {
+      "icon": "파랑, 하늘색, 노랑, 남색의 사진 넉 장 가운데에 유리 물방울이 놓인 앱 아이콘",
+      "feature-a": "바다, 해변, 가을 길, 블루베리 사진 넉 장 위에 유리 물방울이 있고 왼쪽에 zk-gallery 와 「사진은 이 기기를 떠나지 않아요」라고 적혀 있다",
+      "feature-b": "풍경과 음식 사진이 가득한 격자 위의 유리판에 zk-gallery 와 「사진은 이 기기를 떠나지 않아요」라고 적혀 있다",
+      "phone-1-photos": "10월의 사진을 날마다 묶어 한 줄에 넉 장씩 보여 주는 격자. 왼쪽에 날짜와 요일이 있고 아래에 유리 메뉴가 떠 있다",
+      "phone-2-calendar": "9월과 10월의 달력. 사진을 찍은 날마다 그날의 사진이 한 장씩 있고 오늘인 31일은 물방울이 감싼다",
+      "phone-3-albums": "가을 길, 맛있는 기록, 바다, 카페 같은 앨범이 저마다 사진 넉 장의 띠로 보이는 앨범 목록",
+      "phone-4-select": "격자에서 사진 여섯 장을 고른 화면. 아래에 공유, 즐겨찾기, 앨범, 태그, 휴지통 단추가 있다",
+      "phone-5-viewer": "단풍 든 숲 사이의 길을 위에서 찍은 사진을 전체 화면으로 연 모습. 아래에 앞뒤 사진의 띠와 단추가 있다",
+      "phone-6-privacy": "사진은 이 기기를 떠나지 않는다는 약속과, 앱이 기기에 남기는 것을 적은 개인정보 안내",
+      "phone-7-dark": "날마다 묶은 10월의 사진 격자를 다크 테마로 본 화면",
+      "fold-1-photos": "펼친 폴더블에서 사진을 한 줄에 여섯 장씩 보여 주는 격자. 왼쪽 아래에 유리 메뉴가 떠 있다",
+      "fold-2-closed": "접은 폴더블에서 10월의 사진을 한 줄에 넉 장씩 보여 주는 격자",
+      "fold-3-calendar": "펼친 폴더블의 정사각형 화면에 10월 한 달이 다 보이는 달력. 사진을 찍은 날마다 한 장씩 있다",
+      "fold-4-albums": "펼친 폴더블에서 앨범을 두 줄로 나란히 보여 주는 앨범 목록"
+    }
+  },
+  "en": {
+    "albums": {
+      "autumn": "Autumn roads",
+      "food": "Good food",
+      "sea": "By the sea",
+      "cafe": "Cafés",
+      "mountain": "Mountains and lakes",
+      "blossom": "Cherry blossoms"
+    },
+    "alt": {
+      "icon": "App icon: a glass droplet over four photo tiles in blue, light blue, yellow, and navy",
+      "feature-a": "A glass droplet over four photos of sea, beach, autumn road, and blueberries, beside “zk-gallery: Your photos never leave this device”",
+      "feature-b": "A glass panel reading “zk-gallery: Your photos never leave this device” over a grid of landscape and food photos",
+      "phone-1-photos": "October photos grouped by day, four in a row, with dates on the left and a floating glass menu at the bottom",
+      "phone-2-calendar": "Calendar of September and October. Each day with photos shows one of them, and a droplet surrounds today, the 31st",
+      "phone-3-albums": "List of albums such as Autumn roads, Good food, By the sea, and Cafés, each shown as a strip of four photos",
+      "phone-4-select": "Six photos selected in the grid, with buttons to share, favorite, add to an album, tag, or move to the trash",
+      "phone-5-viewer": "A road through an autumn forest seen from above, open in full screen with a strip of nearby photos and buttons below",
+      "phone-6-privacy": "Privacy page saying your photos never leave this device and listing what the app keeps on it",
+      "phone-7-dark": "October photos grouped by day in the dark theme",
+      "fold-1-photos": "On an unfolded foldable, photos grouped by day with six in a row and a glass menu at the bottom left",
+      "fold-2-closed": "On a folded foldable, October photos grouped by day with four in a row",
+      "fold-3-calendar": "On the square screen of an unfolded foldable, a calendar showing all of October with a photo on most days",
+      "fold-4-albums": "On an unfolded foldable, the list of albums in two columns"
+    }
+  },
+  "ja": {
+    "albums": {
+      "autumn": "秋の道",
+      "food": "おいしい記録",
+      "sea": "海",
+      "cafe": "カフェ",
+      "mountain": "山と湖",
+      "blossom": "桜"
+    },
+    "alt": {
+      "icon": "青、水色、黄色、紺の4枚の写真の中央にガラスのしずくが載ったアプリのアイコン",
+      "feature-a": "海、浜辺、秋の道、ブルーベリーの写真4枚の上にガラスのしずくがあり、左に「zk-gallery 写真がこのデバイスの外に出ることはありません」と書かれています",
+      "feature-b": "風景と料理の写真が並ぶグリッドの上のガラスに「zk-gallery 写真がこのデバイスの外に出ることはありません」と書かれています",
+      "phone-1-photos": "10月の写真を日ごとにまとめ、1行に4枚ずつ表示したグリッド。左に日付と曜日、下にガラスのメニューがあります",
+      "phone-2-calendar": "9月と10月のカレンダー。写真を撮った日ごとにその日の写真が1枚あり、今日の31日をしずくが囲んでいます",
+      "phone-3-albums": "「秋の道」「おいしい記録」「海」「カフェ」などのアルバムが、写真4枚の帯で並ぶ一覧",
+      "phone-4-select": "グリッドで写真を6枚選択した画面。下に共有、お気に入り、アルバム、タグ、ゴミ箱のボタンがあります",
+      "phone-5-viewer": "紅葉の森を通る道を上から撮った写真を全画面で開いた様子。下に前後の写真の帯とボタンがあります",
+      "phone-6-privacy": "写真がこのデバイスの外に出ないという約束と、アプリがデバイスに残すものを書いたプライバシーの案内",
+      "phone-7-dark": "日ごとにまとめた10月の写真のグリッドをダークテーマで表示した画面",
+      "fold-1-photos": "開いた折りたたみスマートフォンで、写真を1行に6枚ずつ表示したグリッド。左下にガラスのメニューがあります",
+      "fold-2-closed": "閉じた折りたたみスマートフォンで、10月の写真を1行に4枚ずつ表示したグリッド",
+      "fold-3-calendar": "開いた折りたたみスマートフォンの正方形の画面に、10月全体が見えるカレンダー。写真を撮った日ごとに写真が1枚あります",
+      "fold-4-albums": "開いた折りたたみスマートフォンで、アルバムを2列に並べた一覧"
+    }
+  },
+  "zh": {
+    "albums": {
+      "autumn": "秋天的路",
+      "food": "美味時光",
+      "sea": "海邊",
+      "cafe": "咖啡廳",
+      "mountain": "山與湖",
+      "blossom": "櫻花"
+    },
+    "alt": {
+      "icon": "應用程式圖示：藍、淺藍、黃、深藍四張相片的中央有一顆玻璃水滴",
+      "feature-a": "海洋、沙灘、秋天的路和藍莓四張相片上有一顆玻璃水滴，左側寫著「zk-gallery 你的相片不會離開這部裝置」",
+      "feature-b": "風景和美食相片的格狀檢視上有一片玻璃，寫著「zk-gallery 你的相片不會離開這部裝置」",
+      "phone-1-photos": "依日期分組、每列四張的10月相片。左側是日期和星期，下方浮著玻璃選單",
+      "phone-2-calendar": "9月和10月的日曆。有相片的日子顯示當天的一張相片，水滴圍繞著今天31日",
+      "phone-3-albums": "相簿清單，「秋天的路」「美味時光」「海邊」「咖啡廳」等相簿各以四張相片的長條顯示",
+      "phone-4-select": "在格狀檢視中選取六張相片的畫面。下方有分享、收藏、相簿、標籤和垃圾桶按鈕",
+      "phone-5-viewer": "以全螢幕開啟從上空拍攝的秋天林間道路。下方有前後相片的長條和按鈕",
+      "phone-6-privacy": "隱私權說明，寫著相片不會離開這部裝置，以及應用程式在裝置上保留的內容",
+      "phone-7-dark": "以深色主題顯示依日期分組的10月相片",
+      "fold-1-photos": "展開的摺疊手機上每列六張的相片，左下方浮著玻璃選單",
+      "fold-2-closed": "摺疊起來的手機上每列四張的10月相片",
+      "fold-3-calendar": "展開的摺疊手機的正方形畫面上顯示整個10月的日曆，有相片的日子顯示當天的一張相片",
+      "fold-4-albums": "展開的摺疊手機上分成兩欄的相簿清單"
+    }
+  },
+  "es": {
+    "albums": {
+      "autumn": "Caminos de otoño",
+      "food": "Cosas ricas",
+      "sea": "Junto al mar",
+      "cafe": "Cafés",
+      "mountain": "Montañas y lagos",
+      "blossom": "Cerezos en flor"
+    },
+    "alt": {
+      "icon": "Icono de la app: una gota de cristal sobre cuatro fotos en azul, celeste, amarillo y azul marino",
+      "feature-a": "Una gota de cristal sobre cuatro fotos, junto al texto “zk-gallery: Tus fotos nunca salen de este dispositivo”",
+      "feature-b": "Un panel de cristal con “zk-gallery: Tus fotos nunca salen de este dispositivo” sobre una cuadrícula de paisajes y comida",
+      "phone-1-photos": "Fotos de octubre agrupadas por día, cuatro por fila, con la fecha a la izquierda y un menú de cristal flotante abajo",
+      "phone-2-calendar": "Calendario de septiembre y octubre. Cada día con fotos muestra una de ellas y una gota rodea el día de hoy, el 31",
+      "phone-3-albums": "Lista de álbumes como Caminos de otoño, Cosas ricas, Junto al mar y Cafés, cada uno con una tira de cuatro fotos",
+      "phone-4-select": "Seis fotos seleccionadas en la cuadrícula, con botones de compartir, favoritos, álbum, etiquetas y papelera",
+      "phone-5-viewer": "Un camino en un bosque de otoño visto desde arriba, en pantalla completa, con una tira de fotos cercanas y botones abajo",
+      "phone-6-privacy": "Página de privacidad que dice que tus fotos nunca salen de este dispositivo y qué guarda la app en él",
+      "phone-7-dark": "Fotos de octubre agrupadas por día con el tema oscuro",
+      "fold-1-photos": "En un plegable abierto, fotos agrupadas por día con seis por fila y un menú de cristal abajo a la izquierda",
+      "fold-2-closed": "En un plegable cerrado, fotos de octubre agrupadas por día con cuatro por fila",
+      "fold-3-calendar": "En la pantalla cuadrada de un plegable abierto, un calendario con todo octubre y fotos en casi todos los días",
+      "fold-4-albums": "En un plegable abierto, la lista de álbumes en dos columnas"
+    }
+  }
+}
