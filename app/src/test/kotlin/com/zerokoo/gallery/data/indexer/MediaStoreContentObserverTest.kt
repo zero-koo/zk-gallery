@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.coroutineScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.zerokoo.gallery.support.FakeMediaStorePhotoSource
@@ -13,9 +14,11 @@ import com.zerokoo.gallery.support.InMemoryRoomRule
 import com.zerokoo.gallery.support.TestPhotoFactory.photo
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,6 +91,13 @@ class MediaStoreContentObserverTest {
                 .map { it.version.mediaStoreId }
         } shouldBe listOf(1L)
     }
+
+    /** 찍은 곳을 지우는 일은 데이터베이스를 규칙이 모르는 스레드에서 바로 읽는다. 닫기 전에 끝나게 한다. */
+    @After fun finishSyncing() =
+        await {
+            process.lifecycle.coroutineScope.coroutineContext.job.children
+                .none()
+        }
 
     private fun await(condition: () -> Boolean) {
         val deadline = System.nanoTime() + 5_000_000_000L
