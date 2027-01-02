@@ -55,7 +55,12 @@
 
 번호 파일이 없는 컴퓨터에서 만들면 된다. 앱 안의 글은 저절로 광고가 없는 것으로 바뀐다. 스토어와 웹의 글은 손으로 바꾼다.
 
-- 스토어 글과 개인정보처리방침은 광고를 넣기 전의 다섯 언어 글을 쓴다. 커밋 `0a5a644` 의 `docs/store/listing.md` 와 `docs/store/privacy-policy.md` 에 있다. 방침의 「쓰는 권한」에는 다섯 언어 모두 한 줄을 더한다. 「구글 플레이로 결제하기(`com.android.vending.BILLING`): 광고를 켜지 않은 앱에서는 쓰지 않습니다.」 권한이 매니페스트에 남기 때문이다.
+- 스토어 글과 개인정보처리방침은 광고를 넣기 전의 다섯 언어 글을 쓴다. 커밋 `0a5a644` 의 `docs/store/listing.md` 와 `docs/store/privacy-policy.md` 에 있다. 방침의 「쓰는 권한」에는 다섯 언어 모두 아래의 줄을 더한다. 권한이 매니페스트에 남기 때문이다.
+  - 구글 플레이로 결제하기(`com.android.vending.BILLING`): 이 앱에서는 쓰지 않습니다.
+  - Paying through Google Play (`com.android.vending.BILLING`): not used in this app.
+  - Google Play で支払う（`com.android.vending.BILLING`）: このアプリでは使いません。
+  - 透過 Google Play 付款（`com.android.vending.BILLING`）：此應用程式不會使用。
+  - Pagar con Google Play (`com.android.vending.BILLING`): esta app no lo usa.
 - 양식에서는 광고 「없음」, 앱 안에서 사는 것 없음으로 답하고, 데이터 안전에서 [광고 SDK 의 표](../store/console-answers.md#데이터-안전)와 결제의 줄을 뺀다.
 - 꺼져 있어도 결제 권한(`com.android.vending.BILLING`)은 매니페스트에 남는다. Play 가 앱 안에서 사는 것이 있다고 볼 수 있다. 내기 전에 Console 에서 확인한다.
 - 나중에 켜서 낼 때는 글과 양식을 앱보다 먼저 바꾼다.
