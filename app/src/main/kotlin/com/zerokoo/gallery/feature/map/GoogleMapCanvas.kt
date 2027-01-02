@@ -357,7 +357,7 @@ private suspend fun MapView.awaitMap(): GoogleMap {
 }
 
 /** 지도가 앱의 창에 그려지는지. `SurfaceView` 는 창 뒤의 다른 층에 그려서 앱이 담으면 비어 있다. */
-private fun ViewGroup.drawsInWindow() = descendants.any { it is TextureView } && descendants.none { it is SurfaceView }
+internal fun ViewGroup.drawsInWindow() = descendants.any { it is TextureView } && descendants.none { it is SurfaceView }
 
 /** [MapView] 는 화면이 뜨고 멈추는 것을 스스로 알지 못한다. 화면에서 빠질 때 끝까지 닫지 않으면 액티비티를 붙잡는다. */
 @Composable

@@ -61,6 +61,7 @@ class MapSight {
     var isSeen by mutableStateOf(true)
 }
 
+/** 앱의 모든 지도가 하나를 나눠 쓴다. 구글 지도는 그리는 법을 프로세스마다 한 번만 고른다. */
 val LocalMapSight = staticCompositionLocalOf { MapSight() }
 
 /** 지도 위에 뜨는 유리의 바탕. 지도를 담을 수 없으면 비추지 않고 거의 불투명한 판만 깐다. */
