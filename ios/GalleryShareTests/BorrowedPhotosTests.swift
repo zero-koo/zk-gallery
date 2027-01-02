@@ -51,8 +51,8 @@ import UniformTypeIdentifiers
             #expect(await steps(of: id, in: photos) == ["receiving", "80.0"])
             for await _ in photos.image(of: id, screen) { break }
         }
-        // 시스템은 함수가 끝난 뒤에 지운다.
-        while files() != before { try await Task.sleep(for: .milliseconds(10)) }
+        // 시스템은 함수가 끝난 뒤에 지운다. 처음에 있던 옆 테스트의 사본은 먼저 사라질 수 있어 새로 남은 것만 본다.
+        while !files().isSubset(of: before) { try await Task.sleep(for: .milliseconds(10)) }
     }
 
     private func photo(width: Int = 80) throws -> NSItemProvider {
@@ -73,6 +73,7 @@ import UniformTypeIdentifiers
     }
 
     /// 이 프로세스가 파일을 둘 수 있는 곳의 파일. 다른 테스트의 폴더는 뺀다.
+    /// 앱 안에서 돌아야 앱의 폴더만 온다. 앱 없이 돌면 시뮬레이터의 시스템이 함께 쓰는 폴더가 온다.
     private func files() -> Set<String> {
         let all = FileManager.default.enumerator(at: .temporaryDirectory, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
         return Set(all.map(\.path).filter { !$0.contains("/test-") })

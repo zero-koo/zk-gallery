@@ -32,6 +32,13 @@
 			remoteGlobalIDString = 5A110000000000000000004D;
 			remoteInfo = GalleryShare;
 		};
+		5A1100000000000000000070 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5A1100000000000000000002 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A1100000000000000000003;
+			remoteInfo = Gallery;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -284,6 +291,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				5A1100000000000000000071 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5A1100000000000000000042 /* GalleryShare */,
@@ -320,6 +328,7 @@
 					};
 					5A110000000000000000004E = {
 						CreatedOnToolsVersion = 26.6;
+						TestTargetID = 5A1100000000000000000003;
 					};
 				};
 			};
@@ -441,6 +450,11 @@
 			isa = PBXTargetDependency;
 			target = 5A110000000000000000004D /* GalleryShare */;
 			targetProxy = 5A1100000000000000000055 /* PBXContainerItemProxy */;
+		};
+		5A1100000000000000000071 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A1100000000000000000003 /* Gallery */;
+			targetProxy = 5A1100000000000000000070 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -615,6 +629,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zerokoo.gallery.share.tests;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gallery.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Gallery";
 			};
 			name = Debug;
 		};
@@ -625,6 +640,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				PRODUCT_BUNDLE_IDENTIFIER = com.zerokoo.gallery.share.tests;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gallery.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Gallery";
 			};
 			name = Release;
 		};
