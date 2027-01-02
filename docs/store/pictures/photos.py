@@ -19,6 +19,7 @@ from common import PHOTOS, Photo, read_photos
 
 API = "https://commons.wikimedia.org/w/api.php"
 WIDTH = 1280
+LIMIT = 200_000_000
 # 검토자가 2017-06-05 전에 올라왔는지(그래서 CC0 인지) 아직 보지 않은 사진에 붙는다.
 NOT_REVIEWED = "Category:Images from Unsplash (review needed)"
 
@@ -62,9 +63,16 @@ def links(photos: list[Photo]) -> dict[str, str]:
     return found
 
 
+def is_saved(photo: Photo) -> bool:
+    """이름은 찍은 때일 뿐이라, 목록에서 받을 곳만 바꾼 사진은 다시 받아야 한다."""
+    path = PHOTOS / photo.name
+    return path.exists() and Image.open(path).getexif().get(ExifTags.Base.ImageDescription) == photo.page
+
+
 def save(photo: Photo, url: str) -> None:
     picture = Image.open(io.BytesIO(fetch(url))).convert("RGB")
     exif = Image.Exif()
+    exif[ExifTags.Base.ImageDescription] = photo.page
     taken = exif.get_ifd(ExifTags.IFD.Exif)
     taken[ExifTags.Base.DateTimeOriginal] = f"{photo.taken:%Y:%m:%d %H:%M:%S}"
     taken[ExifTags.Base.OffsetTimeOriginal] = "+09:00"
@@ -81,10 +89,12 @@ def main() -> None:
     for extra in {file.name for file in PHOTOS.iterdir()} - {photo.name for photo in photos}:
         (PHOTOS / extra).unlink()
     urls = links(photos)
-    missing = [photo for photo in photos if not (PHOTOS / photo.name).exists()]
+    missing = [photo for photo in photos if not is_saved(photo)]
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda photo: save(photo, urls[title_of(photo.page)]), missing))
     size = sum(file.stat().st_size for file in PHOTOS.iterdir())
+    if size > LIMIT:
+        raise SystemExit(f"사진이 {size / 1e6:.0f}MB 다.")
     print(f"사진 {len(photos)}장, {size / 1e6:.0f}MB. 모두 CC0 이고 검토가 끝났다.")
 
 

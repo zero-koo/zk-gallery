@@ -8,7 +8,6 @@ import argparse
 import struct
 import zlib
 from dataclasses import dataclass
-from math import gcd
 from pathlib import Path
 
 from PIL import Image
@@ -27,20 +26,20 @@ class Kind:
     limit: int
 
 
-KINDS = [
-    Kind({f"feature-{key}": (1024, 500) for key in "ab"}, RGB, 15_000_000),
-    Kind(
-        {f"phone-{name}": (1080, 1920) for name in "1-photos 2-calendar 3-albums 4-select 5-viewer 6-privacy 7-dark".split()},
-        RGB,
-        8_000_000,
-    ),
-    Kind(
-        {"fold-1-photos": (2448, 1836), "fold-2-closed": (1230, 1968), "fold-3-calendar": (1836, 1836), "fold-4-albums": (2448, 1836)},
-        RGB,
-        8_000_000,
-    ),
-]
+MB = 1_000_000
 ICON = Kind({"icon": (512, 512)}, RGBA, 1024 * 1024)
+# 오너가 하나를 고르면 다른 안을 뺀다. 용량은 listing.md 에 없어 스크린샷의 것을 따른다.
+FEATURE = Kind({"feature-a": (1024, 500), "feature-b": (1024, 500)}, RGB, 8 * MB)
+PHONE = Kind(
+    {f"phone-{name}": (1080, 1920) for name in "1-photos 2-calendar 3-albums 4-select 5-viewer 6-privacy 7-dark".split()}, RGB, 8 * MB
+)
+# 펼친 4:3, 접은 10:16, 펼친 1:1, 펼친 4:3
+FOLD = Kind(
+    {"fold-1-photos": (2448, 1836), "fold-2-closed": (1230, 1968), "fold-3-calendar": (1836, 1836), "fold-4-albums": (2448, 1836)},
+    RGB,
+    8 * MB,
+)
+KINDS = (FEATURE, PHONE, FOLD)
 
 
 def chunks(data: bytes) -> dict[bytes, bytes]:
@@ -73,6 +72,9 @@ def problems_of(path: Path, kind: Kind) -> list[str]:
         problems.append(f"색이 {'32비트 투명' if kind.color == RGBA else '24비트'}이 아니다")
     if len(data) > kind.limit:
         problems.append(f"{len(data):,}바이트다. {kind.limit:,} 까지다")
+    # 색 공간을 적지 않은 PNG 는 sRGB 로 읽는다.
+    if b"iCCP" in found:
+        problems.append("sRGB 가 아닐 수 있다")
     if {b"eXIf", b"tEXt", b"iTXt"} & found.keys():
         problems.append("그림 밖의 글이 들어 있다")
     shades = [high - low for low, high in Image.open(path).convert("RGB").getextrema()]
@@ -87,12 +89,13 @@ def check() -> list[str]:
     if not problems and Image.open(PICTURES / "icon.png").getchannel("A").getextrema() != (255, 255):
         problems.append("icon.png: 비치는 곳이 있다")
     names = {name for kind in KINDS for name in kind.sizes}
+    files = {f"{name}.png" for name in names}
     for language in LANGUAGES:
         folder = PICTURES / language.key
         for kind in KINDS:
             for name in kind.sizes:
                 problems += problems_of(folder / f"{name}.png", kind)
-        problems += [f"{language.key}/{file.name}: 목록에 없는 그림이다" for file in folder.glob("*") if file.stem not in names]
+        problems += [f"{language.key}/{file.name}: 목록에 없는 그림이다" for file in folder.glob("[!.]*") if file.name not in files]
         alts = WORDS[language.key]["alt"]
         if set(alts) != names | {"icon"}:
             problems.append(f"{language.key}: 대체 글이 그림과 맞지 않는다 {set(alts) ^ (names | {'icon'})}")
@@ -100,18 +103,10 @@ def check() -> list[str]:
     return problems
 
 
-def ratios() -> str:
-    seen = []
-    for name, (width, height) in KINDS[2].sizes.items():
-        shared = gcd(width, height)
-        seen.append(f"{name} {width // shared}:{height // shared}")
-    return ", ".join(seen)
-
-
 def sheet(language: str) -> Path:
     """휴대폰 일곱 장을 위에, 폴더블 넉 장을 아래에 같은 높이로 놓는다."""
     gap, rows = 24, []
-    for kind, height in ((KINDS[1], 760), (KINDS[2], 700)):
+    for kind, height in ((PHONE, 760), (FOLD, 700)):
         row = [Image.open(PICTURES / language / f"{name}.png") for name in kind.sizes]
         rows.append([picture.resize((round(picture.width * height / picture.height), height), Image.LANCZOS) for picture in row])
     width = max(sum(it.width + gap for it in row) for row in rows) + gap
@@ -136,7 +131,7 @@ def main() -> None:
     if problems:
         raise SystemExit("\n".join(problems))
     count = len(list(PICTURES.rglob("*.png")))
-    print(f"그림 {count}장과 대체 글이 규격에 맞다. 폴더블의 비율은 {ratios()}")
+    print(f"그림 {count}장과 대체 글이 규격에 맞다.")
     if asked.sheet:
         for language in LANGUAGES:
             print(sheet(language.key))

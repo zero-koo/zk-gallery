@@ -32,6 +32,21 @@ DENSITY = 420
 WAIT = 40
 
 
+@dataclass(frozen=True)
+class Shown:
+    """찍을 앱의 언어와, 광고를 켠 앱인지."""
+
+    language: Language
+    ads: bool
+
+
+def is_photo(node: dict) -> bool:
+    """격자의 사진. 이름이 있고 정사각형인 것은 사진뿐이다."""
+    left, top, right, bottom = node["box"]
+    width, height = right - left, bottom - top
+    return bool(node["content-desc"]) and not node["resource-id"] and width > 100 and abs(width - height) <= 2
+
+
 class Device:
     def __init__(self, serial: str):
         home = os.environ.get("ANDROID_HOME", Path.home() / "Library/Android/sdk")
@@ -80,14 +95,6 @@ class Device:
         time.sleep(0.5)
 
     def photo(self, nth: int) -> tuple[int, int]:
-        """격자의 [nth]번째 사진. 이름이 있고 정사각형인 것은 사진뿐이다."""
-
-        def is_photo(node: dict) -> bool:
-            left, top, right, bottom = node["box"]
-            return (
-                bool(node["content-desc"]) and not node["resource-id"] and right - left > 100 and abs((right - left) - (bottom - top)) <= 2
-            )
-
         return self.find(f"{nth}번째 사진", is_photo, nth)
 
     def picture(self) -> Image.Image:
@@ -104,38 +111,49 @@ class Device:
         raise SystemExit("화면이 멈추지 않는다.")
 
 
-def calendar(device: Device, _: Language) -> None:
-    device.tap_tag("tab-Calendar")
+# 장면을 여는 함수는 그 화면에 닿은 것을 보고 끝난다. 누름을 잃으면 앞의 화면이 찍힌다.
 
 
-def albums(device: Device, _: Language) -> None:
-    device.tap_tag("tab-Albums")
+def open_tab(device: Device, tag: str) -> None:
+    device.tap_tag(tag)
+    device.find(f"고른 {tag}", lambda node: node["resource-id"] == tag and node["selected"] == "true")
 
 
-def select(device: Device, _: Language) -> None:
+def calendar(device: Device, _: Shown) -> None:
+    open_tab(device, "tab-Calendar")
+
+
+def albums(device: Device, _: Shown) -> None:
+    open_tab(device, "tab-Albums")
+
+
+def select(device: Device, _: Shown) -> None:
     device.tap_tag("select")
     places = [device.photo(nth) for nth in (0, 1, 3, 6, 9, 12)]
     for place in places:
         device.tap(place)
         time.sleep(0.2)
+    device.find("고른 사진 여섯 장", lambda node: is_photo(node) and node["selected"] == "true", len(places) - 1)
 
 
-def viewer(device: Device, _: Language) -> None:
+def viewer(device: Device, _: Shown) -> None:
     device.tap(device.photo(3))
     device.find("사진 띠", lambda node: node["resource-id"] == "filmstrip")
 
 
-def privacy(device: Device, language: Language) -> None:
+def privacy(device: Device, shown: Shown) -> None:
     device.tap_tag("more")
     device.tap_tag("more-About")
-    device.tap_text(string(language, "privacy"))
+    device.tap_text(string(shown.language, "privacy"))
+    promise = string(shown.language, "privacy_promise_detail_with_ads" if shown.ads else "privacy_promise_detail")
+    device.find("광고를 켜고 끈 것에 맞는 안내", lambda node: node["text"] == promise)
 
 
 @dataclass(frozen=True)
 class Scene:
     name: str
     size: tuple[int, int]
-    steps: Callable[[Device, Language], None] = lambda *_: None
+    steps: Callable[[Device, Shown], None] = lambda *_: None
     dark: bool = False
 
 
@@ -171,11 +189,11 @@ def prepare(device: Device, apk: Path) -> None:
         "system time_12_24 24",
     ):
         device.shell(f"settings put {setting}")
-    device.shell(f"setprop persist.sys.timezone Asia/Seoul; date {NOW}; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    device.shell("setprop persist.sys.timezone Asia/Seoul && input keyevent KEYCODE_WAKEUP && wm dismiss-keyguard")
     device.run("install", "-r", str(apk))
     photos = read_photos()
     for folder in {photo.folder for photo in photos}:
-        device.shell(f"mkdir -p /sdcard/{folder}; rm -f /sdcard/{folder}/IMG_*.jpg")
+        device.shell(f"mkdir -p /sdcard/{folder} && rm -f /sdcard/{folder}/IMG_*.jpg")
         device.run("push", *(str(PHOTOS / photo.name) for photo in photos if photo.folder == folder), f"/sdcard/{folder}/")
     (OUT / "fonts").mkdir(exist_ok=True)
     for font in ("Roboto-Regular.ttf", "NotoSansCJK-Regular.ttc"):
@@ -193,8 +211,9 @@ def media_ids(device: Device) -> dict[str, str]:
 
 def fill(device: Device, language: Language) -> None:
     """앱을 처음 깐 것으로 되돌리고, 그 언어의 앨범과 즐겨찾기를 넣는다."""
-    device.shell(f"pm clear {APP}; pm grant {APP} android.permission.READ_MEDIA_IMAGES")
+    device.shell(f"pm clear {APP} && pm grant {APP} android.permission.READ_MEDIA_IMAGES")
     device.shell(f"cmd locale set-app-locales {APP} --locales {language.locale}")
+    device.shell(f"date {NOW}")
     photos, ids = read_photos(), media_ids(device)
     device.shell(f"am start -W -n {ACTIVITY}")
     end = time.monotonic() + WAIT
@@ -225,17 +244,17 @@ def clean_status_bar(device: Device) -> None:
         device.shell(f"am broadcast -a com.android.systemui.demo -e command {command}")
 
 
-def shoot(device: Device, language: Language, scene: Scene, into: Path) -> Path:
-    device.shell(f"am force-stop {APP}")
-    device.shell(f"wm size {scene.size[0]}x{scene.size[1]}; wm density {DENSITY}; cmd uimode night {'yes' if scene.dark else 'no'}")
+def shoot(device: Device, shown: Shown, scene: Scene) -> Path:
+    device.shell(f"am force-stop {APP} && date {NOW}")
+    device.shell(f"wm size {scene.size[0]}x{scene.size[1]} && wm density {DENSITY} && cmd uimode night {'yes' if scene.dark else 'no'}")
     clean_status_bar(device)
     device.shell(f"am start -W -n {ACTIVITY}")
     device.photo(0)
-    scene.steps(device, language)
+    scene.steps(device, shown)
     picture = device.picture()
     if picture.size != scene.size:
         raise SystemExit(f"{scene.name} 의 크기가 {picture.size} 이다.")
-    path = into / language.key / f"{scene.name}.png"
+    path = OUT / ("pictures-with-ads" if shown.ads else "pictures") / shown.language.key / f"{scene.name}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     picture.save(path)
     return path
@@ -248,7 +267,7 @@ def main() -> None:
     parser.add_argument("--languages", nargs="+", choices=[language.key for language in LANGUAGES], default=[it.key for it in LANGUAGES])
     parser.add_argument("--scenes", nargs="+", choices=[scene.name for scene in SCENES], default=[scene.name for scene in SCENES])
     parser.add_argument("--prepared", action="store_true", help="앱과 사진을 이미 넣었다")
-    parser.add_argument("--into", default="pictures", help="build/store 아래의 폴더")
+    parser.add_argument("--ads", action="store_true", help="-Pads=test 로 만든 앱이다. pictures-with-ads 에 둔다")
     asked = parser.parse_args()
     device = Device(asked.serial)
     if not asked.prepared:
@@ -259,7 +278,7 @@ def main() -> None:
         fill(device, language)
         for scene in SCENES:
             if scene.name in asked.scenes:
-                print(shoot(device, language, scene, OUT / asked.into).relative_to(REPO), flush=True)
+                print(shoot(device, Shown(language, asked.ads), scene).relative_to(REPO), flush=True)
 
 
 if __name__ == "__main__":

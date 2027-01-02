@@ -2,11 +2,11 @@
 
 앱 아이콘, 대표 그림, 휴대폰과 폴더블의 화면을 다섯 언어로 만든다. 규격과 장면은 [스토어 글과 그림](../listing.md#만들-그림)에 있다. 만든 것은 모두 `build/store/` 에 놓이고 레포에는 넣지 않는다.
 
-[uv](https://docs.astral.sh/uv/)와 안드로이드 16 구글 API 에뮬레이터가 있어야 한다. 에뮬레이터는 빈 것을 새로 만들어 쓴다. 앱의 자료를 지우고 시계와 화면의 크기를 바꾸며, 목록에 없는 사진이 있으면 멈춘다.
+[uv](https://docs.astral.sh/uv/)와 안드로이드 16 구글 API 에뮬레이터가 있어야 한다. 에뮬레이터는 빈 것을 새로 만들어 쓴다. 앱의 자료와 `DCIM/Camera`, `Download` 의 `IMG_` 사진을 지우고 시계와 화면의 크기를 바꾼다.
 
 ```sh
 ./gradlew :app:assembleBenchmark                     # 줄인 릴리스와 같고 광고가 꺼진 앱
-uv run docs/store/pictures/photos.py                 # 시험 사진을 받는다. 41MB
+uv run docs/store/pictures/photos.py                 # 시험 사진을 받는다. 39MB
 uv run docs/store/pictures/shoot.py --serial emulator-5660
 uv run docs/store/pictures/draw.py                   # 아이콘과 대표 그림. 글꼴을 shoot.py 가 가져오므로 그 뒤에 한다
 uv run docs/store/pictures/check.py --sheet          # 규격을 보고, 언어마다 모아 본 한 장을 만든다
@@ -25,8 +25,10 @@ uv run docs/store/pictures/check.py --sheet          # 규격을 보고, 언어�
 
 ```sh
 ./gradlew :app:assembleBenchmark -Pads=test
-uv run docs/store/pictures/shoot.py --serial emulator-5660 --scenes phone-6-privacy --into pictures-with-ads
+uv run docs/store/pictures/shoot.py --serial emulator-5660 --ads --scenes phone-6-privacy
 ```
+
+찍은 것은 `build/store/pictures-with-ads/` 에 놓인다. 다음에 광고가 꺼진 앱을 찍으려면 앱을 다시 만든다. 사진, 달력, 앨범의 장면에도 광고의 자리가 없어 광고 없애기를 산 앱의 모습이다. 그대로 쓸지는 내기 전에 정한다.
 
 ## 시험 사진
 

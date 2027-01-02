@@ -74,7 +74,9 @@ def svg_of(drawable: str) -> str:
                 shapes.append(f'<g transform="translate({child.get(f"{ANDROID}translateX")} {child.get(f"{ANDROID}translateY")})">')
                 walk(child)
                 shapes.append("</g>")
-            elif child.tag == "path":
+            elif child.tag != "path":
+                raise SystemExit(f"아이콘에 모르는 것이 있다: {child.tag}")
+            else:
                 rule = "evenodd" if child.get(f"{ANDROID}fillType") == "evenOdd" else "nonzero"
                 fill, stroke = paint(child, "fillColor"), paint(child, "strokeColor")
                 width = child.get(f"{ANDROID}strokeWidth", "0")
