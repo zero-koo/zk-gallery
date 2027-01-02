@@ -85,6 +85,36 @@ import XCTest
         XCTAssertTrue(app.buttons["지우기"].appears())
     }
 
+    /// 넘긴 사진과 그 앞의 사진이 함께 없어지면 남은 사진의 번호가 당겨진다.
+    func testStaysOnAPhotoDeletedElsewhereWhileTurningToIt() throws {
+        openLosingTheNextPhoto()
+        let window = app.window.frame
+        let from = CGPoint(x: window.midX + 80, y: window.midY)
+        try turnAndHold(from: from, to: CGPoint(x: from.x - window.width * 0.6, y: from.y))
+    }
+
+    func testStaysOnAPhotoDeletedElsewhereWhileHoldingTheFilmstrip() throws {
+        openLosingTheNextPhoto()
+        let strip = app.otherElements["앞뒤 사진"].firstMatch.frame
+        try turnAndHold(from: CGPoint(x: strip.midX, y: strip.midY), to: CGPoint(x: strip.midX - 40, y: strip.midY))
+    }
+
+    /// 처음 연 사진은 295 이고 다음이 294 다.
+    private func openLosingTheNextPhoto() {
+        open(["-fakeGoneWhenReading", "293,299,298,297,294"])
+        // 열리는 움직임이 끝나기 전의 손짓은 큰 사진이 받지 못한다.
+        XCTAssertTrue(eventually { app.otherElements["앞뒤 사진"].firstMatch.isStill })
+    }
+
+    /// 손을 댄 채 목록이 바뀌기를 기다렸다가 뗀다.
+    private func turnAndHold(from: CGPoint, to: CGPoint) throws {
+        let gone = app.staticTexts["더 이상 없는 사진이에요"]
+        try app.touch([[(0, from), (0.1, from), (0.6, to), (4, to)]]) { XCTAssertTrue(gone.appears()) }
+        // 손을 뗀 뒤에 다른 사진으로 미끄러지지 않는다.
+        sleep(1)
+        XCTAssertTrue(gone.exists)
+    }
+
     func testFavoriteIsAlsoInTheGrid() {
         open(photo: 1)
         app.switches["즐겨찾기"].tap()

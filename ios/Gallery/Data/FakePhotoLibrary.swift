@@ -16,6 +16,9 @@
         private let originals: Originals
         private let spread: FakePlaces
         private var hasFailed = false
+        /// `-fakeGoneWhenReading 293,299,294` 면 293 을 크게 읽기 시작할 때 나머지가 다른 곳에서 지워진다.
+        /// 옆 사진은 지금 사진이 반을 넘어올 때 읽으므로, 넘기는 도중에 목록이 바뀐다.
+        private var goneWhenReading: [Photo.ID]
         let cancelsDeleting: Bool
         var fakeAlbums: FakeAlbums
         private var listeners: [AsyncStream<Void>.Continuation] = []
@@ -39,6 +42,7 @@
             days = (arguments.string(forKey: "fakePhotoDays") ?? "").split(separator: ",").compactMap { Int($0) }
             originals = Originals(in: arguments)
             spread = FakePlaces(in: arguments)
+            goneWhenReading = (arguments.string(forKey: "fakeGoneWhenReading") ?? "").split(separator: ",").map(String.init)
             cancelsDeleting = arguments.bool(forKey: "fakeCancelsDeleting")
             fakeAlbums = FakeAlbums(arguments: arguments)
 
@@ -108,6 +112,11 @@
         }
 
         func image(of photo: Photo.ID, _ wanted: LargeImage) -> AsyncStream<ImageStep> {
+            if photo == goneWhenReading.first {
+                deleted.formUnion(goneWhenReading.dropFirst())
+                goneWhenReading = []
+                announce()
+            }
             let picture = Self.picture(of: photo, part: wanted.part)
             return AsyncStream { continuation in
                 continuation.yield(.image(picture))
