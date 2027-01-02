@@ -61,9 +61,12 @@ import XCTest
 
     func testDeletingShowsTheNextPhoto() {
         open(photo: 4)
-        let before = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '일 '")).firstMatch.label
+        // 올해가 아닌 사진에는 요일이 없다.
+        let date = app.staticTexts.matching(NSPredicate(format: "label MATCHES '.*[0-9]+월 [0-9]+일.*'")).firstMatch
+        XCTAssertTrue(date.appears())
+        let before = date.label
         app.buttons["지우기"].tap()
-        XCTAssertTrue(eventually { app.staticTexts.matching(NSPredicate(format: "label CONTAINS '일 '")).firstMatch.label != before })
+        XCTAssertTrue(eventually { date.exists && date.label != before })
     }
 
     func testCancellingDeletingStaysAndSaysSo() {
