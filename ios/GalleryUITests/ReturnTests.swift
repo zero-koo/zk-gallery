@@ -17,9 +17,10 @@ import notify
     func testComesBackToThePhotoOfTheDayAndItsPanel() {
         launch(["-fakePhotos", "300"])
         app.buttons["달력"].tap()
-        let day = app.buttons.matching(NSPredicate(format: "label ENDSWITH '일, 사진 7장'")).firstMatch
-        XCTAssertTrue(day.appears())
-        day.tap()
+        let days = app.buttons.matching(NSPredicate(format: "label ENDSWITH '일, 사진 7장'"))
+        XCTAssertTrue(days.firstMatch.appears())
+        // 앞의 날은 화면 밖에 미리 놓인 달의 것일 수 있다. 달력은 끝에서 열려 마지막 날은 늘 보인다.
+        days.element(boundBy: days.count - 1).tap()
         XCTAssertTrue(app.photos.element(boundBy: 5).appears())
         app.photos.element(boundBy: 5).tap()
         XCTAssertTrue(app.buttons["정보"].appears())
