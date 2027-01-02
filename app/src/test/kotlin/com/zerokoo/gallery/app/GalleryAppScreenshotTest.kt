@@ -7,6 +7,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.core.ui.TitledScreen
+import com.zerokoo.gallery.data.model.AdFree
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
 import com.zerokoo.gallery.support.UNFOLDED
@@ -55,6 +57,25 @@ class GalleryAppScreenshotTest(
         compose.onNode(hasContentDescription("더보기") and isSelectable()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         captureScreenRoboImage("src/test/snapshots/more-$name.png")
+    }
+
+    @Test
+    fun ad() {
+        compose.setContent { GalleryTheme { PlaceholderApp(adFree = AdFree.NotOwned, photos = { ColorfulScreen() }) } }
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/ad-$name.png")
+    }
+
+    /** 광고가 오지 않았거나 샀는지 아직 모를 때. 목록을 넘겨 짙어진 제목과 광고의 자리가 같은 색이어야 한다. */
+    @Test
+    fun adSpace() {
+        compose.setContent {
+            GalleryTheme {
+                PlaceholderApp(adFree = AdFree.Unchecked, photos = { TitledScreen("달력", scrolled = true) { _, _ -> } })
+            }
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage("src/test/snapshots/ad-space-$name.png")
     }
 
     companion object {

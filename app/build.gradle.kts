@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.HostTestBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.RegularFileProperty
@@ -172,6 +173,9 @@ licensee {
     allow("Apache-2.0")
     // 구글 지도와 거기 딸린 구글 플레이 서비스. 품고 있는 오픈소스의 전문은 assets/licenses/google-play-services.txt 에 있다.
     allowUrl("https://developer.android.com/studio/terms.html")
+    // 광고 SDK 가 받는 checker-qual 과 cronet. 전문은 assets/licenses 에 있다.
+    allow("MIT")
+    allowUrl("https://chromium.googlesource.com/chromium/src/+/refs/heads/main/LICENSE")
     bundleAndroidAsset = true
 }
 
@@ -197,6 +201,8 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.play.services.maps)
+    implementation(libs.ads.mobile.sdk)
+    implementation(libs.play.billing)
     implementation(libs.hilt.work)
     ksp(libs.hilt.work.compiler)
     testImplementation(libs.hilt.android.testing)
@@ -252,7 +258,7 @@ tasks.matching { it.name.startsWith("lintAnalyze") && it.name.endsWith("Test") }
     mustRunAfter(tasks.matching { it.name.matches(writesCode) })
 }
 
-// ── 권한은 허락한 것뿐이다 (docs/adr/0002, 0024) ──
+// ── 권한은 허락한 것뿐이다 (docs/adr/0002, 0024, 0034) ──
 // 라이브러리가 권한을 하나 더 끌어오거나 우리가 하나를 빠뜨리면 빌드에서 멈춘다.
 
 abstract class CheckPermissionsTask : DefaultTask() {
@@ -271,7 +277,7 @@ abstract class CheckPermissionsTask : DefaultTask() {
         val extra = declared - allowed.get()
         val missing = allowed.get() - declared
         check(extra.isEmpty() && missing.isEmpty()) {
-            "합친 매니페스트의 권한이 허락한 것과 다르다. 더 있는 것: $extra, 없는 것: $missing. 까닭은 docs/adr/0002 와 0024 을 본다."
+            "합친 매니페스트의 권한이 허락한 것과 다르다. 더 있는 것: $extra, 없는 것: $missing. 까닭은 docs/adr/0002, 0024, 0034 를 본다."
         }
     }
 }
@@ -282,11 +288,13 @@ val allowedPermissions =
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.ACCESS_MEDIA_LOCATION",
-        // 구글 지도의 그림을 받는다.
+        // 구글 지도의 그림과 광고를 받는다.
         "android.permission.INTERNET",
-        // 구글 지도와 WorkManager 가 더한다.
+        // 「광고 없애기」를 산다. 구글 플레이의 결제 라이브러리가 더한다.
+        "com.android.vending.BILLING",
+        // 구글 지도와 광고 SDK, WorkManager 가 더한다.
         "android.permission.ACCESS_NETWORK_STATE",
-        // WorkManager 가 더한다.
+        // WorkManager 가 쓴다. RECEIVE_BOOT_COMPLETED 는 광고 SDK 가 지워서 앱의 매니페스트에 적는다.
         "android.permission.WAKE_LOCK",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.FOREGROUND_SERVICE",
@@ -304,7 +312,59 @@ val mapsApiKey: Provider<String> =
         .map { it.trim() }
         .orElse("")
 
+// 광고의 번호. 첫 줄은 앱, 둘째 줄은 배너다. 번호가 없는 앱에는 광고도 「광고 없애기」도 없다.
+// 진짜는 레포 밖의 파일에서 읽어 릴리스에만 넣는다. 다른 앱은 -Pads=test 를 줄 때만 구글이 공개한 시험용 번호를 쓴다.
+// 개발하다 진짜 광고를 부르면 계정이 막힐 수 있고, 릴리스에 시험 광고가 들어가면 그대로 깔릴 수 있어 서로 섞지 않는다.
+val noAds = listOf("", "")
+val testAdsIfAsked: Provider<List<String>> =
+    providers
+        .gradleProperty("ads")
+        .map {
+            check(it == "test") { "-Pads 에는 test 만 줄 수 있다. 진짜 광고는 번호 파일이 있는 릴리스에만 나온다." }
+            listOf("ca-app-pub-3940256099942544~3347511713", "ca-app-pub-3940256099942544/6300978111")
+        }.orElse(noAds)
+val realAds: Provider<List<String>> =
+    providers
+        .fileContents(
+            layout.projectDirectory.file(
+                providers.systemProperty("user.home").map { "$it/.config/zk-gallery/admob-ids" },
+            ),
+        ).asText
+        .map { text ->
+            text.trim().lines().map(String::trim).also {
+                check(it.size == 2 && it[0].matches(Regex("""ca-app-pub-\d+~\d+""")) && it[1].matches(Regex("""ca-app-pub-\d+/\d+"""))) {
+                    "~/.config/zk-gallery/admob-ids 의 첫 줄에는 앱 ID, 둘째 줄에는 배너의 광고 단위 ID 가 있어야 한다."
+                }
+                check("3940256099942544" !in text) {
+                    "~/.config/zk-gallery/admob-ids 에 구글의 시험용 번호가 있다. 릴리스에는 진짜 번호만 넣는다."
+                }
+            }
+        }
+
+// ── 번호 파일이 없는 릴리스에는 광고가 없다 (docs/adr/0034) ──
+// 단위 테스트는 디버그에서만 돌아 릴리스에 들어가는 값을 보지 못한다.
+
+abstract class CheckReleaseAdsTask : DefaultTask() {
+    @get:Input
+    abstract val hasIds: Property<Boolean>
+
+    @get:Input
+    abstract val buildConfig: MapProperty<String, String>
+
+    @TaskAction
+    fun check() {
+        val built = buildConfig.get()
+        check(built.getValue("HAS_ADS") == "${hasIds.get()}") { "릴리스의 광고는 번호 파일이 있을 때만 켜져야 한다. 까닭은 docs/adr/0034 를 본다." }
+        check(built.values.none { "3940256099942544" in it }) { "릴리스에 구글의 시험 광고가 들어 있다. 까닭은 docs/adr/0034 를 본다." }
+    }
+}
+
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
+    val ads = if (variant.name == "release") realAds.orElse(noAds) else testAdsIfAsked
+    listOf("ADS_APP_ID", "ADS_BANNER_ID").forEachIndexed { line, name ->
+        variant.buildConfigFields?.put(name, ads.map { BuildConfigField("String", "\"${it[line]}\"", null) })
+    }
+    variant.buildConfigFields?.put("HAS_ADS", ads.map { BuildConfigField("boolean", "${it[0].isNotEmpty()}", null) })
     variant.manifestPlaceholders.put("mapsApiKey", mapsApiKey)
     val task =
         tasks.register<CheckPermissionsTask>("check${variant.name.replaceFirstChar { it.uppercaseChar() }}Permissions") {
@@ -321,4 +381,13 @@ extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { varia
         }
     // Run as part of `check` (the standard Gradle verification lifecycle task).
     tasks.named("check").configure { dependsOn(task) }
+    if (variant.name == "release") {
+        val adsTask =
+            tasks.register<CheckReleaseAdsTask>("checkReleaseAds") {
+                hasIds.set(realAds.map { true }.orElse(false))
+                variant.buildConfigFields?.let { fields -> buildConfig.set(fields.map { all -> all.mapValues { "${it.value.value}" } }) }
+            }
+        // 릴리스를 만들 때마다 돌아, 잘못 켜진 릴리스는 만들어지지 않는다.
+        tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(adsTask) }
+    }
 }

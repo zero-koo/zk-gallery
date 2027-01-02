@@ -13,6 +13,7 @@
 
     <string name="permission_message">如要在這裡查看相片，請允許存取相片</string>
     <string name="permission_promise">你的相片不會離開這部裝置。\n只有在查看地圖時才會使用網際網路。</string>
+    <string name="permission_promise_with_ads">你的相片不會離開這部裝置。\n網際網路只用於地圖、廣告和購買。</string>
     <string name="permission_allow">允許</string>
     <string name="permission_settings_hint">請在設定的「權限」中允許存取相片或媒體。</string>
     <string name="open_settings">開啟設定</string>
@@ -214,6 +215,17 @@
     <string name="rebuild_index_detail">日曆與相片不一致時請使用這項功能。收藏、相簿和標籤都會保留。</string>
     <string name="index_rebuilt">已重新建立索引</string>
     <string name="index_not_rebuilt">無法重新建立索引。請稍後再試一次。</string>
+    <string name="ads">廣告</string>
+    <string name="remove_ads">移除廣告</string>
+    <string name="remove_ads_detail">購買一次，相片、日曆和相簿上方的廣告就會消失。使用相同 Google 帳號的其他 Android 裝置上也會消失。</string>
+    <string name="remove_ads_pending">正在等待付款完成。完成後廣告就會消失。</string>
+    <string name="remove_ads_owned">已移除廣告。謝謝你。</string>
+    <string name="restore_purchase">還原購買</string>
+    <string name="restore_purchase_detail">如果你以前買過卻仍看到廣告，請輕觸這裡。不會再次收費。</string>
+    <string name="ads_removed">已移除廣告</string>
+    <string name="purchase_not_found">這個 Google 帳號沒有購買記錄</string>
+    <string name="store_no_answer">無法向 Google Play 詢問。請稍後再試一次。</string>
+    <string name="remove_ads_not_sold">未能完成購買。請查看 Google Play，然後再試一次。</string>
     <string name="crash_log">錯誤記錄</string>
     <string name="keep_crash_log">保留錯誤記錄</string>
     <string name="keep_crash_log_detail">應用程式意外停止時，只會在這部裝置上記下原因。不會記下相片名稱、路徑，以及相簿和標籤的名稱。關閉這項功能後也會刪除現有的記錄。</string>
@@ -230,18 +242,24 @@
     <string name="privacy_detail">這個應用程式會看到什麼、保存在哪裡</string>
     <string name="open_source_licenses">開放原始碼授權</string>
     <string name="open_source_licenses_detail">這個應用程式包含的程式庫</string>
-    <string name="libraries_intro">這個應用程式包含下列開放原始碼程式庫，以及 Google 的 Material Symbols 圖示，均採用 Apache License 2.0 授權。DataStore 中的 Protocol Buffers 採用 BSD 3-Clause 授權。日期數字使用的 Barlow Semi Condensed 字型採用 SIL Open Font License 1.1 授權。Google 地圖和 Google Play 服務的程式庫採用 Android SDK 授權，其中包含其他開放原始碼軟體。</string>
+    <string name="libraries_intro">這個應用程式包含下列開放原始碼程式庫，以及 Google 的 Material Symbols 圖示，均採用 Apache License 2.0 授權。DataStore 中的 Protocol Buffers 採用 BSD 3-Clause 授權。日期數字使用的 Barlow Semi Condensed 字型採用 SIL Open Font License 1.1 授權。Google 地圖、Google 廣告、Google Play 付款和 Google Play 服務的程式庫採用 Android SDK 授權，其中包含其他開放原始碼軟體。Checker Framework 的註解採用 MIT 授權，Cronet 採用 BSD 3-Clause 授權。</string>
     <string name="show_license">閱讀授權全文</string>
     <string name="license_text">授權全文</string>
 
     <string name="privacy_promise">你的相片不會離開這部裝置</string>
     <string name="privacy_promise_detail">應用程式的開發者不會收集任何資料。相片和記錄都留在這部裝置上，只有在查看地圖時才會使用網際網路。沒有帳號，也沒有廣告。</string>
+    <string name="privacy_promise_detail_with_ads">應用程式的開發者不會收集任何資料。相片和記錄都留在這部裝置上。只有在查看地圖、接收廣告，以及向 Google Play 詢問你是否購買了「移除廣告」時，才會使用網際網路。沒有帳號。</string>
     <string name="privacy_kept">保存在裝置上的內容</string>
     <string name="privacy_kept_detail">應用程式內會保存用來依日期快速尋找的相片清單、收藏、我的相簿、標籤、設定，以及縮小的預覽圖。只有在你自行開啟讀取拍攝地點後，才會一併保存相片檔案中記錄的緯度和經度。關閉這項功能後會立即刪除；如果取消權限，則會在下次開啟應用程式時刪除。其他應用程式無法查看這些內容，也不會納入 Google 備份或轉移到新裝置。刪除應用程式時會一併刪除。相片仍會留在裝置上。從其他應用程式開啟的相片只會顯示，不會複製。</string>
     <string name="privacy_map">查看地圖時</string>
     <string name="privacy_map_detail">開啟地圖畫面時，會連線到 Google 地圖下載地圖影像。在此之前不會連線。相片、拍攝地點清單和圖釘的位置都不會傳送。不過，地圖開啟時會顯示你拍攝相片的地區，因此 Google 會知道你正在查看哪個地區的地圖。下載的地圖影像也會留在這個應用程式內，關閉讀取拍攝地點後仍可能保留。清除應用程式的儲存空間或刪除應用程式後就會移除。\n\nGoogle 地圖也會收集你的 IP 位址、裝置型號和 Android 版本、移動和縮放地圖的操作、地圖發生的錯誤，以及只在這個應用程式中使用的識別碼。Google 如何使用這些資料，請參閱 Google 的隱私權政策。\n\n輕觸「Google 地圖」或「在 Google 地圖中開啟」時，所選的那一個圖釘的緯度和經度會傳送到 Google 地圖應用程式。沒有輕觸就不會傳送。</string>
+    <string name="privacy_ads">廣告</string>
+    <string name="privacy_ads_detail">相片、日曆和相簿畫面的上方會顯示 Google 廣告。相片、相簿和標籤的名稱、拍攝地點，以及你搜尋的文字，都不會交給廣告。\n\n為了接收廣告而連線到 Google 時，Google 會收集 IP 位址和由此推測的大致地區、裝置型號和 Android 版本、螢幕大小和語言、開啟應用程式以及看到或輕觸廣告的情形、廣告發生的錯誤和速度、在這個應用程式中使用的識別碼，以及與裝置上已登入帳號相關的假名識別碼。Google 用這些資料來顯示和計算廣告，並防止虛假的輕觸。\n\n應用程式會要求不根據你的興趣選擇廣告，也移除了讀取裝置廣告 ID 的權限。輕觸廣告會開啟瀏覽器或 Google Play，之後適用它們各自的政策。</string>
+    <string name="privacy_purchase">移除廣告</string>
+    <string name="privacy_purchase_detail">每次開啟應用程式時，都會向裝置上的 Google Play 詢問你是否購買了「移除廣告」。如果買了，就只在裝置上記下這一點，不會連線到廣告。付款由 Google Play 處理，應用程式看不到你的卡號或姓名。付款程式庫會將是否成功和發生的錯誤告知 Google，購買之後也是如此。</string>
     <string name="privacy_permissions">使用的權限</string>
     <string name="privacy_permissions_detail">應用程式會要求查看相片的權限。從 Android 14 起，你可以只提供選取的相片。只有在你開啟讀取拍攝地點時，才會要求讀取拍攝地點的權限。Android 有時會不經詢問就允許，因此應用程式會先告知你。不會使用得知裝置目前位置的權限。\n\n有些權限不會詢問就使用。連線到網際網路只用於下載地圖。查看是否已連上網路、讓裝置暫時保持喚醒、得知裝置已開機，以及在背景執行，都是地圖和索引所用的程式庫加入的。</string>
+    <string name="privacy_permissions_detail_with_ads">應用程式會要求查看相片的權限。從 Android 14 起，你可以只提供選取的相片。只有在你開啟讀取拍攝地點時，才會要求讀取拍攝地點的權限。Android 有時會不經詢問就允許，因此應用程式會先告知你。不會使用得知裝置目前位置的權限。\n\n有些權限不會詢問就使用。連線到網際網路只用於地圖、廣告和購買。透過 Google Play 付款用於「移除廣告」。查看是否已連上網路、讓裝置暫時保持喚醒、得知裝置已開機，以及在背景執行，都是地圖、廣告和索引所用的程式庫會用到的。</string>
     <string name="privacy_sharing">分享時</string>
     <string name="privacy_sharing_detail">只有在你輕觸「分享」並選擇應用程式後，相片才會傳送到該應用程式。傳送的是原始檔案，因此可能包含拍攝日期、地點和相機等資訊。相片會如何使用，取決於該應用程式。</string>
     <string name="privacy_crash_log">錯誤記錄</string>

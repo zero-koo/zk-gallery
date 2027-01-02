@@ -1,11 +1,13 @@
 package com.zerokoo.gallery.feature.settings
 
 import android.content.Intent
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -13,21 +15,32 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import com.zerokoo.gallery.app.PlaceholderApp
 import com.zerokoo.gallery.core.theme.GalleryTheme
+import com.zerokoo.gallery.data.billing.StorePurchase
+import com.zerokoo.gallery.data.billing.StoreUpdate
 import com.zerokoo.gallery.data.model.CrashLog
 import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
+import com.zerokoo.gallery.data.repository.AdFreeRepository
+import com.zerokoo.gallery.data.repository.AdFreeRepositoryImpl
 import com.zerokoo.gallery.data.repository.CrashLogRepository
 import com.zerokoo.gallery.data.repository.IndexRepository
+import com.zerokoo.gallery.data.repository.NoAdsRepository
 import com.zerokoo.gallery.data.repository.ThemeRepository
 import com.zerokoo.gallery.support.FakeGridSettings
+import com.zerokoo.gallery.support.FakePlayStore
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule
@@ -79,7 +92,16 @@ class SettingsFlowTest {
             }
         }
 
-    private val settings by lazy { SettingsViewModel(themes, grid, crashLogs, index) }
+    private val store = FakePlayStore()
+    private var adFree: AdFreeRepository =
+        AdFreeRepositoryImpl(
+            ApplicationProvider.getApplicationContext(),
+            store,
+            CoroutineScope(Dispatchers.Unconfined),
+            Dispatchers.Unconfined,
+        )
+
+    private val settings by lazy { SettingsViewModel(themes, grid, crashLogs, index, adFree) }
 
     @Before
     fun showApp() {
@@ -113,7 +135,14 @@ class SettingsFlowTest {
 
     private fun chip(text: String) = compose.onNode(hasText(text) and isSelectable())
 
-    private val crashLogSwitch get() = compose.onNode(isToggleable()).performScrollTo()
+    /** 화면의 끝에 있다. 끝까지 넘기지 않으면 메뉴에 가려 메뉴가 대신 눌린다. */
+    private fun scrollToCrashLog() = compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+
+    private val crashLogSwitch: SemanticsNodeInteraction
+        get() {
+            scrollToCrashLog()
+            return compose.onNode(isToggleable())
+        }
 
     @Test
     fun `the theme and the columns are chosen with one tap`() {
@@ -128,6 +157,35 @@ class SettingsFlowTest {
         chip("6열").assertIsSelected()
         themes.theme.value shouldBe ThemeChoice.Dark
         grid.densities.value shouldBe Densities(narrow = Density.Six)
+    }
+
+    @Test
+    fun `buying from the settings removes the offer and says so`() {
+        openFromMore("설정")
+        compose.onNodeWithText("광고 없애기").performScrollTo()
+        compose.onNodeWithText("₩3,300").assertExists()
+        store.outcome = StoreUpdate.Changed(listOf(StorePurchase("token", isPaid = true, isAcknowledged = false)))
+
+        press("광고 없애기")
+
+        compose.onNodeWithText("광고를 없앴어요").assertExists()
+        compose.onNodeWithText("산 것 되찾기").assertDoesNotExist()
+        compose.onNodeWithText("₩3,300").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an app built without ads has nothing to buy or restore`() {
+        adFree = NoAdsRepository
+        openFromMore("설정")
+        compose.onNodeWithText("오류 기록").assertExists()
+        for (text in listOf("광고", "광고 없애기", "산 것 되찾기", "광고를 없앴어요. 고마워요.")) compose.onNodeWithText(text).assertDoesNotExist()
+    }
+
+    @Test
+    fun `restoring says when nothing was bought`() {
+        openFromMore("설정")
+        press("산 것 되찾기")
+        compose.onNodeWithText("지금 구글 계정으로 산 기록이 없어요").assertExists()
     }
 
     @Test
@@ -190,7 +248,8 @@ class SettingsFlowTest {
     fun `the whole crash log is read before it can be shared`() {
         crashLogs.log.value = CrashLog(enabled = true, text = "java.lang.IllegalStateException")
         openFromMore("설정")
-        press("오류 기록 보기")
+        scrollToCrashLog()
+        compose.onNodeWithText("오류 기록 보기").performClick()
         compose.onNodeWithText("java.lang.IllegalStateException").assertExists()
         compose.onNodeWithContentDescription("공유").performClick()
         val sent = shadowOf(compose.activity).nextStartedActivity.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!

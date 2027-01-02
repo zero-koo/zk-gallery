@@ -14,17 +14,83 @@
    - 문의용 이메일. 스토어와 웹에 보인다. 개인 메일함은 쓰지 않는다.
    - 스토어에 보일 개발자 이름.
    - 실명이 보여도 되는지. 개인 계정은 스토어에 법적 이름, 나라, 개발자 이메일이 보인다. 한국의 개인 개발자는 전화번호도 보인다. 싫으면 계정을 만들기 전에 멈춘다.
+   - **집 주소가 보여도 되는지.** 앱 안에서 돈을 받으면 개인 계정은 [주소가 모두](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en) 스토어에 보인다. 싫으면 사업자 주소를 쓰거나 [광고를 끈 채 낸다](#광고를-끈-채-낸다면).
+   - 광고 없애기의 가격.
    - 패키지 이름 `com.zerokoo.gallery`. 한 번 올리면 바꿀 수 없다.
 2. **(오너)** [Play 개발자 계정](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en)을 만든다. 25달러를 한 번 낸다. 신분증과 본인 이름의 카드를 달라고 할 수 있다. 유럽에 보일 거래자(trader) 여부도 묻는다. 이미 있으면 만든 날을 본다. 2023년 11월 13일까지 만든 개인 계정은 10번과 11번의 신청을 건너뛰고 바로 프로덕션에 낸다. 3번은 Console 이 물을 때만 한다.
 3. **(오너)** 폴드8 에 Play Console 앱을 깔고 [기기를 확인](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en)한다.
 4. [개인정보처리방침을 올린다](#개인정보처리방침-올리기). 앱 안의 안내에도 문의처와 시행일을 더한다.
 5. [성능 기준](v1.md#성능-기준-13)을 모두 지켰는지 본다(zk-gallery#13). 그 뒤에 [스토어의 그림](../store/listing.md#만들-그림)을 만든다.
-6. **(오너)** Play Console 에서 앱을 만든다. 이름은 `zk-gallery`, 기본 언어는 한국어, 앱, 무료다.
+6. **(오너)** Play Console 에서 앱을 만든다. 이름은 `zk-gallery`, 기본 언어는 한국어, 앱, 무료다. 광고와 앱 안에서 사는 것이 있어도 앱은 무료다. [광고와 결제를 준비](#광고와-결제)한다.
 7. **(오너)** [업로드 키를 만들고 서명한 번들을 만든다](#서명한-릴리스-빌드).
 8. **(오너)** 내부 테스트에 번들을 올리고 자기 계정을 테스터로 넣는다. 자동 보호(Automatic protection)는 켜지 않는다. 앱에 코드를 더하고 [가끔 연결을 요구한다](https://support.google.com/googleplay/android-developer/answer/10183279?hl=en). 폴드8 에서 Play 로 깔아 [확인 목록](#폴드8-에서-볼-것)을 마친다.
 9. **(오너)** 스토어 글과 그림을 넣고 양식에 답한다.
 10. **(오너)** 비공개 테스트를 열고 테스터를 모은다. **12명 이상이 14일 동안 끊기지 않고** 참여해야 한다. 내부 테스트의 날은 세지 않는다. 받은 의견과 고친 것을 적어 둔다. 다음 단계에서 묻는다.
 11. **(오너)** 대시보드에서 프로덕션 접근을 신청한다. 보통 7일 안에 답이 온다. 받으면 프로덕션에 낸다.
+
+## 광고와 결제
+
+**광고는 꺼져 있다.** 아래의 번호 파일이 있는 컴퓨터에서 만든 릴리스에서만 켜진다. 파일이 없으면 광고와 그 자리, 「광고 없애기」가 모두 없고, 광고 SDK 도 결제도 시작하지 않는다. 스토어의 [글](../store/listing.md), [개인정보처리방침](../store/privacy-policy.md), [양식의 답](../store/console-answers.md)은 모두 켠 앱의 것이다.
+
+| 만드는 앱 | 광고 |
+|---|---|
+| 릴리스, `admob-ids` 가 없을 때 | 없음 |
+| 릴리스, `admob-ids` 가 있을 때 | 진짜 광고 |
+| 디버그와 속도를 재는 앱 | 없음 |
+| 디버그와 속도를 재는 앱, `-Pads=test` 를 줄 때 | 구글의 시험 광고. 릴리스에는 듣지 않는다 |
+
+켜기 전에 시험 광고와 가짜 결제로 본 것까지 있다. 계정이 생기면 이렇게 잇는다. 까닭은 [ADR 0034](../adr/0034-ads-at-the-top-and-one-purchase-removes-them.md)에 있다.
+
+1. **(오너)** Play Console 에서 판매자(결제) 프로필을 만든다.
+2. **(오너)** 한 번 사는 상품을 만든다. 상품 ID 는 `remove_ads`, 이름은 「광고 없애기」/「Remove ads」이고 소비되지 않는 것이다. ID 는 바꿀 수 없다. 가격을 정하고 켠다.
+3. **(오너)** [AdMob](https://admob.google.com) 계정을 만들고 안드로이드 앱과 배너 광고 단위 하나를 만든다. 새로 고침은 구글이 정하게 둔다. 관심사에 맞춘 광고는 앱이 끈다.
+4. **(오너)** `~/.config/zk-gallery/admob-ids` 를 만든다. 첫 줄에 앱 ID(`~` 가 있다), 둘째 줄에 배너의 광고 단위 ID(`/` 가 있다)를 적는다. **이 파일이 광고를 켜는 스위치다.** 그 뒤에 이 컴퓨터에서 만드는 릴리스에는 모두 진짜 광고가 나온다. 끄려면 파일을 다른 곳으로 옮긴다. 모양이 틀리거나 시험용 번호가 들어 있으면 릴리스를 만들지 못한다. **레포에 넣지 않는다.**
+5. **(오너)** 배포할 나라에서 **유럽경제지역, 영국, 스위스를 뺀다.** 구글은 이곳에서 동의 창을 요구하고, 앱에는 아직 없다.
+6. **(오너)** 개인정보처리방침을 올린 `github.io` 에 [`app-ads.txt`](https://support.google.com/admob/answer/9363762?hl=en) 를 둔다. 스토어의 개발자 웹사이트가 그 주소여야 하고, 파일은 `https://zero-koo.github.io/app-ads.txt` 처럼 맨 위에 있어야 해서 `zero-koo.github.io` 레포가 따로 필요하다.
+7. **(오너)** Console 의 「라이선스 테스트」에 자기 계정을 넣는다. 넣은 계정은 돈을 내지 않고 산다.
+
+자기 광고를 누르지 않는다. 폴드8 을 AdMob 의 시험 기기로 넣은 뒤에 진짜 번호의 앱을 켠다.
+
+### 광고를 끈 채 낸다면
+
+번호 파일이 없는 컴퓨터에서 만들면 된다. 앱 안의 글은 저절로 광고가 없는 것으로 바뀐다. 스토어와 웹의 글은 손으로 바꾼다.
+
+- 스토어 글과 개인정보처리방침은 광고를 넣기 전의 다섯 언어 글을 쓴다. 커밋 `0a5a644` 의 `docs/store/listing.md` 와 `docs/store/privacy-policy.md` 에 있다. 방침의 「쓰는 권한」에는 다섯 언어 모두 아래의 줄을 더한다. 권한이 매니페스트에 남기 때문이다.
+  - 구글 플레이로 결제하기(`com.android.vending.BILLING`): 이 앱에서는 쓰지 않습니다.
+  - Paying through Google Play (`com.android.vending.BILLING`): not used in this app.
+  - Google Play で支払う（`com.android.vending.BILLING`）: このアプリでは使いません。
+  - 透過 Google Play 付款（`com.android.vending.BILLING`）：此應用程式不會使用。
+  - Pagar con Google Play (`com.android.vending.BILLING`): esta app no lo usa.
+- 양식에서는 광고 「없음」, 앱 안에서 사는 것 없음으로 답하고, 데이터 안전에서 [광고 SDK 의 표](../store/console-answers.md#데이터-안전)와 결제의 줄을 뺀다.
+- 꺼져 있어도 결제 권한(`com.android.vending.BILLING`)은 매니페스트에 남는다. Play 가 앱 안에서 사는 것이 있다고 볼 수 있다. 내기 전에 Console 에서 확인한다.
+- 나중에 켜서 낼 때는 글과 양식을 앱보다 먼저 바꾼다.
+
+### 광고 SDK 를 올릴 때
+
+사진과 이름이 광고에 가지 않는지 다시 본다. 이 확인은 테스트로 돌지 않는다.
+
+1. 이름에 표식을 넣은 사진, 앨범, 태그를 에뮬레이터에 만든다.
+2. 버릴 작업 폴더에서 `network_security_config` 에 mitmproxy 의 인증서를 넣어 `-Pads=test` 로 디버그 앱을 만든다. 커밋하지 않는다.
+3. `mitmdump -w flows` 를 켜고 에뮬레이터의 `http_proxy` 를 거기로 돌린다. 사진, 달력, 앨범을 오가고 사진을 하나 연다.
+4. 요청의 주소, 머리글, 본문(gzip 을 풀고)에서 표식, 사진의 번호, `content://`, 위도와 경도 모양을 찾는다. 앱의 패키지 이름도 찾아서 찾는 법이 맞는지 확인한다.
+5. 광고 요청에 `rdp=1`, `ppt=1`, `adid_p=0` 이 있는지 본다. 산 것으로 적은 앱에서는 광고 요청이 하나도 없어야 한다.
+
+### 계정이 생기면 볼 것
+
+내부 테스트로 Play 에서 깐 앱과 라이선스 테스터 계정으로 본다. 지금은 가짜로만 본 것들이다(`AdFreeRepositoryImplTest`, `StoreUpdateTest`).
+
+- [ ] 설정의 광고 묶음에 Console 에서 정한 가격이 나온다.
+- [ ] 결제 창을 열고 뒤로 간다. 아무 알림 없이 광고가 그대로다.
+- [ ] 「항상 승인」 시험 카드로 산다. 광고와 그 자리가 바로 사라지고 「광고를 없앴어요」가 나온다. 3분 뒤에도 돈이 돌아오지 않는다. 돌아오면 구글에 확인하지 못한 것이다.
+- [ ] 앱을 지우고 다시 깐다. 광고가 뜨지 않는다. 처음 켤 때 빈 자리가 잠깐 보였다가 사라질 수 있다.
+- [ ] 같은 계정의 다른 기기에서도 광고가 없다.
+- [ ] 비행기 모드로 새로 켠다. 산 앱에는 광고의 자리도 없다.
+- [ ] 「느린 시험 카드, 몇 분 뒤 승인」으로 산다. 기다린다는 글이 나오고 광고는 그대로다. 승인되면 앱을 켜 둔 채로도, 껐다 켜도 광고가 사라진다. 「몇 분 뒤 거절」이면 살 수 있는 처음으로 돌아온다.
+- [ ] 「항상 거절」 카드로 산다. 사지 못했다는 알림이 나온다.
+- [ ] Console 의 주문 관리에서 환불하고 권한을 거둔다. 앱을 껐다 켜면 광고가 돌아온다.
+- [ ] [Play Billing Lab](https://play.google.com/store/apps/details?id=com.google.android.apps.play.billingtestcompanion) 으로 다른 나라의 가격을 본다.
+- [ ] 진짜 번호의 앱에서 광고의 그림이 깨지지 않고 나온다. 깨지면 `adb logcat` 에서 `net_error -202` 를 찾는다. 막힌 구글의 주소를 `network_security_config` 에 더할지 정한다.
+- [ ] 접은 화면과 펼친 화면에서 광고가 잘리지 않고, 제목의 단추를 누르다 광고가 눌리지 않는다.
 
 ## 개인정보처리방침 올리기
 
@@ -63,6 +129,7 @@ AAB=app/build/outputs/bundle/release/app-release.aab
 ### 판마다
 
 - 지도의 키 파일(`~/.config/zk-gallery/maps-api-key`)이 있는 컴퓨터에서 만든다. 없으면 지도 없는 앱이 된다. 구글 콘솔에서 그 키에 `com.zerokoo.gallery` 와 **Play 앱 서명**의 SHA-1 을 더해야 Play 에서 깐 앱에 지도가 나온다([ADR 0024](../adr/0024-only-the-map-uses-the-internet.md#키)).
+- 광고의 번호 파일(`~/.config/zk-gallery/admob-ids`)이 있는 컴퓨터에서 만든다. 없으면 광고가 꺼진 앱이 된다. 빌드한 뒤 `app/build/generated/source/buildConfig/release` 의 `HAS_ADS` 가 내려던 것과 같은지 본다.
 - `app/build.gradle.kts` 의 `versionCode` 를 하나 올린다. 한 번 올린 번호는 다시 쓸 수 없다. 처음은 1 이다. `versionName` 은 지금 `0.1.0` 이다.
 - 올린 커밋을 적고 `app/build/outputs/mapping/release/mapping.txt` 를 남겨 둔다. R8 이 줄 번호를 바꾸므로 이것이 있어야 사용자가 보낸 오류 기록에서 원래 줄을 찾는다. Play 는 번들에 든 것을 [스스로 쓴다](https://support.google.com/googleplay/android-developer/answer/9848633?hl=en).
 - Play 에서 깐 앱에서 지도가 나오는지 본다(확인 목록의 4번).
@@ -93,7 +160,7 @@ AAB=app/build/outputs/bundle/release/app-release.aab
 - [ ] 4. 안드로이드 설정의 앱 권한에 기기의 위치가 없다. 비행기 모드를 끄고 지도를 열어 「시작」을 누르면 지도와 핀이 나온다. 다시 비행기 모드를 켜고 안 본 지역으로 옮기면 인터넷을 확인하라는 알림이 나온다.
 - [ ] 5. 같은 곳에서 사진 권한을 일부 허용으로 바꾸고 앱으로 돌아온다. 고른 사진만 나오고 위에 「고른 사진 N장 · 바꾸기」가 있다.
 - [ ] 6. **바꾸기**를 누르면 사진을 고르는 화면이 열린다. 한 장을 더 고르면 앱에도 나온다. 그다음 안드로이드 설정에서 모두 허용으로 되돌린다. 모든 사진이 최근 것부터 다시 나온다.
-- [ ] 7. 비행기 모드인 채로 사진, 전체 화면, 달력, 앨범, 즐겨찾기, 휴지통, 설정, 앱 정보를 모두 연다. 멈추거나 빈 곳이 없다.
+- [ ] 7. 비행기 모드인 채로 사진, 전체 화면, 달력, 앨범, 즐겨찾기, 휴지통, 설정, 앱 정보를 모두 연다. 멈추지 않고, 광고를 켠 앱에는 광고의 자리에 「광고」라고 적은 판만 있다.
 
 ### 접고 펴기
 
@@ -161,12 +228,14 @@ AAB=app/build/outputs/bundle/release/app-release.aab
 | 무엇 | 지금의 규칙 | 이 앱 |
 |---|---|---|
 | [출시 전 테스트](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) | 2023-11-13 뒤에 만든 개인 계정은 비공개 테스트에 12명 이상이 14일 동안 이어서 참여해야 프로덕션을 신청할 수 있다. 공개 테스트도 그 뒤에 열린다 | 계정을 만든 날에 달렸다 |
-| [계정에 보이는 정보](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en) | 개인 계정은 법적 이름, 나라, 개발자 이메일이 보인다. 돈을 받으면 주소도 모두 보인다. [한국의 개인 개발자](https://support.google.com/googleplay/android-developer/answer/6223646?hl=en)는 확인한 전화번호도 보인다 | 무료이고 사는 것이 없어 주소는 보이지 않는다 |
+| [계정에 보이는 정보](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en) | 개인 계정은 법적 이름, 나라, 개발자 이메일이 보인다. 돈을 받으면 주소도 모두 보인다. [한국의 개인 개발자](https://support.google.com/googleplay/android-developer/answer/6223646?hl=en)는 확인한 전화번호도 보인다 | 앱 안에서 광고 없애기를 팔아 **주소가 모두 보인다** |
 | [target API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en) | 2026-08-31 부터 새 앱과 업데이트는 API 36 이상 | `targetSdk = 36` 으로 맞다. 2025년과 2026년에 모두 8월 31일에 올랐다 |
-| [16KB 페이지](https://developer.android.com/guide/practices/page-sizes?hl=en) | API 35 이상을 목표로 하는 앱은 64비트 기기의 16KB 페이지를 지원해야 한다. 2027-02-01 부터 지원하지 않는 업데이트를 낼 수 없다 | 릴리스 APK 의 64비트 `.so` 넷이 모두 16KB 로 맞춰져 있다(`zipalign -c -P 16 4` 와 ELF 헤더로 봤다) |
+| [16KB 페이지](https://developer.android.com/guide/practices/page-sizes?hl=en) | API 35 이상을 목표로 하는 앱은 64비트 기기의 16KB 페이지를 지원해야 한다. 2027-02-01 부터 지원하지 않는 업데이트를 낼 수 없다 | 광고와 결제를 넣은 뒤에도 릴리스 APK 의 64비트 `.so` 넷이 모두 16KB 로 맞춰져 있다(`zipalign -c -P 16 4` 와 ELF 헤더로 봤다) |
 | [사진 권한](https://support.google.com/googleplay/android-developer/answer/14115180?hl=en) | 핵심 기능에 넓은 권한이 필요한 앱만 쓰고 신고한다. 갤러리를 예로 든다. 모두 허용하지 않은 사용자도 쓸 수 있게 한다 | [답](../store/console-answers.md#사진과-동영상-권한) |
 | [데이터 안전](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) | 모으는 것이 없어도 비공개 테스트부터 양식을 낸다 | [답](../store/console-answers.md#데이터-안전) |
 | [개인정보처리방침](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) | 앱 안과 Console 에 모두 둔다. 개발자와 문의처, 보고 쓰고 나누는 자료, 보호, 두는 기간과 지우기를 적고 제목에 개인정보처리방침임을 밝힌다 | [글](../store/privacy-policy.md) |
+| [광고](https://support.google.com/googleplay/android-developer/answer/9857753?hl=en) | 앱의 등급에 맞는 광고만. 누르던 자리에 갑자기 나오거나 앱의 단추처럼 보이면 안 된다. 2026-12-27 에 확인 | 자리를 미리 비우고 등급을 G 로 둔다([ADR 0034](../adr/0034-ads-at-the-top-and-one-purchase-removes-them.md)) |
+| [배너의 자리](https://support.google.com/admob/answer/6128877?hl=en) | 누르는 것과 사진 옆에 붙이거나 내용과 겹치지 않는다. 2026-12-27 에 확인 | 제목 위에 두고 틈을 비운다 |
 | [그 주소](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en) | 로그인과 지역 제한 없이 열리는 웹 쪽이어야 한다. PDF 와 남이 고칠 수 있는 문서는 안 된다 | GitHub Pages 의 한 쪽 |
 | [앱 서명](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en) | 새 앱은 번들(AAB)로 올리고 구글이 앱 서명 키를 갖는다. 업로드 키는 RSA 2048비트 이상 | [방법](#서명한-릴리스-빌드) |
 | [글](https://support.google.com/googleplay/android-developer/answer/9898842?hl=en)과 그림 | 실제 기능만 적는다. 순위, 가격, 후기, 이모지를 이름에 쓰지 않는다 | [글과 규격](../store/listing.md) |

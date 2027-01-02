@@ -29,7 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,6 +59,9 @@ import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 /** 제목의 높이. 고르는 동안의 단추도 이 안에 놓여, 고르기를 시작해도 아래의 사진이 움직이지 않는다. */
 private val TitleHeight = 64.dp
 
+/** 제목의 바탕색을 위에 놓인 광고의 자리에 알린다. 둘 사이에 금이 보이지 않게 함께 칠한다. */
+val LocalOnBarColor = staticCompositionLocalOf<(Color) -> Unit> { {} }
+
 /** 제목과 달이 [TitleHeight] 안에 함께 들어가는 가장 큰 글자. */
 private const val MAX_TWO_LINE_FONT_SCALE = 1.3f
 
@@ -78,6 +83,8 @@ fun TitledScreen(
     content: @Composable (barColor: Color, listPadding: PaddingValues) -> Unit,
 ) {
     val barColor = MaterialTheme.colorScheme.run { if (scrolled) surfaceContainer else surface }
+    val onBarColor = LocalOnBarColor.current
+    SideEffect { onBarColor(barColor) }
     Scaffold(
         topBar = {
             val backdrop = rememberBackdrop()

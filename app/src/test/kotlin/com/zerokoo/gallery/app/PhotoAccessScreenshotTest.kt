@@ -12,6 +12,7 @@ import com.zerokoo.gallery.feature.permission.PermissionScreen
 import com.zerokoo.gallery.support.DrawnPhotos
 import com.zerokoo.gallery.support.FOLDED
 import com.zerokoo.gallery.support.PHONE
+import com.zerokoo.gallery.support.SPANISH
 import com.zerokoo.gallery.support.UNFOLDED
 import com.zerokoo.gallery.support.photosByDay
 import com.zerokoo.gallery.support.screenRule
@@ -63,6 +64,7 @@ class PhotoAccessScreenshotTest(
         val content: @Composable () -> Unit,
     ) {
         Ask({ PermissionScreen(canAsk = true, onAllow = {}, onOpenSettings = {}) }),
+        AskWithAds({ PermissionScreen(canAsk = true, onAllow = {}, onOpenSettings = {}, hasAds = true) }),
         Settings({ PermissionScreen(canAsk = false, onAllow = {}, onOpenSettings = {}) }),
         Picked({ Grid(photosByDay(YearMonth.of(2026, 6) to 5, YearMonth.of(2026, 5) to 7, perDay = 3), partialAccess = true) }),
         NonePicked({ Grid(photosByDay(), partialAccess = true) }),
@@ -89,6 +91,7 @@ class PhotoAccessScreenshotTest(
                 add(arrayOf("permission-settings", "$PHONE-notnight-420dpi", 1f, Screen.Settings))
                 add(arrayOf("picked-none", "$PHONE-notnight-420dpi", 1f, Screen.NonePicked))
                 add(arrayOf("permission-large-text", "en-w360dp-h800dp-420dpi", 2f, Screen.Ask))
+                add(arrayOf("permission-ads-spanish", SPANISH, 2f, Screen.AskWithAds))
                 add(arrayOf("picked-large-text", "en-w360dp-h800dp-420dpi", 2f, Screen.Picked))
             }
     }

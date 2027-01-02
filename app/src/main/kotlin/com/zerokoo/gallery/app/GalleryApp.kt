@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -34,6 +35,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.zerokoo.gallery.core.ads.AdBanner
+import com.zerokoo.gallery.core.ads.AdCanvas
+import com.zerokoo.gallery.core.ads.AdSlot
+import com.zerokoo.gallery.core.ads.BelowAd
+import com.zerokoo.gallery.core.ads.currentAdSlot
 import com.zerokoo.gallery.core.ui.LocalMenuSpace
 import com.zerokoo.gallery.core.ui.LocalOnMenuRoom
 import com.zerokoo.gallery.core.ui.LocalPhotoTransition
@@ -45,6 +51,7 @@ import com.zerokoo.gallery.core.ui.glass.rememberBackdrop
 import com.zerokoo.gallery.core.ui.glass.rememberMapBackdrop
 import com.zerokoo.gallery.core.ui.photoTransition
 import com.zerokoo.gallery.core.ui.showTagsToOtherApps
+import com.zerokoo.gallery.data.model.AdFree
 import com.zerokoo.gallery.data.model.AlbumKey
 import com.zerokoo.gallery.data.model.PlaceKey
 import com.zerokoo.gallery.data.model.Tag
@@ -66,6 +73,7 @@ import java.time.LocalDate
  * [map] 은 지도이고 [place] 는 거기서 고른 묶음의 격자다.
  * [albums] 는 연 앨범이나 태그를, [album] 과 [tag] 는 그 격자, [cover] 는 앨범의 표지를 고르는 격자다.
  * [settings] 는 설정과 앱 정보, 거기서 여는 화면이다. [moreCounts] 는 더보기의 이름 옆에 적을 장수이고, 판이 열려 있을 때만 부른다.
+ * [adFree] 가 광고를 없앤 것도 광고가 없는 앱도 아니면 사진, 달력, 앨범의 위에 광고의 자리를 비우고, 사지 않은 것을 안 뒤에만 [ad] 를 둔다.
  * 마지막에 본 사진을 기억했다가 격자에 주어, 돌아올 때 그 칸으로 작아지게 한다.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -85,6 +93,8 @@ fun GalleryApp(
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
     viewer: @Composable (onShow: (photoId: Long) -> Unit, onBack: () -> Unit) -> Unit,
     moreCounts: @Composable () -> Map<MoreItem, Int> = { emptyMap() },
+    adFree: AdFree = AdFree.NoAds,
+    ad: AdCanvas = { _, _, _ -> },
 ) {
     val navController = rememberNavController()
     var viewedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -136,6 +146,8 @@ fun GalleryApp(
                     cover = cover,
                     settings = settings,
                     moreCounts = moreCounts,
+                    adFree = adFree,
+                    ad = ad,
                 )
             }
         }
@@ -157,6 +169,8 @@ private fun MenuScreens(
     cover: @Composable (onBack: () -> Unit) -> Unit,
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
     moreCounts: @Composable () -> Map<MoreItem, Int>,
+    adFree: AdFree,
+    ad: AdCanvas,
 ) {
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
@@ -182,6 +196,8 @@ private fun MenuScreens(
     val onMap = current?.hasRoute<MapRoute>() == true
     val backdrop = if (onMap) rememberMapBackdrop() else rememberBackdrop()
 
+    val adSlot = currentAdSlot().takeIf { adFree.leavesAdSpace }
+
     Box(Modifier.fillMaxSize()) {
         // 자리를 바꾸는 동안 비치는 것이 비지 않게 바탕까지 담는다. 판이 열려 있으면 낭독기는 판만 읽는다.
         Box(
@@ -206,8 +222,17 @@ private fun MenuScreens(
                     tag,
                     cover,
                     settings,
+                    adSlot,
                 )
             }
+        }
+        if (adSlot != null && adFree != AdFree.Unchecked) {
+            AdBanner(
+                slot = adSlot,
+                shown = AdRoutes.any { current.isWithin(it) } && room == MenuRoom.Full,
+                canvas = ad,
+                modifier = Modifier.align(Alignment.TopCenter).then(if (moreOpen) Modifier.clearAndSetSemantics {} else Modifier),
+            )
         }
         GlassMenu(
             backdrop = backdrop,
@@ -240,6 +265,7 @@ private fun GalleryNavHost(
     tag: @Composable (TagRoute, onBack: () -> Unit) -> Unit,
     cover: @Composable (onBack: () -> Unit) -> Unit,
     settings: @Composable (SettingsPage, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) -> Unit,
+    adSlot: AdSlot?,
 ) {
     NavHost(
         navController = navController,
@@ -248,10 +274,10 @@ private fun GalleryNavHost(
         enterTransition = { fadeIn(tween(durationMillis = 210, delayMillis = 90)) },
         exitTransition = { fadeOut(tween(durationMillis = 90)) },
     ) {
-        screen<PhotosRoute>(navController) { photos() }
+        screen<PhotosRoute>(navController) { BelowAd(adSlot) { photos() } }
         navigation<CalendarRoutes>(startDestination = Tab.Calendar.start) {
             screen<CalendarRoute>(navController) {
-                calendar { date -> navController.navigate(DayRoute(date?.toString())) { launchSingleTop = true } }
+                BelowAd(adSlot) { calendar { date -> navController.navigate(DayRoute(date?.toString())) { launchSingleTop = true } } }
             }
             screen<DayRoute>(navController) { day(it.toRoute()) { navController.popBackStack<DayRoute>(inclusive = true) } }
         }
@@ -261,13 +287,15 @@ private fun GalleryNavHost(
         }
         navigation<AlbumRoutes>(startDestination = Tab.Albums.start) {
             screen<AlbumsRoute>(navController) { entry ->
-                albums(
-                    { (kind, id), name ->
-                        // 새 앨범을 저장하는 사이에 다른 곳을 열었으면 그 위에 열지 않는다.
-                        if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(AlbumRoute(kind, id, name))
-                    },
-                    { tag -> navController.navigate(TagRoute(tag.id, tag.path.text)) { launchSingleTop = true } },
-                )
+                BelowAd(adSlot) {
+                    albums(
+                        { (kind, id), name ->
+                            // 새 앨범을 저장하는 사이에 다른 곳을 열었으면 그 위에 열지 않는다.
+                            if (navController.currentBackStackEntry?.id == entry.id) navController.navigate(AlbumRoute(kind, id, name))
+                        },
+                        { tag -> navController.navigate(TagRoute(tag.id, tag.path.text)) { launchSingleTop = true } },
+                    )
+                }
             }
             screen<AlbumRoute>(navController) { entry ->
                 val route = entry.toRoute<AlbumRoute>()
@@ -303,6 +331,9 @@ private fun GalleryNavHost(
         }
     }
 }
+
+/** 위에 광고를 두는 화면. 여기서 [BelowAd] 로 자리를 비운다. */
+private val AdRoutes = listOf(PhotosRoute, CalendarRoute, AlbumsRoute)
 
 private fun NavDestination?.isWithin(route: Route): Boolean = this?.hierarchy?.any { it.hasRoute(route::class) } == true
 

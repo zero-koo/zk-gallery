@@ -1,12 +1,14 @@
 # 스토어 글과 그림
 
+**광고를 켠 앱의 글이다.** 스토어에는 켠 앱을 낸다. 끈 채 내면 [이 방법](../specs/release.md#광고를-끈-채-낸다면)을 따른다.
+
 Play Console 의 「스토어 등록정보」에 붙여 넣을 글이다. 앱에 있는 기능만 적는다. 기능이 바뀌면 여기도 고친다. 규격은 2026-12-25 에 [앱 만들기](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)와 [미리보기 자료](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)에서 확인했다.
 
 | 글 | 제한 | 한국어 | 영어 | 일본어 | 중국어(번체) | 스페인어 |
 |---|---|---|---|---|---|---|
 | 앱 이름 | 30자 | 10 | 10 | 10 | 10 | 10 |
 | 짧은 설명 | 80자 | 51 | 77 | 55 | 36 | 75 |
-| 자세한 설명 | 4,000자 | 1,346 | 2,548 | 1,337 | 1,006 | 2,867 |
+| 자세한 설명 | 4,000자 | 1,475 | 2,839 | 1,455 | 1,098 | 3,204 |
 
 글자 수는 빈칸과 줄바꿈을 넣어 셌다. 한글도 한 글자로 센다. 고친 뒤에는 다시 센다.
 
@@ -14,7 +16,7 @@ Play Console 의 「스토어 등록정보」에 붙여 넣을 글이다. 앱에
 python3 -c 'import re; [print(len(t)) for t in re.findall(r"```text\n(.*?)\n```", open("docs/store/listing.md").read(), re.S)]'
 ```
 
-기본 언어는 한국어로 하고 영어(미국), 일본어, 중국어(번체), 중국어(홍콩), 스페인어(스페인), 스페인어(중남미)를 더한다. 중국어 둘에는 같은 글을, 스페인어 둘에도 같은 글을 넣는다. 용어는 [용어표](../translations.md)를 따르고, 일본어와 중국어, 스페인어의 글은 원어민이 보지 않았다. 분류는 앱, 「사진」(Photography)이다. 구글의 [분류표](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)가 사진 관리 앱을 여기에 넣는다. 광고와 앱 안에서 사는 것은 없다.
+기본 언어는 한국어로 하고 영어(미국), 일본어, 중국어(번체), 중국어(홍콩), 스페인어(스페인), 스페인어(중남미)를 더한다. 중국어 둘에는 같은 글을, 스페인어 둘에도 같은 글을 넣는다. 용어는 [용어표](../translations.md)를 따르고, 일본어와 중국어, 스페인어의 글은 원어민이 보지 않았다. 분류는 앱, 「사진」(Photography)이다. 구글의 [분류표](https://support.google.com/googleplay/android-developer/answer/9859673?hl=en)가 사진 관리 앱을 여기에 넣는다. 광고가 있고, 앱 안에서 사는 것(광고 없애기)이 있다. Play 가 그 표시를 저절로 붙인다.
 
 ## 한국어
 
@@ -33,7 +35,9 @@ zk-gallery
 자세한 설명
 
 ```text
-zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진을 인터넷으로 보내지 않습니다. 인터넷은 지도를 볼 때만 씁니다. 계정도 광고도 없습니다.
+zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진을 인터넷으로 보내지 않습니다. 인터넷은 지도와 광고, 결제에만 씁니다. 계정은 없습니다.
+
+사진, 달력, 앨범 화면의 위에 광고가 하나 있습니다. 광고 없애기를 한 번 사면 사라집니다.
 
 사진 보기
 • 최근 사진부터 날마다 나눠 보여 줍니다.
@@ -73,6 +77,7 @@ zk-gallery 는 휴대폰에 있는 사진을 보는 갤러리입니다. 사진�
 • 사진을 보는 권한을 묻습니다. 안드로이드 14 부터는 고른 사진만 보여 줄 수도 있습니다.
 • 사진을 찍은 곳은 직접 켰을 때만 읽고, 끄면 지웁니다. 기기가 지금 있는 위치는 읽지 않습니다.
 • 지도를 열면 구글이 어느 지역의 지도를 보는지 알 수 있습니다. 사진과 찍은 곳의 목록은 보내지 않습니다.
+• 광고는 구글이 보여 줍니다. 사진, 앨범과 태그의 이름, 찍은 곳은 광고에 넘기지 않습니다. 관심사에 맞춘 광고는 받지 않습니다.
 • 사진은 직접 공유할 때만 다른 앱으로 나갑니다. 원본 그대로 나가므로 찍은 곳이 들어 있을 수 있습니다.
 • 전체 화면으로 보는 동안에는 화면을 캡처할 수 없습니다.
 
@@ -101,7 +106,9 @@ Browse your photos by date, calendar, or map. Photos never leave your device.
 자세한 설명
 
 ```text
-zk-gallery is a gallery for the photos on your phone. It doesn't send your photos over the internet. The internet is used only when you view the map. There are no accounts and no ads.
+zk-gallery is a gallery for the photos on your phone. It doesn't send your photos over the internet. The internet is used only for the map, ads, and purchases. There are no accounts.
+
+There is one ad at the top of the photos, calendar, and albums screens. Buy Remove ads once and it goes away.
 
 Photos
 • See your photos day by day, newest first.
@@ -141,6 +148,7 @@ Privacy
 • The app asks to see your photos. From Android 14 you can show it just the photos you pick.
 • It reads where photos were taken only if you turn that on, and deletes it when you turn it off. It doesn't read where your device is now.
 • When you open the map, Google can tell which area you are looking at. Your photos and the list of places are not sent.
+• Ads are shown by Google. Your photos, the names of albums and tags, and where photos were taken are never passed to ads. The app asks for ads that aren't based on your interests.
 • A photo goes to another app only when you share it. It is the original file, so it can include the place it was taken.
 • The screen can't be captured while a photo is open in full screen.
 
@@ -169,7 +177,9 @@ zk-gallery
 자세한 설명
 
 ```text
-zk-gallery は、スマートフォンにある写真を見るためのギャラリーです。写真をインターネットに送りません。インターネットは地図を表示するときだけ使います。アカウントも広告もありません。
+zk-gallery は、スマートフォンにある写真を見るためのギャラリーです。写真をインターネットに送りません。インターネットは地図、広告、購入だけに使います。アカウントはありません。
+
+写真、カレンダー、アルバムの画面の上に広告が1つあります。「広告を削除」を一度購入すると消えます。
 
 写真
 • 新しい写真から順に、日ごとに分けて表示します。
@@ -209,6 +219,7 @@ zk-gallery は、スマートフォンにある写真を見るためのギャラ
 • 写真を見る権限を求めます。Android 14 からは、選択した写真だけを見せることもできます。
 • 撮影場所は自分でオンにしたときだけ読み取り、オフにすると削除します。デバイスの現在地は読み取りません。
 • 地図を開くと、Google にはどの地域の地図を見ているかがわかります。写真と撮影場所の一覧は送りません。
+• 広告は Google が表示します。写真、アルバムとタグの名前、撮影場所は広告に渡しません。興味や関心に合わせた広告は受け取りません。
 • 写真は、自分で共有したときだけほかのアプリに渡されます。元のファイルのままなので、撮影場所が含まれることがあります。
 • 全画面で表示している間は、スクリーンショットを撮れません。
 
@@ -237,7 +248,9 @@ zk-gallery
 자세한 설명
 
 ```text
-zk-gallery 是用來瀏覽手機相片的圖庫。它不會透過網際網路傳送你的相片，只有在查看地圖時才會使用網際網路。沒有帳號，也沒有廣告。
+zk-gallery 是用來瀏覽手機相片的圖庫。它不會透過網際網路傳送你的相片。網際網路只用於地圖、廣告和購買。沒有帳號。
+
+相片、日曆和相簿畫面的上方有一則廣告。購買一次「移除廣告」後就會消失。
 
 相片
 • 從最新的相片開始，依日期分組顯示。
@@ -277,6 +290,7 @@ zk-gallery 是用來瀏覽手機相片的圖庫。它不會透過網際網路傳
 • 應用程式會要求查看相片的權限。從 Android 14 起，你可以只提供選取的相片。
 • 只有在你開啟後才會讀取拍攝地點，關閉這項功能後就會刪除。不會讀取裝置目前的位置。
 • 開啟地圖時，Google 會知道你正在查看哪個地區的地圖。相片和拍攝地點清單不會傳送。
+• 廣告由 Google 顯示。相片、相簿和標籤的名稱，以及拍攝地點都不會交給廣告。應用程式會要求不根據你的興趣選擇廣告。
 • 只有在你自行分享時，相片才會傳送到其他應用程式。傳送的是原始檔案，因此可能包含拍攝地點。
 • 以全螢幕查看相片時，無法擷取螢幕畫面。
 
@@ -305,7 +319,9 @@ Mira tus fotos por fecha, calendario o mapa. Nunca salen de tu dispositivo.
 자세한 설명
 
 ```text
-zk-gallery es una galería para ver las fotos de tu teléfono. No envía tus fotos por internet. Internet se usa solo cuando ves el mapa. No hay cuentas ni anuncios.
+zk-gallery es una galería para ver las fotos de tu teléfono. No envía tus fotos por internet. Internet se usa solo para el mapa, los anuncios y las compras. No hay cuentas.
+
+Hay un anuncio en la parte superior de las pantallas de fotos, calendario y álbumes. Compra Quitar anuncios una vez y desaparece.
 
 Fotos
 • Mira tus fotos día a día, empezando por las más recientes.
@@ -345,6 +361,7 @@ Privacidad
 • La app pide permiso para ver tus fotos. A partir de Android 14 puedes mostrarle solo las fotos que elijas.
 • Lee dónde se tomaron las fotos solo si lo activas, y lo elimina cuando lo desactivas. No lee dónde está ahora tu dispositivo.
 • Cuando abres el mapa, Google puede saber qué zona estás viendo. No se envían tus fotos ni la lista de lugares.
+• Los anuncios los muestra Google. Tus fotos, los nombres de álbumes y etiquetas y dónde se tomaron las fotos nunca se pasan a los anuncios. La app pide anuncios que no se basen en tus intereses.
 • Una foto pasa a otra app solo cuando la compartes. Es el archivo original, así que puede incluir el lugar donde se tomó.
 • No se puede capturar la pantalla mientras una foto está abierta en pantalla completa.
 

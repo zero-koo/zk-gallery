@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  믿는 인증서를 비워 어디에도 연결하지 못하게 하고, 구글 지도가 그림을 받는 구글의 주소만 연다. 평문은 어디에도 허락하지 않는다.
-  See docs/adr/0024.
+  믿는 인증서를 비워 어디에도 연결하지 못하게 하고, 구글 지도와 구글 광고가 받는 구글의 주소만 연다. 평문은 어디에도 허락하지 않는다.
+  See docs/adr/0024, 0034.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
@@ -13,6 +13,13 @@
         <domain includeSubdomains="true">googleapis.com</domain>
         <domain includeSubdomains="true">gstatic.com</domain>
         <domain includeSubdomains="true">google.com</domain>
+        <!-- 광고. 위의 넷은 시험 광고가 쓰는 것을 보았다. 아래의 둘은 진짜 광고의 그림과, 가짜 누름을 가리는 구글의 코드가 온다. -->
+        <domain includeSubdomains="true">doubleclick.net</domain>
+        <domain includeSubdomains="true">googlesyndication.com</domain>
+        <domain includeSubdomains="true">googleadservices.com</domain>
+        <domain includeSubdomains="true">googletagservices.com</domain>
+        <domain includeSubdomains="true">2mdn.net</domain>
+        <domain includeSubdomains="true">adtrafficquality.google</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

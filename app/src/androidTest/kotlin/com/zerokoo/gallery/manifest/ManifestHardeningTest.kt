@@ -26,12 +26,21 @@ class ManifestHardeningTest {
         declared shouldNotContain "android.permission.WRITE_EXTERNAL_STORAGE"
     }
 
-    /** 구글 지도의 주소를 열어 둔 뒤에도 평문은 어디에도 보내지 못한다. */
+    /** 광고 SDK 의 매니페스트가 더하는 것을 우리가 뺀다. */
     @Test
-    fun cleartext_is_blocked_even_for_the_map() {
+    fun ads_cannot_read_the_advertising_id_or_the_phone_state() {
+        val declared = packageInfo.requestedPermissions?.toList().orEmpty()
+        declared shouldNotContain "com.google.android.gms.permission.AD_ID"
+        declared shouldNotContain "android.permission.READ_BASIC_PHONE_STATE"
+    }
+
+    /** 구글 지도와 광고의 주소를 열어 둔 뒤에도 평문은 어디에도 보내지 못한다. */
+    @Test
+    fun cleartext_is_blocked_even_for_the_map_and_ads() {
         val policy = NetworkSecurityPolicy.getInstance()
         policy.isCleartextTrafficPermitted shouldBe false
         policy.isCleartextTrafficPermitted("maps.googleapis.com") shouldBe false
+        policy.isCleartextTrafficPermitted("googleads.g.doubleclick.net") shouldBe false
     }
 
     @Test

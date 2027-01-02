@@ -13,6 +13,7 @@
 
     <string name="permission_message">写真を表示するには、写真へのアクセスを許可してください</string>
     <string name="permission_promise">写真がこのデバイスの外に出ることはありません。\nインターネットは地図を表示するときだけ使います。</string>
+    <string name="permission_promise_with_ads">写真がこのデバイスの外に出ることはありません。\nインターネットは地図、広告、購入だけに使います。</string>
     <string name="permission_allow">許可</string>
     <string name="permission_settings_hint">設定の「権限」で、写真またはメディアを許可してください。</string>
     <string name="open_settings">設定を開く</string>
@@ -214,6 +215,17 @@
     <string name="rebuild_index_detail">カレンダーが写真と合わないときに使ってください。お気に入り、アルバム、タグはそのまま残ります。</string>
     <string name="index_rebuilt">索引を作り直しました</string>
     <string name="index_not_rebuilt">索引を作り直せませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="ads">広告</string>
+    <string name="remove_ads">広告を削除</string>
+    <string name="remove_ads_detail">一度購入すると、写真、カレンダー、アルバムの上の広告が消えます。同じ Google アカウントを使うほかの Android デバイスでも消えます。</string>
+    <string name="remove_ads_pending">支払いが終わるのを待っています。終わると広告が消えます。</string>
+    <string name="remove_ads_owned">広告を削除しました。ありがとうございます。</string>
+    <string name="restore_purchase">購入を復元</string>
+    <string name="restore_purchase_detail">以前に購入したのに広告が表示されるときにタップしてください。もう一度請求されることはありません。</string>
+    <string name="ads_removed">広告を削除しました</string>
+    <string name="purchase_not_found">この Google アカウントでの購入は見つかりませんでした</string>
+    <string name="store_no_answer">Google Play に確認できませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="remove_ads_not_sold">購入できませんでした。Google Play を確認して、もう一度お試しください。</string>
     <string name="crash_log">エラーの記録</string>
     <string name="keep_crash_log">エラーを記録する</string>
     <string name="keep_crash_log_detail">アプリが突然終了したとき、その理由をこのデバイスだけに書き残します。写真の名前、保存先、アルバムやタグの名前は書きません。オフにすると、残っている記録も削除されます。</string>
@@ -230,18 +242,24 @@
     <string name="privacy_detail">このアプリが何を見て、どこに残すか</string>
     <string name="open_source_licenses">オープンソース ライセンス</string>
     <string name="open_source_licenses_detail">このアプリに含まれるライブラリ</string>
-    <string name="libraries_intro">このアプリには、以下のオープンソース ライブラリと Google の Material Symbols アイコンが含まれています。これらは Apache License 2.0 に従います。DataStore に含まれる Protocol Buffers は BSD 3-Clause ライセンスに従います。日付の数字に使っている Barlow Semi Condensed フォントは SIL Open Font License 1.1 に従います。Google マップと Google Play 開発者サービスのライブラリは Android SDK ライセンスに従い、ほかのオープンソース ソフトウェアを含みます。</string>
+    <string name="libraries_intro">このアプリには、以下のオープンソース ライブラリと Google の Material Symbols アイコンが含まれています。これらは Apache License 2.0 に従います。DataStore に含まれる Protocol Buffers は BSD 3-Clause ライセンスに従います。日付の数字に使っている Barlow Semi Condensed フォントは SIL Open Font License 1.1 に従います。Google マップ、Google の広告、Google Play の支払い、Google Play 開発者サービスのライブラリは Android SDK ライセンスに従い、ほかのオープンソース ソフトウェアを含みます。Checker Framework のアノテーションは MIT ライセンス、Cronet は BSD 3-Clause ライセンスに従います。</string>
     <string name="show_license">ライセンスの全文を見る</string>
     <string name="license_text">ライセンスの全文</string>
 
     <string name="privacy_promise">写真がこのデバイスの外に出ることはありません</string>
     <string name="privacy_promise_detail">アプリの開発者は何のデータも集めません。写真と記録はこのデバイスに残り、インターネットは地図を表示するときだけ使います。アカウントも広告もありません。</string>
+    <string name="privacy_promise_detail_with_ads">アプリの開発者は何のデータも集めません。写真と記録はこのデバイスに残ります。インターネットは、地図を表示するとき、広告を受け取るとき、「広告を削除」を購入したかを Google Play にたずねるときだけ使います。アカウントはありません。</string>
     <string name="privacy_kept">デバイスに残すもの</string>
     <string name="privacy_kept_detail">日付ですばやく探すための写真の一覧、お気に入り、マイアルバム、タグ、設定、小さなプレビューをアプリの中に保存します。撮影場所の読み取りを自分でオンにしたときだけ、写真ファイルに記録された緯度と経度も保存します。オフにするとすぐに削除し、権限を取り消した場合は次にアプリを開いたときに削除します。ほかのアプリからは見えず、Google のバックアップや新しいデバイスへの移行にも含まれません。アプリを削除すると一緒に消えます。写真はデバイスに残ります。ほかのアプリから開いた写真は表示するだけで、コピーしません。</string>
     <string name="privacy_map">地図を表示するとき</string>
     <string name="privacy_map_detail">地図の画面を開くと、Google マップに接続して地図の画像を受け取ります。それまでは接続しません。写真、撮影場所の一覧、ピンの位置は送りません。ただし、地図は写真を撮った場所が見えるように開くため、Google にはどの地域の地図を見ているかがわかります。受け取った地図の画像はこのアプリの中にも残り、撮影場所の読み取りをオフにしても消えないことがあります。アプリのストレージを消去するか、アプリを削除すると消えます。\n\nGoogle マップは、IP アドレス、デバイスの機種と Android のバージョン、地図の移動や拡大の操作、地図で起きたエラー、このアプリだけで使う識別番号も集めます。Google がこれらをどう使うかは、Google のプライバシー ポリシーに従います。\n\n「Google マップ」や「Google マップで開く」をタップすると、選んだピン1か所の緯度と経度が Google マップ アプリに渡されます。タップしなければ渡されません。</string>
+    <string name="privacy_ads">広告</string>
+    <string name="privacy_ads_detail">写真、カレンダー、アルバムの画面の上に Google の広告が表示されます。写真、アルバムとタグの名前、撮影場所、検索した文字は広告に渡しません。\n\n広告を受け取るために Google に接続すると、Google は IP アドレスとそこから推測したおおよその地域、デバイスの機種と Android のバージョン、画面のサイズと言語、アプリを開いたことや広告を見たりタップしたりしたこと、広告で起きたエラーと速度、このアプリで使う識別番号、デバイスにログインしているアカウントに結び付いた仮名の識別番号を集めます。Google はこれらを、広告を表示し、数え、不正なタップを防ぐために使います。\n\n興味や関心に合わせた広告は受け取らないようにし、デバイスの広告 ID を読み取る権限も外しています。広告をタップすると、ブラウザか Google Play が開きます。その先は、それぞれのポリシーに従います。</string>
+    <string name="privacy_purchase">広告を削除</string>
+    <string name="privacy_purchase_detail">アプリを開くたびに、「広告を削除」を購入したかをデバイスの Google Play にたずねます。購入していれば、そのことだけをデバイスに保存し、広告には接続しません。支払いは Google Play が行い、アプリがカード番号や名前を見ることはできません。支払いのライブラリは、うまくいったかどうかとエラーを Google に知らせます。購入したあとも同じです。</string>
     <string name="privacy_permissions">使う権限</string>
     <string name="privacy_permissions_detail">写真を見る権限を求めます。Android 14 からは、選択した写真だけを見せることもできます。撮影場所を読み取る権限は、その読み取りをオンにするときだけ求めます。Android が確認なしで許可することもあるため、アプリが先にお知らせします。デバイスの現在地を知る権限は使いません。\n\n確認なしで使う権限もあります。インターネットへの接続は、地図を受け取るときだけ使います。ネットワークに接続しているかの確認、デバイスのスリープを一時的に防ぐこと、デバイスの起動を知ること、バックグラウンドでの処理は、地図と索引のためのライブラリが追加したものです。</string>
+    <string name="privacy_permissions_detail_with_ads">写真を見る権限を求めます。Android 14 からは、選択した写真だけを見せることもできます。撮影場所を読み取る権限は、その読み取りをオンにするときだけ求めます。Android が確認なしで許可することもあるため、アプリが先にお知らせします。デバイスの現在地を知る権限は使いません。\n\n確認なしで使う権限もあります。インターネットへの接続は、地図、広告、購入だけに使います。Google Play での支払いは「広告を削除」に使います。ネットワークに接続しているかの確認、デバイスのスリープを一時的に防ぐこと、デバイスの起動を知ること、バックグラウンドでの処理は、地図、広告、索引のためのライブラリが使うものです。</string>
     <string name="privacy_sharing">共有するとき</string>
     <string name="privacy_sharing_detail">「共有」をタップして相手のアプリを選んだときだけ、写真がそのアプリに渡されます。元のファイルのままなので、撮影した日付や場所、カメラなどの情報が含まれることがあります。写真がどう使われるかは、そのアプリによります。</string>
     <string name="privacy_crash_log">エラーの記録</string>

@@ -13,6 +13,7 @@
 
     <string name="permission_message">Permite el acceso a tus fotos para verlas aquí</string>
     <string name="permission_promise">Tus fotos nunca salen de este dispositivo.\nInternet se usa solo cuando ves el mapa.</string>
+    <string name="permission_promise_with_ads">Tus fotos nunca salen de este dispositivo.\nInternet se usa solo para el mapa, los anuncios y las compras.</string>
     <string name="permission_allow">Permitir</string>
     <string name="permission_settings_hint">Abre la configuración y, en Permisos, permite las fotos o el contenido multimedia.</string>
     <string name="open_settings">Abrir configuración</string>
@@ -249,6 +250,17 @@
     <string name="rebuild_index_detail">Úsalo si el calendario no coincide con tus fotos. Los favoritos, los álbumes y las etiquetas no cambian.</string>
     <string name="index_rebuilt">Se volvió a crear el índice</string>
     <string name="index_not_rebuilt">No se pudo volver a crear el índice. Inténtalo de nuevo en un momento.</string>
+    <string name="ads">Anuncios</string>
+    <string name="remove_ads">Quitar anuncios</string>
+    <string name="remove_ads_detail">Con una sola compra desaparecen los anuncios de la parte superior de tus fotos, calendario y álbumes. También desaparecen en tus otros dispositivos Android con la misma cuenta de Google.</string>
+    <string name="remove_ads_pending">Esperando a que termine el pago. Cuando termine, los anuncios desaparecerán.</string>
+    <string name="remove_ads_owned">Se quitaron los anuncios. Gracias.</string>
+    <string name="restore_purchase">Restaurar compra</string>
+    <string name="restore_purchase_detail">Tócalo si ya lo compraste y sigues viendo anuncios. No se te cobrará de nuevo.</string>
+    <string name="ads_removed">Se quitaron los anuncios</string>
+    <string name="purchase_not_found">Esta cuenta de Google no tiene la compra</string>
+    <string name="store_no_answer">No se pudo consultar a Google Play. Inténtalo de nuevo en un momento.</string>
+    <string name="remove_ads_not_sold">No se completó la compra. Revisa Google Play e inténtalo de nuevo.</string>
     <string name="crash_log">Registro de errores</string>
     <string name="keep_crash_log">Guardar un registro de errores</string>
     <string name="keep_crash_log_detail">Si la app se cierra de forma inesperada, el motivo se anota solo en este dispositivo. Nunca se anotan los nombres ni las rutas de las fotos, ni los nombres de los álbumes y las etiquetas. Al desactivarlo también se elimina el registro.</string>
@@ -265,18 +277,24 @@
     <string name="privacy_detail">Qué ve esta app y dónde lo guarda</string>
     <string name="open_source_licenses">Licencias de código abierto</string>
     <string name="open_source_licenses_detail">Bibliotecas incluidas en esta app</string>
-    <string name="libraries_intro">Esta app incluye las bibliotecas de código abierto que aparecen abajo y los iconos Material Symbols de Google. Se rigen por la licencia Apache License 2.0. Protocol Buffers, que forma parte de DataStore, se rige por la licencia BSD 3-Clause. La tipografía Barlow Semi Condensed, que se usa en los números de las fechas, se rige por la SIL Open Font License 1.1. Las bibliotecas de Google Maps y de los Servicios de Google Play se rigen por la licencia del SDK de Android e incluyen otro software de código abierto.</string>
+    <string name="libraries_intro">Esta app incluye las bibliotecas de código abierto que aparecen abajo y los iconos Material Symbols de Google. Se rigen por la licencia Apache License 2.0. Protocol Buffers, que forma parte de DataStore, se rige por la licencia BSD 3-Clause. La tipografía Barlow Semi Condensed, que se usa en los números de las fechas, se rige por la SIL Open Font License 1.1. Las bibliotecas de Google Maps, de los anuncios de Google, de los pagos de Google Play y de los Servicios de Google Play se rigen por la licencia del SDK de Android e incluyen otro software de código abierto. Las anotaciones de Checker Framework se rigen por la licencia MIT y Cronet, por la licencia BSD 3-Clause.</string>
     <string name="show_license">Leer las licencias completas</string>
     <string name="license_text">Licencias completas</string>
 
     <string name="privacy_promise">Tus fotos nunca salen de este dispositivo</string>
     <string name="privacy_promise_detail">Quien creó esta app no recopila nada. Tus fotos y registros se quedan en este dispositivo, e internet se usa solo cuando ves el mapa. No hay cuentas ni anuncios.</string>
+    <string name="privacy_promise_detail_with_ads">Quien creó esta app no recopila nada. Tus fotos y registros se quedan en este dispositivo. Internet se usa solo para descargar el mapa, mostrar anuncios y preguntar a Google Play si compraste Quitar anuncios. No hay cuentas.</string>
     <string name="privacy_kept">Qué se guarda en el dispositivo</string>
     <string name="privacy_kept_detail">Dentro de la app se guardan una lista de fotos para encontrarlas por fecha, tus favoritos, los álbumes que creaste, tus etiquetas, tu configuración y vistas previas pequeñas. También se guardan la latitud y la longitud que contienen los archivos de tus fotos, pero solo si activas la lectura de dónde se tomaron. Se eliminan en cuanto la desactivas o, si retiras el permiso, la próxima vez que abras la app. Otras apps no pueden ver nada de esto, y no se incluye en la copia de seguridad de Google ni en la transferencia a un dispositivo nuevo. Todo se elimina con la app. Tus fotos siguen en el dispositivo. Las fotos que abres desde otra app solo se muestran, no se copian.</string>
     <string name="privacy_map">Cuando ves el mapa</string>
     <string name="privacy_map_detail">Al abrir el mapa, la app se conecta a Google Maps para descargarlo. Antes de eso no se conecta. No se envían tus fotos, la lista de lugares ni la posición de los marcadores. Pero el mapa se abre en la zona donde tomaste tus fotos, así que Google puede saber qué zona estás viendo. El mapa descargado también se guarda dentro de esta app y puede seguir ahí después de desactivar la lectura de dónde se tomaron las fotos. Se elimina al borrar el almacenamiento de la app o al eliminar la app.\n\nGoogle Maps también recopila tu dirección IP, el modelo del dispositivo y la versión de Android, cómo mueves y amplías el mapa, los errores del mapa y un identificador que se usa solo en esta app. El uso que Google hace de estos datos se rige por la política de privacidad de Google.\n\nSi tocas Google Maps o Abrir en Google Maps, la latitud y la longitud del único marcador que elegiste pasan a la app Google Maps. Si no lo tocas, no se envían.</string>
+    <string name="privacy_ads">Anuncios</string>
+    <string name="privacy_ads_detail">En la parte superior de las pantallas de fotos, calendario y álbumes aparecen anuncios de Google. Tus fotos, los nombres de tus álbumes y etiquetas, dónde se tomaron las fotos y lo que buscas nunca se pasan a los anuncios.\n\nCuando la app se conecta a Google para recibir un anuncio, Google recopila tu dirección IP y la zona aproximada que indica, el modelo del dispositivo y la versión de Android, el tamaño y el idioma de la pantalla, que abres la app y ves o tocas anuncios, los errores y la velocidad de los anuncios, los identificadores que se usan en esta app y los identificadores seudónimos vinculados a las cuentas con sesión iniciada en el dispositivo. Google los usa para mostrar y contar los anuncios y para impedir toques falsos.\n\nLa app pide anuncios que no se basen en tus intereses y renuncia al permiso para leer el ID de publicidad del dispositivo. Al tocar un anuncio se abre el navegador o Google Play, y a partir de ahí se aplican sus políticas.</string>
+    <string name="privacy_purchase">Quitar anuncios</string>
+    <string name="privacy_purchase_detail">Cada vez que abres la app, pregunta a Google Play en tu dispositivo si compraste Quitar anuncios. Si lo compraste, la app guarda solo ese dato en el dispositivo y no se conecta a los anuncios. Google Play se encarga del pago, y la app no puede ver tu número de tarjeta ni tu nombre. La biblioteca de pagos informa a Google de si funcionó y de los errores, también después de comprar.</string>
     <string name="privacy_permissions">Permisos</string>
     <string name="privacy_permissions_detail">La app pide permiso para ver tus fotos. A partir de Android 14 puedes mostrarle solo las fotos que elijas. El permiso para leer dónde se tomaron las fotos se pide solo cuando activas esa función. Android puede concederlo sin preguntarte, así que la app te avisa antes. La app no usa el permiso para saber dónde está ahora tu dispositivo.\n\nAlgunos permisos se usan sin preguntar. La conexión a internet se usa solo para descargar el mapa. Ver si hay una red conectada, mantener activo el dispositivo un momento, saber cuándo se enciende y trabajar en segundo plano son permisos que agregan las bibliotecas del mapa y del índice.</string>
+    <string name="privacy_permissions_detail_with_ads">La app pide permiso para ver tus fotos. A partir de Android 14 puedes mostrarle solo las fotos que elijas. El permiso para leer dónde se tomaron las fotos se pide solo cuando activas esa función. Android puede concederlo sin preguntarte, así que la app te avisa antes. La app no usa el permiso para saber dónde está ahora tu dispositivo.\n\nAlgunos permisos se usan sin preguntar. La conexión a internet se usa solo para el mapa, los anuncios y las compras. El pago con Google Play se usa para Quitar anuncios. Ver si hay una red conectada, mantener activo el dispositivo un momento, saber cuándo se enciende y trabajar en segundo plano son permisos que usan las bibliotecas del mapa, de los anuncios y del índice.</string>
     <string name="privacy_sharing">Cuando compartes</string>
     <string name="privacy_sharing_detail">Una foto pasa a otra app solo cuando tocas Compartir y eliges esa app. Es el archivo original, así que puede incluir la fecha, el lugar y la cámara. El uso que se haga de la foto depende de esa app.</string>
     <string name="privacy_crash_log">Registro de errores</string>

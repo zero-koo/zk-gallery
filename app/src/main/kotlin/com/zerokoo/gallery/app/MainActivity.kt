@@ -6,8 +6,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zerokoo.gallery.core.ads.GoogleAdCanvas
+import com.zerokoo.gallery.core.ads.HAS_ADS
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.indexer.MediaStoreContentObserver
+import com.zerokoo.gallery.data.repository.AdFreeRepository
 import com.zerokoo.gallery.feature.albums.AlbumsScreen
 import com.zerokoo.gallery.feature.calendar.CalendarScreen
 import com.zerokoo.gallery.feature.grid.AlbumScreen
@@ -28,6 +31,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : ThemedActivity() {
     @Inject lateinit var mediaStoreObserver: MediaStoreContentObserver
+
+    @Inject lateinit var adFree: AdFreeRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Navigation 은 인텐트의 덤을 읽어 화면을 고른다. 다른 앱이 넣은 것이 닿지 않게, 런처가 켠 것으로 바꾼다. See docs/adr/0028.
@@ -55,6 +60,8 @@ class MainActivity : ThemedActivity() {
                         },
                         viewer = { onShow, onBack -> ViewerScreen(onShow, onBack, photoSheets) },
                         moreCounts = { hiltViewModel<MoreViewModel>().counts.collectAsStateWithLifecycle().value },
+                        adFree = adFree.state.collectAsStateWithLifecycle().value,
+                        ad = { slot, shown, modifier -> if (HAS_ADS) GoogleAdCanvas(slot, shown, modifier) },
                     )
                 }
             }

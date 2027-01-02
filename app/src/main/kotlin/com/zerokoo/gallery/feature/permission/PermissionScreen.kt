@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.zerokoo.gallery.R
+import com.zerokoo.gallery.core.ads.HAS_ADS
 import com.zerokoo.gallery.core.ui.Guide
 import com.zerokoo.gallery.core.ui.showTagsToOtherApps
 
@@ -16,11 +17,13 @@ fun PermissionScreen(
     canAsk: Boolean,
     onAllow: () -> Unit,
     onOpenSettings: () -> Unit,
+    hasAds: Boolean = HAS_ADS,
 ) {
+    val promise = if (hasAds) R.string.permission_promise_with_ads else R.string.permission_promise
     Surface(Modifier.showTagsToOtherApps(), color = MaterialTheme.colorScheme.surface) {
         Guide(
             message = stringResource(R.string.permission_message),
-            detail = stringResource(if (canAsk) R.string.permission_promise else R.string.permission_settings_hint),
+            detail = stringResource(if (canAsk) promise else R.string.permission_settings_hint),
             action = stringResource(if (canAsk) R.string.permission_allow else R.string.open_settings),
             onAction = if (canAsk) onAllow else onOpenSettings,
             modifier = Modifier.safeDrawingPadding(),
