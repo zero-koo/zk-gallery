@@ -269,12 +269,14 @@ import XCTest
 
     func testTappingTheStatusBarShowsTheTop() {
         launch(["-fakePhotoDays", "0,200"])
-        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        let bar = app.navigationBars.firstMatch
+        // 아이패드에서는 더 여러 번 쓸어야 맨 위다.
+        for _ in 0..<8 where bar.frame.height < 90 { app.swipeDown(velocity: .fast) }
         let first = day(200)
-        XCTAssertTrue(eventually { first.exists && app.navigationBars.firstMatch.frame.height > 90 && first.isStill })
+        XCTAssertTrue(eventually { first.exists && bar.frame.height > 90 && first.isStill })
         let top = first.frame
         for _ in 0..<2 { app.swipeUp(velocity: .fast) }
-        XCTAssertTrue(eventually { app.navigationBars.firstMatch.frame.height < 60 })
+        XCTAssertTrue(eventually { bar.frame.height < 60 })
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: 15)).tap()
         XCTAssertTrue(eventually { first.exists && abs(first.frame.minY - top.minY) < 1 })
     }
