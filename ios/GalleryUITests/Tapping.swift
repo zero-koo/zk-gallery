@@ -19,6 +19,13 @@ extension XCUIApplication {
         return [[(0, from), (0.05, from), (0.5, to), (5, to), (6, side), (6.5, side)]]
     }
 
+    /// 창의 가운데에서 [height] 만큼 위로 끌고 멈췄다 뗀다. `swipeUp()` 은 화면의 가운데에 있지 않은 창의 밖을 쓸 때가 있다.
+    @MainActor func drag(up height: CGFloat) throws {
+        let from = CGPoint(x: window.frame.midX, y: window.frame.midY + 100)
+        let to = CGPoint(x: from.x, y: from.y - height)
+        try touch([[(0, from), (0.05, from), (0.5, to), (0.8, to)]])
+    }
+
     /// 길마다 손가락을 대고 움직였다 뗀다. 움직임이 끝나기를 기다리지 않는다. 세로 화면에서만 맞다.
     /// 공개된 방법이 없어 XCTest 안의 것을 부른다. 테스트에만 있고 앱에는 들어가지 않는다.
     /// [meanwhile] 은 손가락이 닿아 있는 동안 할 일이다. 손을 다 뗀 뒤에 돌아온다.

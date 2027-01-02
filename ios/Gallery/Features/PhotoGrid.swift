@@ -13,6 +13,8 @@ struct PhotoGrid: View {
     /// 전체 화면이 커져 나올 칸을 찾는 곳.
     let cellSpace: Namespace.ID
     let keptPlace: KeptPlace<HeldPhoto>
+    /// 큰 제목이 접힐 때까지 남은 높이(`TitleFold`). 제목이 늘 작은 화면이면 0 이다.
+    var fold: CGFloat = 0
     let onOpen: (Photo.ID) -> Void
     @Environment(Settings.self) private var settings
 
@@ -31,6 +33,7 @@ struct PhotoGrid: View {
                 opened: opened,
                 cellSpace: cellSpace,
                 keptPlace: keptPlace,
+                fold: fold,
                 onOpen: onOpen
             )
         }
@@ -48,6 +51,7 @@ private struct LaidGrid: View {
     let opened: Photo.ID?
     let cellSpace: Namespace.ID
     let keptPlace: KeptPlace<HeldPhoto>
+    let fold: CGFloat
     let onOpen: (Photo.ID) -> Void
 
     @State private var page = ClosingPage()
@@ -94,7 +98,7 @@ private struct LaidGrid: View {
                 keep(restored, in: layout)
             } else if isResized, !scroll.isScrolling {
                 // 화면을 돌리면 제목의 높이가 뒤늦게 바뀐다.
-                if let kept { keep(kept.held, in: layout) } else { follow(place.offset) }
+                stay(in: layout)
             } else if scroll.isScrolling {
                 hold(at: place.offset)
                 follow(place.offset)
@@ -111,7 +115,15 @@ private struct LaidGrid: View {
             }
             scroll.isMoving = phase != .idle
         }
-        .onChange(of: opened) { if let opened { reveal(opened) } }
+        .onChange(of: fold) { if !scroll.isScrolling { stay(in: layout) } }
+        .onChange(of: opened) {
+            if let opened {
+                reveal(opened)
+            } else if abs(scroll.place.offset - (kept?.offset ?? 0)) >= 1 {
+                // 연 사진의 칸이 보이게 옮겨 둔 자리를 이제 보고 있다.
+                hold(at: scroll.place.offset)
+            }
+        }
         .onChange(of: layout) { old, new in
             if old.cell != new.cell {
                 // 끌어 고르던 손가락도 뗀 것으로 친다. 돌리기 전의 자리로 셈하면 끝에 닿은 줄 알고 저절로 넘어간다.
@@ -269,13 +281,13 @@ private struct LaidGrid: View {
 
     /// 사진이나 칸의 크기가 바뀌어도 맨 위에 보이던 사진을 같은 높이에 둔다. 맨 위를 보고 있었으면 새 사진이 보이게 맨 위에 둔다.
     private func keepPlace(from old: GridLayout, to new: GridLayout) {
-        guard let held = pinch?.held ?? kept?.held else { return follow(scroll.place.offset) }
+        guard let held = pinch?.held ?? kept?.held else { return stay(in: new) }
         // 다 들어가 맨 위가 보이는 동안 맨 위에 새 사진이 오거나 넘치게 되면, 보이던 맨 위에 머문다.
         if pinch == nil, kept?.offset == 0, old.photos != new.photos,
             new.height > viewport || old.photos.place(of: new.photos.photos[0].id) == nil
         {
             keepTop()
-            return follow(scroll.place.offset)
+            return stay(in: new)
         }
         keep(held, in: new)
         if pinch != nil, old.cell != new.cell {
@@ -285,9 +297,21 @@ private struct LaidGrid: View {
         }
     }
 
+    /// 창이나 제목의 크기가 바뀌어도 보던 자리에 둔다.
+    private func stay(in layout: GridLayout) {
+        if let kept {
+            keep(kept.held, in: layout)
+        } else if opened != nil {
+            // 연 사진의 칸을 보이려고 넘겨 두었으면 되돌아가야 한다.
+            move(to: 0, in: layout)
+        } else {
+            follow(scroll.place.offset)
+        }
+    }
+
     private func keep(_ held: HeldPhoto, in layout: GridLayout) {
         guard let wanted = layout.offset(for: held) else { return follow(scroll.place.offset) }
-        let offset = min(max(wanted, 0), max(layout.height - viewport, 0))
+        let offset = reachable(wanted, in: layout)
         let isGone = layout.photos.place(of: held.photo.id) == nil
         if offset > 0 {
             kept = (isGone ? layout.hold(at: CGPoint(x: layout.leading, y: 0), offset: offset) : held, offset)
@@ -297,16 +321,35 @@ private struct LaidGrid: View {
             // 다시 켜면 그사이에 온 사진이 보이게 맨 위에서 연다.
             keptPlace.keep(nil)
         }
-        if offset != scroll.place.offset { position.scrollTo(y: offset) }
-        follow(offset)
+        move(to: offset, in: layout)
     }
 
-    /// 화면 밖에 있는 사진이면 가운데로 오게 넘긴다.
-    private func reveal(_ id: Photo.ID) {
-        guard let photo = layout.photos.place(of: id) else { return }
+    /// 큰 제목을 접고 나서 넘길 수 있는 만큼. 접으면 다 들어가는 격자는 0 이다.
+    private func reachable(_ offset: CGFloat, in layout: GridLayout) -> CGFloat {
+        min(max(offset, 0), max(layout.height - viewport - fold, 0))
+    }
+
+    /// 전체 화면을 연 사진이 거기서 보이지 않으면 그 사진이 가운데로 오게 넘긴다. 돌아올 칸이다.
+    private func move(to offset: CGFloat, in layout: GridLayout) {
+        let place = opened.flatMap { self.offset(showing: $0, from: offset, in: layout) } ?? offset
+        // 큰 제목이 접힐 만큼 넘기지 않으면 시스템은 제목을 편 채 흐리고 사진만 올린다. 접히면 높이가 바뀌어 제자리에 다시 놓인다.
+        let next = place > 0 ? max(place, fold) : 0
+        if next != scroll.place.offset { position.scrollTo(y: next) }
+        follow(next)
+    }
+
+    /// [offset] 만큼 넘겨서는 보이지 않는 사진이 가운데로 올 자리. 보이면 nil 이다.
+    private func offset(showing id: Photo.ID, from offset: CGFloat, in layout: GridLayout) -> CGFloat? {
+        guard let photo = layout.photos.place(of: id) else { return nil }
         let top = layout.origin(of: photo).y
-        guard top < scroll.place.offset || top + layout.cell > scroll.place.offset + viewport else { return }
-        go(to: min(max(top - (viewport - layout.cell) / 2, 0), max(layout.height - viewport, 0)))
+        guard top < offset || top + layout.cell > offset + viewport else { return nil }
+        return reachable(top - (viewport - layout.cell) / 2, in: layout)
+    }
+
+    private func reveal(_ id: Photo.ID) {
+        guard let offset = offset(showing: id, from: scroll.place.offset, in: layout) else { return }
+        hold(at: offset)
+        move(to: offset, in: layout)
     }
 
     private func go(to offset: CGFloat) {

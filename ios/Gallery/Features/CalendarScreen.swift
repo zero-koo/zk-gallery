@@ -8,10 +8,6 @@ struct CalendarScreen: View {
     let keptPlace: KeptPlace<HeldWeek>
     let onOpen: (Day) -> Void
     @State private var seenMonth: Date?
-    @State private var weekdaysHeight: CGFloat = 0
-    @Environment(\.statusHeight) private var statusHeight
-    /// 큰 제목이 접힌 막대의 높이. 글자의 크기와 기기가 달라도 같다(iOS 26.5).
-    private static let foldedBar: CGFloat = 54
     private let header = MonthHeaderHeight()
 
     var body: some View {
@@ -29,25 +25,21 @@ struct CalendarScreen: View {
 
     @ViewBuilder private var content: some View {
         if let calendar {
-            GeometryReader { window in
-                // 처음에는 높이 없이 재어 온다. 그 크기로 놓으면 작은 칸 수백 개를 만들고 버린다.
-                if window.size.height > 0 {
-                    let foldedTop = statusHeight + Self.foldedBar + weekdaysHeight
-                    MonthList(
-                        layout: CalendarLayout(calendar: calendar, width: window.size.width, header: header.value),
-                        viewport: window.size.height, fold: max(window.safeAreaInsets.top - foldedTop, 0), library: library,
-                        seenMonth: $seenMonth, keptPlace: keptPlace, onOpen: onOpen
-                    )
-                }
-            }
-            // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                WeekdayNames(calendar: calendar.calendar).background(.surface, ignoresSafeAreaEdges: .horizontal)
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.height
-                    } action: {
-                        weekdaysHeight = $0
+            TitleFold { fold in
+                GeometryReader { window in
+                    // 처음에는 높이 없이 재어 온다. 그 크기로 놓으면 작은 칸 수백 개를 만들고 버린다.
+                    if window.size.height > 0 {
+                        MonthList(
+                            layout: CalendarLayout(calendar: calendar, width: window.size.width, header: header.value),
+                            viewport: window.size.height, fold: fold, library: library,
+                            seenMonth: $seenMonth, keptPlace: keptPlace, onOpen: onOpen
+                        )
                     }
+                }
+                // safeAreaBar 로 두면 다른 자리에 다녀온 뒤 막대의 흐림이 큰 제목까지 덮는다.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    WeekdayNames(calendar: calendar.calendar).background(.surface, ignoresSafeAreaEdges: .horizontal)
+                }
             }
         } else {
             Color(.surface)

@@ -164,26 +164,35 @@ import XCTest
     }
 
     func testWideningTheWindowToFitEveryPhotoKeepsThePlace() throws {
+        // 격자의 끝에 닿지 않게 넘긴다.
+        try widenAndShrinkTheWindow(afterDragging: 130)
+    }
+
+    func testWideningTheWindowToFitEveryPhotoKeepsThePlaceNearTheTop() throws {
+        try widenAndShrinkTheWindow(afterDragging: 90)
+    }
+
+    /// 사진이 다 들어가게 창을 키웠다 되돌린다. [height] 는 큰 제목이 접힐 만큼이다.
+    private func widenAndShrinkTheWindow(afterDragging height: CGFloat) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         launch(photos: 17)
         try app.fillTheScreen()
         let screen = app.window.frame
         try app.dragCorner(through: [CGPoint(x: screen.maxX - 60, y: screen.maxY - 330)])
         let window = app.window.frame
+        let bar = app.navigationBars.firstMatch
         let top = try seenPhotos()
-        // `swipeUp()` 은 화면의 가운데에 있지 않은 창의 밖을 쓸 때가 있다. 큰 제목이 접힐 만큼, 격자의 끝에 닿지 않게 넘긴다.
-        let from = CGPoint(x: window.midX, y: window.midY + 100)
-        let to = CGPoint(x: from.x, y: from.y - 130)
-        try app.touch([[(0, from), (0.05, from), (0.5, to), (0.8, to)]])
+        try app.drag(up: height)
         XCTAssertTrue(eventually { app.photos.firstMatch.isStill })
         XCTAssertFalse(shows(top))
+        XCTAssertLessThan(bar.frame.height, 60)
         let before = try seenPhotos()
 
         try app.dragCorner(through: [CGPoint(x: screen.maxX - 10, y: screen.maxY - 90)])
         XCTAssertTrue(eventually { app.showsEveryPhoto(of: 17) })
         // 처음에 잡은 모서리의 자리로 돌아간다.
         try app.dragCorner(through: [CGPoint(x: window.maxX - 4, y: window.maxY - 4)])
-        XCTAssertTrue(eventually { shows(before) })
+        XCTAssertTrue(eventually { shows(before) && bar.frame.height < 60 })
         try app.fillTheScreen()
     }
 
@@ -236,6 +245,57 @@ import XCTest
         turn(.portrait)
         XCTAssertTrue(eventually { shows(seen) })
         XCTAssertEqual(title.identifier, chosen)
+    }
+
+    func testTurningTheScreenWhileViewingAPhotoClosesOntoItsCell() throws {
+        launchPairs()
+        let name = try openLowestPhoto()
+        turn(.landscapeLeft)
+        close()
+        let (title, menu) = (app.navigationBars.firstMatch.frame.maxY, app.buttons["사진"].frame.minY)
+        XCTAssertTrue(eventually { (try? app.photoFrames())?[name]?.contains { $0.minY >= title && $0.maxY <= menu } == true })
+    }
+
+    func testTurningTheScreenBackWhileViewingAPhotoKeepsThePlace() throws {
+        launchPairs()
+        try openLowestPhoto()
+        turn(.landscapeLeft)
+        turn(.portrait)
+        close()
+        // 시스템이 돌리는 동안 큰 제목을 접기도 한다.
+        let (first, bar) = (app.photos.firstMatch, app.navigationBars.firstMatch)
+        XCTAssertTrue(eventually { first.exists && abs(first.frame.minY - bar.frame.maxY) < 1 })
+
+        app.swipeUp(velocity: .slow)
+        XCTAssertTrue(eventually { first.isStill })
+        let seen = try seenPhotos()
+        try openLowestPhoto()
+        turn(.landscapeLeft)
+        turn(.portrait)
+        close()
+        XCTAssertTrue(eventually { shows(seen) })
+    }
+
+    /// 하루에 두 장씩 넣는다. 둘은 같은 줄에 놓여, 날짜가 맞으면 연 사진의 줄이다.
+    private func launchPairs() {
+        app.launchArguments = ["-fakePhotoDays", (1...60).map(String.init).joined(separator: ",")]
+        launch(photos: 0)
+    }
+
+    /// 메뉴 위에 다 보이는 사진 가운데 맨 아래의 것을 연다. 메뉴에 닿을 만큼 가까운 칸은 열 때 가운데로 넘어가므로 뺀다.
+    @discardableResult private func openLowestPhoto() throws -> String {
+        XCTAssertTrue(eventually { app.photos.firstMatch.isStill })
+        let menu = app.buttons["사진"].frame.minY - 30
+        let seen = try seenPhotos().flatMap { name, frames in frames.map { (name, $0) } }
+        let (name, frame) = try XCTUnwrap(seen.filter { $0.1.maxY < menu }.max { $0.1.maxY < $1.1.maxY })
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+        XCTAssertTrue(app.buttons["정보"].appears())
+        return name
+    }
+
+    private func close() {
+        app.buttons["뒤로"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["정보"].disappears())
     }
 
     private func turn(_ orientation: UIDeviceOrientation) {
