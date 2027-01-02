@@ -8,6 +8,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class InMemoryRoomRuleTest {
@@ -17,19 +18,19 @@ class InMemoryRoomRuleTest {
         val opened = CountDownLatch(1)
         val reading =
             FutureTask {
-                room.db.query("SELECT 7", null).use {
+                room.db.query("SELECT 7", null).use { row ->
                     opened.countDown()
                     // 테스트가 끝나 규칙이 데이터베이스를 닫으러 갈 틈을 준다.
                     Thread.sleep(200L)
-                    it.moveToFirst()
-                    it.getInt(0)
+                    row.moveToFirst()
+                    row.getInt(0)
                 }
             }
         val test =
             object : Statement() {
                 override fun evaluate() {
                     room.db.queryExecutor.execute(reading)
-                    opened.await()
+                    opened.await(5, TimeUnit.SECONDS) shouldBe true
                 }
             }
 

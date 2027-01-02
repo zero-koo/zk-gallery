@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.zerokoo.gallery.data.room.AppDatabase
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
-import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -18,22 +17,21 @@ class InMemoryRoomRule : TestWatcher() {
     lateinit var db: AppDatabase
         private set
 
-    private lateinit var queries: ExecutorService
+    private val queryThreads = Executors.newFixedThreadPool(4)
 
     override fun starting(description: Description) {
         val context: Context = ApplicationProvider.getApplicationContext()
-        queries = Executors.newFixedThreadPool(4)
         db =
             Room
                 .inMemoryDatabaseBuilder(context, AppDatabase::class.java)
                 .allowMainThreadQueries()
-                .setQueryExecutor(queries)
+                .setQueryExecutor(queryThreads)
                 .build()
     }
 
     override fun finished(description: Description) {
-        queries.shutdown()
-        check(queries.awaitTermination(10L, TimeUnit.SECONDS)) { "테스트가 끝났는데 데이터베이스를 아직 쓰고 있다." }
+        queryThreads.shutdown()
+        check(queryThreads.awaitTermination(10L, TimeUnit.SECONDS)) { "테스트가 끝났는데 데이터베이스를 아직 쓰고 있다." }
         db.close()
     }
 }
