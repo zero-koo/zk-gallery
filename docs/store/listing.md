@@ -375,7 +375,7 @@ Funciona con Android 11 y versiones posteriores, en español, inglés, japonés,
 
 ## 만들 그림
 
-그림은 성능을 잰 뒤에 따로 만든다. 여기에는 규격과 장면만 적는다.
+그림은 [스크립트](pictures/README.md)로 만든다. 그림과 시험 사진은 레포에 넣지 않고, 대체 글은 [words.json](pictures/words.json)에 있다. 여기에는 규격과 장면을 적는다.
 
 | 그림 | 규격 | 수 |
 |---|---|---|
