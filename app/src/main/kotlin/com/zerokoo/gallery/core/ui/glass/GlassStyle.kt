@@ -12,11 +12,11 @@ import com.zerokoo.gallery.core.theme.LightColors
 @Immutable
 data class GlassStyle(
     /** 가장자리의 그림이 안쪽에서 끌려오는 거리. */
-    val refraction: Dp = 38.dp,
+    val refraction: Dp = 30.dp,
     /** 휘는 가장자리의 너비. */
-    val bezel: Dp = 24.dp,
+    val bezel: Dp = 18.dp,
     val blur: Dp = 8.dp,
-    val saturation: Float = 1.5f,
+    val saturation: Float = 1f,
     /** 유리의 바탕. 불투명도가 진하기다. */
     val tint: Color,
     /** 뒤의 그림을 이 밝기 안으로 당긴다. 어떤 사진 위에서도 글이 읽히게 하는 값이다. */
@@ -26,7 +26,7 @@ data class GlassStyle(
     val rim: Float,
     /** 테두리 안쪽으로 번지는 빛의 세기. */
     val glow: Float = 0.32f,
-    /** 고른 자리에 까는 밝은 판과 그 위의 글. 유리 위에 유리를 겹치지 않으려고 색으로만 칠한다. */
+    /** 고른 자리에 까는 판과 그 위의 글. 유리 위에 유리를 겹치지 않으려고 색으로만 칠한다. */
     val selectedPlate: Color,
     val onSelectedPlate: Color,
 ) {
@@ -54,20 +54,21 @@ data class GlassStyle(
     companion object {
         val Light =
             GlassStyle(
-                tint = Color.White.copy(alpha = 0.6f),
+                tint = Color.White.copy(alpha = 0.45f),
                 darkest = 0.3f,
                 brightest = 1f,
-                rim = 0.95f,
+                rim = 1f,
                 selectedPlate = Color.White.copy(alpha = 0.8f),
                 onSelectedPlate = LightColors.primary,
             )
         val Dark =
             GlassStyle(
-                tint = Color(0xFF121620).copy(alpha = 0.64f),
+                tint = Color(0xFF121620).copy(alpha = 0.37f),
                 darkest = 0f,
-                brightest = 0.55f,
-                rim = 0.55f,
-                selectedPlate = Color.White.copy(alpha = 0.16f),
+                brightest = 0.5f,
+                rim = 0.69f,
+                // 흰색이면 밝은 사진 위에서 판이 너무 밝아져 흰 글이 읽히지 않는다.
+                selectedPlate = Color(0xFF8C8C8C).copy(alpha = 0.28f),
                 onSelectedPlate = DarkColors.onSurface,
             )
     }
