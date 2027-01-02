@@ -178,7 +178,7 @@ class ViewerViewModel
         private val nextId = saved.getMutableStateFlow<Long?>("nextId", null)
 
         /** 여기서 휴지통으로 보냈거나 앨범에서 뺀 사진. 보던 사진이 이 가운데 있으면 다음 사진으로 간다. */
-        private val gone get() = hidden.state.value.inGrids + removed.value
+        private val sentAway get() = hidden.state.value.inGrids + removed.value
 
         /** 아직 읽지 못했으면 null. */
         val state: StateFlow<ViewerUiState?> =
@@ -205,7 +205,7 @@ class ViewerViewModel
         private fun pagesOf(byDay: PhotosByDay): ViewerPages {
             val seen = currentId.value
             // 함께 온 값은 askingId 보다 늦을 수 있다.
-            val gone = gone
+            val gone = sentAway
             val all = byDay.days.flatMap { it.photos }
             val left = if (gone.isEmpty()) all else all.filter { it.mediaStoreId !in gone }
             return when {
@@ -216,14 +216,19 @@ class ViewerViewModel
         }
 
         /**
-         * 보는 사진이 있는 목록. 목록을 만든 뒤 화면에 닿기 전에 다른 사진으로 넘겼으면 그 사진이 빠져 있을 수 있어, 닿을 때 한 번 더 본다.
+         * 보는 사진이 있는 목록. 목록을 만든 뒤에 다른 사진으로 넘겼으면 그 사진이 빠져 있을 수 있어, 화면에 주기 직전에 본다.
          * 그 격자에서 빠졌어도, 시간대가 바뀌어 다른 날로 가거나 폴더를 옮긴 것이면 없어진 것이 아니다.
          */
         private suspend fun ViewerPages.withSeen(): ViewerPages {
+            val shown = state.value?.pages
+            // 묻는 동안에는 답을 받을 때까지 보이던 것을 둔다.
+            if (askingId.value != null && shown != null) return shown
             val seen = currentId.value
-            if (seen in gone || pages.any { it.id == seen && it.photo != null }) return this
+            if (seen in sentAway || pages.any { it.id == seen && it.photo != null }) return this
             val moved = read(seen)
-            return ViewerPages.of(zone, if (moved == null) pages.mapNotNull { it.photo } else listOf(moved), seen, state.value?.pages)
+            // 읽는 사이에 또 넘겼다.
+            if (seen != currentId.value) return withSeen()
+            return ViewerPages.of(zone, if (moved == null) pages.mapNotNull { it.photo } else listOf(moved), seen, shown)
         }
 
         /** 순서를 읽기 전에 보내거나 뺐으면 [idAfter] 가 다음 사진을 모른다. 읽은 목록에 아직 있으면 거기서 찾는다. */
