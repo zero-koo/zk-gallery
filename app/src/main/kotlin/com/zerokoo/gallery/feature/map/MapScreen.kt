@@ -70,6 +70,7 @@ import com.zerokoo.gallery.core.ui.abovePhoto
 import com.zerokoo.gallery.core.ui.glass.Backdrop
 import com.zerokoo.gallery.core.ui.glass.Glass
 import com.zerokoo.gallery.core.ui.glass.GlassKind
+import com.zerokoo.gallery.core.ui.glass.backdropSource
 import com.zerokoo.gallery.core.ui.glass.rememberMapBackdrop
 import com.zerokoo.gallery.core.ui.rememberScreenSnackbar
 import com.zerokoo.gallery.data.model.PlaceCluster
@@ -154,7 +155,7 @@ fun MapContent(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val beside = maxWidth >= SidePanelFrom
         val selected = state.selected
         val room =
@@ -185,24 +186,26 @@ fun MapContent(
             )
         val locale = LocalConfiguration.current.locales[0]
         val resources = LocalResources.current
-        canvas(
-            MapDrawing(
-                pins = state.pins,
-                selected = selected?.cluster,
-                start = state.everywhere,
-                covered = covered,
-                words =
-                    PinWords(
-                        label = { count -> String.format(locale, "%,d", count) },
-                        describe = { resources.getQuantityString(R.plurals.cluster, it.count, it.count) },
-                    ),
-                events = MapEvents(onMove, onPick = onSelect, onPickNothing = onUnselect, onDrawn = { drawn = it }),
-            ),
-            Modifier.fillMaxSize(),
-        )
-
-        StatusBarShade(Modifier.align(Alignment.TopCenter))
         val backdrop = rememberMapBackdrop()
+        Box(Modifier.fillMaxSize().backdropSource(backdrop).background(MaterialTheme.colorScheme.surface)) {
+            canvas(
+                MapDrawing(
+                    pins = state.pins,
+                    selected = selected?.cluster,
+                    start = state.everywhere,
+                    covered = covered,
+                    words =
+                        PinWords(
+                            label = { count -> String.format(locale, "%,d", count) },
+                            describe = { resources.getQuantityString(R.plurals.cluster, it.count, it.count) },
+                        ),
+                    events = MapEvents(onMove, onPick = onSelect, onPickNothing = onUnselect, onDrawn = { drawn = it }),
+                ),
+                Modifier.fillMaxSize(),
+            )
+
+            StatusBarShade(Modifier.align(Alignment.TopCenter))
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier =

@@ -6,6 +6,9 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.SurfaceView
+import android.view.TextureView
+import android.view.ViewGroup
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -25,6 +28,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.descendants
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -41,6 +45,7 @@ import com.google.android.gms.maps.model.MapColorScheme
 import com.google.android.gms.maps.model.MapStyleOptions
 import com.zerokoo.gallery.R
 import com.zerokoo.gallery.core.ui.LocalIsCovered
+import com.zerokoo.gallery.core.ui.glass.LocalMapSight
 import com.zerokoo.gallery.data.model.MapArea
 import com.zerokoo.gallery.data.model.PlaceCluster
 import com.zerokoo.gallery.data.model.PlaceClusters
@@ -121,8 +126,10 @@ fun GoogleMapCanvas(
     val view = remember(context) { TouchedMapView(context, mapOptions(context, moved, dark)) }
     KeepInStep(view)
     AndroidView({ view }, modifier)
+    val sight = LocalMapSight.current
     LaunchedEffect(view) {
         val map = view.awaitMap()
+        sight.isSeen = view.drawsInWindow()
         map.setMapStyle(MapStyleOptions.loadRawResourceStyle(context, if (dark) R.raw.map_dark else R.raw.map_light))
         MapOnScreen(view, map, direction, now = { now }, resumedAt = moved?.target) { moved = it }.run()
     }
@@ -348,6 +355,9 @@ private suspend fun MapView.awaitMap(): GoogleMap {
     suspendCancellableCoroutine { waiting -> doOnLayout { if (waiting.isActive) waiting.resume(Unit) } }
     return map
 }
+
+/** 지도가 앱의 창에 그려지는지. `SurfaceView` 는 창 뒤의 다른 층에 그려서 앱이 담으면 비어 있다. */
+internal fun ViewGroup.drawsInWindow() = descendants.any { it is TextureView } && descendants.none { it is SurfaceView }
 
 /** [MapView] 는 화면이 뜨고 멈추는 것을 스스로 알지 못한다. 화면에서 빠질 때 끝까지 닫지 않으면 액티비티를 붙잡는다. */
 @Composable

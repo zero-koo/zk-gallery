@@ -53,12 +53,22 @@ fun rememberBackdrop(): Backdrop {
 }
 
 /**
- * 지도 위에 뜨는 유리의 바탕. 비추지 않고 거의 불투명한 판만 깐다. 지도는 앱이 그리는 그림이 아니라 담을 수 없고,
- * 비치면 길 이름이 글과 섞인다. 지도에는 [backdropSource] 를 붙이지 않아도 된다.
+ * 지도를 유리에 비출 수 있는지. 구글 지도는 `TextureView` 에 그려 앱의 그림과 함께 담기지만, 이것은 구글이 약속한 것이 아니다.
+ * 지도가 다른 것에 그리면 담은 그림이 비므로 그때는 거짓으로 바꾼다.
  */
+@Stable
+class MapSight {
+    var isSeen by mutableStateOf(true)
+}
+
+/** 앱의 모든 지도가 하나를 나눠 쓴다. 구글 지도는 그리는 법을 프로세스마다 한 번만 고른다. */
+val LocalMapSight = staticCompositionLocalOf { MapSight() }
+
+/** 지도 위에 뜨는 유리의 바탕. 지도를 담을 수 없으면 비추지 않고 거의 불투명한 판만 깐다. */
 @Composable
 fun rememberMapBackdrop(): Backdrop {
-    val tier = minOf(currentGlassTier(), GlassTier.Translucent)
+    val best = currentGlassTier()
+    val tier = if (LocalMapSight.current.isSeen) best else minOf(best, GlassTier.Translucent)
     return remember(tier) { Backdrop(tier, OVER_MAP_ALPHA) }
 }
 
