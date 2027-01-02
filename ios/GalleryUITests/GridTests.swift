@@ -207,7 +207,7 @@ import XCTest
         app.buttons["고른 사진 바꾸기"].tap()
         XCTAssertTrue(app.staticTexts["고른 사진 18장 ·"].appears())
         turn(.landscapeLeft)
-        XCTAssertTrue(eventually { newestPhoto.isHittable })
+        XCTAssertTrue(eventually { app.photos.firstMatch.isStill && newestPhoto.isHittable })
     }
 
     func testTurningTheScreenWhileDraggingToSelectKeepsThePlace() throws {
