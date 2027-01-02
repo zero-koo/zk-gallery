@@ -1,25 +1,15 @@
 package com.zerokoo.gallery.app
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.zerokoo.gallery.BuildConfig
 import com.zerokoo.gallery.core.theme.GalleryTheme
 import com.zerokoo.gallery.data.model.AdFree
-import com.zerokoo.gallery.data.model.CrashLog
-import com.zerokoo.gallery.data.model.Densities
-import com.zerokoo.gallery.data.model.ThemeChoice
 import com.zerokoo.gallery.data.repository.NoAdsRepository
 import com.zerokoo.gallery.data.repository.di.RepositoryModule
 import com.zerokoo.gallery.feature.permission.PermissionScreen
 import com.zerokoo.gallery.feature.settings.PrivacyScreen
-import com.zerokoo.gallery.feature.settings.SettingsContent
-import com.zerokoo.gallery.feature.settings.SettingsPage
-import com.zerokoo.gallery.feature.settings.SettingsUiState
 import com.zerokoo.gallery.support.screenRule
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -68,36 +58,5 @@ class NoAdsTest {
         words("Google ads") shouldBe 0
         words("Remove ads") shouldBe 0
         words("ads, and purchases") shouldBe 0
-    }
-
-    @Test fun `the settings have no offer to remove ads`() {
-        val state = SettingsUiState(ThemeChoice.Device, Densities(), CrashLog(enabled = false, text = null), removeAds = null)
-        compose.setContent {
-            GalleryTheme {
-                PlaceholderApp(settings = { page, _, onBack ->
-                    if (page == SettingsPage.Settings) {
-                        SettingsContent(
-                            state,
-                            onChooseTheme = {},
-                            onChooseDensity = { _, _ -> },
-                            onRebuildIndex = {},
-                            onSwitchCrashLog = {},
-                            onOpenCrashLog = {},
-                            onBuyAdFree = {},
-                            onRestoreAdFree = {},
-                            onBack = onBack,
-                            placeSwitch = {},
-                        )
-                    }
-                })
-            }
-        }
-        compose.onNode(hasContentDescription("More") and isSelectable()).performClick()
-        compose.onNodeWithText("Settings").performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("Crash log").assertExists()
-        compose.onNodeWithText("Ads").assertDoesNotExist()
-        words("Remove ads") shouldBe 0
-        words("Restore purchase") shouldBe 0
     }
 }

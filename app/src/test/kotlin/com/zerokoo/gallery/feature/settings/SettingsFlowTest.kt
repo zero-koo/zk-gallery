@@ -27,9 +27,11 @@ import com.zerokoo.gallery.data.model.CrashLog
 import com.zerokoo.gallery.data.model.Densities
 import com.zerokoo.gallery.data.model.Density
 import com.zerokoo.gallery.data.model.ThemeChoice
+import com.zerokoo.gallery.data.repository.AdFreeRepository
 import com.zerokoo.gallery.data.repository.AdFreeRepositoryImpl
 import com.zerokoo.gallery.data.repository.CrashLogRepository
 import com.zerokoo.gallery.data.repository.IndexRepository
+import com.zerokoo.gallery.data.repository.NoAdsRepository
 import com.zerokoo.gallery.data.repository.ThemeRepository
 import com.zerokoo.gallery.support.FakeGridSettings
 import com.zerokoo.gallery.support.FakePlayStore
@@ -91,7 +93,7 @@ class SettingsFlowTest {
         }
 
     private val store = FakePlayStore()
-    private val adFree =
+    private var adFree: AdFreeRepository =
         AdFreeRepositoryImpl(
             ApplicationProvider.getApplicationContext(),
             store,
@@ -169,6 +171,14 @@ class SettingsFlowTest {
         compose.onNodeWithText("광고를 없앴어요").assertExists()
         compose.onNodeWithText("산 것 되찾기").assertDoesNotExist()
         compose.onNodeWithText("₩3,300").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an app built without ads has nothing to buy or restore`() {
+        adFree = NoAdsRepository
+        openFromMore("설정")
+        compose.onNodeWithText("오류 기록").assertExists()
+        for (text in listOf("광고", "광고 없애기", "산 것 되찾기", "광고를 없앴어요. 고마워요.")) compose.onNodeWithText(text).assertDoesNotExist()
     }
 
     @Test

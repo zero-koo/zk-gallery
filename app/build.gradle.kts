@@ -341,6 +341,24 @@ val realAds: Provider<List<String>> =
             }
         }
 
+// ── 번호 파일이 없는 릴리스에는 광고가 없다 (docs/adr/0034) ──
+// 단위 테스트는 디버그에서만 돌아 릴리스에 들어가는 값을 보지 못한다.
+
+abstract class CheckReleaseAdsTask : DefaultTask() {
+    @get:Input
+    abstract val hasIds: Property<Boolean>
+
+    @get:Input
+    abstract val buildConfig: MapProperty<String, String>
+
+    @TaskAction
+    fun check() {
+        val built = buildConfig.get()
+        check(built.getValue("HAS_ADS") == "${hasIds.get()}") { "릴리스의 광고는 번호 파일이 있을 때만 켜져야 한다. 까닭은 docs/adr/0034 를 본다." }
+        check(built.values.none { "3940256099942544" in it }) { "릴리스에 구글의 시험 광고가 들어 있다. 까닭은 docs/adr/0034 를 본다." }
+    }
+}
+
 extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { variant ->
     val ads = if (variant.name == "release") realAds.orElse(noAds) else testAdsIfAsked
     listOf("ADS_APP_ID", "ADS_BANNER_ID").forEachIndexed { line, name ->
@@ -363,4 +381,12 @@ extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { varia
         }
     // Run as part of `check` (the standard Gradle verification lifecycle task).
     tasks.named("check").configure { dependsOn(task) }
+    if (variant.name == "release") {
+        val adsTask =
+            tasks.register<CheckReleaseAdsTask>("checkReleaseAds") {
+                hasIds.set(realAds.map { true }.orElse(false))
+                variant.buildConfigFields?.let { fields -> buildConfig.set(fields.map { all -> all.mapValues { "${it.value.value}" } }) }
+            }
+        tasks.named("check").configure { dependsOn(adsTask) }
+    }
 }
