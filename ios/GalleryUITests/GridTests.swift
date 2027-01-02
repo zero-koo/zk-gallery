@@ -164,26 +164,35 @@ import XCTest
     }
 
     func testWideningTheWindowToFitEveryPhotoKeepsThePlace() throws {
+        // 격자의 끝에 닿지 않게 넘긴다.
+        try widenAndShrinkTheWindow(afterDragging: 130)
+    }
+
+    func testWideningTheWindowToFitEveryPhotoKeepsThePlaceNearTheTop() throws {
+        try widenAndShrinkTheWindow(afterDragging: 90)
+    }
+
+    /// 사진이 다 들어가게 창을 키웠다 되돌린다. [height] 는 큰 제목이 접힐 만큼이다.
+    private func widenAndShrinkTheWindow(afterDragging height: CGFloat) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         launch(photos: 17)
         try app.fillTheScreen()
         let screen = app.window.frame
         try app.dragCorner(through: [CGPoint(x: screen.maxX - 60, y: screen.maxY - 330)])
         let window = app.window.frame
+        let bar = app.navigationBars.firstMatch
         let top = try seenPhotos()
-        // `swipeUp()` 은 화면의 가운데에 있지 않은 창의 밖을 쓸 때가 있다. 큰 제목이 접힐 만큼, 격자의 끝에 닿지 않게 넘긴다.
-        let from = CGPoint(x: window.midX, y: window.midY + 100)
-        let to = CGPoint(x: from.x, y: from.y - 130)
-        try app.touch([[(0, from), (0.05, from), (0.5, to), (0.8, to)]])
+        try app.drag(up: height)
         XCTAssertTrue(eventually { app.photos.firstMatch.isStill })
         XCTAssertFalse(shows(top))
+        XCTAssertLessThan(bar.frame.height, 60)
         let before = try seenPhotos()
 
         try app.dragCorner(through: [CGPoint(x: screen.maxX - 10, y: screen.maxY - 90)])
         XCTAssertTrue(eventually { app.showsEveryPhoto(of: 17) })
         // 처음에 잡은 모서리의 자리로 돌아간다.
         try app.dragCorner(through: [CGPoint(x: window.maxX - 4, y: window.maxY - 4)])
-        XCTAssertTrue(eventually { shows(before) })
+        XCTAssertTrue(eventually { shows(before) && bar.frame.height < 60 })
         try app.fillTheScreen()
     }
 
@@ -236,6 +245,44 @@ import XCTest
         turn(.portrait)
         XCTAssertTrue(eventually { shows(seen) })
         XCTAssertEqual(title.identifier, chosen)
+    }
+
+    func testTurningTheScreenWhileViewingAPhotoClosesOntoItsCell() throws {
+        launch(photos: 300)
+        let top = try seenPhotos()
+        let menu = app.buttons["사진"].frame.minY
+        let lowest = try XCTUnwrap(
+            top.flatMap { name, frames in frames.map { (name, $0) } }.filter { $0.1.maxY < menu }.max { $0.1.maxY < $1.1.maxY })
+        open(lowest)
+        turn(.landscapeLeft)
+        close()
+        let (title, menuInLandscape) = (app.navigationBars.firstMatch.frame.maxY, app.buttons["사진"].frame.minY)
+        XCTAssertTrue(
+            eventually {
+                let cells = (try? app.photoFrames())?[lowest.0] ?? []
+                return cells.contains { $0.minY >= title && $0.maxY <= menuInLandscape }
+            })
+
+        // 되돌린 뒤에 닫으면 열기 전에 보던 자리다.
+        app.terminate()
+        turn(.portrait)
+        app.launch()
+        XCTAssertTrue(app.photos.firstMatch.appears())
+        open(lowest)
+        turn(.landscapeLeft)
+        turn(.portrait)
+        close()
+        XCTAssertTrue(eventually { shows(top) })
+    }
+
+    private func open(_ photo: (name: String, frame: CGRect)) {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: photo.frame.midX, dy: photo.frame.midY)).tap()
+        XCTAssertTrue(app.buttons["정보"].appears())
+    }
+
+    private func close() {
+        app.buttons["뒤로"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["정보"].disappears())
     }
 
     private func turn(_ orientation: UIDeviceOrientation) {

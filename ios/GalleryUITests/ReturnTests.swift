@@ -93,6 +93,23 @@ import notify
         XCTAssertTrue(eventually { app.photos.firstMatch.exists && abs(app.photos.firstMatch.frame.minY - top) < 1 })
     }
 
+    /// 큰 제목이 접힌 자리에서 그 높이보다 조금 넘겼다.
+    func testComesBackNearTheTopWithItsTitle() throws {
+        launch(["-fakePhotos", "300"])
+        let first = app.photos.firstMatch
+        XCTAssertTrue(first.appears())
+        let bar = app.navigationBars.firstMatch
+        try app.drag(up: 85)
+        XCTAssertTrue(eventually { bar.frame.height < 60 && first.isStill })
+        let before = first.frame.minY
+        XCTAssertLessThan(before, bar.frame.maxY)
+        XCTAssertGreaterThan(before, bar.frame.maxY - 50)
+
+        dieAndComeBack()
+        XCTAssertTrue(first.appears())
+        XCTAssertTrue(eventually { bar.frame.height < 60 && abs(first.frame.minY - before) < 1 })
+    }
+
     func testComesBackToTheOldestMonthWithItsTitle() {
         launch(["-fakePhotoDays", "0,120"])
         app.buttons["달력"].tap()
