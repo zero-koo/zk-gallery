@@ -207,43 +207,76 @@ import XCTest
         assertEndsAboveTheMenu()
     }
 
-    /// 창의 크기는 아이패드에서만 바뀐다. CI 는 아이폰에서 돌아 건너뛴다.
+    func testTurningTheScreenWithAFingerDownKeepsTheWeek() throws {
+        launch(["-fakePhotos", "2000"])
+        app.swipeDown(velocity: .slow)
+        app.swipeDown(velocity: .slow)
+        let days = app.buttons.matching(NSPredicate(format: "label CONTAINS '일, 사진'"))
+        let weekdays = app.navigationBars.firstMatch.frame.maxY + 40
+        let seen = try XCTUnwrap(days.allElementsBoundByIndex.first { $0.frame.minY > weekdays })
+        XCTAssertTrue(eventually { seen.isStill })
+        let day = app.buttons[seen.label]
+        var held = day.frame
+        try app.touch(app.fingerKeptDown) { [self] in
+            XCTAssertTrue(eventually { day.frame.minY > held.minY + 30 && day.isStill })
+            held = day.frame
+            XCUIDevice.shared.orientation = .landscapeLeft
+            XCTAssertTrue(eventually { app.frame.width > app.frame.height })
+        }
+        XCTAssertTrue(eventually { day.exists && app.window.frame.contains(day.frame) && day.isStill })
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(eventually { app.frame.width < app.frame.height })
+        XCTAssertTrue(eventually { day.exists && abs(day.frame.minY - held.minY) < 1 })
+    }
+
     func testShrinkingTheWindowWhileItBouncesLeavesNoGap() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         guard let (days, other) = twoMonths(weeks: 11) else { throw XCTSkip("이번 달과 더해 열한 주가 되는 달이 없다") }
         // 열한 주는 꽉 찬 창(11인치)에 조금 넘치고, 줄인 창에서는 꽉 찬 창보다 짧다.
         launch(["-fakePhotoDays", "0,\(days)"])
-        let window = app.windows.firstMatch
-        let screen = XCUIScreen.main.screenshot().image.size
-        // 창의 크기는 앱을 다시 켜도 남는다. 꽉 채운 뒤에 줄인다.
-        if window.frame.size != screen { try doubleTap(emptyBar(of: window)) }
-        XCTAssertTrue(eventually { window.frame.size == screen })
-        try app.touch([
-            [
-                (0, CGPoint(x: screen.width - 4, y: screen.height - 4)), (0.3, CGPoint(x: screen.width - 4, y: screen.height - 4)),
-                (1, CGPoint(x: 400, y: 600)), (1.2, CGPoint(x: 400, y: 600)),
-            ]
-        ])
-        XCTAssertTrue(eventually { window.frame.width < 500 && window.frame.height < 700 })
-        XCTAssertTrue(eventually { isStill(window) })
-        try doubleTap(emptyBar(of: window))
-        XCTAssertTrue(eventually { window.frame.size == screen && isStill(window) })
+        try app.fillTheScreen()
+        try app.dragCorner(through: [CGPoint(x: 400, y: 600)])
+        XCTAssertTrue(app.window.frame.width < 500 && app.window.frame.height < 700)
+        try app.fillTheScreen()
 
         // 튕긴 뒤에 창을 읽으면 그 사이에 멈춘다.
-        let bar = emptyBar(of: window)
+        let bar = app.emptyBar
         try flingPastTheEnd()
-        try doubleTap(bar)
-        XCTAssertTrue(eventually { window.frame.width < 500 })
+        try app.doubleTap(bar)
+        XCTAssertTrue(eventually { app.window.frame.width < 500 })
         assertEndsAboveTheMenu(with: max(other, .now))
-        // 줄인 창은 다음 테스트에도 남는다.
-        try doubleTap(emptyBar(of: window))
-        XCTAssertTrue(eventually { window.frame.size == screen })
+        try app.fillTheScreen()
+    }
+
+    func testDraggingTheCornerOfTheWindowKeepsTheEnd() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        launch(["-fakePhotoDays", "0,\(lastMonth.days)"])
+        try app.fillTheScreen()
+        let screen = app.window.frame
+        let small = CGPoint(x: screen.maxX - 400, y: screen.maxY - 330)
+        let large = CGPoint(x: screen.maxX - 10, y: screen.maxY - 90)
+        try app.dragCorner(through: [small, large, small, large, small, large, small])
+        XCTAssertLessThan(app.window.frame.width, screen.width - 200)
+        assertEndsAboveTheMenu()
+        try app.fillTheScreen()
     }
 
     func testIsUsableWithTheLargestText() throws {
         launch(
             ["-fakePhotos", "300", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], language: "en")
         try app.audit()
+    }
+
+    func testTappingTheStatusBarShowsTheTop() {
+        launch(["-fakePhotoDays", "0,200"])
+        for _ in 0..<3 { app.swipeDown(velocity: .fast) }
+        let first = day(200)
+        XCTAssertTrue(eventually { first.exists && app.navigationBars.firstMatch.frame.height > 90 && first.isStill })
+        let top = first.frame
+        for _ in 0..<2 { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(eventually { app.navigationBars.firstMatch.frame.height < 60 })
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: 15)).tap()
+        XCTAssertTrue(eventually { first.exists && abs(first.frame.minY - top.minY) < 1 })
     }
 
     /// 사진을 한 장 더 넣을 날. 며칠 전인지와 그 날짜다.
@@ -271,19 +304,6 @@ import XCTest
         try app.touch([[(0, from), (0.05, from), (0.17, CGPoint(x: from.x, y: from.y - 400))]])
     }
 
-    /// 단추도 제목도 없는 막대의 자리. 두 번 누르면 창이 꽉 차거나 앞의 크기로 돌아간다.
-    private func emptyBar(of window: XCUIElement) -> CGPoint { CGPoint(x: window.frame.midX + 80, y: window.frame.minY + 40) }
-
-    private func isStill(_ element: XCUIElement) -> Bool {
-        let before = element.frame
-        RunLoop.current.run(until: .now + 0.5)
-        return element.frame == before
-    }
-
-    private func doubleTap(_ point: CGPoint) throws {
-        for _ in 0..<2 { try app.touch([[(0, point), (0.03, point)]]) }
-    }
-
     /// 화면의 그 자리가 한 가지 색인지.
     private func isPlain(_ place: CGRect) throws -> Bool {
         let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
@@ -302,7 +322,7 @@ import XCTest
         let lastDay = lastDay(of: month)
         XCTAssertTrue(
             eventually {
-                guard lastDay.exists, isStill(lastDay) else { return false }
+                guard lastDay.exists, lastDay.isStill else { return false }
                 let gap = app.buttons["사진"].frame.minY - lastDay.frame.maxY
                 return gap >= 0 && gap < 40
             })

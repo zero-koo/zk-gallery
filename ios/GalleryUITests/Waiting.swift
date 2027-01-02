@@ -16,4 +16,10 @@ extension XCUIElement {
     func appears() -> Bool { eventually { exists } }
 
     func disappears() -> Bool { eventually { !exists } }
+
+    var isStill: Bool {
+        let before = frame
+        RunLoop.current.run(until: .now + 0.5)
+        return frame == before
+    }
 }
