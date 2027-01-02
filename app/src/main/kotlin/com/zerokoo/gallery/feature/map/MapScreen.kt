@@ -155,7 +155,7 @@ fun MapContent(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val beside = maxWidth >= SidePanelFrom
         val selected = state.selected
         val room =
