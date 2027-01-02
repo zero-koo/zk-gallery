@@ -327,6 +327,11 @@ class AlbumFlowTest {
         compose.waitForIdle()
         photoOf(2).performClick()
         waitForPhoto(2)
+        // 누른 사진이 먼저 오고, 목록이 온 뒤에야 넘어간다.
+        compose.waitUntil(5_000L) {
+            compose.waitForIdle()
+            decoder.read.any { it.first == 1L }
+        }
         compose.onRoot().performTouchInput { swipeLeft() }
         waitForPhoto(1)
     }

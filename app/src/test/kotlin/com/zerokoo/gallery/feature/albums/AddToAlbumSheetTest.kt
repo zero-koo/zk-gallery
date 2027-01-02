@@ -148,7 +148,10 @@ class AddToAlbumSheetTest {
     @Test
     fun `the sheet opens without any album`() {
         show()
-        compose.waitUntil(5_000L) { viewModel.albums.value == emptyList<Album>() }
+        compose.waitUntil(5_000L) {
+            compose.waitForIdle()
+            viewModel.albums.value == emptyList<Album>()
+        }
 
         compose.onNodeWithText("새 앨범").assertIsDisplayed()
     }
