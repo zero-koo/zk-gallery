@@ -89,10 +89,8 @@ import XCTest
         app.buttons["고른 사진 바꾸기"].tap()
 
         XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].appears())
-        let today = Date.now.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: "ko_KR")))
-        let newest = app.photos.matching(NSPredicate(format: "label BEGINSWITH %@", today)).firstMatch
-        XCTAssertTrue(newest.appears())
-        XCTAssertEqual(newest.frame.minY, top, accuracy: 1)
+        XCTAssertTrue(newestPhoto.appears())
+        XCTAssertEqual(newestPhoto.frame.minY, top, accuracy: 1)
     }
 
     func testTurningTheScreenBackShowsTheSamePlace() throws {
@@ -149,19 +147,112 @@ import XCTest
         try app.fillTheScreen()
     }
 
-    func testTappingTheStatusBarShowsTheTop() throws {
-        launch(photos: 1000)
+    func testTappingTheStatusBarShowsTheTopAndThenNewPhotos() throws {
+        launch(photos: 300, access: "partial")
         let top = try seenPhotos()
+        let topRow = app.photos.firstMatch.frame.minY
         app.swipeUp(velocity: .slow)
         app.swipeUp(velocity: .slow)
         XCTAssertFalse(shows(top))
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: 15)).tap()
         XCTAssertTrue(eventually { shows(top) })
+
+        app.buttons["고른 사진 바꾸기"].tap()
+        XCTAssertTrue(app.staticTexts["고른 사진 303장 ·"].appears())
+        XCTAssertTrue(newestPhoto.appears())
+        XCTAssertEqual(newestPhoto.frame.minY, topRow, accuracy: 1)
+    }
+
+    func testWideningTheWindowToFitEveryPhotoKeepsThePlace() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+        launch(photos: 17)
+        try app.fillTheScreen()
+        let screen = app.window.frame
+        try app.dragCorner(through: [CGPoint(x: screen.maxX - 60, y: screen.maxY - 330)])
+        let window = app.window.frame
+        let top = try seenPhotos()
+        // `swipeUp()` 은 화면의 가운데에 있지 않은 창의 밖을 쓸 때가 있다. 큰 제목이 접힐 만큼, 격자의 끝에 닿지 않게 넘긴다.
+        let from = CGPoint(x: window.midX, y: window.midY + 100)
+        let to = CGPoint(x: from.x, y: from.y - 130)
+        try app.touch([[(0, from), (0.05, from), (0.5, to), (0.8, to)]])
+        XCTAssertTrue(eventually { app.photos.firstMatch.isStill })
+        XCTAssertFalse(shows(top))
+        let before = try seenPhotos()
+
+        try app.dragCorner(through: [CGPoint(x: screen.maxX - 10, y: screen.maxY - 90)])
+        XCTAssertTrue(eventually { app.showsEveryPhoto(of: 17) })
+        // 처음에 잡은 모서리의 자리로 돌아간다.
+        try app.dragCorner(through: [CGPoint(x: window.maxX - 4, y: window.maxY - 4)])
+        XCTAssertTrue(eventually { shows(before) })
+        try app.fillTheScreen()
+    }
+
+    /// 세로에서는 사진이 다 들어가고 가로에서는 넘친다.
+    func testTurningToFitEveryPhotoKeepsThePlaceUntilNewPhotosCome() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        launch(photos: 15, access: "partial")
+        turn(.landscapeLeft)
+        XCTAssertTrue(eventually { app.photos.firstMatch.isStill })
+        let top = try seenPhotos()
+        app.dragUp()
+        XCTAssertTrue(eventually { app.photos.firstMatch.isStill })
+        XCTAssertFalse(shows(top))
+        let before = try seenPhotos()
+        turn(.portrait)
+        XCTAssertTrue(eventually { app.showsEveryPhoto(of: 15) })
+        turn(.landscapeLeft)
+        XCTAssertTrue(eventually { shows(before) })
+
+        turn(.portrait)
+        app.buttons["고른 사진 바꾸기"].tap()
+        XCTAssertTrue(app.staticTexts["고른 사진 18장 ·"].appears())
+        turn(.landscapeLeft)
+        XCTAssertTrue(eventually { app.photos.firstMatch.isStill && newestPhoto.isHittable })
+    }
+
+    func testTurningTheScreenWhileDraggingToSelectKeepsThePlace() throws {
+        launch(photos: 1000)
+        app.swipeUp(velocity: .slow)
+        app.swipeUp(velocity: .slow)
+        let seen = try seenPhotos()
+        let middle = CGPoint(x: app.window.frame.midX, y: app.window.frame.midY + 40)
+        let photo = try XCTUnwrap(seen.values.joined().min { abs($0.midY - middle.y) < abs($1.midY - middle.y) })
+        // 세로에서는 가운데지만 가로에서는 화면의 끝인 높이다.
+        let from = CGPoint(x: photo.midX, y: photo.midY)
+        let to = CGPoint(x: from.x, y: from.y + 90)
+        let side = CGPoint(x: to.x + 120, y: to.y)
+        let title = app.navigationBars.firstMatch
+        var chosen = ""
+        try app.touch([[(0, from), (1, from), (1.5, to), (8, to), (9, side), (9.5, side)]]) { [self] in
+            // 끄는 동안 늘던 것이 멈출 때까지 본다.
+            XCTAssertTrue(
+                eventually {
+                    let last = chosen
+                    chosen = title.identifier
+                    return chosen == last && chosen.hasSuffix("장 고름") && chosen != "1장 고름"
+                })
+            turn(.landscapeLeft)
+        }
+        turn(.portrait)
+        XCTAssertTrue(eventually { shows(seen) })
+        XCTAssertEqual(title.identifier, chosen)
+    }
+
+    private func turn(_ orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        XCTAssertTrue(eventually { (app.frame.width > app.frame.height) == orientation.isLandscape })
+    }
+
+    /// 「고른 사진 바꾸기」로 더한 오늘의 사진.
+    private var newestPhoto: XCUIElement {
+        let today = Date.now.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: Locale(identifier: "ko_KR")))
+        return app.photos.matching(NSPredicate(format: "label BEGINSWITH %@", today)).firstMatch
     }
 
     /// 화면에 다 보이는 사진. 화면 밖에 미리 놓인 칸은 1pt 가 안 되게 어긋나도 달라질 수 있다.
     private func seenPhotos() throws -> [String: [CGRect]] {
-        let screen = app.window.frame
+        // 사진의 자리는 창의 왼쪽 위에서 잰다.
+        let screen = CGRect(origin: .zero, size: app.window.frame.size)
         let seen = try app.photoFrames().mapValues { $0.filter(screen.contains) }.filter { !$0.value.isEmpty }
         XCTAssertFalse(seen.isEmpty)
         return seen
@@ -201,6 +292,20 @@ extension XCUIApplication {
         }
         let photos = try images(snapshot()).filter { Self.isPhoto.evaluate(with: ["label": $0.label]) }
         return Dictionary(grouping: photos, by: \.label).mapValues { $0.map(\.frame) }
+    }
+
+    /// 가로 화면에서도 격자를 넘긴다. `swipeUp()` 은 사진이 적은 가로 화면에서 격자를 넘기지 못한다.
+    func dragUp() {
+        let from = coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.7))
+        from.press(
+            forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -150)), withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// 위쪽 막대와 메뉴 사이에 사진이 모두 보인다.
+    func showsEveryPhoto(of count: Int) -> Bool {
+        let (top, bottom) = (navigationBars.firstMatch.frame.maxY, buttons["사진"].frame.minY)
+        let frames = (try? photoFrames())?.values.joined()
+        return frames?.filter { $0.minY >= top - 1 && $0.maxY <= bottom }.count == count
     }
 
     func lowestPhoto() throws -> CGFloat {

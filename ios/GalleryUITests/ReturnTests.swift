@@ -75,6 +75,24 @@ import notify
         XCTAssertTrue(eventually { (try? seenPhotos().prefix(8)).map { !seen.isDisjoint(with: $0) } == true })
     }
 
+    /// 가로에서 넘긴 뒤 세로로 돌려 사진이 다 들어간 채 끝났다. 맨 위를 보던 것이다.
+    func testComesBackToTheTopWhenEveryPhotoWasSeen() {
+        launch(["-fakePhotos", "15"])
+        XCTAssertTrue(app.photos.firstMatch.appears())
+        let top = app.photos.firstMatch.frame.minY
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(eventually { app.frame.width > app.frame.height && app.photos.firstMatch.isStill })
+        let first = app.photos.firstMatch.frame.minY
+        app.dragUp()
+        XCTAssertTrue(eventually { app.photos.firstMatch.isStill })
+        XCTAssertLessThan(app.photos.firstMatch.frame.minY, first)
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(eventually { app.showsEveryPhoto(of: 15) })
+
+        dieAndComeBack(["-fakePhotos", "60"])
+        XCTAssertTrue(eventually { app.photos.firstMatch.exists && abs(app.photos.firstMatch.frame.minY - top) < 1 })
+    }
+
     func testComesBackToTheOldestMonthWithItsTitle() {
         launch(["-fakePhotoDays", "0,120"])
         app.buttons["달력"].tap()
