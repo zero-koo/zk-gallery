@@ -248,7 +248,16 @@ import XCTest
     }
 
     func testTurningTheScreenWhileViewingAPhotoClosesOntoItsCell() throws {
-        launch(photos: 300)
+        launchPairs()
+        let name = try openLowestPhoto()
+        turn(.landscapeLeft)
+        close()
+        let (title, menu) = (app.navigationBars.firstMatch.frame.maxY, app.buttons["사진"].frame.minY)
+        XCTAssertTrue(eventually { (try? app.photoFrames())?[name]?.contains { $0.minY >= title && $0.maxY <= menu } == true })
+    }
+
+    func testTurningTheScreenBackWhileViewingAPhotoKeepsThePlace() throws {
+        launchPairs()
         try openLowestPhoto()
         turn(.landscapeLeft)
         turn(.portrait)
@@ -257,19 +266,25 @@ import XCTest
         let (first, bar) = (app.photos.firstMatch, app.navigationBars.firstMatch)
         XCTAssertTrue(eventually { first.exists && abs(first.frame.minY - bar.frame.maxY) < 1 })
 
-        let name = try openLowestPhoto()
+        app.swipeUp(velocity: .slow)
+        XCTAssertTrue(eventually { first.isStill })
+        let seen = try seenPhotos()
+        try openLowestPhoto()
         turn(.landscapeLeft)
+        turn(.portrait)
         close()
-        let menuInLandscape = app.buttons["사진"].frame.minY
-        XCTAssertTrue(
-            eventually {
-                let cells = (try? app.photoFrames())?[name] ?? []
-                return cells.contains { $0.minY >= bar.frame.maxY && $0.maxY <= menuInLandscape }
-            })
+        XCTAssertTrue(eventually { shows(seen) })
+    }
+
+    /// 하루에 두 장씩 넣는다. 둘은 같은 줄에 놓여, 날짜가 맞으면 연 사진의 줄이다.
+    private func launchPairs() {
+        app.launchArguments = ["-fakePhotoDays", (1...60).map(String.init).joined(separator: ",")]
+        launch(photos: 0)
     }
 
     /// 메뉴 위에 다 보이는 사진 가운데 맨 아래의 것을 연다. 메뉴에 닿을 만큼 가까운 칸은 열 때 가운데로 넘어가므로 뺀다.
     @discardableResult private func openLowestPhoto() throws -> String {
+        XCTAssertTrue(eventually { app.photos.firstMatch.isStill })
         let menu = app.buttons["사진"].frame.minY - 30
         let seen = try seenPhotos().flatMap { name, frames in frames.map { (name, $0) } }
         let (name, frame) = try XCTUnwrap(seen.filter { $0.1.maxY < menu }.max { $0.1.maxY < $1.1.maxY })

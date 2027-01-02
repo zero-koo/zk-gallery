@@ -287,7 +287,7 @@ private struct LaidGrid: View {
             new.height > viewport || old.photos.place(of: new.photos.photos[0].id) == nil
         {
             keepTop()
-            return follow(scroll.place.offset)
+            return stay(in: new)
         }
         keep(held, in: new)
         if pinch != nil, old.cell != new.cell {
@@ -302,7 +302,8 @@ private struct LaidGrid: View {
         if let kept {
             keep(kept.held, in: layout)
         } else if opened != nil {
-            scroll(to: 0, in: layout)
+            // 연 사진의 칸을 보이려고 넘겨 두었으면 되돌아가야 한다.
+            move(to: 0, in: layout)
         } else {
             follow(scroll.place.offset)
         }
@@ -320,7 +321,7 @@ private struct LaidGrid: View {
             // 다시 켜면 그사이에 온 사진이 보이게 맨 위에서 연다.
             keptPlace.keep(nil)
         }
-        scroll(to: offset, in: layout)
+        move(to: offset, in: layout)
     }
 
     /// 큰 제목을 접고 나서 넘길 수 있는 만큼. 접으면 다 들어가는 격자는 0 이다.
@@ -328,8 +329,8 @@ private struct LaidGrid: View {
         min(max(offset, 0), max(layout.height - viewport - fold, 0))
     }
 
-    /// 전체 화면을 열고 있으면 그 사진의 칸이 보이는 데까지 더 넘긴다. 돌아올 칸이다.
-    private func scroll(to offset: CGFloat, in layout: GridLayout) {
+    /// 전체 화면을 연 사진이 거기서 보이지 않으면 그 사진이 가운데로 오게 넘긴다. 돌아올 칸이다.
+    private func move(to offset: CGFloat, in layout: GridLayout) {
         let place = opened.flatMap { self.offset(showing: $0, from: offset, in: layout) } ?? offset
         // 큰 제목이 접힐 만큼 넘기지 않으면 시스템은 제목을 편 채 흐리고 사진만 올린다. 접히면 높이가 바뀌어 제자리에 다시 놓인다.
         let next = place > 0 ? max(place, fold) : 0
@@ -348,7 +349,7 @@ private struct LaidGrid: View {
     private func reveal(_ id: Photo.ID) {
         guard let offset = offset(showing: id, from: scroll.place.offset, in: layout) else { return }
         hold(at: offset)
-        scroll(to: offset, in: layout)
+        move(to: offset, in: layout)
     }
 
     private func go(to offset: CGFloat) {
