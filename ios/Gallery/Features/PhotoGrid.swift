@@ -61,7 +61,7 @@ private struct LaidGrid: View {
     /// `scroll.place` 를 읽으면 넘길 때마다 칸을 다시 놓게 되어 높이만 따로 둔다.
     @State private var viewport: CGFloat = 0
     /// 맨 위에 보이는 사진과, 그것이 제 높이에 있는 동안의 넘긴 높이. 맨 위를 보고 있으면 nil 이다.
-    /// 다시 놓은 뒤로 넘기지 않았으면 그대로 둔다. 다시 잡으면 화면을 돌릴 때마다 조금씩 밀린다.
+    /// 사용자나 앱이 넘길 때만 다시 잡는다. 다시 놓는 동안 시스템이 스쳐 가는 자리는 잡지 않는다.
     @State private var kept: (held: HeldPhoto, offset: CGFloat)?
 
     private static let step: CGFloat = 120
@@ -72,6 +72,7 @@ private struct LaidGrid: View {
         ScrollView {
             cells
                 .frame(height: layout.height, alignment: .top)
+                .background { ScrollMark(scroll: scroll) }
                 .scaleEffect(pinch?.scale ?? 1, anchor: pinchAnchor)
                 .contentShape(.rect)
                 .simultaneousGesture(pinchGesture)
@@ -90,17 +91,30 @@ private struct LaidGrid: View {
             let isResized = old.top != place.top || old.viewport != place.viewport
             if place.viewport > 0, let restored = keptPlace.takeRestored() {
                 keep(restored, in: layout)
-            } else if isResized, !scroll.isMoving, let kept {
+            } else if isResized, !scroll.isScrolling {
                 // 화면을 돌리면 제목의 높이가 뒤늦게 바뀐다.
-                keep(kept.held, in: layout)
-            } else {
+                if let kept { keep(kept.held, in: layout) } else { follow(place.offset) }
+            } else if scroll.isScrolling {
                 hold(at: place.offset)
                 follow(place.offset)
+            } else {
+                scroll.onSettled { follow(scroll.place.offset) }
             }
         }
-        .onScrollPhaseChange { _, phase in scroll.isMoving = phase != .idle }
+        .onScrollPhaseChange { _, phase, context in
+            // 멈춘 자리는 멈췄다고 알린 뒤에 올 때가 있다.
+            if phase == .idle, scroll.isMoving {
+                let offset = GridScroll.Place(context.geometry).offset
+                hold(at: offset)
+                follow(offset)
+            }
+            scroll.isMoving = phase != .idle
+        }
         .onChange(of: opened) { if let opened { reveal(opened) } }
-        .onChange(of: layout) { old, new in keepPlace(from: old, to: new) }
+        .onChange(of: layout) { old, new in
+            if old.cell != new.cell { scroll.letGo() }
+            keepPlace(from: old, to: new)
+        }
         .onChange(of: isPinching) {
             // 시스템이 손짓을 거두어 가면 onEnded 가 오지 않는다.
             if !isPinching, pinch?.isTouching == true {
@@ -114,7 +128,7 @@ private struct LaidGrid: View {
             FastScroller(height: layout.height, scroll: scroll) { offset in
                 seenMonth == nil ? nil : layout.photos.days[layout.day(at: offset)].date
             } onScroll: {
-                position.scrollTo(y: $0)
+                go(to: $0)
             }
         }
     }
@@ -167,6 +181,7 @@ private struct LaidGrid: View {
     }
 
     private func follow(_ offset: CGFloat) {
+        scroll.cancelSettling()
         let steps = Int((max(offset, 0) / Self.step).rounded(.down))
         if steps != self.steps { self.steps = steps }
         guard let seenMonth else { return }
@@ -227,7 +242,7 @@ private struct LaidGrid: View {
                 continue
             }
             offset = min(max(offset + speed * passed, 0), max(layout.height - viewport, 0))
-            position.scrollTo(y: offset)
+            go(to: offset)
             chooseDragged(at: offset)
         }
     }
@@ -271,7 +286,13 @@ private struct LaidGrid: View {
         guard let photo = layout.photos.place(of: id) else { return }
         let top = layout.origin(of: photo).y
         guard top < scroll.place.offset || top + layout.cell > scroll.place.offset + viewport else { return }
-        position.scrollTo(y: min(max(top - (viewport - layout.cell) / 2, 0), max(layout.height - viewport, 0)))
+        go(to: min(max(top - (viewport - layout.cell) / 2, 0), max(layout.height - viewport, 0)))
+    }
+
+    private func go(to offset: CGFloat) {
+        hold(at: offset)
+        position.scrollTo(y: offset)
+        follow(offset)
     }
 
     // MARK: 벌리고 오므리기
@@ -344,7 +365,7 @@ private struct Pinch {
     }
 }
 
-/// 넘기는 동안 바뀌는 값. 칸을 다시 놓지 않게, 읽는 화면만 다시 그린다.
+/// 넘기는 동안 바뀌는 값과, 넘기던 것을 멈추는 일. 칸을 다시 놓지 않게, 읽는 화면만 다시 그린다.
 @Observable final class GridScroll {
     nonisolated struct Place: Equatable {
         /// 첫 줄의 위에서 제목 아래까지.
@@ -367,5 +388,53 @@ private struct Pinch {
     }
 
     var place = Place()
+    /// 손가락을 대고 넘기거나, 튕겨서 넘어가고 있는지.
     var isMoving = false
+    @ObservationIgnored private var settling: Task<Void, Never>?
+    @ObservationIgnored fileprivate weak var mark: UIView?
+
+    /// 사용자가 넘기고 있는지. 상태 표시줄을 눌러 맨 위로 갈 때는 `isMoving` 이 거짓이다(iOS 26.5).
+    var isScrolling: Bool { isMoving || view?.isScrollAnimating == true }
+
+    /// 사용자가 넘기지 않았는데 옮겨진 자리에 머물면 [follow] 한다. 화면을 돌리는 동안 시스템이 스쳐 가는 자리마다 칸을 다시 놓으면
+    /// 움직임이 끝났다고 시스템이 알리지 않을 때가 있다(iOS 26.5 시뮬레이터).
+    func onSettled(follow: @escaping () -> Void) {
+        settling?.cancel()
+        settling = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled, !isScrolling { follow() }
+        }
+    }
+
+    /// 칸을 새로 놓았으면 그 전의 배치로 셈할 것을 거둔다.
+    func cancelSettling() { settling?.cancel() }
+
+    private var view: UIScrollView? {
+        sequence(first: mark, next: { $0?.superview }).lazy.compactMap { $0 as? UIScrollView }.first
+    }
+
+    /// 칸이나 창의 크기가 바뀌면 넘기던 손가락을 뗀 것으로 친다. 두면 시스템이 돌린 뒤에도 손가락을 쫓아 엉뚱한 곳으로 넘긴다(iOS 26.5).
+    func letGo() {
+        // 시스템은 조금 뒤에 알린다. 그 사이에 옮긴 자리를 사용자가 넘긴 것으로 치지 않는다.
+        isMoving = false
+        guard let view, view.isTracking else { return }
+        view.stopScrollingAndZooming()
+        // 멈추기만 하면 손가락이 더 움직일 때 다시 쫓는다.
+        view.panGestureRecognizer.isEnabled = false
+        view.panGestureRecognizer.isEnabled = true
+    }
+}
+
+/// 넘어가는 것의 안에 두는 보이지 않는 자리.
+struct ScrollMark: UIViewRepresentable {
+    let scroll: GridScroll
+
+    func makeUIView(context _: Context) -> UIView {
+        let mark = UIView()
+        mark.isUserInteractionEnabled = false
+        scroll.mark = mark
+        return mark
+    }
+
+    func updateUIView(_: UIView, context _: Context) {}
 }
