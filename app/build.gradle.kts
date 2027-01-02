@@ -387,6 +387,7 @@ extensions.getByType<ApplicationAndroidComponentsExtension>().onVariants { varia
                 hasIds.set(realAds.map { true }.orElse(false))
                 variant.buildConfigFields?.let { fields -> buildConfig.set(fields.map { all -> all.mapValues { "${it.value.value}" } }) }
             }
-        tasks.named("check").configure { dependsOn(adsTask) }
+        // 릴리스를 만들 때마다 돌아, 잘못 켜진 릴리스는 만들어지지 않는다.
+        tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(adsTask) }
     }
 }

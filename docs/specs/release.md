@@ -120,7 +120,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 AAB=app/build/outputs/bundle/release/app-release.aab
 
-./gradlew checkReleasePermissions checkReleaseAds bundleRelease
+./gradlew checkReleasePermissions bundleRelease
 "$JAVA_HOME/bin/jarsigner" -keystore ~/keys/zk-gallery-upload.jks "$AAB" upload
 "$JAVA_HOME/bin/jarsigner" -verify "$AAB"                                  # jar verified.
 "$JAVA_HOME/bin/keytool" -list -v -keystore ~/keys/zk-gallery-upload.jks   # RSA 2048비트 이상인지 본다

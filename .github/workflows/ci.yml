@@ -52,7 +52,6 @@ jobs:
               assembleDebug assembleRelease assembleDebugAndroidTest
               checkDebugPermissions
               checkReleasePermissions
-              checkReleaseAds
               :benchmark:check
           - name: unit-test
             tasks: test verifyRoborazziDebug
